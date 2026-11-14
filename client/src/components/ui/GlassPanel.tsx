@@ -34,3 +34,4 @@ export const GlassPanel = React.forwardRef<HTMLDivElement, GlassPanelProps>(
 );
 
 GlassPanel.displayName = 'GlassPanel';
+
