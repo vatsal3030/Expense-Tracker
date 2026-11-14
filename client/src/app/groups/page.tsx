@@ -13,6 +13,7 @@ import {
   Check, ReceiptLong, GroupAdd, AutoAwesome, SwapHoriz, Delete,
 } from '@mui/icons-material';
 import AppLayout from '@/components/layout/AppLayout';
+import PageHeader from '@/components/layout/PageHeader';
 import { useAuth } from '@/providers/AuthProvider';
 import { groupApi } from '@/lib/api';
 import { useRouter } from 'next/navigation';
@@ -261,79 +262,64 @@ export default function GroupsPage() {
     <AppLayout>
       <Box sx={{ pb: 4, width: '100%', maxWidth: '100%', minWidth: 0, overflowX: 'hidden' }}>
         {/* Header Row */}
-        <Box
-          sx={{
-            display: 'flex',
-            flexDirection: { xs: 'column', md: 'row' },
-            justifyContent: 'space-between',
-            alignItems: { xs: 'flex-start', md: 'center' },
-            mb: 1.75,
-            gap: 1.5,
-          }}
-        >
-          <Box>
-            <Typography fontWeight={700} sx={{ letterSpacing: '-0.02em', color: 'text.primary', fontSize: { xs: '1.2rem', sm: '1.45rem', md: '1.65rem' } }}>
-              Expense Groups
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, fontSize: { xs: '0.78rem', sm: '0.85rem' }, display: { xs: 'none', sm: 'block' } }}>
-              Split living costs, trips, and shared events with verified friends
-            </Typography>
-          </Box>
+        <PageHeader
+          title="Groups"
+          subtitle="Shared ledgers for roommates, trips, and friends"
+          actions={
+            <Stack direction="row" spacing={1} sx={{ width: { xs: '100%', sm: 'auto' } }}>
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<AutoAwesome sx={{ color: 'var(--accent)', fontSize: 18 }} />}
+                onClick={() => setSplitwiseModalOpen(true)}
+                sx={{
+                  flex: { xs: 1, sm: 'none' },
+                  borderRadius: 'var(--r-md)',
+                  px: 2,
+                  py: 0.8,
+                  fontSize: '0.875rem',
+                  fontWeight: 600,
+                  color: 'var(--ink-0)',
+                  borderColor: 'var(--hairline)',
+                  bgcolor: 'rgba(255, 255, 255, 0.05)',
+                  textTransform: 'none',
+                  whiteSpace: 'nowrap',
+                  '&:hover': {
+                    bgcolor: 'rgba(255, 255, 255, 0.08)',
+                    borderColor: 'rgba(255, 255, 255, 0.2)',
+                  },
+                }}
+              >
+                Import Splitwise
+              </Button>
 
-          <Stack direction="row" spacing={1} sx={{ width: { xs: '100%', sm: 'auto' } }}>
-            <Button
-              variant="outlined"
-              size="small"
-              startIcon={<AutoAwesome sx={{ color: '#10B981', fontSize: { xs: 16, sm: 20 } }} />}
-              onClick={() => setSplitwiseModalOpen(true)}
-              sx={{
-                flex: { xs: 1, sm: 'none' },
-                borderRadius: 1.25,
-                px: { xs: 1.25, sm: 2.5 },
-                py: { xs: 0.65, sm: 0.9 },
-                fontSize: { xs: '0.76rem', sm: '0.85rem' },
-                fontWeight: 700,
-                color: '#10B981',
-                borderColor: 'rgba(16, 185, 129, 0.4)',
-                bgcolor: 'rgba(16, 185, 129, 0.08)',
-                textTransform: 'none',
-                whiteSpace: 'nowrap',
-                '&:hover': {
-                  bgcolor: 'rgba(16, 185, 129, 0.16)',
-                  borderColor: '#10B981',
-                },
-              }}
-            >
-              Import Splitwise
-            </Button>
-
-            <Button
-              variant="contained"
-              size="small"
-              startIcon={<Add sx={{ fontSize: { xs: 17, sm: 20 } }} />}
-              onClick={() => setDialogOpen(true)}
-              sx={{
-                flex: { xs: 1, sm: 'none' },
-                borderRadius: 1.25,
-                px: { xs: 1.5, sm: 3 },
-                py: { xs: 0.65, sm: 0.9 },
-                fontSize: { xs: '0.76rem', sm: '0.85rem' },
-                fontWeight: 700,
-                bgcolor: isLight ? '#059669' : '#10B981',
-                color: '#FFFFFF',
-                boxShadow: '0 4px 14px rgba(16,185,129,0.3)',
-                textTransform: 'none',
-                whiteSpace: 'nowrap',
-                '&:hover': {
-                  bgcolor: isLight ? '#047857' : '#059669',
-                  boxShadow: '0 6px 20px rgba(16,185,129,0.4)',
-                },
-              }}
-            >
-              Create Group
-            </Button>
-          </Stack>
-        </Box>
+              <Button
+                variant="contained"
+                size="small"
+                startIcon={<Add sx={{ fontSize: 18 }} />}
+                onClick={() => setDialogOpen(true)}
+                sx={{
+                  flex: { xs: 1, sm: 'none' },
+                  borderRadius: 'var(--r-md)',
+                  px: 2.5,
+                  py: 0.8,
+                  fontSize: '0.875rem',
+                  fontWeight: 600,
+                  bgcolor: 'var(--accent)',
+                  color: 'var(--on-accent)',
+                  boxShadow: '0 6px 16px -6px rgba(16, 185, 129, 0.5)',
+                  textTransform: 'none',
+                  whiteSpace: 'nowrap',
+                  '&:hover': {
+                    bgcolor: 'var(--accent-strong)',
+                  },
+                }}
+              >
+                Create Group
+              </Button>
+            </Stack>
+          }
+        />
 
         {/* Top Summary Metrics Bar (Savexa FinTech style with Semantic Color Grading) */}
         <Grid container spacing={{ xs: 1, sm: 2 }} sx={{ mb: { xs: 1.75, sm: 2.5 } }}>

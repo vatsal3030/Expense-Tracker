@@ -1548,37 +1548,49 @@ function GroupDetailContent() {
                     />
                   </Box>
 
-                  {sortedSimplifiedDebts.length > 0 ? (
-                    <List disablePadding>
-                      {sortedSimplifiedDebts.slice(0, 4).map((d: any, idx: number) => {
-                        const fromMe = isCurrentUser(d.from);
-                        const toMe = isCurrentUser(d.to);
-                        const fromShort = formatShortName(d.from?.name);
-                        const toShort = formatShortName(d.to?.name);
-                        const isFromMe = fromMe || fromShort?.toLowerCase() === 'you' || d.from?.name?.toLowerCase() === 'you';
-                        const isToMe = toMe || toShort?.toLowerCase() === 'you' || d.to?.name?.toLowerCase() === 'you';
-                        return (
-                          <ListItem key={idx} disablePadding sx={{ py: 0.85, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
-                              <Avatar sx={{ width: 24, height: 24, fontSize: '0.72rem', bgcolor: alpha(theme.palette.primary.main, 0.15), color: theme.palette.primary.main }}>
-                                {(d.from?.name?.charAt(0) || '?').toUpperCase()}
-                              </Avatar>
-                              <Typography variant="body2" sx={{ fontSize: '0.8rem' }} noWrap>
-                                <strong>{isFromMe ? 'You' : fromShort}</strong> {isFromMe ? 'owe' : 'owes'} <strong>{isToMe ? 'You' : toShort}</strong>
+                  {(() => {
+                    const relevantDebts = sortedSimplifiedDebts.filter((d: any) =>
+                      isCurrentUser(d.from) || isCurrentUser(d.to) ||
+                      d.from?.name?.toLowerCase() === 'you' || d.to?.name?.toLowerCase() === 'you'
+                    );
+                    const debtsToShow = relevantDebts.length > 0 ? relevantDebts.slice(0, 4) : sortedSimplifiedDebts.slice(0, 3);
+
+                    if (debtsToShow.length === 0) {
+                      return (
+                        <Typography variant="caption" color="text.secondary">
+                          No outstanding debts. Everyone is fully squared away!
+                        </Typography>
+                      );
+                    }
+
+                    return (
+                      <List disablePadding>
+                        {debtsToShow.map((d: any, idx: number) => {
+                          const fromMe = isCurrentUser(d.from);
+                          const toMe = isCurrentUser(d.to);
+                          const fromShort = formatShortName(d.from?.name);
+                          const toShort = formatShortName(d.to?.name);
+                          const isFromMe = fromMe || fromShort?.toLowerCase() === 'you' || d.from?.name?.toLowerCase() === 'you';
+                          const isToMe = toMe || toShort?.toLowerCase() === 'you' || d.to?.name?.toLowerCase() === 'you';
+                          return (
+                            <ListItem key={idx} disablePadding sx={{ py: 0.85, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+                                <Avatar sx={{ width: 24, height: 24, fontSize: '0.72rem', bgcolor: alpha(theme.palette.primary.main, 0.15), color: theme.palette.primary.main }}>
+                                  {(d.from?.name?.charAt(0) || '?').toUpperCase()}
+                                </Avatar>
+                                <Typography variant="body2" sx={{ fontSize: '0.8rem' }} noWrap>
+                                  <strong>{isFromMe ? 'You' : fromShort}</strong> {isFromMe ? 'owe' : 'owes'} <strong>{isToMe ? 'you' : toShort}</strong>
+                                </Typography>
+                              </Box>
+                              <Typography variant="body2" fontWeight={800} sx={{ color: isFromMe ? '#EF4444' : isToMe ? '#10B981' : 'text.primary', ml: 1, flexShrink: 0, fontSize: '0.825rem' }}>
+                                {formatCurrency(d.amount)}
                               </Typography>
-                            </Box>
-                            <Typography variant="body2" fontWeight={800} sx={{ color: isFromMe ? '#EF4444' : isToMe ? '#10B981' : 'text.primary', ml: 1, flexShrink: 0, fontSize: '0.825rem' }}>
-                              {formatCurrency(d.amount)}
-                            </Typography>
-                          </ListItem>
-                        );
-                      })}
-                    </List>
-                  ) : (
-                    <Typography variant="caption" color="text.secondary">
-                      No outstanding debts. Everyone is fully squared away!
-                    </Typography>
-                  )}
+                            </ListItem>
+                          );
+                        })}
+                      </List>
+                    );
+                  })()}
                 </Card>
 
                 {/* 3. Members Quick View & WhatsApp Admin Controls */}

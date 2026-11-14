@@ -208,7 +208,7 @@ function SplitBillContent() {
 
   // Copy Summary text
   const handleCopySummary = () => {
-    let summary = `🧾 *${billTitle}* (${currSymbol}${calculations.grandTotal})\n`;
+    let summary = `${billTitle} (${currSymbol}${calculations.grandTotal})\n`;
     summary += `------------------------\n`;
     items.forEach((it) => {
       const amt = parseFloat(it.amount) || 0;
@@ -218,15 +218,15 @@ function SplitBillContent() {
     summary += `Subtotal: ${currSymbol}${calculations.subtotal.toFixed(2)}\n`;
     if (calculations.taxAmount > 0) summary += `Tax (${taxPercent}%): ${currSymbol}${calculations.taxAmount.toFixed(2)}\n`;
     if (calculations.tipAmount > 0) summary += `Tip (${tipPercent}%): ${currSymbol}${calculations.tipAmount.toFixed(2)}\n`;
-    summary += `*Total: ${currSymbol}${calculations.grandTotal.toFixed(2)}*\n\n`;
-    summary += `*Individual Shares:*\n`;
+    summary += `Total: ${currSymbol}${calculations.grandTotal.toFixed(2)}\n\n`;
+    summary += `Individual Shares:\n`;
 
     members.forEach((m: any) => {
       const share = calculations.memberFinalTotals[m.id] || 0;
-      summary += `👉 ${m.name}: *${currSymbol}${share.toFixed(2)}*\n`;
+      summary += `- ${m.name}: ${currSymbol}${share.toFixed(2)}\n`;
     });
 
-    summary += `\nSplit calculated via Owino FairShare ⚡`;
+    summary += `\nSplit calculated via Owino`;
 
     if (navigator?.clipboard) {
       navigator.clipboard.writeText(summary);
@@ -236,10 +236,10 @@ function SplitBillContent() {
 
   // WhatsApp Share
   const handleWhatsAppShare = () => {
-    let summary = `🧾 *${billTitle}* (${currSymbol}${calculations.grandTotal})\n\n`;
+    let summary = `${billTitle} (${currSymbol}${calculations.grandTotal})\n\n`;
     members.forEach((m: any) => {
       const share = calculations.memberFinalTotals[m.id] || 0;
-      summary += `👉 ${m.name}: *${currSymbol}${share.toFixed(2)}*\n`;
+      summary += `- ${m.name}: ${currSymbol}${share.toFixed(2)}\n`;
     });
     summary += `\nTotal: ${currSymbol}${calculations.grandTotal.toFixed(2)}`;
     window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(summary)}`, '_blank');
@@ -297,11 +297,11 @@ function SplitBillContent() {
               <ArrowBack />
             </IconButton>
             <Box>
-              <Typography variant="h5" fontWeight={800} sx={{ letterSpacing: '-0.02em', color: 'text.primary', fontSize: { xs: '1.25rem', sm: '1.5rem' } }}>
-                Itemized Bill &amp; Restaurant Splitter
+              <Typography variant="h5" fontWeight={600} sx={{ letterSpacing: '-0.01em', color: 'var(--ink-0)', fontSize: { xs: '1.25rem', sm: '1.5rem' } }}>
+                Split Bill
               </Typography>
-              <Typography variant="body2" color="text.secondary">
-                Split complex dishes, tax, and service charges across group members with zero math errors
+              <Typography variant="body2" sx={{ color: 'var(--ink-1)' }}>
+                Split dishes, tax, and tip across group members
               </Typography>
             </Box>
           </Box>
@@ -347,7 +347,7 @@ function SplitBillContent() {
                   >
                     {groups.map((g) => (
                       <MenuItem key={g.id} value={g.id}>
-                        👥 {g.name} ({g.currency || 'INR'})
+                        {g.name} ({g.currency || 'INR'})
                       </MenuItem>
                     ))}
                   </TextField>
@@ -360,20 +360,20 @@ function SplitBillContent() {
                     value={billTitle}
                     onChange={(e) => setBillTitle(e.target.value)}
                     size="small"
-                    placeholder="e.g. Domino's Pizza, Havmor, Dinner"
+                    placeholder="e.g. Dinner, Drinks, Cafe"
                   />
                 </Grid>
               </Grid>
 
               {/* Quick Presets */}
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2.5, flexWrap: 'wrap' }}>
-                <Typography variant="caption" color="text.secondary" fontWeight={700}>
-                  + QUICK DISHES:
+                <Typography variant="caption" sx={{ color: 'var(--ink-2)', fontWeight: 600 }}>
+                  Quick add:
                 </Typography>
-                <Chip size="small" label="🍕 Pizza ₹450" onClick={() => handleAddItem('Pizza', '450')} clickable />
-                <Chip size="small" label="🍔 Burgers ₹350" onClick={() => handleAddItem('Burgers & Fries', '350')} clickable />
-                <Chip size="small" label="🍹 Drinks ₹280" onClick={() => handleAddItem('Drinks / Shakes', '280')} clickable />
-                <Chip size="small" label="🍰 Dessert ₹220" onClick={() => handleAddItem('Dessert', '220')} clickable />
+                <Chip size="small" label="Pizza ₹450" onClick={() => handleAddItem('Pizza', '450')} clickable sx={{ borderRadius: 'var(--r-sm)', bgcolor: 'rgba(255,255,255,0.06)', color: 'var(--ink-1)' }} />
+                <Chip size="small" label="Burgers ₹350" onClick={() => handleAddItem('Burgers & Fries', '350')} clickable sx={{ borderRadius: 'var(--r-sm)', bgcolor: 'rgba(255,255,255,0.06)', color: 'var(--ink-1)' }} />
+                <Chip size="small" label="Drinks ₹280" onClick={() => handleAddItem('Drinks', '280')} clickable sx={{ borderRadius: 'var(--r-sm)', bgcolor: 'rgba(255,255,255,0.06)', color: 'var(--ink-1)' }} />
+                <Chip size="small" label="Dessert ₹220" onClick={() => handleAddItem('Dessert', '220')} clickable sx={{ borderRadius: 'var(--r-sm)', bgcolor: 'rgba(255,255,255,0.06)', color: 'var(--ink-1)' }} />
               </Box>
 
               {/* Line Items Table (Desktop) / Cards (Mobile) */}
@@ -619,22 +619,39 @@ function SplitBillContent() {
                 })}
               </Stack>
 
+              {members.length === 0 && (
+                <Alert
+                  severity="warning"
+                  sx={{
+                    mb: 2,
+                    borderRadius: 'var(--r-md)',
+                    bgcolor: 'rgba(251, 191, 36, 0.12)',
+                    color: 'var(--warn)',
+                    border: '1px solid rgba(251, 191, 36, 0.25)',
+                    fontSize: '0.8rem',
+                  }}
+                >
+                  Select a group with members to split this bill
+                </Alert>
+              )}
+
               {/* Primary Action Button */}
               <Button
                 variant="contained"
                 fullWidth
                 size="large"
-                disabled={submitting || calculations.grandTotal <= 0}
+                disabled={submitting || calculations.grandTotal <= 0 || members.length === 0}
                 onClick={handleCreateExpense}
                 sx={{
-                  borderRadius: 2.5,
+                  borderRadius: 'var(--r-md)',
                   py: 1.2,
-                  fontWeight: 750,
-                  bgcolor: isLight ? '#059669' : '#10B981',
-                  color: '#fff',
-                  boxShadow: '0 4px 14px rgba(16,185,129,0.3)',
+                  fontWeight: 600,
+                  bgcolor: 'var(--accent)',
+                  color: 'var(--on-accent)',
+                  boxShadow: '0 6px 16px -6px rgba(16, 185, 129, 0.5)',
                   textTransform: 'none',
-                  '&:hover': { bgcolor: isLight ? '#047857' : '#059669' },
+                  '&:hover': { bgcolor: 'var(--accent-strong)' },
+                  '&:disabled': { opacity: 0.45, cursor: 'not-allowed' },
                 }}
               >
                 {submitting ? 'Recording Expense...' : `Save as Expense in Group`}

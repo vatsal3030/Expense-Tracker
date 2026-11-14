@@ -33,6 +33,7 @@ import {
   Share,
 } from '@mui/icons-material';
 import AppLayout from '@/components/layout/AppLayout';
+import PageHeader from '@/components/layout/PageHeader';
 import { useAuth } from '@/providers/AuthProvider';
 import { useGamification } from '@/lib/useGamification';
 import api from '@/lib/api';
@@ -95,7 +96,7 @@ export default function FairScorePage() {
               <EmojiEvents fontSize="small" />
             </Box>
             <Typography variant="h4" fontWeight={800} sx={{ color: 'text.primary', letterSpacing: '-0.02em', fontSize: { xs: '1.25rem', sm: '1.85rem', md: '2.125rem' } }}>
-              FairScore & Karma
+              FairScore
             </Typography>
           </Box>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, ml: { xs: 0, sm: 5.5 }, fontSize: { xs: '0.78rem', sm: '0.875rem' }, display: { xs: 'none', sm: 'block' } }}>
@@ -184,12 +185,12 @@ export default function FairScorePage() {
                       }}
                     />
                     <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-                      Top 8% in Peer Network
+                      Activity Rating
                     </Typography>
                   </Box>
 
                   <Typography variant="h6" fontWeight={750} sx={{ color: 'text.primary', mb: 1 }}>
-                    Ultra-Reliable Splitter
+                    Reliability Rating
                   </Typography>
 
                   <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.6, mb: 2, fontSize: '0.825rem' }}>
@@ -273,24 +274,27 @@ export default function FairScorePage() {
                   THIS WEEK&apos;S STREAK LOG
                 </Typography>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}>
-                  {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, idx) => (
-                    <Box
-                      key={idx}
-                      className={idx < 6 ? "glass-emerald-active" : undefined}
-                      sx={{
-                        flex: 1,
-                        py: 1,
-                        borderRadius: 2,
-                        bgcolor: idx < 6 ? (isLight ? '#059669' : '#10B981') : isLight ? '#E9ECEF' : 'rgba(255, 255, 255, 0.08)',
-                        color: idx < 6 ? '#FFFFFF' : 'text.secondary',
-                        textAlign: 'center',
-                        fontWeight: 700,
-                        fontSize: '0.75rem',
-                      }}
-                    >
-                      {day}
-                    </Box>
-                  ))}
+                  {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, idx) => {
+                    const isFilled = idx < Math.min(7, Math.max(0, streakDays || 0));
+                    return (
+                      <Box
+                        key={idx}
+                        className={isFilled ? "glass-emerald-active" : undefined}
+                        sx={{
+                          flex: 1,
+                          py: 1,
+                          borderRadius: 'var(--r-sm)',
+                          bgcolor: isFilled ? 'var(--accent)' : 'rgba(255, 255, 255, 0.08)',
+                          color: isFilled ? 'var(--on-accent)' : 'var(--ink-2)',
+                          textAlign: 'center',
+                          fontWeight: 600,
+                          fontSize: '0.75rem',
+                        }}
+                      >
+                        {day}
+                      </Box>
+                    );
+                  })}
                 </Box>
               </Box>
             </Card>

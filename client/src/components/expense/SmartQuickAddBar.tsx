@@ -72,10 +72,10 @@ export const CATEGORY_EMOJI: Record<string, string> = {
 };
 
 const FREQUENT_TEMPLATES = [
-  { label: '☕ Chai / Coffee ₹120', text: 'Chai 120' },
-  { label: '🚕 Cab / Auto ₹250', text: 'Cab 250' },
-  { label: '🍕 Dinner / Food ₹650', text: 'Dinner 650' },
-  { label: '🛒 Groceries ₹850', text: 'Groceries 850' },
+  { label: 'Chai', price: '₹40', text: 'Chai 40' },
+  { label: 'Cab', price: '₹250', text: 'Cab 250' },
+  { label: 'Dinner', price: '₹650', text: 'Dinner 650' },
+  { label: 'Groceries', price: '₹850', text: 'Groceries 850' },
 ];
 
 interface SmartQuickAddBarProps {
@@ -731,44 +731,37 @@ export default function SmartQuickAddBar({
           </Box>
         )}
 
-        {/* Quick Re-log Frequency Chips & Syntax Guide (When input is empty) */}
+        {/* Quick Re-log Frequency Chips (When input is empty) */}
         {!input && (
           <Box sx={{ mt: 1.5, display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-            <Chip
-              label="💡 Syntax: item amount [group]"
-              size="small"
-              sx={{
-                fontSize: '0.68rem',
-                fontWeight: 700,
-                borderRadius: 1,
-                bgcolor: alpha('#10B981', 0.1),
-                color: '#10B981',
-                border: '1px dashed rgba(16, 185, 129, 0.35)',
-              }}
-            />
-            <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.725rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 0.5 }}>
-              <History sx={{ fontSize: 14 }} /> Fast Presets:
-            </Typography>
             {FREQUENT_TEMPLATES.map((tpl) => (
-              <Chip
+              <Box
                 key={tpl.label}
-                label={tpl.label}
-                size="small"
                 onClick={() => setInput(tpl.text)}
                 sx={{
-                  fontSize: '0.7rem',
-                  fontWeight: 600,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 0.75,
+                  px: 1.5,
+                  py: 0.45,
+                  fontSize: '0.75rem',
+                  fontWeight: 500,
                   cursor: 'pointer',
-                  borderRadius: 1,
-                  bgcolor: isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.04)',
-                  border: `1px solid ${theme.palette.divider}`,
+                  borderRadius: 'var(--r-sm, 10px)',
+                  bgcolor: 'rgba(255, 255, 255, 0.04)',
+                  border: '1px solid rgba(255, 255, 255, 0.08)',
+                  color: 'var(--ink-1, rgba(244,247,246,0.74))',
+                  transition: 'all 0.15s ease',
                   '&:hover': {
-                    bgcolor: alpha('#10B981', 0.1),
-                    borderColor: '#10B981',
-                    color: '#10B981',
+                    bgcolor: 'rgba(255, 255, 255, 0.08)',
+                    borderColor: 'rgba(255, 255, 255, 0.16)',
+                    color: 'var(--ink-0, #f4f7f6)',
                   },
                 }}
-              />
+              >
+                <span>{tpl.label}</span>
+                <span style={{ opacity: 0.5, fontSize: '0.7rem' }}>{tpl.price}</span>
+              </Box>
             ))}
           </Box>
         )}

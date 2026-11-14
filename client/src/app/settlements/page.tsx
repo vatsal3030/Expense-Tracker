@@ -37,7 +37,7 @@ import {
 import AppLayout from '@/components/layout/AppLayout';
 import { useAuth } from '@/providers/AuthProvider';
 import { settlementApi } from '@/lib/api';
-import { formatShortName } from '@/lib/utils';
+import { formatShortName, formatINR } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
 import UpiPaymentModal from '@/components/settlement/UpiPaymentModal';
 
@@ -189,8 +189,7 @@ export default function SettlementsPage() {
     }
   };
 
-  const formatCurrency = (amount: number) =>
-    new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount);
+  const formatCurrency = (amount: number) => formatINR(amount);
 
   const statusConfig: Record<string, { color: 'warning' | 'success' | 'error'; label: string }> = {
     PENDING: { color: 'warning', label: 'Pending' },
@@ -640,11 +639,11 @@ export default function SettlementsPage() {
                             primary={
                               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'nowrap', overflow: 'hidden' }}>
                                 <Typography noWrap variant="body2" fontWeight={650} sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' }, color: 'text.primary' }}>
-                                  {formatShortName(s.payer?.name)} {isPayer && '(You)'}
-                                </Typography>
-                                <ArrowForward sx={{ fontSize: 13, color: 'text.secondary', flexShrink: 0 }} />
-                                <Typography noWrap variant="body2" fontWeight={650} sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' }, color: 'text.primary' }}>
-                                  {formatShortName(s.payee?.name)} {isPayee && '(You)'}
+                                  {isPayer
+                                    ? `Paid ${formatShortName(s.payee?.name)}`
+                                    : isPayee
+                                    ? `Received from ${formatShortName(s.payer?.name)}`
+                                    : `${formatShortName(s.payer?.name)} → ${formatShortName(s.payee?.name)}`}
                                 </Typography>
                                 <Chip
                                   label={cfg.label}
@@ -656,16 +655,23 @@ export default function SettlementsPage() {
                                     flexShrink: 0,
                                     bgcolor:
                                       s.status === 'CONFIRMED'
-                                        ? isLight ? alpha('#059669', 0.12) : alpha('#10B981', 0.15)
+                                        ? 'rgba(52, 211, 153, 0.15)'
                                         : s.status === 'PENDING'
-                                        ? alpha('#F59E0B', 0.1)
-                                        : alpha('#EF4444', 0.1),
+                                        ? 'rgba(251, 191, 36, 0.12)'
+                                        : 'rgba(251, 113, 133, 0.12)',
                                     color:
                                       s.status === 'CONFIRMED'
-                                        ? isLight ? '#059669' : '#34D399'
+                                        ? 'var(--pos, #34d399)'
                                         : s.status === 'PENDING'
-                                        ? '#D97706'
-                                        : '#EF4444',
+                                        ? 'var(--warn, #fbbf24)'
+                                        : 'var(--neg, #fb7185)',
+                                    border: '1px solid',
+                                    borderColor:
+                                      s.status === 'CONFIRMED'
+                                        ? 'rgba(52, 211, 153, 0.3)'
+                                        : s.status === 'PENDING'
+                                        ? 'rgba(251, 191, 36, 0.25)'
+                                        : 'rgba(251, 113, 133, 0.25)',
                                   }}
                                 />
                               </Box>
@@ -689,13 +695,13 @@ export default function SettlementsPage() {
                             variant="body2"
                             fontWeight={750}
                             sx={{
-                              color: isPayer ? '#EF4444' : isPayee ? '#10B981' : 'text.primary',
+                              color: isPayer ? 'var(--neg, #fb7185)' : isPayee ? 'var(--pos, #34d399)' : 'text.primary',
                               fontSize: { xs: '0.86rem', sm: '0.96rem' },
                               fontVariantNumeric: 'tabular-nums',
                               whiteSpace: 'nowrap',
                             }}
                           >
-                            {isPayer ? `-${formatCurrency(Number(s.amount))}` : isPayee ? `+${formatCurrency(Number(s.amount))}` : formatCurrency(Number(s.amount))}
+                            {isPayer ? formatINR(-Number(s.amount)) : isPayee ? formatINR(Number(s.amount), { signed: true }) : formatINR(Number(s.amount))}
                           </Typography>
 
                           {s.status === 'PENDING' && isPayer && (

@@ -51,6 +51,7 @@ import Link from 'next/link';
 import SmartQuickAddBar from '@/components/expense/SmartQuickAddBar';
 import { useDataRefresh } from '@/lib/events';
 import { useGamification } from '@/lib/useGamification';
+import { formatINR } from '@/lib/utils';
 
 const CATEGORY_COLORS: Record<string, string> = {
   FOOD: '#F59E0B',
@@ -194,11 +195,7 @@ function DashboardContent() {
   };
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits: 0,
-    }).format(amount);
+    return formatINR(amount);
   };
 
 
@@ -207,104 +204,91 @@ function DashboardContent() {
   return (
     <AppLayout>
       <Box className="animate-fade-in" sx={{ pb: { xs: 8, sm: 6 }, width: '100%', maxWidth: '100%', minWidth: 0, overflowX: 'hidden' }}>
-        {/* Top Header Row (Savexa & Ocupite style) */}
-        <Box
-          sx={{
-            display: 'flex',
-            flexDirection: { xs: 'column', md: 'row' },
-            justifyContent: 'space-between',
-            alignItems: { xs: 'flex-start', md: 'center' },
-            mb: 1.75,
-            gap: 1.5,
-            width: '100%',
-            maxWidth: '100%',
-          }}
-        >
-          <Box sx={{ maxWidth: '100%' }}>
-            <Typography fontWeight={700} sx={{ letterSpacing: '-0.02em', color: 'text.primary', fontSize: { xs: '1.2rem', sm: '1.45rem', md: '1.65rem' } }}>
-              Financial Overview
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, fontSize: { xs: '0.78rem', sm: '0.85rem' }, display: { xs: 'none', sm: 'block' } }}>
-              Track personal equity, shared group expenses, and settlements
-            </Typography>
-          </Box>
+        {/* Top Header Row */}
+        <Box sx={{ mb: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, gap: 2 }}>
+            <div>
+              <Typography fontWeight={700} sx={{ letterSpacing: '-0.02em', color: 'var(--ink-0, #f4f7f6)', fontSize: { xs: '1.35rem', sm: '1.65rem' } }}>
+                Dashboard
+              </Typography>
+              <Typography variant="body2" sx={{ color: 'var(--ink-1, rgba(244,247,246,0.74))', mt: 0.25, fontSize: { xs: '0.82rem', sm: '0.9rem' } }}>
+                Your balances and recent activity
+              </Typography>
+            </div>
 
-          {/* Quick Action CTAs */}
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', width: { xs: '100%', sm: 'auto' } }}>
-            <Button
-              variant="outlined"
-              size="small"
-              component={Link}
-              href="/settlements"
-              prefetch={true}
-              data-tour="settle-up-btn"
-              startIcon={<CheckCircleOutlined fontSize="small" />}
-              className="glass-tertiary"
-              sx={{
-                flex: { xs: 1, sm: 'none' },
-                borderRadius: 2.5,
-                borderColor: isLight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.12)',
-                color: 'text.primary',
-                fontWeight: 600,
-                textTransform: 'none',
-                px: { xs: 1.5, sm: 2 },
-                py: { xs: 0.6, sm: 0.8 },
-                fontSize: { xs: '0.78rem', sm: '0.85rem' },
-                '&:hover': {
-                  borderColor: isLight ? '#059669' : '#10b981',
-                  bgcolor: isLight ? 'rgba(5, 150, 105, 0.08)' : 'rgba(16, 185, 129, 0.12)',
-                },
-              }}
-            >
-              Settle Up
-            </Button>
-            <Button
-              variant="contained"
-              size="small"
-              component={Link}
-              href="/expenses/new"
-              prefetch={true}
-              startIcon={<AddIcon fontSize="small" />}
-              sx={{
-                flex: { xs: 1, sm: 'none' },
-                borderRadius: 2.5,
-                bgcolor: isLight ? '#059669' : '#10B981',
-                color: '#FFFFFF',
-                fontWeight: 700,
-                textTransform: 'none',
-                px: { xs: 1.75, sm: 2.5 },
-                py: { xs: 0.6, sm: 0.8 },
-                fontSize: { xs: '0.78rem', sm: '0.85rem' },
-                boxShadow: '0 4px 14px rgba(16,185,129,0.3)',
-                '&:hover': {
-                  bgcolor: isLight ? '#047857' : '#059669',
-                  boxShadow: '0 6px 20px rgba(16,185,129,0.4)',
-                },
-              }}
-            >
-              Add Expense
-            </Button>
+            {/* Actions */}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flexWrap: 'wrap', width: { xs: '100%', sm: 'auto' } }}>
+              <Button
+                variant="outlined"
+                size="small"
+                component={Link}
+                href="/settlements"
+                prefetch={true}
+                startIcon={<CheckCircleOutlined fontSize="small" />}
+                className="glass"
+                sx={{
+                  flex: { xs: 1, sm: 'none' },
+                  borderRadius: 'var(--r-md, 14px)',
+                  borderColor: 'var(--glass-1-border)',
+                  color: 'var(--ink-0, #f4f7f6)',
+                  fontWeight: 600,
+                  textTransform: 'none',
+                  px: 2,
+                  py: 0.75,
+                  fontSize: '0.85rem',
+                  '&:hover': {
+                    bgcolor: 'rgba(255, 255, 255, 0.06)',
+                  },
+                }}
+              >
+                Settle up
+              </Button>
+              <Button
+                variant="contained"
+                size="small"
+                component={Link}
+                href="/expenses/new"
+                prefetch={true}
+                startIcon={<AddIcon fontSize="small" />}
+                sx={{
+                  flex: { xs: 1, sm: 'none' },
+                  borderRadius: 'var(--r-md, 14px)',
+                  bgcolor: 'var(--accent, #34d399)',
+                  color: 'var(--on-accent, #04130d)',
+                  fontWeight: 600,
+                  textTransform: 'none',
+                  px: 2.25,
+                  py: 0.75,
+                  fontSize: '0.85rem',
+                  boxShadow: '0 6px 16px -6px rgba(16,185,129,0.5)',
+                  '&:hover': {
+                    filter: 'brightness(1.05)',
+                    bgcolor: 'var(--accent, #34d399)',
+                  },
+                }}
+              >
+                Add expense
+              </Button>
+            </Box>
           </Box>
         </Box>
 
-        {/* Smart Natural Language Quick-Add Bar (Time-Saving Fast Mode) */}
+        {/* Smart Natural Language Quick-Add Bar */}
         <SmartQuickAddBar onExpenseCreated={fetchDashboard} />
 
-        {/* Segmented Control Pills (Floating Control Capsule - Layer 2: Z2 - Centered) */}
-        <Box sx={{ display: 'flex', justifyContent: 'center', mb: { xs: 1.5, sm: 2 } }}>
+        {/* Segmented Control */}
+        <Box sx={{ display: 'flex', justifyContent: 'center', mb: { xs: 2, sm: 2.5 } }}>
           <Box
-            className="glass-control-surface"
+            role="tablist"
+            className="glass"
             sx={{
               display: 'inline-flex',
               alignItems: 'center',
-              p: { xs: 0.4, sm: 0.5 },
-              borderRadius: 9999,
-              gap: { xs: 0.25, sm: 0.4 },
+              p: 0.5,
+              borderRadius: 'var(--r-pill, 999px)',
+              gap: 0.5,
               maxWidth: '100%',
               overflowX: 'auto',
-              WebkitOverflowScrolling: 'touch',
-              '&::-webkit-scrollbar': { display: 'none' },
-              scrollbarWidth: 'none',
             }}
           >
             {(['overview', 'breakdown', 'balances', 'activity'] as const).map((tab) => {
@@ -315,37 +299,21 @@ function DashboardContent() {
                   size="small"
                   onClick={() => handleTabChange(tab)}
                   sx={{
-                    flex: { xs: 1, sm: 'none' },
-                    minWidth: 0,
-                    borderRadius: 9999,
-                    px: { xs: 1.25, sm: 2.25 },
-                    py: { xs: 0.4, sm: 0.55 },
-                    fontSize: { xs: '0.72rem', sm: '0.8rem' },
-                    fontWeight: active ? 650 : 500,
+                    borderRadius: 'var(--r-pill, 999px)',
+                    px: { xs: 1.5, sm: 2.5 },
+                    py: 0.5,
+                    fontSize: { xs: '0.78rem', sm: '0.84rem' },
+                    fontWeight: active ? 600 : 500,
                     textTransform: 'capitalize',
-                    whiteSpace: 'nowrap',
-                    flexShrink: 0,
-                    color: active
-                      ? (isLight ? '#0F172A' : '#FFFFFF')
-                      : 'text.secondary',
-                    bgcolor: active
-                      ? (isLight ? '#FFFFFF' : 'rgba(255, 255, 255, 0.12)')
-                      : 'transparent',
-                    border: active
-                      ? `1px solid ${isLight ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.14)'}`
-                      : '1px solid transparent',
-                    boxShadow: active
-                      ? isLight
-                        ? '0 1px 3px rgba(0, 0, 0, 0.06)'
-                        : '0 2px 6px rgba(0, 0, 0, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.15)'
-                      : 'none',
+                    color: active ? 'var(--ink-0, #f4f7f6)' : 'var(--ink-1, rgba(244,247,246,0.74))',
+                    bgcolor: active ? 'rgba(255, 255, 255, 0.10)' : 'transparent',
+                    boxShadow: active ? 'var(--highlight-top)' : 'none',
+                    border: active ? '1px solid var(--glass-2-border)' : '1px solid transparent',
                     '&:hover': {
-                      bgcolor: active
-                        ? (isLight ? '#FFFFFF' : 'rgba(255, 255, 255, 0.15)')
-                        : isLight ? 'rgba(0,0,0,0.03)' : 'rgba(255, 255, 255, 0.04)',
-                      color: active ? (isLight ? '#0F172A' : '#FFFFFF') : 'text.primary',
+                      bgcolor: active ? 'rgba(255, 255, 255, 0.12)' : 'rgba(255, 255, 255, 0.04)',
+                      color: 'var(--ink-0, #f4f7f6)',
                     },
-                    transition: 'all 0.18s cubic-bezier(0.16, 1, 0.3, 1)',
+                    transition: 'all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)',
                   }}
                 >
                   {tab}
@@ -355,516 +323,241 @@ function DashboardContent() {
           </Box>
         </Box>
 
-        {/* Financial Metrics Cards (Apple visionOS Liquid Glass Panels) */}
+        {/* Financial Metrics Cards */}
         {(activeTab === 'overview' || activeTab === 'balances') && (
-        <Grid data-tour="financial-overview" container spacing={{ xs: 1.25, sm: 1.75 }} sx={{ mb: { xs: 2, sm: 2.5 } }}>
-          {/* Card 1: Net Balance (Primary Hero Metric with Ambient Emerald Reflection) */}
+        <Grid container spacing={{ xs: 1.5, sm: 2 }} sx={{ mb: { xs: 2.5, sm: 3 } }}>
+          {/* Card 1: Net Balance */}
           <Grid size={{ xs: 6, sm: 6, md: 3 }}>
-            <Card
-              className="glass-secondary glass-specular-top"
-              sx={{
-                p: { xs: 1.25, sm: 1.75 },
-                height: '100%',
-                borderRadius: { xs: 2.5, sm: 3 },
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-              }}
+            <Box
+              className="glass p-4 sm:p-5 rounded-[var(--r-lg)] h-full flex flex-col justify-between"
             >
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: { xs: 0.5, sm: 1 } }}>
-                <Typography variant="caption" sx={{ fontWeight: 600, letterSpacing: '0.04em', color: 'text.secondary', textTransform: 'uppercase', fontSize: { xs: '0.62rem', sm: '0.72rem' } }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
+                <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[var(--ink-2)]">
                   Net Balance
-                </Typography>
+                </span>
                 <Box
                   sx={{
-                    width: { xs: 24, sm: 30 },
-                    height: { xs: 24, sm: 30 },
-                    borderRadius: 2,
-                    bgcolor: isLight ? 'rgba(5, 150, 105, 0.08)' : 'rgba(16, 185, 129, 0.12)',
-                    color: isLight ? '#059669' : '#34D399',
-                    border: `1px solid ${isLight ? 'rgba(5, 150, 105, 0.15)' : 'rgba(16, 185, 129, 0.25)'}`,
+                    width: 28,
+                    height: 28,
+                    borderRadius: 'var(--r-sm, 10px)',
+                    bgcolor: 'rgba(52, 211, 153, 0.12)',
+                    color: 'var(--accent, #34d399)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
                 >
-                  <AccountBalanceWallet sx={{ fontSize: { xs: 14, sm: 17 } }} />
+                  <AccountBalanceWallet sx={{ fontSize: 16 }} />
                 </Box>
               </Box>
 
               {loading ? (
-                <Skeleton width="70%" height={28} />
+                <Skeleton width="70%" height={32} />
               ) : (
-                <Typography
-                  variant="h5"
-                  fontWeight={700}
-                  sx={{
-                    letterSpacing: '-0.025em',
-                    fontVariantNumeric: 'tabular-nums',
-                    fontFeatureSettings: '"tnum"',
-                    fontSize: { xs: '1.1rem', sm: '1.3rem', md: '1.45rem' },
-                    color: (data?.totalBalance ?? 0) >= 0 ? (isLight ? '#059669' : '#34D399') : '#EF4444',
-                    mb: 0.25,
-                  }}
+                <div
+                  className={`text-[24px] sm:text-[28px] font-semibold font-mono tabular-nums leading-tight ${
+                    (data?.totalBalance ?? 0) >= 0 ? 'text-[var(--pos)]' : 'text-[var(--neg)]'
+                  }`}
                 >
                   {formatCurrency(data?.totalBalance ?? 0)}
-                </Typography>
+                </div>
               )}
 
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: { xs: 0.5, sm: 1 } }}>
-                <Chip
-                  size="small"
-                  label={(data?.totalBalance ?? 0) >= 0 ? 'Positive Equity' : 'Settlement Req'}
-                  sx={{
-                    height: { xs: 18, sm: 22 },
-                    fontSize: { xs: '0.62rem', sm: '0.7rem' },
-                    px: { xs: 0.5, sm: 1 },
-                    fontWeight: 700,
-                    bgcolor: (data?.totalBalance ?? 0) >= 0
-                      ? isLight ? 'rgba(5, 150, 105, 0.10)' : 'rgba(16, 185, 129, 0.14)'
-                      : 'rgba(239, 68, 68, 0.12)',
-                    color: (data?.totalBalance ?? 0) >= 0
-                      ? isLight ? '#059669' : '#34D399'
-                      : '#EF4444',
-                    border: `1px solid ${(data?.totalBalance ?? 0) >= 0 ? (isLight ? 'rgba(5, 150, 105, 0.2)' : 'rgba(16, 185, 129, 0.3)') : 'rgba(239, 68, 68, 0.25)'}`,
-                  }}
-                />
-              </Box>
-            </Card>
+              <span className="text-[12px] text-[var(--ink-2)] mt-2">
+                {(data?.totalBalance ?? 0) >= 0 ? 'net positive' : 'settlement needed'}
+              </span>
+            </Box>
           </Grid>
 
-          {/* Card 2: You Owe (Subtle Crimson Liquid Glass Reflection) */}
+          {/* Card 2: You Owe */}
           <Grid size={{ xs: 6, sm: 6, md: 3 }}>
-            <Card
-              className="glass-secondary glass-specular-top"
-              sx={{
-                p: { xs: 1.25, sm: 1.75 },
-                height: '100%',
-                borderRadius: { xs: 2.5, sm: 3 },
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-              }}
+            <Box
+              className="glass p-4 sm:p-5 rounded-[var(--r-lg)] h-full flex flex-col justify-between"
             >
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: { xs: 0.5, sm: 1 } }}>
-                <Typography variant="caption" sx={{ fontWeight: 600, letterSpacing: '0.04em', color: 'text.secondary', textTransform: 'uppercase', fontSize: { xs: '0.62rem', sm: '0.72rem' } }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
+                <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[var(--ink-2)]">
                   You Owe
-                </Typography>
+                </span>
                 <Box
                   sx={{
-                    width: { xs: 24, sm: 30 },
-                    height: { xs: 24, sm: 30 },
-                    borderRadius: 2,
-                    bgcolor: 'rgba(239, 68, 68, 0.10)',
-                    color: '#EF4444',
-                    border: '1px solid rgba(239, 68, 68, 0.20)',
+                    width: 28,
+                    height: 28,
+                    borderRadius: 'var(--r-sm, 10px)',
+                    bgcolor: 'rgba(251, 113, 133, 0.12)',
+                    color: 'var(--neg, #fb7185)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
                 >
-                  <CallMade sx={{ fontSize: { xs: 14, sm: 17 } }} />
+                  <CallMade sx={{ fontSize: 16 }} />
                 </Box>
               </Box>
 
               {loading ? (
-                <Skeleton width="60%" height={28} />
+                <Skeleton width="60%" height={32} />
               ) : (
-                <Typography
-                  variant="h5"
-                  fontWeight={700}
-                  sx={{
-                    letterSpacing: '-0.025em',
-                    fontVariantNumeric: 'tabular-nums',
-                    fontFeatureSettings: '"tnum"',
-                    fontSize: { xs: '1.1rem', sm: '1.3rem', md: '1.45rem' },
-                    color: '#F87171',
-                    mb: 0.25,
-                  }}
-                >
+                <div className="text-[24px] sm:text-[28px] font-semibold font-mono tabular-nums leading-tight text-[var(--neg)]">
                   {formatCurrency(data?.youOwe ?? 0)}
-                </Typography>
+                </div>
               )}
 
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: { xs: 0.5, sm: 1 } }}>
-                <Chip
-                  size="small"
-                  label={data?.youOwe ? 'Pay Friends' : 'All Clear'}
-                  sx={{
-                    height: { xs: 18, sm: 22 },
-                    fontSize: { xs: '0.62rem', sm: '0.7rem' },
-                    px: { xs: 0.5, sm: 1 },
-                    fontWeight: 700,
-                    bgcolor: 'rgba(239, 68, 68, 0.10)',
-                    color: '#EF4444',
-                    border: '1px solid rgba(239, 68, 68, 0.22)',
-                  }}
-                />
-              </Box>
-            </Card>
+              <span className="text-[12px] text-[var(--ink-2)] mt-2">
+                {data?.youOwe ? 'pending balance' : 'all settled'}
+              </span>
+            </Box>
           </Grid>
 
-          {/* Card 3: Owed to You (Subtle Emerald Liquid Glass Reflection) */}
+          {/* Card 3: Owed to You */}
           <Grid size={{ xs: 6, sm: 6, md: 3 }}>
-            <Card
-              className="glass-secondary glass-specular-top"
-              sx={{
-                p: { xs: 1.25, sm: 1.75 },
-                height: '100%',
-                borderRadius: { xs: 2.5, sm: 3 },
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-              }}
+            <Box
+              className="glass p-4 sm:p-5 rounded-[var(--r-lg)] h-full flex flex-col justify-between"
             >
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: { xs: 0.5, sm: 1 } }}>
-                <Typography variant="caption" sx={{ fontWeight: 600, letterSpacing: '0.04em', color: 'text.secondary', textTransform: 'uppercase', fontSize: { xs: '0.62rem', sm: '0.72rem' } }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
+                <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[var(--ink-2)]">
                   Owed to You
-                </Typography>
+                </span>
                 <Box
                   sx={{
-                    width: { xs: 24, sm: 30 },
-                    height: { xs: 24, sm: 30 },
-                    borderRadius: 2,
-                    bgcolor: isLight ? 'rgba(5, 150, 105, 0.1)' : 'rgba(16, 185, 129, 0.14)',
-                    color: isLight ? '#059669' : '#34D399',
-                    border: `1px solid ${isLight ? 'rgba(5, 150, 105, 0.25)' : 'rgba(16, 185, 129, 0.3)'}`,
+                    width: 28,
+                    height: 28,
+                    borderRadius: 'var(--r-sm, 10px)',
+                    bgcolor: 'rgba(52, 211, 153, 0.12)',
+                    color: 'var(--pos, #34d399)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
                 >
-                  <CallReceived sx={{ fontSize: { xs: 14, sm: 17 } }} />
+                  <CallReceived sx={{ fontSize: 16 }} />
                 </Box>
               </Box>
 
               {loading ? (
-                <Skeleton width="60%" height={28} animation="wave" />
+                <Skeleton width="60%" height={32} />
               ) : (
-                <Typography
-                  variant="h5"
-                  fontWeight={700}
-                  sx={{
-                    letterSpacing: '-0.025em',
-                    fontVariantNumeric: 'tabular-nums',
-                    fontFeatureSettings: '"tnum"',
-                    fontSize: { xs: '1.1rem', sm: '1.3rem', md: '1.45rem' },
-                    color: isLight ? '#059669' : '#34D399',
-                    mb: 0.25,
-                  }}
-                >
+                <div className="text-[24px] sm:text-[28px] font-semibold font-mono tabular-nums leading-tight text-[var(--pos)]">
                   {formatCurrency(data?.owedToYou ?? 0)}
-                </Typography>
+                </div>
               )}
 
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: { xs: 0.5, sm: 1 } }}>
-                <Chip
-                  size="small"
-                  label={data?.owedToYou ? 'Receivable' : 'Settled'}
-                  sx={{
-                    height: { xs: 18, sm: 22 },
-                    fontSize: { xs: '0.62rem', sm: '0.7rem' },
-                    px: { xs: 0.5, sm: 1 },
-                    fontWeight: 700,
-                    bgcolor: isLight ? 'rgba(5, 150, 105, 0.10)' : 'rgba(16, 185, 129, 0.14)',
-                    color: isLight ? '#059669' : '#34D399',
-                    border: `1px solid ${isLight ? 'rgba(5, 150, 105, 0.2)' : 'rgba(16, 185, 129, 0.28)'}`,
-                  }}
-                />
-              </Box>
-            </Card>
+              <span className="text-[12px] text-[var(--ink-2)] mt-2">
+                {data?.owedToYou ? 'to collect' : 'no receivables'}
+              </span>
+            </Box>
           </Grid>
 
           {/* Card 4: This Month */}
           <Grid size={{ xs: 6, sm: 6, md: 3 }}>
-            <Card
-              className="glass-secondary glass-specular-top"
-              sx={{
-                p: { xs: 1.25, sm: 1.75 },
-                height: '100%',
-                borderRadius: { xs: 2.5, sm: 3 },
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-              }}
+            <Box
+              className="glass p-4 sm:p-5 rounded-[var(--r-lg)] h-full flex flex-col justify-between"
             >
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: { xs: 0.5, sm: 1 } }}>
-                <Typography variant="caption" sx={{ fontWeight: 600, letterSpacing: '0.04em', color: 'text.secondary', textTransform: 'uppercase', fontSize: { xs: '0.62rem', sm: '0.72rem' } }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
+                <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[var(--ink-2)]">
                   This Month
-                </Typography>
+                </span>
                 <Box
                   sx={{
-                    width: { xs: 24, sm: 30 },
-                    height: { xs: 24, sm: 30 },
-                    borderRadius: 2,
-                    bgcolor: isLight ? 'rgba(0, 0, 0, 0.04)' : 'rgba(255, 255, 255, 0.06)',
-                    color: 'text.secondary',
-                    border: `1px solid ${isLight ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.09)'}`,
+                    width: 28,
+                    height: 28,
+                    borderRadius: 'var(--r-sm, 10px)',
+                    bgcolor: 'rgba(255, 255, 255, 0.06)',
+                    color: 'var(--ink-1)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
                 >
-                  {data?.thisMonth?.change && data.thisMonth.change > 0 ? (
-                    <TrendingUp sx={{ fontSize: { xs: 14, sm: 17 }, color: '#EF4444' }} />
-                  ) : (
-                    <TrendingDown sx={{ fontSize: { xs: 14, sm: 17 }, color: isLight ? '#059669' : '#34D399' }} />
-                  )}
+                  <CalendarToday sx={{ fontSize: 15 }} />
                 </Box>
               </Box>
 
               {loading ? (
-                <Skeleton width="60%" height={28} />
+                <Skeleton width="60%" height={32} />
               ) : (
-                <Typography
-                  variant="h5"
-                  fontWeight={700}
-                  sx={{
-                    letterSpacing: '-0.025em',
-                    fontVariantNumeric: 'tabular-nums',
-                    fontFeatureSettings: '"tnum"',
-                    fontSize: { xs: '1.1rem', sm: '1.3rem', md: '1.45rem' },
-                    color: 'text.primary',
-                    mb: 0.25,
-                  }}
-                >
+                <div className="text-[24px] sm:text-[28px] font-semibold font-mono tabular-nums leading-tight text-[var(--ink-0)]">
                   {formatCurrency(data?.thisMonth?.total ?? 0)}
-                </Typography>
+                </div>
               )}
 
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: { xs: 0.5, sm: 1 } }}>
-                {data?.thisMonth?.change !== undefined ? (
-                  <Chip
-                    size="small"
-                    label={`${data.thisMonth.change > 0 ? '+' : ''}${data.thisMonth.change}%`}
-                    sx={{
-                      height: { xs: 18, sm: 22 },
-                      fontSize: { xs: '0.62rem', sm: '0.7rem' },
-                      px: { xs: 0.5, sm: 1 },
-                      fontWeight: 700,
-                      bgcolor: data.thisMonth.change > 0 ? 'rgba(239, 68, 68, 0.10)' : (isLight ? 'rgba(5, 150, 105, 0.10)' : 'rgba(16, 185, 129, 0.14)'),
-                      color: data.thisMonth.change > 0 ? '#EF4444' : (isLight ? '#059669' : '#34D399'),
-                      border: `1px solid ${data.thisMonth.change > 0 ? 'rgba(239, 68, 68, 0.22)' : (isLight ? 'rgba(5, 150, 105, 0.2)' : 'rgba(16, 185, 129, 0.28)')}`,
-                    }}
-                  />
-                ) : (
-                  <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>
-                    {data?.thisMonth?.count ?? 0} txns
-                  </Typography>
-                )}
-              </Box>
-            </Card>
+              <span className="text-[12px] text-[var(--ink-2)] mt-2">
+                {data?.thisMonth?.change !== undefined && (data?.thisMonth?.total ?? 0) > 0
+                  ? `${data.thisMonth.change > 0 ? '+' : ''}${data.thisMonth.change}% vs last month`
+                  : '—'}
+              </span>
+            </Box>
           </Grid>
         </Grid>
         )}
 
-        {/* Balances & Settlement Action Spotlight (Liquid Glass Banner) */}
-        {activeTab === 'balances' && (
-          <Card
-            className="glass-secondary glass-specular-top glass-accent-emerald"
-            sx={{
-              p: 3,
-              mb: 4,
-              borderRadius: 4,
-              display: 'flex',
-              flexDirection: { xs: 'column', md: 'row' },
-              alignItems: { xs: 'flex-start', md: 'center' },
-              justifyContent: 'space-between',
-              gap: 2,
-            }}
-          >
+        {/* Compact Single FairScore Card */}
+        {activeTab === 'overview' && (
+          <Box className="glass p-5 rounded-[var(--r-lg)] mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
               <Box
                 sx={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: 3,
-                  bgcolor: isLight ? 'rgba(5, 150, 105, 0.10)' : 'rgba(16, 185, 129, 0.15)',
-                  color: isLight ? '#059669' : '#34D399',
-                  border: `1px solid ${isLight ? 'rgba(5, 150, 105, 0.2)' : 'rgba(16, 185, 129, 0.3)'}`,
+                  width: 44,
+                  height: 44,
+                  borderRadius: 'var(--r-md, 14px)',
+                  bgcolor: 'rgba(52, 211, 153, 0.14)',
+                  color: 'var(--accent, #34d399)',
+                  border: '1px solid rgba(52, 211, 153, 0.25)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
-                <Handshake sx={{ fontSize: 24 }} />
+                <EmojiEvents sx={{ fontSize: 22 }} />
               </Box>
               <Box>
-                <Typography variant="subtitle1" fontWeight={750} sx={{ color: 'text.primary' }}>
-                  Smart Debt Simplification & Direct Settlements
-                </Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.825rem' }}>
-                  {data?.pendingSettlements || 0} pending settlements. Settle directly with UPI QR codes in 1 click without extra transactions.
-                </Typography>
-              </Box>
-            </Box>
-            <Box sx={{ display: 'flex', gap: 1.5, alignSelf: { xs: 'stretch', md: 'center' } }}>
-              <Button
-                variant="contained"
-                component={Link}
-                href="/settlements"
-                prefetch={true}
-                startIcon={<CheckCircleOutlined fontSize="small" />}
-                sx={{
-                  borderRadius: 2.5,
-                  fontWeight: 700,
-                  bgcolor: isLight ? '#059669' : '#10B981',
-                  color: '#FFFFFF',
-                  textTransform: 'none',
-                  px: 3,
-                  boxShadow: '0 4px 14px rgba(16,185,129,0.3)',
-                  '&:hover': {
-                    bgcolor: isLight ? '#047857' : '#059669',
-                    boxShadow: '0 6px 20px rgba(16,185,129,0.4)',
-                  },
-                }}
-              >
-                Review & Settle Up
-              </Button>
-            </Box>
-          </Card>
-        )}
-
-        {/* Karma & Telemetry Spotlight */}
-        {activeTab === 'overview' && (
-        <Grid container spacing={{ xs: 1.5, sm: 2.5 }} sx={{ mb: 4 }}>
-          <Grid size={{ xs: 12, md: 8 }}>
-            <Card
-              className="glass-secondary glass-specular-top"
-              sx={{
-                p: { xs: 2, sm: 2.75 },
-                borderRadius: 4,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: 2,
-                cursor: 'pointer',
-                border: `1px solid ${isLight ? 'rgba(255, 255, 255, 0.85)' : 'rgba(255, 255, 255, 0.10)'}`,
-                '&:hover': {
-                  borderColor: isLight ? 'rgba(0, 0, 0, 0.15)' : 'rgba(255, 255, 255, 0.22)',
-                  boxShadow: isLight ? '0 12px 32px rgba(15, 23, 42, 0.08)' : '0 16px 40px -8px rgba(0, 0, 0, 0.65)',
-                },
-              }}
-              onClick={() => router.push('/fairscore')}
-            >
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                <Box
-                  sx={{
-                    width: 48,
-                    height: 48,
-                    borderRadius: 3,
-                    bgcolor: isLight ? 'rgba(5, 150, 105, 0.10)' : 'rgba(16, 185, 129, 0.15)',
-                    color: isLight ? '#059669' : '#34D399',
-                    border: `1px solid ${isLight ? 'rgba(5, 150, 105, 0.2)' : 'rgba(16, 185, 129, 0.3)'}`,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <EmojiEvents sx={{ fontSize: 24 }} />
-                </Box>
-                <Box>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Typography variant="subtitle1" fontWeight={700} sx={{ color: 'text.primary', fontSize: '0.9rem' }}>
-                      FairScore: {fairScore} / 1000
-                    </Typography>
-                    <Chip
-                      label={`${tier} Tier`}
-                      size="small"
-                      sx={{
-                        bgcolor: isLight ? 'rgba(5, 150, 105, 0.10)' : 'rgba(16, 185, 129, 0.15)',
-                        color: isLight ? '#059669' : '#34D399',
-                        fontWeight: 700,
-                        height: 20,
-                        fontSize: '0.675rem',
-                        border: `1px solid ${isLight ? 'rgba(5, 150, 105, 0.2)' : 'rgba(16, 185, 129, 0.3)'}`,
-                      }}
-                    />
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Typography variant="subtitle1" fontWeight={600} sx={{ color: 'var(--ink-0)', fontSize: '0.95rem' }}>
+                    FairScore: {fairScore} / 1000
+                  </Typography>
+                  <Box
+                    sx={{
+                      px: 1,
+                      py: 0.2,
+                      borderRadius: 'var(--r-sm, 10px)',
+                      bgcolor: 'rgba(52, 211, 153, 0.14)',
+                      color: 'var(--accent, #34d399)',
+                      border: '1px solid rgba(52, 211, 153, 0.25)',
+                      fontSize: '0.72rem',
+                      fontWeight: 600,
+                    }}
+                  >
+                    {tier} Tier
                   </Box>
-                  <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.8rem' }}>
-                    Top 8% of reliable friends. Zero delinquent settlements this quarter.
-                  </Typography>
                 </Box>
+                <Typography variant="body2" sx={{ color: 'var(--ink-1)', fontSize: '0.82rem', mt: 0.25 }}>
+                  Active streak: {streakDays} days
+                </Typography>
               </Box>
+            </Box>
 
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                <Box sx={{ textAlign: 'right', display: { xs: 'none', sm: 'block' } }}>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', fontWeight: 600 }}>
-                    STREAK
-                  </Typography>
-                  <Typography variant="subtitle2" sx={{ color: '#F59E0B', fontWeight: 800 }}>
-                    🔥 {streakDays} Days
-                  </Typography>
-                </Box>
-                <Button
-                  size="small"
-                  variant="outlined"
-                  endIcon={<ArrowForward fontSize="small" />}
-                  className="glass-tertiary"
-                  sx={{
-                    borderColor: isLight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.12)',
-                    color: 'text.primary',
-                    borderRadius: 2,
-                    fontWeight: 600,
-                    textTransform: 'none',
-                    '&:hover': {
-                      borderColor: isLight ? '#059669' : '#10B981',
-                      bgcolor: isLight ? 'rgba(5, 150, 105, 0.08)' : 'rgba(16, 185, 129, 0.12)',
-                    },
-                  }}
-                >
-                  View Karma
-                </Button>
-              </Box>
-            </Card>
-          </Grid>
-
-          <Grid size={{ xs: 12, md: 4 }}>
-            <Card
-              className="glass-secondary glass-specular-top"
+            <Button
+              size="small"
+              component={Link}
+              href="/fairscore"
+              prefetch={true}
+              variant="outlined"
+              className="glass"
+              endIcon={<ArrowForward fontSize="small" />}
               sx={{
-                p: { xs: 2, sm: 2.75 },
-                borderRadius: 4,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                height: '100%',
-                cursor: 'pointer',
-                border: `1px solid ${isLight ? 'rgba(255, 255, 255, 0.85)' : 'rgba(255, 255, 255, 0.10)'}`,
-                '&:hover': {
-                  borderColor: isLight ? 'rgba(0, 0, 0, 0.15)' : 'rgba(255, 255, 255, 0.22)',
-                  boxShadow: isLight ? '0 12px 32px rgba(15, 23, 42, 0.08)' : '0 16px 40px -8px rgba(0, 0, 0, 0.65)',
-                },
+                borderRadius: 'var(--r-md, 14px)',
+                borderColor: 'var(--glass-1-border)',
+                color: 'var(--ink-0)',
+                textTransform: 'none',
+                fontWeight: 600,
+                px: 2,
+                py: 0.6,
+                fontSize: '0.82rem',
+                '&:hover': { bgcolor: 'rgba(255, 255, 255, 0.06)' },
               }}
-              onClick={() => router.push('/analytics')}
             >
-              <Box>
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                  Financial Velocity
-                </Typography>
-                <Typography variant="subtitle1" fontWeight={700} sx={{ color: 'text.primary', mt: 0.25 }}>
-                  94.2% Settlement Rate
-                </Typography>
-                <Typography variant="caption" sx={{ color: isLight ? '#059669' : '#34D399', fontWeight: 700 }}>
-                  2.4x faster debt resolution
-                </Typography>
-              </Box>
-              <Box
-                sx={{
-                  p: 1.5,
-                  borderRadius: 2.5,
-                  bgcolor: isLight ? 'rgba(5, 150, 105, 0.12)' : 'rgba(16, 185, 129, 0.15)',
-                  color: isLight ? '#059669' : '#34D399',
-                  border: `1px solid ${isLight ? 'rgba(5, 150, 105, 0.25)' : 'rgba(16, 185, 129, 0.3)'}`,
-                  display: 'flex',
-                }}
-              >
-                <Insights />
-              </Box>
-            </Card>
-          </Grid>
-        </Grid>
+              View details
+            </Button>
+          </Box>
         )}
 
         {/* Charts & Analytics Row (Liquid Glass Chart Containers) */}
@@ -883,10 +576,10 @@ function DashboardContent() {
               <CardContent sx={{ p: { xs: 2, sm: 2.5, md: 3 } }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
                   <Box>
-                    <Typography variant="h6" fontWeight={700} sx={{ letterSpacing: '-0.01em' }}>
-                      Spending Velocity
+                    <Typography variant="h6" fontWeight={700} sx={{ letterSpacing: '-0.01em', color: 'var(--ink-0)' }}>
+                      Spending Trend
                     </Typography>
-                    <Typography variant="caption" color="text.secondary">
+                    <Typography variant="caption" sx={{ color: 'var(--ink-1)' }}>
                       Monthly transaction flow & shared obligations
                     </Typography>
                   </Box>
@@ -896,9 +589,9 @@ function DashboardContent() {
                     href="/analytics"
                     prefetch={true}
                     endIcon={<ArrowForward fontSize="small" />}
-                    sx={{ color: isLight ? '#059669' : '#34D399', fontWeight: 600, fontSize: '0.8rem', textTransform: 'none' }}
+                    sx={{ color: 'var(--accent, #34d399)', fontWeight: 600, fontSize: '0.8rem', textTransform: 'none' }}
                   >
-                    Deep Analytics
+                    Insights
                   </Button>
                 </Box>
 

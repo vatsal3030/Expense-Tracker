@@ -9,6 +9,7 @@ import {
   CurrencyExchange, SwapHoriz, TrendingUp, Public, Refresh,
 } from '@mui/icons-material';
 import AppLayout from '@/components/layout/AppLayout';
+import PageHeader from '@/components/layout/PageHeader';
 import { useAuth } from '@/providers/AuthProvider';
 import { fxApi } from '@/lib/api';
 import { useRouter } from 'next/navigation';
@@ -23,13 +24,6 @@ const POPULAR_PAIRS = [
   { from: 'SGD', to: 'INR' },
   { from: 'USD', to: 'EUR' },
 ];
-
-const FLAG_EMOJI: Record<string, string> = {
-  INR: '🇮🇳', USD: '🇺🇸', EUR: '🇪🇺', GBP: '🇬🇧', AED: '🇦🇪', THB: '🇹🇭',
-  JPY: '🇯🇵', SGD: '🇸🇬', AUD: '🇦🇺', CAD: '🇨🇦', CHF: '🇨🇭', CNY: '🇨🇳',
-  HKD: '🇭🇰', KRW: '🇰🇷', MYR: '🇲🇾', NZD: '🇳🇿', PHP: '🇵🇭', SEK: '🇸🇪',
-  TWD: '🇹🇼', ZAR: '🇿🇦',
-};
 
 export default function CurrencyPage() {
   const theme = useTheme();
@@ -96,9 +90,10 @@ export default function CurrencyPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fromCurrency, toCurrency, amount]);
 
+  const DEFAULT_CURRENCIES = ['INR', 'USD', 'EUR', 'GBP', 'AED', 'CAD', 'JPY', 'AUD', 'SGD'];
   const currencies: string[] = rates?.currencies?.length
     ? rates.currencies
-    : Object.keys(FLAG_EMOJI);
+    : DEFAULT_CURRENCIES;
   const symbols: Record<string, string> = rates?.symbols || {
     USD: '$', INR: '₹', EUR: '€', GBP: '£', AED: 'د.إ', CAD: 'C$', JPY: '¥', AUD: 'A$', SGD: 'S$'
   };
@@ -113,34 +108,33 @@ export default function CurrencyPage() {
     <AppLayout>
       <Box sx={{ pb: { xs: 4, sm: 4 }, width: '100%', maxWidth: '100%', minWidth: 0, overflowX: 'hidden' }}>
         {/* Header */}
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: { xs: 1.25, sm: 1.75 }, flexWrap: 'wrap', gap: 1.5 }}>
-          <Box>
-            <Typography variant="h4" fontWeight={800} sx={{ fontSize: { xs: '1.35rem', sm: '1.65rem', md: '1.85rem' } }}>
-              Currency Exchange
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, fontSize: { xs: '0.78rem', sm: '0.85rem' }, display: { xs: 'none', sm: 'block' } }}>
-              Real-time FX rates — powered by ECB
-            </Typography>
-          </Box>
-          <Tooltip title="Refresh Rates">
-            <IconButton onClick={fetchRates} size="small" sx={{ bgcolor: isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.06)', border: `1px solid ${theme.palette.divider}` }}>
-              <Refresh fontSize="small" />
-            </IconButton>
-          </Tooltip>
-        </Box>
+        <PageHeader
+          title="Currency"
+          subtitle="Real-time exchange rates for multi-currency group expenses"
+          actions={
+            <Tooltip title="Refresh Rates">
+              <IconButton onClick={fetchRates} size="small" sx={{ color: 'var(--ink-0)', bgcolor: 'rgba(255, 255, 255, 0.05)', border: '1px solid var(--hairline)', borderRadius: 'var(--r-md)', p: 1 }}>
+                <Refresh fontSize="small" />
+              </IconButton>
+            </Tooltip>
+          }
+        />
 
         {/* Converter Card */}
         <Card
-          className="glass-secondary glass-specular-top"
+          className="glass"
           sx={{
-            borderRadius: { xs: 2.5, sm: 3 }, mb: { xs: 1.5, sm: 2 },
-            boxShadow: isLight ? '0 4px 16px rgba(0,0,0,0.04)' : '0 12px 30px rgba(0,0,0,0.35)',
+            borderRadius: 'var(--r-lg)',
+            mb: { xs: 1.5, sm: 2 },
+            border: '1px solid var(--hairline)',
+            boxShadow: 'var(--shadow-1)',
+            bgcolor: 'transparent',
           }}
         >
           <CardContent sx={{ p: { xs: 1.25, sm: 2.5 }, '&:last-child': { pb: { xs: 1.25, sm: 2.5 } } }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: { xs: 1.25, sm: 2 } }}>
-              <CurrencyExchange sx={{ color: isLight ? '#059669' : '#34D399', fontSize: { xs: 20, sm: 24 } }} />
-              <Typography variant="h6" fontWeight={800} sx={{ fontSize: { xs: '0.95rem', sm: '1.1rem' } }}>Convert Currency</Typography>
+              <CurrencyExchange sx={{ color: 'var(--accent)', fontSize: { xs: 20, sm: 24 } }} />
+              <Typography variant="h6" fontWeight={600} sx={{ fontSize: { xs: '0.95rem', sm: '1.1rem' }, color: 'var(--ink-0)' }}>Convert Currency</Typography>
             </Box>
 
             <Grid container spacing={{ xs: 1, sm: 1.75 }} sx={{ alignItems: 'center' }}>
@@ -159,7 +153,7 @@ export default function CurrencyPage() {
                   onChange={(e) => setFromCurrency(e.target.value)}
                 >
                   {currencies.map((c: string) => (
-                    <MenuItem key={c} value={c}>{FLAG_EMOJI[c] || '🌐'} {c}</MenuItem>
+                    <MenuItem key={c} value={c}>{c}</MenuItem>
                   ))}
                 </TextField>
               </Grid>
@@ -168,12 +162,13 @@ export default function CurrencyPage() {
                   size="small"
                   onClick={handleSwap}
                   sx={{
-                    bgcolor: isLight ? 'rgba(5, 150, 105, 0.08)' : 'rgba(16, 185, 129, 0.12)',
-                    border: `1px solid ${isLight ? 'rgba(5, 150, 105, 0.2)' : 'rgba(16, 185, 129, 0.3)'}`,
-                    '&:hover': { bgcolor: isLight ? 'rgba(5, 150, 105, 0.15)' : 'rgba(16, 185, 129, 0.2)' },
+                    bgcolor: 'rgba(255, 255, 255, 0.05)',
+                    border: '1px solid var(--hairline)',
+                    borderRadius: 'var(--r-sm)',
+                    '&:hover': { bgcolor: 'rgba(255, 255, 255, 0.1)' },
                   }}
                 >
-                  <SwapHoriz fontSize="small" sx={{ color: isLight ? '#059669' : '#34D399' }} />
+                  <SwapHoriz fontSize="small" sx={{ color: 'var(--accent)' }} />
                 </IconButton>
               </Grid>
               <Grid size={{ xs: 5, sm: 3 }}>
@@ -183,7 +178,7 @@ export default function CurrencyPage() {
                   onChange={(e) => setToCurrency(e.target.value)}
                 >
                   {currencies.map((c: string) => (
-                    <MenuItem key={c} value={c}>{FLAG_EMOJI[c] || '🌐'} {c}</MenuItem>
+                    <MenuItem key={c} value={c}>{c}</MenuItem>
                   ))}
                 </TextField>
               </Grid>
@@ -197,10 +192,10 @@ export default function CurrencyPage() {
                 border: `1px solid ${isLight ? 'rgba(5, 150, 105, 0.12)' : 'rgba(16, 185, 129, 0.15)'}`,
               }}>
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 0.25, fontSize: { xs: '0.72rem', sm: '0.78rem' } }}>
-                  {FLAG_EMOJI[result.from]} {result.fromSymbol}{Number(result.amount).toLocaleString('en-IN')} {result.from}
+                  {result.fromSymbol}{Number(result.amount).toLocaleString('en-IN')} {result.from}
                 </Typography>
                 <Typography variant="h5" fontWeight={900} sx={{ color: isLight ? '#059669' : '#34D399', lineHeight: 1.2, fontSize: { xs: '1.25rem', sm: '1.65rem' } }}>
-                  {FLAG_EMOJI[result.to]} {result.toSymbol}{Number(result.converted).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                  {result.toSymbol}{Number(result.converted).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
                   <Typography component="span" variant="body2" fontWeight={600} sx={{ ml: 1, color: 'text.secondary', fontSize: { xs: '0.78rem', sm: '0.875rem' } }}>
                     {result.to}
                   </Typography>
@@ -258,9 +253,9 @@ export default function CurrencyPage() {
                   >
                     <CardContent sx={{ p: { xs: 1.25, sm: 2 }, '&:last-child': { pb: { xs: 1.25, sm: 2 } } }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.5 }}>
-                        <Typography sx={{ fontSize: { xs: '0.95rem', sm: '1.1rem' } }}>{FLAG_EMOJI[pair.from]}</Typography>
+                        <Typography variant="caption" fontWeight={700} sx={{ color: 'var(--ink-0)' }}>{pair.from}</Typography>
                         <Typography variant="caption" fontWeight={700} color="text.secondary">→</Typography>
-                        <Typography sx={{ fontSize: { xs: '0.95rem', sm: '1.1rem' } }}>{FLAG_EMOJI[pair.to]}</Typography>
+                        <Typography variant="caption" fontWeight={700} sx={{ color: 'var(--accent)' }}>{pair.to}</Typography>
                       </Box>
                       <Typography variant="body2" fontWeight={600} sx={{ fontSize: { xs: '0.75rem', sm: '0.8rem' }, color: 'text.secondary' }}>
                         {pair.from}/{pair.to}

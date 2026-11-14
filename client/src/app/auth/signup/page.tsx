@@ -246,19 +246,6 @@ function SignupForm() {
           {/* Header Brand Bar */}
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
             <BrandLogo size="sm" asLink={false} />
-            <Chip
-              label="Free Forever"
-              size="small"
-              sx={{
-                height: 20,
-                fontSize: '0.65rem',
-                fontWeight: 700,
-                bgcolor: isLight ? 'rgba(5, 150, 105, 0.08)' : 'rgba(16, 185, 129, 0.1)',
-                color: isLight ? '#059669' : '#34D399',
-                border: `1px solid ${isLight ? 'rgba(5, 150, 105, 0.2)' : 'rgba(52, 211, 153, 0.25)'}`,
-                borderRadius: 1.5,
-              }}
-            />
           </Box>
 
           {/* Heading */}
@@ -684,12 +671,12 @@ function SignupForm() {
                   gap: 0.75,
                   mt: 2,
                   pt: 1.5,
-                  borderTop: `1px solid ${isLight ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.05)'}`,
+                  borderTop: '1px solid var(--hairline)',
                 }}
               >
-                <SecurityOutlined sx={{ fontSize: 14, color: 'text.secondary', opacity: 0.7 }} />
-                <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.68rem', opacity: 0.8 }}>
-                  By registering you agree to FairShare Terms & Privacy Policy
+                <SecurityOutlined sx={{ fontSize: 14, color: 'var(--ink-2)' }} />
+                <Typography variant="caption" sx={{ fontSize: '0.75rem', color: 'var(--ink-2)' }}>
+                  Secured by Supabase Auth
                 </Typography>
               </Box>
             </>
@@ -697,7 +684,7 @@ function SignupForm() {
         </Box>
       </Box>
 
-      {/* RIGHT HERO PANEL (Animated Rotating Customer Review Cards) */}
+      {/* RIGHT HERO PANEL: Static Liquid Glass Preview */}
       <Box
         sx={{
           display: { xs: 'none', md: 'flex' },
@@ -711,149 +698,81 @@ function SignupForm() {
           maxHeight: '100vh',
           boxSizing: 'border-box',
           overflow: 'hidden',
-          background: isLight
-            ? 'linear-gradient(145deg, #F0FDF4 0%, #E2E8F0 50%, #ECFDF5 100%)'
-            : 'linear-gradient(145deg, #05080E 0%, #0A111E 50%, #061916 100%)',
-          borderLeft: `1px solid ${isLight ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.08)'}`,
+          borderLeft: '1px solid var(--hairline)',
         }}
       >
-        {/* Subtle Ambient Vignette */}
-        <Box
-          sx={{
-            position: 'absolute',
-            width: 450,
-            height: 450,
-            borderRadius: '50%',
-            background: 'radial-gradient(circle, rgba(16, 185, 129, 0.12) 0%, transparent 70%)',
-            top: '-5%',
-            right: '-5%',
-            filter: 'blur(70px)',
-            pointerEvents: 'none',
-          }}
-        />
-
-        {/* Carousel Container */}
-        <Box sx={{ width: '100%', maxWidth: 460, position: 'relative', zIndex: 1 }}>
-          {/* Active Review Card with Smooth CSS Transition */}
-          <Paper
-            elevation={0}
+        <Box sx={{ width: '100%', maxWidth: 440, position: 'relative', zIndex: 1 }}>
+          <Box
+            className="glass"
             sx={{
-              p: 3.5,
-              borderRadius: 3.5,
-              bgcolor: isLight ? '#FFFFFF' : '#0E1422',
-              border: `1px solid ${isLight ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.09)'}`,
-              boxShadow: isLight
-                ? '0 16px 36px -8px rgba(15, 23, 42, 0.1)'
-                : '0 24px 48px -12px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.05)',
-              minHeight: 220,
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between',
-              position: 'relative',
-              transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+              p: 3,
+              borderRadius: 'var(--r-xl)',
+              border: '1px solid var(--hairline)',
+              boxShadow: 'var(--shadow-2)',
             }}
           >
-            <FormatQuote
-              sx={{
-                position: 'absolute',
-                top: 16,
-                right: 20,
-                fontSize: 36,
-                color: isLight ? 'rgba(14, 98, 69, 0.12)' : 'rgba(52, 211, 153, 0.15)',
-              }}
-            />
-
-            {/* Stars */}
-            <Box sx={{ mb: 1.5 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: '#F59E0B' }}>
-                {'★★★★★'}
-                <Typography variant="caption" sx={{ ml: 1, fontWeight: 700, color: 'text.secondary', fontSize: '0.72rem' }}>
-                  5.0 Verified User
-                </Typography>
-              </Box>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+              <Typography variant="caption" sx={{ color: 'var(--ink-2)', textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600 }}>
+                Sample Preview
+              </Typography>
+              <Chip label="Live Demo" size="small" sx={{ height: 20, fontSize: '0.65rem', bgcolor: 'rgba(52, 211, 153, 0.12)', color: 'var(--accent)', border: '1px solid rgba(52, 211, 153, 0.25)' }} />
             </Box>
 
-            {/* Quote Body */}
-            <Typography
-              variant="body1"
-              sx={{
-                fontWeight: 600,
-                color: 'text.primary',
-                fontSize: '0.98rem',
-                lineHeight: 1.55,
-                mb: 2.5,
-                fontStyle: 'normal',
-              }}
-            >
-              &ldquo;{currentReview.quote}&rdquo;
+            <Box sx={{ mb: 3 }}>
+              <Typography variant="caption" sx={{ color: 'var(--ink-2)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                Group Spending
+              </Typography>
+              <Typography sx={{ fontSize: '28px', fontWeight: 600, color: 'var(--ink-0)', fontVariantNumeric: 'tabular-nums', mt: 0.5 }}>
+                ₹8,640
+              </Typography>
+              <Typography variant="caption" sx={{ color: 'var(--ink-1)' }}>
+                4 friends • All balances reconciled
+              </Typography>
+            </Box>
+
+            <Typography variant="caption" sx={{ color: 'var(--ink-2)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.06em', display: 'block', mb: 1 }}>
+              Optimized Settlements
             </Typography>
 
-            {/* Reviewer Details */}
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-              <Avatar
-                sx={{
-                  width: 38,
-                  height: 38,
-                  bgcolor: currentReview.color,
-                  fontSize: '0.85rem',
-                  fontWeight: 700,
-                  color: '#FFFFFF',
-                }}
-              >
-                {currentReview.avatar}
-              </Avatar>
-              <Box>
-                <Typography variant="subtitle2" fontWeight={750} sx={{ fontSize: '0.88rem', lineHeight: 1.2 }}>
-                  {currentReview.author}
-                </Typography>
-                <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.72rem' }}>
-                  {currentReview.role} • {currentReview.location}
-                </Typography>
-              </Box>
-            </Box>
-          </Paper>
-
-          {/* Carousel Pagination Controls */}
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 2.5, px: 1 }}>
-            <Box sx={{ display: 'flex', gap: 1 }}>
-              {REVIEWS.map((_, i) => (
+            <Stack spacing={1}>
+              {[
+                { title: 'Settle with Sumeet', payer: 'Direct UPI transfer', amount: '₹1,450', isPos: true },
+                { title: 'Settle with Prince', payer: 'Direct UPI transfer', amount: '₹820', isPos: true },
+              ].map((row, i) => (
                 <Box
                   key={i}
-                  onClick={() => setReviewIdx(i)}
                   sx={{
-                    width: i === reviewIdx ? 24 : 8,
-                    height: 8,
-                    borderRadius: 4,
-                    bgcolor: i === reviewIdx ? '#10B981' : isLight ? 'rgba(0,0,0,0.15)' : 'rgba(255,255,255,0.15)',
-                    cursor: 'pointer',
-                    transition: 'all 0.25s ease',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    p: 1.25,
+                    borderRadius: 'var(--r-sm)',
+                    bgcolor: 'rgba(255, 255, 255, 0.04)',
+                    border: '1px solid var(--hairline)',
                   }}
-                />
+                >
+                  <Box>
+                    <Typography variant="body2" fontWeight={600} sx={{ color: 'var(--ink-0)', fontSize: '0.85rem' }}>
+                      {row.title}
+                    </Typography>
+                    <Typography variant="caption" sx={{ color: 'var(--ink-2)', fontSize: '0.75rem' }}>
+                      {row.payer}
+                    </Typography>
+                  </Box>
+                  <Typography
+                    variant="body2"
+                    fontWeight={600}
+                    sx={{
+                      color: 'var(--accent)',
+                      fontVariantNumeric: 'tabular-nums',
+                      fontSize: '0.85rem',
+                    }}
+                  >
+                    {row.amount}
+                  </Typography>
+                </Box>
               ))}
-            </Box>
-
-            <Box sx={{ display: 'flex', gap: 0.5 }}>
-              <IconButton
-                size="small"
-                onClick={() => setReviewIdx((prev) => (prev - 1 + REVIEWS.length) % REVIEWS.length)}
-                sx={{
-                  bgcolor: isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.04)',
-                  p: 0.75,
-                }}
-              >
-                <ArrowBackIosNew sx={{ fontSize: 13 }} />
-              </IconButton>
-              <IconButton
-                size="small"
-                onClick={() => setReviewIdx((prev) => (prev + 1) % REVIEWS.length)}
-                sx={{
-                  bgcolor: isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.04)',
-                  p: 0.75,
-                }}
-              >
-                <ArrowForwardIos sx={{ fontSize: 13 }} />
-              </IconButton>
-            </Box>
+            </Stack>
           </Box>
         </Box>
       </Box>

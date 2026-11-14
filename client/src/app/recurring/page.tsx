@@ -12,8 +12,10 @@ import {
   CalendarMonth, Schedule, TrendingUp, NotificationsActive,
 } from '@mui/icons-material';
 import AppLayout from '@/components/layout/AppLayout';
+import PageHeader from '@/components/layout/PageHeader';
 import { useAuth } from '@/providers/AuthProvider';
 import { recurringApi } from '@/lib/api';
+import { formatINR } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
 
 const CATEGORIES = [
@@ -22,9 +24,19 @@ const CATEGORIES = [
 ];
 
 const CATEGORY_EMOJI: Record<string, string> = {
-  FOOD: '🍔', TRANSPORT: '🚗', ENTERTAINMENT: '🎬', SHOPPING: '🛍️',
-  UTILITIES: '💡', RENT: '🏠', HEALTH: '💊', EDUCATION: '📚',
-  TRAVEL: '✈️', GROCERIES: '🛒', SUBSCRIPTIONS: '📱', GENERAL: '📋', OTHER: '📦',
+  FOOD: 'Food',
+  TRANSPORT: 'Transport',
+  ENTERTAINMENT: 'Entertainment',
+  SHOPPING: 'Shopping',
+  UTILITIES: 'Utilities',
+  RENT: 'Rent',
+  HEALTH: 'Health',
+  EDUCATION: 'Education',
+  TRAVEL: 'Travel',
+  GROCERIES: 'Groceries',
+  SUBSCRIPTIONS: 'Subscriptions',
+  GENERAL: 'General',
+  OTHER: 'Other',
 };
 
 const FREQUENCIES = [
@@ -159,14 +171,15 @@ export default function RecurringPage() {
     }
   };
 
-  const formatCurrency = (amount: number) =>
-    new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount);
+  const formatCurrency = (amount: number) => {
+    return formatINR(amount);
+  };
 
   const getStatusColor = (rule: any) => {
-    if (!rule.isActive) return theme.palette.text.disabled;
-    if (rule.isOverdue) return '#EF4444';
-    if (rule.isDueSoon) return '#F59E0B';
-    return isLight ? '#059669' : '#10B981';
+    if (!rule.isActive) return 'var(--ink-3)';
+    if (rule.isOverdue) return 'var(--neg)';
+    if (rule.isDueSoon) return 'var(--warn)';
+    return 'var(--pos)';
   };
 
   const getStatusLabel = (rule: any) => {
@@ -195,32 +208,32 @@ export default function RecurringPage() {
     <AppLayout>
       <Box sx={{ pb: { xs: 4, sm: 4 }, width: '100%', maxWidth: '100%', minWidth: 0, overflowX: 'hidden' }}>
         {/* Header */}
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.75, flexWrap: 'wrap', gap: 1.5 }}>
-          <Box>
-            <Typography fontWeight={700} sx={{ letterSpacing: '-0.02em', color: 'text.primary', fontSize: { xs: '1.2rem', sm: '1.45rem', md: '1.65rem' } }}>
-              Recurring Expenses
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, fontSize: { xs: '0.78rem', sm: '0.85rem' }, display: { xs: 'none', sm: 'block' } }}>
-              Set and forget — auto-logged on schedule
-            </Typography>
-          </Box>
-          <Button
-            variant="contained"
-            startIcon={<Add fontSize="small" />}
-            onClick={() => setDialogOpen(true)}
-            sx={{
-              width: { xs: '100%', sm: 'auto' },
-              borderRadius: 2.5, px: { xs: 2, sm: 3 }, py: { xs: 0.6, sm: 0.85 },
-              fontSize: { xs: '0.8rem', sm: '0.875rem' },
-              fontWeight: 700,
-              bgcolor: isLight ? '#059669' : '#10B981', color: '#ffffff', textTransform: 'none',
-              boxShadow: '0 4px 14px rgba(16,185,129,0.3)',
-              '&:hover': { bgcolor: isLight ? '#047857' : '#059669' },
-            }}
-          >
-            Add Rule
-          </Button>
-        </Box>
+        <PageHeader
+          title="Recurring"
+          subtitle="Automated expenses scheduled for regular logging"
+          actions={
+            <Button
+              variant="contained"
+              startIcon={<Add fontSize="small" />}
+              onClick={() => setDialogOpen(true)}
+              sx={{
+                width: { xs: '100%', sm: 'auto' },
+                borderRadius: 'var(--r-md)',
+                px: 2.5,
+                py: 0.8,
+                fontSize: '0.875rem',
+                fontWeight: 600,
+                bgcolor: 'var(--accent)',
+                color: 'var(--on-accent)',
+                textTransform: 'none',
+                boxShadow: '0 6px 16px -6px rgba(16, 185, 129, 0.5)',
+                '&:hover': { bgcolor: 'var(--accent-strong)' },
+              }}
+            >
+              Add Recurring
+            </Button>
+          }
+        />
 
         {/* Summary Cards */}
         {!loading && rules.length > 0 && (

@@ -1009,11 +1009,11 @@ function NewExpenseContent() {
                 <ArrowBack fontSize="small" />
               </IconButton>
               <Box>
-                <Typography variant="h4" fontWeight={800} sx={{ letterSpacing: '-0.02em', color: 'text.primary', fontSize: { xs: '1.2rem', sm: '1.5rem', md: '1.85rem' } }}>
+                <Typography variant="h4" fontWeight={800} sx={{ letterSpacing: '-0.02em', color: 'var(--ink-0)', fontSize: { xs: '1.2rem', sm: '1.5rem', md: '1.85rem' } }}>
                   {isEditMode ? 'Edit Expense' : 'Add New Expense'}
                 </Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.85rem' } }}>
-                  {isEditMode ? 'Update bill details, adjust shares, or add newly joined group members' : 'Exact mathematical splits with zero calculation errors'}
+                <Typography variant="body2" sx={{ color: 'var(--ink-1)', fontSize: { xs: '0.75rem', sm: '0.85rem' } }}>
+                  {isEditMode ? 'Update bill details and participant shares' : 'Split expenses fairly across group members'}
                 </Typography>
               </Box>
             </Box>

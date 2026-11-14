@@ -8,8 +8,10 @@ import {
 } from '@mui/material';
 import { Add, Close, Delete, Edit, Savings, TrendingDown, Speed, CalendarMonth } from '@mui/icons-material';
 import AppLayout from '@/components/layout/AppLayout';
+import PageHeader from '@/components/layout/PageHeader';
 import { useAuth } from '@/providers/AuthProvider';
 import { budgetApi } from '@/lib/api';
+import { formatINR } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
 
 const CATEGORIES = [
@@ -18,9 +20,18 @@ const CATEGORIES = [
 ];
 
 const CATEGORY_EMOJI: Record<string, string> = {
-  FOOD: '🍔', TRANSPORT: '🚗', ENTERTAINMENT: '🎬', SHOPPING: '🛍️',
-  UTILITIES: '💡', RENT: '🏠', HEALTH: '💊', EDUCATION: '📚',
-  TRAVEL: '✈️', GROCERIES: '🛒', SUBSCRIPTIONS: '📱', GENERAL: '📋',
+  FOOD: 'Food',
+  TRANSPORT: 'Transport',
+  ENTERTAINMENT: 'Entertainment',
+  SHOPPING: 'Shopping',
+  UTILITIES: 'Utilities',
+  RENT: 'Rent',
+  HEALTH: 'Health',
+  EDUCATION: 'Education',
+  TRAVEL: 'Travel',
+  GROCERIES: 'Groceries',
+  SUBSCRIPTIONS: 'Subscriptions',
+  GENERAL: 'General',
 };
 
 
@@ -252,55 +263,47 @@ export default function BudgetsPage() {
   };
 
   const formatCurrency = (amount: number | null | undefined) => {
-    const num = Number(amount);
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits: 0,
-    }).format(isNaN(num) ? 0 : num);
+    return formatINR(amount ?? 0);
   };
 
   const getProgressColor = (percentage: number) => {
-    if (percentage >= 100) return theme.palette.error.main;
-    if (percentage >= 80) return theme.palette.warning.main;
-    return theme.palette.success.main;
+    if (percentage >= 100) return 'var(--neg)';
+    if (percentage >= 80) return 'var(--warn)';
+    return 'var(--pos)';
   };
 
   return (
     <AppLayout>
       <Box sx={{ pb: { xs: 4, sm: 4 }, width: '100%', maxWidth: '100%', minWidth: 0, overflowX: 'hidden' }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: { xs: 1.25, sm: 1.75 }, flexWrap: 'wrap', gap: 1 }}>
-          <Box>
-            <Typography fontWeight={700} sx={{ letterSpacing: '-0.02em', color: 'text.primary', fontSize: { xs: '1.2rem', sm: '1.45rem', md: '1.65rem' } }}>
-              Budgets & Spending Limits
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, fontSize: { xs: '0.78rem', sm: '0.85rem' }, display: { xs: 'none', sm: 'block' } }}>Set and track category spending limits with proactive alerts</Typography>
-          </Box>
-          <Button
-            variant="contained"
-            startIcon={<Add />}
-            onClick={() => setDialogOpen(true)}
-            size="small"
-            sx={{
-              width: 'auto',
-              borderRadius: 2.5,
-              px: { xs: 2, sm: 3 },
-              py: { xs: 0.6, sm: 0.85 },
-              fontSize: { xs: '0.8rem', sm: '0.875rem' },
-              fontWeight: 700,
-              bgcolor: isLight ? '#059669' : '#10B981',
-              color: '#ffffff',
-              boxShadow: '0 4px 14px rgba(16,185,129,0.3)',
-              textTransform: 'none',
-              '&:hover': {
-                bgcolor: isLight ? '#047857' : '#059669',
-                boxShadow: '0 6px 20px rgba(16,185,129,0.4)',
-              },
-            }}
-          >
-            Set Budget
-          </Button>
-        </Box>
+        <PageHeader
+          title="Budgets"
+          subtitle="Set and track category spending limits with threshold alerts"
+          actions={
+            <Button
+              variant="contained"
+              startIcon={<Add />}
+              onClick={() => setDialogOpen(true)}
+              size="small"
+              sx={{
+                width: 'auto',
+                borderRadius: 'var(--r-md)',
+                px: 2.5,
+                py: 0.8,
+                fontSize: '0.875rem',
+                fontWeight: 600,
+                bgcolor: 'var(--accent)',
+                color: 'var(--on-accent)',
+                boxShadow: '0 6px 16px -6px rgba(16, 185, 129, 0.5)',
+                textTransform: 'none',
+                '&:hover': {
+                  bgcolor: 'var(--accent-strong)',
+                },
+              }}
+            >
+              Set Budget
+            </Button>
+          }
+        />
 
         {/* Burn Rate Insights */}
         {!loading && burnRates.length > 0 && showBurnRate && (

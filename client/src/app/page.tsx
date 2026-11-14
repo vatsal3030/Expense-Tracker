@@ -374,29 +374,21 @@ export default function LandingPage() {
 
           {/* Nav links */}
           <nav
-            className={`hidden lg:flex items-center gap-3 xl:gap-5 2xl:gap-6 text-xs font-semibold uppercase tracking-wider shrink-0 whitespace-nowrap ${
-              isLight ? 'text-slate-700' : 'text-slate-300'
-            }`}
+            className="hidden lg:flex items-center gap-3 xl:gap-5 2xl:gap-6 text-xs font-semibold uppercase tracking-wider shrink-0 whitespace-nowrap text-slate-300"
           >
-            <a href="#simulator" className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors whitespace-nowrap">
-              Simulator
+            <a href="#simulator" className="hover:text-emerald-400 transition-colors whitespace-nowrap">
+              Features
             </a>
-            <Link href="/compare/splitwise" className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors whitespace-nowrap">
+            <a href="#debt-minimizer" className="hover:text-emerald-400 transition-colors whitespace-nowrap">
+              How It Works
+            </a>
+            <Link href="/compare/splitwise" className="hover:text-emerald-400 transition-colors whitespace-nowrap">
               Vs Splitwise
             </Link>
-            <Link href="/expenses/split-bill" className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors whitespace-nowrap">
-              Split Bill
-            </Link>
-            <Link href="/pricing" className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors whitespace-nowrap">
+            <Link href="/pricing" className="hover:text-emerald-400 transition-colors whitespace-nowrap">
               Pricing
             </Link>
-            <Link href="/case-studies" className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors whitespace-nowrap">
-              Case Studies
-            </Link>
-            <Link href="/reviews" className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors whitespace-nowrap">
-              Reviews
-            </Link>
-            <Link href="/faq" className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors whitespace-nowrap">
+            <Link href="/faq" className="hover:text-emerald-400 transition-colors whitespace-nowrap">
               FAQ
             </Link>
           </nav>
@@ -443,59 +435,20 @@ export default function LandingPage() {
       </div>
 
       {/* HERO SECTION */}
-      <section className="relative pt-10 sm:pt-14 pb-12 sm:pb-16 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto text-center">
-        {/* Trust Pill or Logged In Welcome Pill */}
-        {user ? (
-          <FadeInView direction="down" duration={0.45}>
-            <div className="relative inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold mb-5 bg-white/[0.04] border border-emerald-500/30 backdrop-blur-xl shadow-lg">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span className="text-emerald-300 font-bold">
-                Logged in as {profile?.name || user.email?.split('@')[0]}
-              </span>
-              <span className="text-slate-500">•</span>
-              <Link href="/dashboard" className="underline hover:text-emerald-200 font-bold transition-colors">
-                Go to Financial Dashboard &rarr;
-              </Link>
-            </div>
-          </FadeInView>
-        ) : (
-          <FadeInView direction="down" duration={0.45}>
-            <div className="relative inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold mb-5 bg-white/[0.04] border border-emerald-500/30 backdrop-blur-xl shadow-lg shadow-emerald-950/20">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-              <ShimmerText className="text-xs">
-                100% Free • Unlimited Daily Splits • Zero Subscription Paywalls
-              </ShimmerText>
-            </div>
-          </FadeInView>
-        )}
-
+      <section className="relative pt-12 sm:pt-16 pb-12 sm:pb-16 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto text-center">
         {/* Main Title — Compact, balanced typography matching app standards */}
         <FadeInView delay={0.08} duration={0.55}>
-          <h1
-            className={`text-2xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-tight mb-4 ${
-              isLight ? 'text-slate-900' : 'text-white'
-            }`}
-          >
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight leading-tight mb-4 text-white">
             Split expenses fairly. <br />
-            <span
-              className={`bg-clip-text text-transparent bg-gradient-to-r ${
-                isLight
-                  ? 'from-emerald-700 via-teal-600 to-emerald-800'
-                  : 'from-emerald-400 via-teal-300 to-emerald-200'
-              }`}
-            >
-              Settle instantly via UPI.
+            <span>
+              Settle instantly with <span style={{ color: 'var(--accent)' }}>UPI</span>.
             </span>
           </h1>
         </FadeInView>
 
         <FadeInView delay={0.16} duration={0.55}>
-          <p
-            className={`max-w-2xl mx-auto text-xs sm:text-sm md:text-base leading-relaxed mb-7 ${
-              isLight ? 'text-slate-600' : 'text-slate-300/90'
-            }`}
-          >
-            The modern, privacy-first FinTech expense ledger. Calculate 5 split strategies with penny accuracy, minimize group debts mathematically, and pay direct bank-to-bank via dynamic QR codes.
+          <p className="max-w-2xl mx-auto text-sm sm:text-base leading-relaxed mb-8 text-slate-300">
+            The modern, privacy-first expense ledger. Calculate 5 split strategies with penny accuracy, minimize group debts mathematically, and pay direct bank-to-bank via dynamic QR codes.
           </p>
         </FadeInView>
 
@@ -508,7 +461,7 @@ export default function LandingPage() {
                 className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-950/20 hover:shadow-emerald-900/30 transition-all active:scale-95"
               >
                 <LayoutDashboard className="w-4 h-4" />
-                Go to Your Dashboard
+                Go to Dashboard
                 <ArrowRight className="w-4 h-4" />
               </Link>
             ) : (
@@ -516,7 +469,7 @@ export default function LandingPage() {
                 href="/auth/signup"
                 className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-950/20 hover:shadow-emerald-900/30 transition-all active:scale-95"
               >
-                Start Splitting for Free
+                Get Started
                 <ArrowRight className="w-4 h-4" />
               </Link>
             )}
@@ -525,37 +478,30 @@ export default function LandingPage() {
               className="macos-glass-card w-full sm:w-auto px-5 py-2.5 rounded-xl font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all hover:scale-[1.02]"
             >
               <Sparkles className="w-4 h-4 text-emerald-500" />
-              <span className={isLight ? 'text-slate-800' : 'text-slate-200'}>Try Live Interactive Simulator</span>
+              <span className="text-slate-200">Try the Simulator</span>
             </a>
           </div>
         </FadeInView>
 
-        {/* Live Metrics Bar with Liquid Glass */}
+        {/* 3 Honest Feature Chips (Replacing 4 fabricated stat tiles) */}
         <FadeInView delay={0.28} duration={0.55}>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 max-w-2xl mx-auto mb-12">
+          <div className="flex flex-wrap items-center justify-center gap-3 max-w-xl mx-auto mb-12">
             {[
-              { label: 'Platform Fee', val: '₹0 Always' },
-              { label: 'Daily Expense Cap', val: 'Unlimited' },
-              { label: 'Debt Reductions', val: 'Up to 70%' },
-              { label: 'UPI Settlement', val: 'Instant QR' },
-            ].map((m, i) => (
-              <LiquidGlassCard
+              'No platform fee',
+              '5 split methods',
+              'UPI QR settle',
+            ].map((feature, i) => (
+              <span
                 key={i}
-                variant="secondary"
-                enableSpotlight={true}
-                className="p-2.5 sm:p-3 rounded-xl text-center"
+                className="px-4 py-1.5 rounded-full text-xs font-medium border"
+                style={{
+                  background: 'var(--glass-1-bg)',
+                  borderColor: 'var(--glass-1-border)',
+                  color: 'var(--ink-1)',
+                }}
               >
-                <span className={`text-[10px] sm:text-[11px] font-medium block uppercase tracking-wider ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-                  {m.label}
-                </span>
-                <span
-                  className={`text-sm sm:text-base font-bold mt-0.5 block ${
-                    isLight ? 'text-emerald-750' : 'text-emerald-400'
-                  }`}
-                >
-                  {m.val}
-                </span>
-              </LiquidGlassCard>
+                {feature}
+              </span>
             ))}
           </div>
         </FadeInView>
@@ -870,10 +816,10 @@ export default function LandingPage() {
               <span>Mathematical Debt Graph Optimization</span>
             </div>
             <h2 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight text-white">
-              Cut redundant payments by up to 70%.
+              Cut redundant payments in group expenses.
             </h2>
             <p className="mt-2.5 text-xs sm:text-sm text-slate-400">
-              In any group trip, circular IOUs create confusion. FairShare runs a greedy minimum-cash-flow graph reduction algorithm so you settle in the fewest possible direct transfers.
+              In any group trip, circular IOUs create confusion. Owino runs a greedy minimum-cash-flow graph reduction algorithm so you settle in the fewest possible direct transfers.
             </p>
 
             {/* Toggle Interactive Controller - 1 Pristine Row without Line-Breaking */}
@@ -1000,7 +946,7 @@ export default function LandingPage() {
 
                 {debtViewMode === 'unoptimized' && (
                   <div className="mt-5 pt-3 border-t border-rose-500/20 flex flex-col sm:flex-row items-center justify-between gap-3">
-                    <span className="text-xs text-rose-400 font-semibold">Want to see how FairShare fixes this?</span>
+                    <span className="text-xs text-rose-400 font-semibold">Want to see how Owino simplifies this?</span>
                     <button
                       type="button"
                       onClick={() => setDebtViewMode('optimized')}
@@ -1032,11 +978,11 @@ export default function LandingPage() {
                   <div className="flex items-center gap-2">
                     <span className="w-3 h-3 rounded-full bg-emerald-500 animate-pulse" />
                     <h4 className={`font-bold text-base ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                      FairShare Greedy Optimized
+                      Owino Greedy Optimized
                     </h4>
                   </div>
                   <span className="macos-glass-pill px-2.5 py-0.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
-                    Only 2 Direct Payments (60% Savings)
+                    Only 2 Direct Payments
                   </span>
                 </div>
 
@@ -1089,7 +1035,7 @@ export default function LandingPage() {
                     isLight ? 'border-slate-300/60 text-emerald-800' : 'border-slate-800/80 text-emerald-400'
                   }`}
                 >
-                  Included free in all FairShare groups (No premium paywalls).
+                  Included free in all Owino groups.
                 </div>
 
                 {debtViewMode === 'optimized' && (
@@ -1133,7 +1079,7 @@ export default function LandingPage() {
               <code className="px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-mono text-xs font-bold">
                 item amount [group]
               </code>
-              . FairShare auto-categorizes, matches the group, and syncs across all devices live.
+              . Owino auto-categorizes, matches the group, and syncs across all devices live.
             </p>
           </div>
 
@@ -1361,7 +1307,7 @@ export default function LandingPage() {
                       Instant UPI Deep-Link QR Codes
                     </h3>
                     <p className={`text-sm leading-relaxed mb-4 ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-                      Eliminate copy-pasting UPI IDs. When settling a shared expense or simplified debt, FairShare encodes the exact rupee amount, payee VPA, and reference note into an interactive QR code.
+                      Eliminate copy-pasting UPI IDs. When settling a shared expense or simplified debt, Owino encodes the exact rupee amount, payee VPA, and reference note into an interactive QR code.
                     </p>
                     <ul className={`space-y-2 text-xs ${isLight ? 'text-slate-700' : 'text-slate-300'}`}>
                       <li className="flex items-center gap-2">
@@ -1389,7 +1335,7 @@ export default function LandingPage() {
                       Instant Group Join via Camera Scan
                     </h3>
                     <p className={`text-sm leading-relaxed mb-4 ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-                      Sitting together at a restaurant? Open your FairShare group, tap &quot;Group QR&quot;, and have everyone scan the screen with their phone camera. They&apos;re instantly added to the ledger without searching names or sharing invite links.
+                      Sitting together at a restaurant? Open your Owino group, tap &quot;Group QR&quot;, and have everyone scan the screen with their phone camera. They&apos;re instantly added to the ledger without searching names or sharing invite links.
                     </p>
                     <ul className={`space-y-2 text-xs ${isLight ? 'text-slate-700' : 'text-slate-300'}`}>
                       <li className="flex items-center gap-2">
@@ -1564,10 +1510,10 @@ export default function LandingPage() {
               TRANSPARENT VALUE
             </span>
             <h2 className={`text-xl sm:text-2xl md:text-3xl font-bold tracking-tight mt-2.5 ${isLight ? 'text-slate-900' : 'text-white'}`}>
-              Why people are switching to FairShare.
+              Why people are switching to Owino.
             </h2>
             <p className={`mt-2 text-xs sm:text-sm ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-              See how FairShare eliminates artificial limitations imposed by incumbent tools.
+              See how Owino eliminates artificial limitations imposed by incumbent tools.
             </p>
           </div>
 
@@ -1580,7 +1526,7 @@ export default function LandingPage() {
               }`}
             >
               <div>Feature</div>
-              <div className="text-center text-emerald-600 dark:text-emerald-400 font-bold">FairShare</div>
+              <div className="text-center text-emerald-600 dark:text-emerald-400 font-bold">Owino</div>
               <div className="text-center text-slate-400">Other Split Apps</div>
             </div>
 
@@ -1641,27 +1587,27 @@ export default function LandingPage() {
               Frequently Asked Questions
             </h2>
             <p className={`mt-2 text-xs sm:text-sm ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-              Everything you need to know about FairShare, privacy, and settlements.
+              Everything you need to know about Owino, privacy, and settlements.
             </p>
           </div>
 
           <div className="space-y-2.5">
             {[
               {
-                q: 'Is FairShare genuinely 100% free with no hidden charges?',
+                q: 'Is Owino genuinely 100% free with no hidden charges?',
                 a: 'Yes! There are no subscription paywalls, no artificial limits on daily expense logging, and zero platform fees for generating UPI payment QR codes.',
               },
               {
                 q: 'How does the greedy debt minimization algorithm work?',
-                a: 'Instead of having everyone settle individual IOUs with each other, FairShare calculates each member’s net balance (total paid minus total owed) and matches debtors with creditors to clear all balances in the minimum mathematical number of direct transfers.',
+                a: 'Instead of having everyone settle individual IOUs with each other, Owino calculates each member’s net balance (total paid minus total owed) and matches debtors with creditors to clear all balances in the minimum mathematical number of direct transfers.',
               },
               {
                 q: 'Do you charge transaction fees on UPI payments?',
-                a: 'No. FairShare generates standardized UPI deep-links and dynamic QR codes that open directly in your banking app (Google Pay, PhonePe, Paytm, BHIM). All funds move bank-to-bank directly with zero deductions.',
+                a: 'No. Owino generates standardized UPI deep-links and dynamic QR codes that open directly in your banking app (Google Pay, PhonePe, Paytm, BHIM). All funds move bank-to-bank directly with zero deductions.',
               },
               {
                 q: 'Can I split bills unequally or by percentage and shares?',
-                a: 'Yes. FairShare supports 5 split strategies: Equal, Exact Amounts, Percentages (with 100% validation), Weighted Shares (e.g., 2 shares for couples), and Custom Adjustments.',
+                a: 'Yes. Owino supports 5 split strategies: Equal, Exact Amounts, Percentages (with 100% validation), Weighted Shares (e.g., 2 shares for couples), and Custom Adjustments.',
               },
               {
                 q: 'How do the gaming and cartoon avatars work?',
@@ -1804,8 +1750,6 @@ export default function LandingPage() {
               <h4 className="font-bold text-xs uppercase tracking-wider text-slate-200">Resources</h4>
               <ul className="space-y-2">
                 <li><Link href="/research" className="hover:text-emerald-400 transition-colors">Algorithmic Research Paper</Link></li>
-                <li><Link href="/case-studies" className="hover:text-emerald-400 transition-colors">Real-World Case Studies</Link></li>
-                <li><Link href="/reviews" className="hover:text-emerald-400 transition-colors">Customer Reviews (4.9★)</Link></li>
                 <li><Link href="/faq" className="hover:text-emerald-400 transition-colors">Frequently Asked Questions</Link></li>
                 <li><Link href="/directories" className="hover:text-emerald-400 transition-colors">Verified Directories</Link></li>
                 <li><a href="/llms.txt" className="hover:text-emerald-400 transition-colors font-mono text-[11px]">llms.txt (AI Crawlers)</a></li>
@@ -1816,10 +1760,10 @@ export default function LandingPage() {
             <div className="space-y-2.5">
               <h4 className="font-bold text-xs uppercase tracking-wider text-slate-200">Compare &amp; Legal</h4>
               <ul className="space-y-2">
-                <li><Link href="/compare/splitwise" className="hover:text-emerald-400 transition-colors font-semibold text-emerald-400">FairShare vs Splitwise</Link></li>
+                <li><Link href="/compare/splitwise" className="hover:text-emerald-400 transition-colors font-semibold text-emerald-400">Owino vs Splitwise</Link></li>
                 <li><Link href="/privacy" className="hover:text-emerald-400 transition-colors">Privacy Policy (DPDP)</Link></li>
                 <li><Link href="/terms" className="hover:text-emerald-400 transition-colors">Terms of Service</Link></li>
-                <li><Link href="/privacy#security" className="hover:text-emerald-400 transition-colors">256-Bit TLS Security</Link></li>
+                <li><Link href="/privacy#security" className="hover:text-emerald-400 transition-colors">TLS Security</Link></li>
                 <li><a href="https://github.com/vatsal3030/Expense-Tracker" target="_blank" rel="noopener noreferrer" className="hover:text-emerald-400 transition-colors">GitHub Repository</a></li>
               </ul>
             </div>
@@ -1827,13 +1771,13 @@ export default function LandingPage() {
 
           <div className="pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left text-[11px] text-slate-500">
             <p>
-              © 2026 Owino FairShare Technologies Pvt. Ltd. All rights reserved. Mathematical invariance strictly conserved.
+              © 2026 Owino Technologies Pvt. Ltd. All rights reserved. Mathematical invariance strictly conserved.
             </p>
             <p className="flex items-center gap-3 font-mono text-[10px]">
-              <span>🔒 256-Bit TLS</span>
-              <span>⚡ DAG Minimization</span>
-              <span>📱 UPI 2.0</span>
-              <span>🚀 Zero Limits</span>
+              <span>TLS Protected</span>
+              <span>DAG Minimization</span>
+              <span>UPI 2.0</span>
+              <span>Zero Limits</span>
             </p>
           </div>
         </div>
@@ -1847,7 +1791,7 @@ export default function LandingPage() {
         subtitle={qrModal.subtitle}
         value={qrModal.value}
         badgeText={qrModal.badgeText}
-        downloadFileName="fairshare-demo-qr"
+        downloadFileName="owino-demo-qr"
       />
     </div>
   );

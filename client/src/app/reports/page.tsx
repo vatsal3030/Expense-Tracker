@@ -16,6 +16,7 @@ import AppLayout from '@/components/layout/AppLayout';
 import { useAuth } from '@/providers/AuthProvider';
 import { exportApi, groupApi } from '@/lib/api';
 import { useRouter } from 'next/navigation';
+import { formatINR } from '@/lib/utils';
 
 const CATEGORY_EMOJI: Record<string, string> = {
   FOOD: '🍔', TRANSPORT: '🚗', ENTERTAINMENT: '🎬', SHOPPING: '🛍️',
@@ -174,8 +175,7 @@ export default function ReportsPage() {
     window.print();
   };
 
-  const formatCurrency = (amount: number) =>
-    new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount);
+  const formatCurrency = (amount: number) => formatINR(amount);
 
   const rawExpenses: any[] = report?.expenses || [];
   // Ensure only expenses where the user is directly involved (paid or has a positive share) are included.
@@ -186,27 +186,19 @@ export default function ReportsPage() {
       const sbId = user?.id;
       const userEmail = (user?.email || profile?.email)?.toLowerCase();
 
+      const userShareNum = Number(exp.userShare || 0);
       const isPaidByMe = Boolean(
         exp.isPaidByMe ||
         (dbId && exp.paidById === dbId) ||
-        (sbId && exp.paidById === sbId)
+        (sbId && exp.paidById === sbId) ||
+        (profile?.name && exp.paidBy && exp.paidBy.toLowerCase() === profile.name.toLowerCase())
       );
 
-      const userShareNum = Number(exp.userShare || 0);
-      const hasPositiveShare = userShareNum > 0 || Boolean(
-        exp.shares?.some((s: any) => {
-          const sAmt = Number(s.amount || 0);
-          if (sAmt <= 0) return false;
-          if (dbId && s.userId === dbId) return true;
-          if (sbId && s.userId === sbId) return true;
-          if (userEmail && s.email && s.email.toLowerCase() === userEmail) return true;
-          return false;
-        })
-      );
-
-      return isPaidByMe || hasPositiveShare;
+      // A personal outflow entry MUST have a positive user share or be paid by the user
+      const outflowAmount = userShareNum > 0 ? userShareNum : (isPaidByMe ? Number(exp.amount || 0) : 0);
+      return outflowAmount > 0;
     });
-  }, [rawExpenses, user?.id, user?.email, profile?.id, profile?.email]);
+  }, [rawExpenses, user?.id, user?.email, profile?.id, profile?.name, profile?.email]);
 
   const summary = useMemo(() => {
     if (!report?.summary) return null;

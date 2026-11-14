@@ -70,6 +70,7 @@ import {
   Restaurant,
 } from '@mui/icons-material';
 import AppLayout from '@/components/layout/AppLayout';
+import PageHeader from '@/components/layout/PageHeader';
 import { useAuth } from '@/providers/AuthProvider';
 import { expenseApi, groupApi, settlementApi } from '@/lib/api';
 import { formatShortName } from '@/lib/utils';
@@ -595,153 +596,139 @@ function ExpensesContent() {
     <AppLayout>
       <Box className="animate-fade-in" sx={{ pb: { xs: 8, sm: 6 }, width: '100%', maxWidth: '100%', minWidth: 0, overflowX: 'hidden' }}>
         {/* Page Header */}
-        <Box
-          sx={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: { xs: 'flex-start', sm: 'center' },
-            flexDirection: { xs: 'column', sm: 'row' },
-            gap: 1.5,
-            mb: 1.75,
-          }}
-        >
-          <Box>
-            <Typography fontWeight={700} sx={{ letterSpacing: '-0.02em', color: 'text.primary', fontSize: { xs: '1.2rem', sm: '1.45rem', md: '1.65rem' } }}>
-              Expenses & Shared Transactions
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, fontSize: { xs: '0.78rem', sm: '0.85rem' }, display: { xs: 'none', sm: 'block' } }}>
-              Manage itemized bills, splits, and settlement statuses ({totalCount} total)
-            </Typography>
-          </Box>
-
-          <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-            <Button
-              variant="outlined"
-              size="small"
-              startIcon={<Download fontSize="small" />}
-              endIcon={<KeyboardArrowDown fontSize="small" />}
-              onClick={(e) => setExportAnchorEl(e.currentTarget)}
-              className="glass-tertiary"
-              sx={{
-                borderRadius: 2.5,
-                borderColor: isLight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.12)',
-                color: 'text.primary',
-                fontWeight: 600,
-                textTransform: 'none',
-                py: { xs: 0.6, sm: 0.85 },
-                px: { xs: 1.5, sm: 2 },
-                fontSize: { xs: '0.8rem', sm: '0.875rem' },
-                '&:hover': {
-                  borderColor: isLight ? '#059669' : '#10b981',
-                  bgcolor: isLight ? 'rgba(5, 150, 105, 0.08)' : 'rgba(16, 185, 129, 0.12)',
-                },
-              }}
-            >
-              Export
-            </Button>
-            <Menu
-              anchorEl={exportAnchorEl}
-              open={Boolean(exportAnchorEl)}
-              onClose={() => setExportAnchorEl(null)}
-              slotProps={{
-                paper: {
-                  className: 'glass-deep',
-                  sx: {
-                    borderRadius: 3.5,
-                    minWidth: 220,
-                    p: 0.75,
-                    border: `1px solid ${isLight ? 'rgba(255, 255, 255, 0.9)' : 'rgba(255, 255, 255, 0.12)'}`,
-                    mt: 1,
+        <PageHeader
+          title="Expenses"
+          subtitle={`${totalCount} ${totalCount === 1 ? 'total expense' : 'total expenses'}`}
+          actions={
+            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<Download fontSize="small" />}
+                endIcon={<KeyboardArrowDown fontSize="small" />}
+                onClick={(e) => setExportAnchorEl(e.currentTarget)}
+                sx={{
+                  borderRadius: 'var(--r-md)',
+                  borderColor: 'var(--hairline)',
+                  color: 'var(--ink-0)',
+                  bgcolor: 'rgba(255, 255, 255, 0.05)',
+                  fontWeight: 600,
+                  textTransform: 'none',
+                  py: 0.8,
+                  px: 2,
+                  fontSize: '0.875rem',
+                  '&:hover': {
+                    borderColor: 'rgba(255, 255, 255, 0.2)',
+                    bgcolor: 'rgba(255, 255, 255, 0.08)',
                   },
-                },
-              }}
-            >
-              <MenuItem onClick={handleExportCSV} sx={{ borderRadius: 2, my: 0.25 }}>
-                <ListItemIcon>
-                  <TableChart fontSize="small" sx={{ color: isLight ? '#059669' : '#34D399' }} />
-                </ListItemIcon>
-                <ListItemText primary="Export CSV" secondary="Excel / Spreadsheet (.csv)" />
-              </MenuItem>
-              <MenuItem onClick={handleExportJSON} sx={{ borderRadius: 2, my: 0.25 }}>
-                <ListItemIcon>
-                  <Code fontSize="small" sx={{ color: '#0284c7' }} />
-                </ListItemIcon>
-                <ListItemText primary="Export JSON" secondary="Structured data (.json)" />
-              </MenuItem>
-              <MenuItem onClick={handleExportTXT} sx={{ borderRadius: 2, my: 0.25 }}>
-                <ListItemIcon>
-                  <Description fontSize="small" sx={{ color: '#b45309' }} />
-                </ListItemIcon>
-                <ListItemText primary="Export Summary" secondary="Plain text ledger (.txt)" />
-              </MenuItem>
-              <Divider sx={{ my: 0.5, borderColor: isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.08)' }} />
-              <MenuItem onClick={handlePrintStatement} sx={{ borderRadius: 2, my: 0.25 }}>
-                <ListItemIcon>
-                  <Print fontSize="small" sx={{ color: theme.palette.text.primary }} />
-                </ListItemIcon>
-                <ListItemText primary="Print Statement" secondary="PDF / Printable statement" />
-              </MenuItem>
-            </Menu>
-            <Button
-              variant="outlined"
-              size="small"
-              startIcon={<Restaurant sx={{ fontSize: { xs: 15, sm: 18 }, color: '#10B981' }} />}
-              onClick={() => router.push('/expenses/split-bill')}
-              className="glass-tertiary"
-              sx={{
-                borderRadius: 2.5,
-                borderColor: isLight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.12)',
-                color: 'text.primary',
-                fontWeight: 600,
-                textTransform: 'none',
-                py: { xs: 0.6, sm: 0.85 },
-                px: { xs: 1.25, sm: 2 },
-                fontSize: { xs: '0.8rem', sm: '0.875rem' },
-                '&:hover': {
-                  borderColor: isLight ? '#059669' : '#10b981',
-                  bgcolor: isLight ? 'rgba(5, 150, 105, 0.08)' : 'rgba(16, 185, 129, 0.12)',
-                },
-              }}
-            >
-              Split Bill
-            </Button>
-            <Button
-              variant="contained"
-              size="small"
-              startIcon={<Add />}
-              onClick={() => setDialogOpen(true)}
-              sx={{
-                borderRadius: 2.5,
-                px: { xs: 2, sm: 2.75 },
-                py: { xs: 0.6, sm: 0.85 },
-                fontSize: { xs: '0.8rem', sm: '0.875rem' },
-                fontWeight: 600,
-                textTransform: 'none',
-                bgcolor: isLight ? '#059669' : '#10B981',
-                color: '#ffffff',
-                boxShadow: isLight
-                  ? '0 1px 3px rgba(0,0,0,0.12), inset 0 1px 0 rgba(255,255,255,0.25)'
-                  : '0 4px 14px rgba(16,185,129,0.3)',
-                '&:hover': {
-                  bgcolor: isLight ? '#047857' : '#059669',
-                  boxShadow: '0 6px 20px rgba(16,185,129,0.4)',
-                },
-              }}
-            >
-              Add Expense
-            </Button>
-          </Box>
-        </Box>
+                }}
+              >
+                Export
+              </Button>
+              <Menu
+                anchorEl={exportAnchorEl}
+                open={Boolean(exportAnchorEl)}
+                onClose={() => setExportAnchorEl(null)}
+                slotProps={{
+                  paper: {
+                    className: 'glass--overlay',
+                    sx: {
+                      borderRadius: 'var(--r-lg)',
+                      minWidth: 220,
+                      p: 0.75,
+                      border: '1px solid var(--hairline)',
+                      mt: 1,
+                    },
+                  },
+                }}
+              >
+                <MenuItem onClick={handleExportCSV} sx={{ borderRadius: 'var(--r-sm)', my: 0.25 }}>
+                  <ListItemIcon>
+                    <TableChart fontSize="small" sx={{ color: 'var(--accent)' }} />
+                  </ListItemIcon>
+                  <ListItemText primary="Export CSV" secondary="Spreadsheet (.csv)" />
+                </MenuItem>
+                <MenuItem onClick={handleExportJSON} sx={{ borderRadius: 'var(--r-sm)', my: 0.25 }}>
+                  <ListItemIcon>
+                    <Code fontSize="small" sx={{ color: 'var(--info)' }} />
+                  </ListItemIcon>
+                  <ListItemText primary="Export JSON" secondary="Structured data (.json)" />
+                </MenuItem>
+                <MenuItem onClick={handleExportTXT} sx={{ borderRadius: 'var(--r-sm)', my: 0.25 }}>
+                  <ListItemIcon>
+                    <Description fontSize="small" sx={{ color: 'var(--warn)' }} />
+                  </ListItemIcon>
+                  <ListItemText primary="Export Summary" secondary="Plain text ledger (.txt)" />
+                </MenuItem>
+                <Divider sx={{ my: 0.5, borderColor: 'var(--hairline)' }} />
+                <MenuItem onClick={handlePrintStatement} sx={{ borderRadius: 'var(--r-sm)', my: 0.25 }}>
+                  <ListItemIcon>
+                    <Print fontSize="small" sx={{ color: 'var(--ink-0)' }} />
+                  </ListItemIcon>
+                  <ListItemText primary="Print Statement" secondary="Printable statement" />
+                </MenuItem>
+              </Menu>
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<Restaurant sx={{ fontSize: 18, color: 'var(--accent)' }} />}
+                onClick={() => router.push('/expenses/split-bill')}
+                sx={{
+                  borderRadius: 'var(--r-md)',
+                  borderColor: 'var(--hairline)',
+                  color: 'var(--ink-0)',
+                  bgcolor: 'rgba(255, 255, 255, 0.05)',
+                  fontWeight: 600,
+                  textTransform: 'none',
+                  py: 0.8,
+                  px: 2,
+                  fontSize: '0.875rem',
+                  '&:hover': {
+                    borderColor: 'rgba(255, 255, 255, 0.2)',
+                    bgcolor: 'rgba(255, 255, 255, 0.08)',
+                  },
+                }}
+              >
+                Split Bill
+              </Button>
+              <Button
+                variant="contained"
+                size="small"
+                startIcon={<Add />}
+                onClick={() => setDialogOpen(true)}
+                sx={{
+                  borderRadius: 'var(--r-md)',
+                  px: 2.5,
+                  py: 0.8,
+                  fontSize: '0.875rem',
+                  fontWeight: 600,
+                  textTransform: 'none',
+                  bgcolor: 'var(--accent)',
+                  color: 'var(--on-accent)',
+                  boxShadow: '0 6px 16px -6px rgba(16, 185, 129, 0.5)',
+                  '&:hover': {
+                    bgcolor: 'var(--accent-strong)',
+                  },
+                }}
+              >
+                Add Expense
+              </Button>
+            </Box>
+          }
+        />
 
         {/* Smart Quick-Add Bar (Time-Saving Fast Mode) */}
         <SmartQuickAddBar onExpenseCreated={fetchExpenses} />
 
-        {/* Rich Search, Filter & Sort Control Panel (Floating Control Surface - Layer 2: Z2) */}
+        {/* Rich Search, Filter & Sort Control Panel */}
         <Card
-          className="glass-filter-surface glass-specular-top"
+          className="glass"
           sx={{
             mb: { xs: 1.5, sm: 2 },
-            borderRadius: { xs: 2.5, sm: 3.5 },
+            borderRadius: 'var(--r-lg)',
+            border: '1px solid var(--hairline)',
+            boxShadow: 'var(--shadow-1)',
+            bgcolor: 'transparent',
           }}
         >
           <CardContent sx={{ p: { xs: 1.25, sm: 2 }, '&:last-child': { pb: { xs: 1.25, sm: 2 } } }}>
@@ -914,11 +901,13 @@ function ExpensesContent() {
 
         {/* Expenses List Card */}
         <Card
-          className="glass-secondary glass-specular-top"
+          className="glass"
           sx={{
-            borderRadius: 3.5,
+            borderRadius: 'var(--r-lg)',
             overflow: 'hidden',
-            boxShadow: theme.palette.mode === 'dark' ? '0 18px 45px rgba(0,0,0,0.45)' : '0 10px 30px rgba(0,0,0,0.05)',
+            border: '1px solid var(--hairline)',
+            boxShadow: 'var(--shadow-1)',
+            bgcolor: 'transparent',
           }}
         >
           <CardContent sx={{ p: 0, '&:last-child': { pb: 0 } }}>
@@ -933,7 +922,7 @@ function ExpensesContent() {
                       justifyContent: 'space-between',
                       py: 1.15,
                       px: { xs: 0.5, sm: 1 },
-                      borderBottom: `1px solid ${theme.palette.divider}`,
+                      borderBottom: '1px solid var(--hairline)',
                     }}
                   >
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.25, sm: 1.75 }, flex: 1 }}>
@@ -941,7 +930,7 @@ function ExpensesContent() {
                         <Skeleton width={26} height={12} animation="wave" />
                         <Skeleton width={18} height={18} animation="wave" />
                       </Box>
-                      <Skeleton variant="rounded" width={38} height={38} sx={{ borderRadius: 2.25 }} animation="wave" />
+                      <Skeleton variant="rounded" width={38} height={38} sx={{ borderRadius: 'var(--r-sm)' }} animation="wave" />
                       <Box sx={{ flex: 1, minWidth: 0 }}>
                         <Skeleton width="45%" height={18} animation="wave" />
                         <Skeleton width="28%" height={14} sx={{ mt: 0.3 }} animation="wave" />
@@ -956,15 +945,24 @@ function ExpensesContent() {
               </Box>
             ) : filteredExpenses.length === 0 ? (
               <Box sx={{ textAlign: 'center', py: 8 }}>
-                <Receipt sx={{ fontSize: 64, color: 'text.secondary', opacity: 0.3, mb: 2 }} />
-                <Typography variant="h6" color="text.secondary">
+                <Receipt sx={{ fontSize: 48, color: 'var(--ink-2)', opacity: 0.5, mb: 2 }} />
+                <Typography variant="h6" sx={{ color: 'var(--ink-0)', fontWeight: 600 }}>
                   No matching expenses found
                 </Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+                <Typography variant="body2" sx={{ color: 'var(--ink-1)', mb: 3 }}>
                   {hasActiveFilters ? 'Try adjusting your filters or search keywords.' : 'Start tracking by adding your first expense.'}
                 </Typography>
                 {hasActiveFilters ? (
-                  <Button variant="outlined" onClick={clearAllFilters} sx={{ textTransform: 'none', borderRadius: 2.5 }}>
+                  <Button
+                    variant="outlined"
+                    onClick={clearAllFilters}
+                    sx={{
+                      textTransform: 'none',
+                      borderRadius: 'var(--r-md)',
+                      color: 'var(--ink-0)',
+                      borderColor: 'var(--hairline)',
+                    }}
+                  >
                     Reset Filters
                   </Button>
                 ) : (
@@ -973,13 +971,13 @@ function ExpensesContent() {
                     startIcon={<Add />}
                     onClick={() => setDialogOpen(true)}
                     sx={{
-                      bgcolor: isLight ? '#059669' : '#10B981',
-                      color: '#ffffff',
+                      bgcolor: 'var(--accent)',
+                      color: 'var(--on-accent)',
                       textTransform: 'none',
-                      borderRadius: 2.5,
+                      borderRadius: 'var(--r-md)',
                       fontWeight: 600,
-                      boxShadow: '0 4px 14px rgba(16,185,129,0.3)',
-                      '&:hover': { bgcolor: isLight ? '#047857' : '#059669' },
+                      boxShadow: '0 6px 16px -6px rgba(16, 185, 129, 0.5)',
+                      '&:hover': { bgcolor: 'var(--accent-strong)' },
                     }}
                   >
                     Add Expense
@@ -990,14 +988,14 @@ function ExpensesContent() {
               <Box sx={{ width: '100%' }}>
                 {Object.entries(groupedExpenses).map(([monthKey, monthItems]) => (
                   <Box key={monthKey}>
-                    {/* Splitwise Month Header Banner */}
+                    {/* Month Header Banner */}
                     <Box
                       sx={{
                         px: { xs: 2, sm: 3 },
-                        py: 0.9,
-                        bgcolor: isLight ? 'rgba(0, 0, 0, 0.03)' : 'rgba(255, 255, 255, 0.03)',
-                        borderBottom: `1px solid ${theme.palette.divider}`,
-                        borderTop: `1px solid ${theme.palette.divider}`,
+                        py: 1,
+                        bgcolor: 'rgba(255, 255, 255, 0.03)',
+                        borderBottom: '1px solid var(--hairline)',
+                        borderTop: '1px solid var(--hairline)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
@@ -1006,16 +1004,16 @@ function ExpensesContent() {
                       <Typography
                         variant="caption"
                         sx={{
-                          fontWeight: 800,
-                          fontSize: '0.725rem',
-                          letterSpacing: '0.05em',
+                          fontWeight: 600,
+                          fontSize: '13px',
+                          letterSpacing: '0.06em',
                           textTransform: 'uppercase',
-                          color: isLight ? '#475569' : '#94A3B8',
+                          color: 'var(--ink-2)',
                         }}
                       >
                         {monthKey}
                       </Typography>
-                      <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.7rem', fontWeight: 600 }}>
+                      <Typography variant="caption" sx={{ color: 'var(--ink-2)', fontSize: '12px', fontWeight: 500 }}>
                         {monthItems.length} {monthItems.length === 1 ? 'expense' : 'expenses'}
                       </Typography>
                     </Box>

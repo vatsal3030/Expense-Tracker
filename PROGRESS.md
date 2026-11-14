@@ -82,3 +82,8 @@
 - **Topbar & Header**: Removed "Product Tour" button and topbar FairScore/streak badges ("595 ⭐ 1d 🔥"); standardized dark-mode glass styling with search and notifications.
 - **Sidebar & Shell**: Refactored `Sidebar` active items to sliding glass pill (`--glass-tint-accent`, border `1px solid rgba(52,211,153,0.35)`), removed left green bar & glow box-shadow, stripped "PRO", "NEW", and "OPS" marketing badges. Built unified `PageHeader` component.
 - **Verification**: Verified clean TypeScript compilation (`tsc --noEmit`). Committed as `phase 3: shell`.
+
+## Phase 4: Pages (Complete)
+- **Dashboard & Core Flows**: Applied Liquid Glass design tokens, `PageHeader`, `SegmentedControl`, unified single compact FairScore card, and `formatINR` currency across Dashboard, Expenses, Split Bill, Settlements, Friends, Analytics, Reports, and FairScore.
+- **Ancillary & Auth Pages**: Restyled Groups, Budgets, Recurring, Currency, Auth Login, and Auth Signup with standard tokens, honest copy, and clean sample preview cards.
+- **Landing Page**: Aligned H1 ("Split expenses fairly. Settle instantly with UPI"), replaced 4 stat tiles with 3 honest feature chips, cleaned greedy minimization section copy, removed `/case-studies` and `/reviews` links, and verified type safety. Committed as `phase 4: pages`.

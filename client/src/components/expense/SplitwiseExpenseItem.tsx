@@ -8,7 +8,6 @@ import {
   IconButton,
   Tooltip,
   useTheme,
-  alpha,
 } from '@mui/material';
 import {
   ChevronRight,
@@ -16,27 +15,68 @@ import {
   Delete,
   ContentCopy,
 } from '@mui/icons-material';
+import {
+  Utensils,
+  Car,
+  Film,
+  ShoppingBag,
+  Zap,
+  Home,
+  HeartPulse,
+  GraduationCap,
+  Plane,
+  ShoppingCart,
+  Smartphone,
+  Shield,
+  Gift,
+  Receipt,
+  Tag,
+  Heart,
+  TrendingUp,
+  DollarSign,
+  Laptop,
+} from 'lucide-react';
+import { formatINR } from '@/lib/utils';
 
+export const CATEGORY_ICONS: Record<string, React.ElementType> = {
+  FOOD: Utensils,
+  TRANSPORT: Car,
+  ENTERTAINMENT: Film,
+  SHOPPING: ShoppingBag,
+  UTILITIES: Zap,
+  RENT: Home,
+  HEALTH: HeartPulse,
+  EDUCATION: GraduationCap,
+  TRAVEL: Plane,
+  GROCERIES: ShoppingCart,
+  SUBSCRIPTIONS: Smartphone,
+  INSURANCE: Shield,
+  GIFTS: Gift,
+  GENERAL: Receipt,
+  OTHER: Tag,
+  DONATIONS: Heart,
+  INVESTMENTS: TrendingUp,
+  SALARY: DollarSign,
+  FREELANCE: Laptop,
+};
+
+// Legacy backward-compatibility alias
 export const CATEGORY_EMOJI: Record<string, string> = {
-  FOOD: '🍔',
-  TRANSPORT: '🚗',
-  ENTERTAINMENT: '🎬',
-  SHOPPING: '🛍️',
-  UTILITIES: '💡',
-  RENT: '🏠',
-  HEALTH: '💊',
-  EDUCATION: '📚',
-  TRAVEL: '✈️',
-  GROCERIES: '🛒',
-  SUBSCRIPTIONS: '📱',
-  INSURANCE: '🛡️',
-  GIFTS: '🎁',
-  GENERAL: '📋',
-  OTHER: '📌',
-  DONATIONS: '❤️',
-  INVESTMENTS: '📈',
-  SALARY: '💰',
-  FREELANCE: '💻',
+  FOOD: 'Food',
+  TRANSPORT: 'Transport',
+  ENTERTAINMENT: 'Entertainment',
+  SHOPPING: 'Shopping',
+  UTILITIES: 'Utilities',
+  RENT: 'Rent',
+  HEALTH: 'Health',
+  EDUCATION: 'Education',
+  TRAVEL: 'Travel',
+  GROCERIES: 'Groceries',
+  SUBSCRIPTIONS: 'Subscriptions',
+  INSURANCE: 'Insurance',
+  GIFTS: 'Gifts',
+  GENERAL: 'General',
+  OTHER: 'Other',
 };
 
 const CATEGORY_COLORS: Record<string, { bg: string; text: string; border: string }> = {
@@ -84,11 +124,7 @@ export default function SplitwiseExpenseItem({
   const isDark = theme.palette.mode === 'dark';
 
   const formatAmount = (val: number) => {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: currency || 'INR',
-      maximumFractionDigits: 2,
-    }).format(val);
+    return formatINR(val);
   };
 
   // Date parsing
@@ -114,7 +150,7 @@ export default function SplitwiseExpenseItem({
 
   let stance: 'lent' | 'borrowed' | 'paid' | 'not_involved' = 'not_involved';
   let stanceLabel = 'not involved';
-  let stanceColor = theme.palette.text.secondary;
+  let stanceColor = 'var(--ink-2)';
   let stanceDisplayAmount = '';
 
   if (isPayer) {
@@ -122,40 +158,33 @@ export default function SplitwiseExpenseItem({
     if (othersOwed > 0.01) {
       stance = 'lent';
       stanceLabel = 'you lent';
-      stanceColor = isDark ? '#34D399' : '#059669';
-      stanceDisplayAmount = `+${formatAmount(othersOwed)}`;
+      stanceColor = 'var(--pos)';
+      stanceDisplayAmount = `+${formatINR(othersOwed)}`;
     } else {
-      // Personal expense: Outflow spent by the user, not a receivable
       stance = 'paid';
       stanceLabel = 'you paid';
-      stanceColor = isDark ? '#F87171' : '#DC2626';
-      stanceDisplayAmount = `-${formatAmount(totalAmount)}`;
+      stanceColor = 'var(--neg)';
+      stanceDisplayAmount = formatINR(-totalAmount, { signed: true });
     }
   } else if (myShareAmount > 0.01) {
     stance = 'borrowed';
     stanceLabel = 'you owe';
-    stanceColor = isDark ? '#F87171' : '#DC2626';
-    stanceDisplayAmount = `-${formatAmount(myShareAmount)}`;
+    stanceColor = 'var(--neg)';
+    stanceDisplayAmount = formatINR(-myShareAmount, { signed: true });
   } else {
     stance = 'not_involved';
     stanceLabel = 'not involved';
-    stanceColor = theme.palette.text.secondary;
+    stanceColor = 'var(--ink-2)';
     stanceDisplayAmount = '';
   }
 
   // Payer display string with username identifier
   const payerName = isPayer
     ? 'You'
-    : expense.paidBy?.username
-    ? `${expense.paidBy.name} (@${expense.paidBy.username})`
     : expense.paidBy?.name || 'Someone';
-  const payerSubtitle = `${payerName} paid ${formatAmount(totalAmount)}`;
+  const payerSubtitle = `${payerName} paid ${formatINR(totalAmount)}`;
 
-  const catTheme = CATEGORY_COLORS[expense.category] || {
-    bg: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)',
-    text: theme.palette.text.primary,
-    border: theme.palette.divider,
-  };
+  const CategoryIconComponent = CATEGORY_ICONS[expense.category] || Receipt;
 
   return (
     <Box
@@ -173,15 +202,15 @@ export default function SplitwiseExpenseItem({
         alignItems: 'center',
         justifyContent: 'space-between',
         px: { xs: 1.25, sm: 2.5 },
-        py: { xs: 0.85, sm: 1.25 },
+        py: { xs: 1, sm: 1.25 },
         gap: { xs: 1, sm: 2 },
         cursor: onClick ? 'pointer' : 'default',
-        transition: 'all 0.18s ease-in-out',
+        transition: 'all var(--t-fast) var(--ease)',
         position: 'relative',
         '&:hover': {
-          bgcolor: isDark ? 'rgba(255, 255, 255, 0.035)' : 'rgba(0, 0, 0, 0.02)',
+          bgcolor: 'rgba(255, 255, 255, 0.04)',
           '& .splitwise-category-icon': {
-            transform: 'scale(1.08)',
+            borderColor: 'rgba(255, 255, 255, 0.2)',
           },
           '& .splitwise-actions': {
             opacity: 1,
@@ -189,7 +218,7 @@ export default function SplitwiseExpenseItem({
           },
           '& .splitwise-chevron': {
             transform: 'translateX(3px)',
-            color: '#10B981',
+            color: 'var(--accent)',
           },
         },
       }}
@@ -203,7 +232,7 @@ export default function SplitwiseExpenseItem({
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
-            width: { xs: 28, sm: 38 },
+            width: { xs: 30, sm: 38 },
             flexShrink: 0,
             userSelect: 'none',
           }}
@@ -211,11 +240,11 @@ export default function SplitwiseExpenseItem({
           <Typography
             variant="caption"
             sx={{
-              fontSize: { xs: '0.55rem', sm: '0.65rem' },
-              fontWeight: 700,
+              fontSize: { xs: '0.6rem', sm: '0.65rem' },
+              fontWeight: 600,
               letterSpacing: '0.04em',
               lineHeight: 1,
-              color: 'text.secondary',
+              color: 'var(--ink-2)',
               textTransform: 'uppercase',
             }}
           >
@@ -224,36 +253,36 @@ export default function SplitwiseExpenseItem({
           <Typography
             variant="body1"
             sx={{
-              fontSize: { xs: '0.85rem', sm: '1.05rem' },
-              fontWeight: 800,
+              fontSize: { xs: '0.9rem', sm: '1.05rem' },
+              fontWeight: 600,
               lineHeight: 1.15,
               mt: 0.2,
-              color: 'text.primary',
+              color: 'var(--ink-0)',
+              fontVariantNumeric: 'tabular-nums',
             }}
           >
             {dayNum}
           </Typography>
         </Box>
 
-        {/* Category Icon Container (Compact & Interactive) */}
+        {/* Category Icon Container (Neutral glass chip with line icon) */}
         <Box
           className="splitwise-category-icon"
           sx={{
-            width: { xs: 32, sm: 40 },
-            height: { xs: 32, sm: 40 },
-            borderRadius: { xs: 2, sm: 2.5 },
-            bgcolor: catTheme.bg,
-            border: `1.5px solid ${catTheme.border}`,
+            width: { xs: 34, sm: 40 },
+            height: { xs: 34, sm: 40 },
+            borderRadius: 'var(--r-sm)',
+            bgcolor: 'rgba(255, 255, 255, 0.05)',
+            border: '1px solid var(--hairline)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            fontSize: { xs: '1.1rem', sm: '1.35rem' },
+            color: 'var(--accent)',
             flexShrink: 0,
-            boxShadow: '0 2px 6px rgba(0,0,0,0.06)',
-            transition: 'transform 0.18s cubic-bezier(0.16, 1, 0.3, 1)',
+            transition: 'all var(--t-fast) var(--ease)',
           }}
         >
-          {CATEGORY_EMOJI[expense.category] || '📋'}
+          <CategoryIconComponent size={18} strokeWidth={1.75} />
         </Box>
 
         {/* Title, Payer & Meta Info */}
@@ -263,9 +292,9 @@ export default function SplitwiseExpenseItem({
               variant="subtitle1"
               noWrap
               sx={{
-                fontWeight: 700,
-                fontSize: { xs: '0.85rem', sm: '1rem' },
-                color: 'text.primary',
+                fontWeight: 600,
+                fontSize: { xs: '0.875rem', sm: '0.95rem' },
+                color: 'var(--ink-0)',
                 letterSpacing: '-0.01em',
               }}
             >
@@ -280,11 +309,11 @@ export default function SplitwiseExpenseItem({
                 sx={{
                   display: { xs: 'none', md: 'inline-flex' },
                   height: 20,
-                  fontSize: '0.675rem',
-                  fontWeight: 600,
-                  bgcolor: alpha(isDark ? '#10B981' : '#059669', 0.12),
-                  color: isDark ? '#34D399' : '#059669',
-                  border: `1px solid ${alpha(isDark ? '#10B981' : '#059669', 0.25)}`,
+                  fontSize: '0.7rem',
+                  fontWeight: 500,
+                  bgcolor: 'rgba(255, 255, 255, 0.06)',
+                  color: 'var(--ink-1)',
+                  border: '1px solid var(--hairline)',
                 }}
               />
             )}
@@ -295,9 +324,9 @@ export default function SplitwiseExpenseItem({
               variant="caption"
               noWrap
               sx={{
-                color: 'text.secondary',
-                fontSize: { xs: '0.72rem', sm: '0.8rem' },
-                fontWeight: 500,
+                color: 'var(--ink-1)',
+                fontSize: { xs: '0.75rem', sm: '0.8rem' },
+                fontWeight: 400,
               }}
             >
               {payerSubtitle}
@@ -307,7 +336,7 @@ export default function SplitwiseExpenseItem({
                 variant="caption"
                 sx={{
                   display: { xs: 'none', sm: 'inline' },
-                  color: 'text.disabled',
+                  color: 'var(--ink-2)',
                   fontSize: '0.75rem',
                 }}
               >
@@ -340,9 +369,9 @@ export default function SplitwiseExpenseItem({
                   size="small"
                   onClick={onClone}
                   sx={{
-                    color: 'text.secondary',
+                    color: 'var(--ink-2)',
                     p: 0.75,
-                    '&:hover': { color: '#3B82F6', bgcolor: alpha('#3B82F6', 0.1) },
+                    '&:hover': { color: 'var(--accent)', bgcolor: 'rgba(255, 255, 255, 0.08)' },
                   }}
                 >
                   <ContentCopy sx={{ fontSize: 16 }} />
@@ -355,9 +384,9 @@ export default function SplitwiseExpenseItem({
                   size="small"
                   onClick={onEdit}
                   sx={{
-                    color: 'text.secondary',
+                    color: 'var(--ink-2)',
                     p: 0.75,
-                    '&:hover': { color: '#10B981', bgcolor: alpha('#10B981', 0.1) },
+                    '&:hover': { color: 'var(--accent)', bgcolor: 'rgba(255, 255, 255, 0.08)' },
                   }}
                 >
                   <Edit sx={{ fontSize: 18 }} />
@@ -370,9 +399,9 @@ export default function SplitwiseExpenseItem({
                   size="small"
                   onClick={onDelete}
                   sx={{
-                    color: 'text.secondary',
+                    color: 'var(--ink-2)',
                     p: 0.75,
-                    '&:hover': { color: '#EF4444', bgcolor: alpha('#EF4444', 0.1) },
+                    '&:hover': { color: 'var(--neg)', bgcolor: 'rgba(251, 113, 133, 0.12)' },
                   }}
                 >
                   <Delete sx={{ fontSize: 18 }} />
