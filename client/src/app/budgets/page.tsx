@@ -335,7 +335,6 @@ export default function BudgetsPage() {
                       }}>
                         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                            <Typography fontSize="1rem">{CATEGORY_EMOJI[br.category] || '📋'}</Typography>
                             <Typography variant="body2" fontWeight={700} sx={{ textTransform: 'capitalize' }}>
                               {br.category.toLowerCase()}
                             </Typography>
@@ -472,12 +471,14 @@ export default function BudgetsPage() {
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              fontSize: { xs: '1.2rem', sm: '1.4rem' },
+                              fontSize: { xs: '1rem', sm: '1.1rem' },
+                              fontWeight: 700,
+                              color: 'var(--accent)',
                               flexShrink: 0,
                               boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
                             }}
                           >
-                            {CATEGORY_EMOJI[budget.category] || '📋'}
+                            {budget.category.charAt(0)}
                           </Box>
                           <Box>
                             <Typography variant="body1" fontWeight={750} sx={{ textTransform: 'capitalize', color: 'text.primary' }}>
@@ -591,12 +592,12 @@ export default function BudgetsPage() {
           <DialogContent sx={{ px: { xs: 2, sm: 3 } }}>
             <Stack spacing={2.5} sx={{ mt: 1 }}>
               {formError && (
-                <Typography variant="caption" sx={{ color: '#EF4444', fontWeight: 600 }}>
-                  ⚠️ {formError}
+                <Typography variant="caption" sx={{ color: 'var(--neg)', fontWeight: 600 }}>
+                  {formError}
                 </Typography>
               )}
               <TextField fullWidth select label="Category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
-                {CATEGORIES.map(cat => <MenuItem key={cat} value={cat}>{CATEGORY_EMOJI[cat]} {cat.charAt(0) + cat.slice(1).toLowerCase()}</MenuItem>)}
+                {CATEGORIES.map(cat => <MenuItem key={cat} value={cat}>{cat.charAt(0) + cat.slice(1).toLowerCase()}</MenuItem>)}
               </TextField>
               <TextField
                 fullWidth
@@ -682,7 +683,6 @@ export default function BudgetsPage() {
             }}
           >
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Typography fontSize="1.3rem">{editBudget ? (CATEGORY_EMOJI[editBudget.category] || '📋') : ''}</Typography>
               <Typography variant="h6" component="span" fontWeight={800} sx={{ color: 'text.primary' }}>
                 Edit Budget — {editBudget?.category?.toLowerCase()}
               </Typography>

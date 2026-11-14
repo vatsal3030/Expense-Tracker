@@ -23,22 +23,6 @@ const CATEGORIES = [
   'HEALTH', 'EDUCATION', 'TRAVEL', 'GROCERIES', 'SUBSCRIPTIONS', 'GENERAL', 'OTHER',
 ];
 
-const CATEGORY_EMOJI: Record<string, string> = {
-  FOOD: 'Food',
-  TRANSPORT: 'Transport',
-  ENTERTAINMENT: 'Entertainment',
-  SHOPPING: 'Shopping',
-  UTILITIES: 'Utilities',
-  RENT: 'Rent',
-  HEALTH: 'Health',
-  EDUCATION: 'Education',
-  TRAVEL: 'Travel',
-  GROCERIES: 'Groceries',
-  SUBSCRIPTIONS: 'Subscriptions',
-  GENERAL: 'General',
-  OTHER: 'Other',
-};
-
 const FREQUENCIES = [
   { value: 'DAILY', label: 'Daily' },
   { value: 'WEEKLY', label: 'Weekly' },
@@ -352,9 +336,9 @@ export default function RecurringPage() {
                             bgcolor: isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.06)',
                             border: `1.5px solid ${theme.palette.divider}`,
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            fontSize: { xs: '1.2rem', sm: '1.4rem' }, flexShrink: 0,
+                            fontSize: { xs: '1rem', sm: '1.1rem' }, fontWeight: 700, color: 'var(--accent)', flexShrink: 0,
                           }}>
-                            {CATEGORY_EMOJI[rule.category] || '📋'}
+                            {rule.category?.charAt(0) || 'R'}
                           </Box>
                           <Box>
                             <Typography variant="body1" fontWeight={750} sx={{ color: 'text.primary', fontSize: { xs: '0.85rem', sm: '0.95rem' } }}>
@@ -471,7 +455,7 @@ export default function RecurringPage() {
               />
               <TextField fullWidth select label="Category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
                 {CATEGORIES.map((cat) => (
-                  <MenuItem key={cat} value={cat}>{CATEGORY_EMOJI[cat]} {cat.charAt(0) + cat.slice(1).toLowerCase()}</MenuItem>
+                  <MenuItem key={cat} value={cat}>{cat.charAt(0) + cat.slice(1).toLowerCase()}</MenuItem>
                 ))}
               </TextField>
               <TextField fullWidth select label="Frequency" value={form.frequency} onChange={(e) => setForm({ ...form, frequency: e.target.value })}>

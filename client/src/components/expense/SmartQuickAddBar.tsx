@@ -65,11 +65,10 @@ export const CATEGORY_LEXICON: Record<string, string> = {
   doctor: 'HEALTH', medicine: 'HEALTH', pharmacy: 'HEALTH', hospital: 'HEALTH',
 };
 
-export const CATEGORY_EMOJI: Record<string, string> = {
-  FOOD: '🍔', TRANSPORT: '🚗', GROCERIES: '🛒', UTILITIES: '💡',
-  RENT: '🏠', ENTERTAINMENT: '🎬', SUBSCRIPTIONS: '📱', SHOPPING: '🛍️',
-  HEALTH: '💊', TRAVEL: '✈️', GENERAL: '📋', OTHER: '📌',
-};
+export const CATEGORIES = [
+  'FOOD', 'TRANSPORT', 'GROCERIES', 'UTILITIES', 'RENT', 'ENTERTAINMENT',
+  'SUBSCRIPTIONS', 'SHOPPING', 'HEALTH', 'TRAVEL', 'GENERAL', 'OTHER',
+];
 
 const FREQUENT_TEMPLATES = [
   { label: 'Chai', price: '₹40', text: 'Chai 40' },
@@ -164,7 +163,7 @@ export default function SmartQuickAddBar({
       recog.onstart = () => {
         setIsListening(true);
         setToastSeverity('info');
-        setToastMessage('🎙️ Listening... Speak naturally (e.g. "Pizza 1200 Goa Trip" or "Chai 40")');
+        setToastMessage('Listening... Speak naturally (e.g. "Pizza 1200 Goa Trip" or "Chai 40")');
       };
 
       recog.onresult = (e: any) => {
@@ -669,7 +668,7 @@ export default function SmartQuickAddBar({
               {/* Category selector badge */}
               <Chip
                 icon={<CategoryIcon sx={{ fontSize: '14px !important' }} />}
-                label={`${CATEGORY_EMOJI[parsed.category] || '📋'} ${parsed.category}`}
+                label={parsed.category}
                 size="small"
                 onClick={(e) => setCategoryMenuAnchor(e.currentTarget)}
                 sx={{
@@ -779,7 +778,7 @@ export default function SmartQuickAddBar({
           },
         }}
       >
-        {Object.entries(CATEGORY_EMOJI).map(([cat, emoji]) => (
+        {CATEGORIES.map((cat) => (
           <MenuItem
             key={cat}
             selected={parsed.category === cat}
@@ -789,7 +788,7 @@ export default function SmartQuickAddBar({
             }}
             sx={{ fontSize: '0.825rem', fontWeight: 600 }}
           >
-            {emoji} {cat}
+            {cat.charAt(0) + cat.slice(1).toLowerCase()}
           </MenuItem>
         ))}
       </Menu>
@@ -814,7 +813,7 @@ export default function SmartQuickAddBar({
           }}
           sx={{ fontSize: '0.825rem', fontWeight: 600 }}
         >
-          👤 Personal Expense (No Group)
+          Personal Expense (No Group)
         </MenuItem>
         {groups.map((g: any) => (
           <MenuItem
@@ -826,7 +825,7 @@ export default function SmartQuickAddBar({
             }}
             sx={{ fontSize: '0.825rem', fontWeight: 600 }}
           >
-            👥 {g.name}
+            {g.name}
           </MenuItem>
         ))}
       </Menu>

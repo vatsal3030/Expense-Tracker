@@ -515,7 +515,7 @@ export default function FairScorePage() {
                     }}
                   >
                     <TableCell sx={{ color: row.rank === 1 ? '#F59E0B' : 'text.secondary', fontWeight: 700 }}>
-                      {row.rank === 1 ? '🥇 #1' : row.rank === 2 ? '🥈 #2' : row.rank === 3 ? '🥉 #3' : `#${row.rank}`}
+                      #{row.rank}
                     </TableCell>
                     <TableCell>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
@@ -547,8 +547,8 @@ export default function FairScorePage() {
                         }}
                       />
                     </TableCell>
-                    <TableCell sx={{ color: '#F59E0B', fontWeight: 700, fontSize: '0.825rem', py: 1.25 }}>
-                      🔥 {row.isCurrentUser ? streakDays : row.streak}d
+                    <TableCell sx={{ color: 'var(--accent)', fontWeight: 700, fontSize: '0.825rem', py: 1.25 }}>
+                      {row.isCurrentUser ? streakDays : row.streak}d
                     </TableCell>
                     <TableCell align="right">
                       {!row.isCurrentUser && (
@@ -568,7 +568,7 @@ export default function FairScorePage() {
                             '&:hover': { borderColor: '#10B981', bgcolor: alpha('#10B981', 0.08) },
                           }}
                         >
-                          {cheered[row.name] ? 'Cheered! 🎉' : 'Cheer 👏'}
+                          {cheered[row.name] ? 'Cheered' : 'Cheer'}
                         </Button>
                       )}
                     </TableCell>

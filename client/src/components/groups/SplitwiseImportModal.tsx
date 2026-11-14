@@ -484,13 +484,13 @@ export default function SplitwiseImportModal({
                   size="small"
                   sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2.5 } }}
                 >
-                  <MenuItem value="TRIP">✈️ Trip</MenuItem>
-                  <MenuItem value="HOME">🏠 Home / Rent</MenuItem>
-                  <MenuItem value="FRIENDS">👥 Friends</MenuItem>
-                  <MenuItem value="COUPLE">❤️ Couple</MenuItem>
-                  <MenuItem value="OFFICE">🏢 Office</MenuItem>
-                  <MenuItem value="PROJECT">💼 Project</MenuItem>
-                  <MenuItem value="OTHER">✨ Other</MenuItem>
+                  <MenuItem value="TRIP">Trip</MenuItem>
+                  <MenuItem value="HOME">Home / Rent</MenuItem>
+                  <MenuItem value="FRIENDS">Friends</MenuItem>
+                  <MenuItem value="COUPLE">Couple</MenuItem>
+                  <MenuItem value="OFFICE">Office</MenuItem>
+                  <MenuItem value="PROJECT">Project</MenuItem>
+                  <MenuItem value="OTHER">Other</MenuItem>
                 </TextField>
               </Grid>
             </Grid>

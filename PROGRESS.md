@@ -87,3 +87,8 @@
 - **Dashboard & Core Flows**: Applied Liquid Glass design tokens, `PageHeader`, `SegmentedControl`, unified single compact FairScore card, and `formatINR` currency across Dashboard, Expenses, Split Bill, Settlements, Friends, Analytics, Reports, and FairScore.
 - **Ancillary & Auth Pages**: Restyled Groups, Budgets, Recurring, Currency, Auth Login, and Auth Signup with standard tokens, honest copy, and clean sample preview cards.
 - **Landing Page**: Aligned H1 ("Split expenses fairly. Settle instantly with UPI"), replaced 4 stat tiles with 3 honest feature chips, cleaned greedy minimization section copy, removed `/case-studies` and `/reviews` links, and verified type safety. Committed as `phase 4: pages`.
+
+## Phase 5: Content & Data Cleanup (Complete)
+- **Zero-Fabrication & Emoji Cleanup**: Stripped all UI emojis across all components and pages (currency selectors, categories, quick add, split bill, settings).
+- **Copy Normalization**: Replaced unapproved marketing terms ("Positive Equity", "Receivable", "Fast Presets", "Karma") with plain English and verified brand unification to "Owino".
+- **Audit & Bug Catalog**: Documented all 8 data mismatches and 6 functional/UI bugs with resolution status in `REPORT.md`. Committed as `phase 5: content cleanup`.

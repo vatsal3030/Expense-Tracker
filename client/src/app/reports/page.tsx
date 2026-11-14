@@ -18,14 +18,6 @@ import { exportApi, groupApi } from '@/lib/api';
 import { useRouter } from 'next/navigation';
 import { formatINR } from '@/lib/utils';
 
-const CATEGORY_EMOJI: Record<string, string> = {
-  FOOD: '🍔', TRANSPORT: '🚗', ENTERTAINMENT: '🎬', SHOPPING: '🛍️',
-  UTILITIES: '💡', RENT: '🏠', HEALTH: '💊', EDUCATION: '📚',
-  TRAVEL: '✈️', GROCERIES: '🛒', SUBSCRIPTIONS: '📱', GENERAL: '📋',
-  INSURANCE: '🛡️', GIFTS: '🎁', DONATIONS: '❤️', INVESTMENTS: '📈',
-  SALARY: '💰', FREELANCE: '💻', OTHER: '📦',
-};
-
 export default function ReportsPage() {
   const theme = useTheme();
   const isLight = theme.palette.mode === 'light';
@@ -459,7 +451,7 @@ const getCategoryColorScale = (pct: number) => {
                 >
                   <MenuItem value="personal">Personal Expenses</MenuItem>
                   {groups.map((g) => (
-                    <MenuItem key={g.id} value={g.id}>👥 {g.name}</MenuItem>
+                    <MenuItem key={g.id} value={g.id}>{g.name}</MenuItem>
                   ))}
                 </TextField>
               </Grid>
@@ -743,7 +735,6 @@ const getCategoryColorScale = (pct: number) => {
                         >
                           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.75 }}>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                              <Typography fontSize="1.05rem">{CATEGORY_EMOJI[cat] || '📋'}</Typography>
                               <Typography variant="body2" fontWeight={700} sx={{ textTransform: 'capitalize' }}>
                                 {cat.toLowerCase()}
                               </Typography>
@@ -861,7 +852,7 @@ const getCategoryColorScale = (pct: number) => {
                             <TableCell sx={{ fontSize: '0.82rem', py: 1 }}>
                               <Chip
                                 size="small"
-                                label={`${CATEGORY_EMOJI[exp.category] || '📋'} ${exp.category?.toLowerCase()}`}
+                                label={exp.category?.toLowerCase()}
                                 sx={{
                                   fontSize: '0.7rem',
                                   fontWeight: 600,

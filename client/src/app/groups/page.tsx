@@ -1246,10 +1246,10 @@ export default function GroupsPage() {
                     onChange={(e) => setForm({ ...form, currency: e.target.value })}
                     slotProps={{ inputLabel: { shrink: true } }}
                   >
-                    <MenuItem value="INR">🇮🇳 INR (₹)</MenuItem>
-                    <MenuItem value="USD">🇺🇸 USD ($)</MenuItem>
-                    <MenuItem value="EUR">🇪🇺 EUR (€)</MenuItem>
-                    <MenuItem value="GBP">🇬🇧 GBP (£)</MenuItem>
+                    <MenuItem value="INR">INR (₹)</MenuItem>
+                    <MenuItem value="USD">USD ($)</MenuItem>
+                    <MenuItem value="EUR">EUR (€)</MenuItem>
+                    <MenuItem value="GBP">GBP (£)</MenuItem>
                   </TextField>
                 </Grid>
               </Grid>

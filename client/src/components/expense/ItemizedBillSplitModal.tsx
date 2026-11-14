@@ -172,14 +172,14 @@ export default function ItemizedBillSplitModal({
 
   // Copy text summary to clipboard
   const handleCopySummary = () => {
-    let text = `🧾 *Itemized Bill Split: ${billTitle}*\n`;
+    let text = `*Itemized Bill Split: ${billTitle}*\n`;
     text += `Total: ₹${calculations.grandTotal.toFixed(2)} (Subtotal: ₹${calculations.subtotal.toFixed(2)}, Tax: ₹${calculations.taxAmount.toFixed(2)}, Tip: ₹${calculations.tipAmount.toFixed(2)})\n\n`;
     text += `*Who Pays What:*\n`;
     activeMembers.forEach((m) => {
       const share = calculations.memberFinalTotals[m.id] || 0;
       text += `• ${m.name}: ₹${share.toFixed(2)}\n`;
     });
-    text += `\nSplit calculated on FairShare (100% free, zero limits).`;
+    text += `\nSplit calculated on Owino.`;
 
     navigator.clipboard.writeText(text);
     setCopySuccess(true);
@@ -188,12 +188,12 @@ export default function ItemizedBillSplitModal({
 
   // Share via WhatsApp
   const handleWhatsAppShare = () => {
-    let text = `🧾 *Itemized Bill: ${billTitle}*\nTotal: ₹${calculations.grandTotal.toFixed(2)}\n\n`;
+    let text = `*Itemized Bill: ${billTitle}*\nTotal: ₹${calculations.grandTotal.toFixed(2)}\n\n`;
     activeMembers.forEach((m) => {
       const share = calculations.memberFinalTotals[m.id] || 0;
       text += `• ${m.name}: ₹${share.toFixed(2)}\n`;
     });
-    text += `\nTracked via FairShare`;
+    text += `\nTracked via Owino`;
     window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
   };
 
@@ -294,9 +294,9 @@ export default function ItemizedBillSplitModal({
               <Typography variant="caption" color="text.secondary" fontWeight={600}>
                 + Add Preset:
               </Typography>
-              <Chip size="small" label="🍕 Pizza ₹450" onClick={() => handleAddItem('Pizza', '450')} clickable />
-              <Chip size="small" label="🍹 Drinks ₹320" onClick={() => handleAddItem('Cocktails / Drinks', '320')} clickable />
-              <Chip size="small" label="🍰 Dessert ₹200" onClick={() => handleAddItem('Dessert', '200')} clickable />
+              <Chip size="small" label="Pizza ₹450" onClick={() => handleAddItem('Pizza', '450')} clickable />
+              <Chip size="small" label="Drinks ₹320" onClick={() => handleAddItem('Cocktails / Drinks', '320')} clickable />
+              <Chip size="small" label="Dessert ₹200" onClick={() => handleAddItem('Dessert', '200')} clickable />
             </Box>
           </Box>
 

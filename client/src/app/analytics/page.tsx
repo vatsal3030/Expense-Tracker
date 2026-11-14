@@ -342,16 +342,16 @@ export default function AnalyticsPage() {
                   }}
                 >
                   <MenuItem value="all">All Categories</MenuItem>
-                  <MenuItem value="FOOD">🍽️ Food & Dining</MenuItem>
-                  <MenuItem value="TRANSPORT">🚗 Transport</MenuItem>
-                  <MenuItem value="ENTERTAINMENT">🎬 Entertainment</MenuItem>
-                  <MenuItem value="SHOPPING">🛍️ Shopping</MenuItem>
-                  <MenuItem value="UTILITIES">⚡ Utilities</MenuItem>
-                  <MenuItem value="RENT">🏠 Rent & Housing</MenuItem>
-                  <MenuItem value="TRAVEL">✈️ Travel & Trips</MenuItem>
-                  <MenuItem value="GROCERIES">🛒 Groceries</MenuItem>
-                  <MenuItem value="GENERAL">📦 General</MenuItem>
-                  <MenuItem value="OTHER">🏷️ Other</MenuItem>
+                  <MenuItem value="FOOD">Food & Dining</MenuItem>
+                  <MenuItem value="TRANSPORT">Transport</MenuItem>
+                  <MenuItem value="ENTERTAINMENT">Entertainment</MenuItem>
+                  <MenuItem value="SHOPPING">Shopping</MenuItem>
+                  <MenuItem value="UTILITIES">Utilities</MenuItem>
+                  <MenuItem value="RENT">Rent & Housing</MenuItem>
+                  <MenuItem value="TRAVEL">Travel & Trips</MenuItem>
+                  <MenuItem value="GROCERIES">Groceries</MenuItem>
+                  <MenuItem value="GENERAL">General</MenuItem>
+                  <MenuItem value="OTHER">Other</MenuItem>
                 </Select>
               </FormControl>
 

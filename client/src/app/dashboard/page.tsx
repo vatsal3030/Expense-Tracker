@@ -442,7 +442,7 @@ function DashboardContent() {
               )}
 
               <span className="text-[12px] text-[var(--ink-2)] mt-2">
-                {data?.owedToYou ? 'to collect' : 'no receivables'}
+                {data?.owedToYou ? 'to collect' : 'settled up'}
               </span>
             </Box>
           </Grid>

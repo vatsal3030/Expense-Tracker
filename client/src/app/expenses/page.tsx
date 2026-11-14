@@ -87,14 +87,6 @@ const CATEGORIES = [
   'GIFTS', 'GENERAL', 'OTHER',
 ];
 
-const CATEGORY_EMOJI: Record<string, string> = {
-  FOOD: '🍔', TRANSPORT: '🚗', ENTERTAINMENT: '🎬', SHOPPING: '🛍️',
-  UTILITIES: '💡', RENT: '🏠', HEALTH: '💊', EDUCATION: '📚',
-  TRAVEL: '✈️', GROCERIES: '🛒', SUBSCRIPTIONS: '📱', INSURANCE: '🛡️',
-  GIFTS: '🎁', GENERAL: '📋', OTHER: '📌',
-  DONATIONS: '❤️', INVESTMENTS: '📈', SALARY: '💰', FREELANCE: '💻',
-};
-
 function ExpensesContent() {
   const theme = useTheme();
   const isLight = theme.palette.mode === 'light';
@@ -773,7 +765,7 @@ function ExpensesContent() {
                     <MenuItem value="">All Categories</MenuItem>
                     {CATEGORIES.map((cat) => (
                       <MenuItem key={cat} value={cat}>
-                        {CATEGORY_EMOJI[cat]} {cat.charAt(0) + cat.slice(1).toLowerCase()}
+                        {cat.charAt(0) + cat.slice(1).toLowerCase()}
                       </MenuItem>
                     ))}
                   </Select>
@@ -1124,8 +1116,8 @@ function ExpensesContent() {
               {/* Header */}
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                  <Avatar className="glass-tertiary" sx={{ bgcolor: alpha('#10B981', 0.12), border: '1px solid rgba(16,185,129,0.3)', width: 44, height: 44, fontSize: '1.3rem' }}>
-                    {CATEGORY_EMOJI[selectedExpense.category] || '📋'}
+                  <Avatar className="glass-tertiary" sx={{ bgcolor: alpha('#10B981', 0.12), border: '1px solid rgba(16,185,129,0.3)', width: 44, height: 44, fontSize: '1rem', fontWeight: 700, color: 'var(--accent)' }}>
+                    {selectedExpense.category.charAt(0)}
                   </Avatar>
                   <Box>
                     <Typography variant="caption" sx={{ color: '#10B981', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
@@ -1496,7 +1488,7 @@ function ExpensesContent() {
                   >
                     {CATEGORIES.map((cat) => (
                       <MenuItem key={cat} value={cat}>
-                        {CATEGORY_EMOJI[cat]} {cat.charAt(0) + cat.slice(1).toLowerCase()}
+                        {cat.charAt(0) + cat.slice(1).toLowerCase()}
                       </MenuItem>
                     ))}
                   </TextField>

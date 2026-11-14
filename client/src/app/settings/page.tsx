@@ -1270,15 +1270,15 @@ function SettingsContent() {
                     onChange={(e) => setForm({ ...form, defaultCurrency: e.target.value })}
                     slotProps={{ inputLabel: { shrink: true } }}
                   >
-                    <MenuItem value="INR">🇮🇳 INR - Indian Rupee (₹)</MenuItem>
-                    <MenuItem value="USD">🇺🇸 USD - US Dollar ($)</MenuItem>
-                    <MenuItem value="EUR">🇪🇺 EUR - Euro (€)</MenuItem>
-                    <MenuItem value="GBP">🇬🇧 GBP - British Pound (£)</MenuItem>
-                    <MenuItem value="AED">🇦🇪 AED - UAE Dirham (د.إ)</MenuItem>
-                    <MenuItem value="CAD">🇨🇦 CAD - Canadian Dollar ($)</MenuItem>
-                    <MenuItem value="JPY">🇯🇵 JPY - Japanese Yen (¥)</MenuItem>
-                    <MenuItem value="AUD">🇦🇺 AUD - Australian Dollar (A$)</MenuItem>
-                    <MenuItem value="SGD">🇸🇬 SGD - Singapore Dollar (S$)</MenuItem>
+                    <MenuItem value="INR">INR - Indian Rupee (₹)</MenuItem>
+                    <MenuItem value="USD">USD - US Dollar ($)</MenuItem>
+                    <MenuItem value="EUR">EUR - Euro (€)</MenuItem>
+                    <MenuItem value="GBP">GBP - British Pound (£)</MenuItem>
+                    <MenuItem value="AED">AED - UAE Dirham (د.إ)</MenuItem>
+                    <MenuItem value="CAD">CAD - Canadian Dollar ($)</MenuItem>
+                    <MenuItem value="JPY">JPY - Japanese Yen (¥)</MenuItem>
+                    <MenuItem value="AUD">AUD - Australian Dollar (A$)</MenuItem>
+                    <MenuItem value="SGD">SGD - Singapore Dollar (S$)</MenuItem>
                   </TextField>
 
                   <TextField
