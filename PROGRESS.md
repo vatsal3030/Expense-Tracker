@@ -76,3 +76,9 @@
 - **Core Primitives Created**: Standardized `GlassPanel` (levels 1-3), `Button` (height 40, `--r-md`, primary inner highlight & soft shadow), `IconButton` (40×40 with mandatory `aria-label`), `Badge`/`Chip` (height 24, `--r-sm`), `Input` (height 44, `--r-sm`, focus rings, errors), `SegmentedControl` (sliding pill thumb), `StatCard` (mono-tabular metric), `ListRow` (64-72px, hairline divider), `EmptyState`, `Skeleton`, and `Modal` (level 3 overlay with scrim).
 - **Test Showcase**: Built hidden live showcase route at `/design-system` displaying all primitives, semantic color variants, and modal states.
 - **Verification**: Executed TypeScript check (`tsc --noEmit`) with 0 errors. Committed as `phase 2: primitives`.
+
+## Phase 3: Shell (Complete)
+- **Brand & Logo**: Cleaned `BrandLogo` to standard "Owino" wordmark only (removed marketing "FairShare" chip and tagline), ensured direct Next.js link navigation to `/`.
+- **Topbar & Header**: Removed "Product Tour" button and topbar FairScore/streak badges ("595 ⭐ 1d 🔥"); standardized dark-mode glass styling with search and notifications.
+- **Sidebar & Shell**: Refactored `Sidebar` active items to sliding glass pill (`--glass-tint-accent`, border `1px solid rgba(52,211,153,0.35)`), removed left green bar & glow box-shadow, stripped "PRO", "NEW", and "OPS" marketing badges. Built unified `PageHeader` component.
+- **Verification**: Verified clean TypeScript compilation (`tsc --noEmit`). Committed as `phase 3: shell`.

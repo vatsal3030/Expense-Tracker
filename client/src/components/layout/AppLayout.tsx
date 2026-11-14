@@ -56,28 +56,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
   const isLight = theme.palette.mode === 'light';
 
   return (
-    <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: 'background.default', position: 'relative', overflowX: 'hidden' }}>
-      {/* Sophisticated Apple FinTech Atmospheric Canvas */}
-      <Box
-        role="presentation"
-        sx={{
-          position: 'fixed',
-          inset: 0,
-          pointerEvents: 'none',
-          zIndex: 0,
-          overflow: 'hidden',
-          background: isLight
-            ? `
-                radial-gradient(ellipse 1100px 700px at 85% -5%, rgba(14, 98, 69, 0.035) 0%, transparent 65%),
-                radial-gradient(ellipse 1000px 800px at 15% 105%, rgba(148, 163, 184, 0.08) 0%, transparent 70%)
-              `
-            : `
-                radial-gradient(ellipse 1100px 700px at 85% -5%, rgba(16, 185, 129, 0.05) 0%, transparent 65%),
-                radial-gradient(ellipse 1000px 800px at 15% 105%, rgba(30, 41, 59, 0.15) 0%, transparent 70%)
-              `,
-        }}
-      />
-
+    <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: 'transparent', position: 'relative', overflowX: 'hidden' }}>
       <Sidebar
         open={mobileOpen}
         onClose={() => setMobileOpen(false)}

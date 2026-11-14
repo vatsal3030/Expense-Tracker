@@ -113,15 +113,9 @@ export default function BrandLogo({
     <div className={cn("inline-flex items-center gap-2.5 group select-none cursor-pointer", className)}>
       {logoMark}
       {showText && (
-        <div className="flex flex-col justify-center leading-none">
-          <div className={cn("font-heading font-extrabold tracking-tight flex items-center gap-1.5", textStyles, textColor || "text-slate-900 dark:text-slate-100")}>
-            <span>Owino</span>
-            <span className="text-emerald-500 font-semibold text-[11px] px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/25">
-              FairShare
-            </span>
-          </div>
-          <span className="hidden sm:block font-heading text-[10px] uppercase font-bold tracking-widest text-slate-500 dark:text-slate-400 mt-0.5">
-            Smart Expense Splitting
+        <div className="flex items-center leading-none">
+          <span className={cn("font-heading font-bold tracking-tight text-[var(--ink-0)]", textStyles, textColor)}>
+            Owino
           </span>
         </div>
       )}
@@ -132,12 +126,7 @@ export default function BrandLogo({
     return (
       <Link
         href={targetHref}
-        onClick={(e) => {
-          // Direct navigation guarantees redirect even if event bubbling is delayed
-          router.push(targetHref);
-        }}
         className="inline-flex items-center no-underline outline-none cursor-pointer"
-        prefetch={true}
       >
         {content}
       </Link>

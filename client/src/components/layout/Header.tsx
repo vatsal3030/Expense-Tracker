@@ -35,14 +35,10 @@ import {
   DoneAll as DoneAllIcon,
   AdminPanelSettings as AdminIcon,
   Assessment as AssessmentIcon,
-  SportsEsportsOutlined,
 } from '@mui/icons-material';
 import { Chip, Button } from '@mui/material';
 import { useAuth } from '@/providers/AuthProvider';
-import { useThemeMode } from '@/providers/ThemeProvider';
-import { useOnboarding } from '@/providers/OnboardingProvider';
 import { useDataRefresh } from '@/lib/events';
-import { useGamification } from '@/lib/useGamification';
 import { useRouter, usePathname } from 'next/navigation';
 import BrandLogo from '@/components/brand/BrandLogo';
 import GlobalSearchModal from '@/components/search/GlobalSearchModal';
@@ -57,20 +53,6 @@ export default function Header({ onMenuToggle, drawerWidth }: HeaderProps) {
   const router = useRouter();
   const pathname = usePathname();
   const { user, profile, signOut } = useAuth();
-  const { mode, toggleTheme } = useThemeMode();
-  const { startTour } = useOnboarding();
-  const { fairScore, streakDays, tier } = useGamification();
-
-  const handleLaunchTour = () => {
-    if (pathname !== '/dashboard') {
-      router.push('/dashboard');
-      setTimeout(() => {
-        startTour(0, true);
-      }, 350);
-    } else {
-      startTour(0, true);
-    }
-  };
 
   const googleIdentity = (user as any)?.identities?.find((i: any) => i.provider === 'google')?.identity_data;
   const displayAvatar =
@@ -234,7 +216,7 @@ export default function Header({ onMenuToggle, drawerWidth }: HeaderProps) {
     router.push('/auth/login');
   };
 
-  const isLight = mode === 'light';
+  const isLight = false;
 
   return (
     <AppBar
@@ -389,85 +371,13 @@ export default function Header({ onMenuToggle, drawerWidth }: HeaderProps) {
               onClick={() => setSearchOpen(true)}
               sx={{
                 display: { xs: 'flex', sm: 'none' },
-                bgcolor: isLight ? 'rgba(255, 255, 255, 0.65)' : 'rgba(255, 255, 255, 0.05)',
-                border: `1px solid ${isLight ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.08)'}`,
+                bgcolor: 'rgba(255, 255, 255, 0.05)',
+                border: '1px solid rgba(255, 255, 255, 0.08)',
                 p: 1,
               }}
             >
               <SearchIcon sx={{ fontSize: 20, color: 'text.secondary' }} />
             </IconButton>
-          </Tooltip>
-
-          {/* Product Tour Launcher (Sleek Glass Pill) */}
-          <Tooltip title="Interactive Product Tour (with Auto-Play Walkthrough)">
-            <Box
-              onClick={handleLaunchTour}
-              sx={{
-                display: { xs: 'none', md: 'flex' },
-                alignItems: 'center',
-                gap: 1.1,
-                px: 1.6,
-                py: 0.65,
-                borderRadius: 1.5,
-                border: `1px solid ${isLight ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.10)'}`,
-                bgcolor: isLight ? 'rgba(0, 0, 0, 0.03)' : 'rgba(255, 255, 255, 0.04)',
-                backdropFilter: 'blur(14px)',
-                cursor: 'pointer',
-                transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-                '&:hover': {
-                  borderColor: isLight ? '#059669' : '#10B981',
-                  bgcolor: isLight ? 'rgba(5, 150, 105, 0.06)' : 'rgba(16, 185, 129, 0.08)',
-                  boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
-                },
-              }}
-            >
-              <SportsEsportsOutlined sx={{ fontSize: 17, color: isLight ? '#059669' : '#34D399' }} />
-              <Typography variant="caption" sx={{ fontWeight: 700, color: isLight ? '#059669' : '#34D399' }}>
-                Product Tour
-              </Typography>
-              <Box
-                sx={{
-                  width: 6,
-                  height: 6,
-                  borderRadius: '50%',
-                  bgcolor: '#10B981',
-                  boxShadow: '0 0 6px #10B981',
-                }}
-              />
-            </Box>
-          </Tooltip>
-
-          {/* FairScore & Streak Badge (Tertiary Glass Pill) */}
-          <Tooltip title={`FairScore: ${fairScore} (${tier} Tier) • ${streakDays}-day streak`}>
-            <Box
-              data-tour="fairscore-badge"
-              onClick={() => router.push('/fairscore')}
-              sx={{
-                display: { xs: 'none', sm: 'flex' },
-                alignItems: 'center',
-                gap: 1.25,
-                px: 1.75,
-                py: 0.6,
-                borderRadius: 1.5,
-                border: `1px solid ${isLight ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.10)'}`,
-                bgcolor: isLight ? 'rgba(0, 0, 0, 0.03)' : 'rgba(255, 255, 255, 0.04)',
-                boxShadow: 'none',
-                cursor: 'pointer',
-                transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-                '&:hover': {
-                  borderColor: isLight ? '#059669' : '#10b981',
-                  bgcolor: isLight ? 'rgba(5, 150, 105, 0.06)' : 'rgba(16, 185, 129, 0.08)',
-                  boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
-                },
-              }}
-            >
-              <Typography variant="caption" sx={{ color: isLight ? '#059669' : '#34d399', fontWeight: 700 }}>
-                ⭐ {fairScore}
-              </Typography>
-              <Typography variant="caption" sx={{ color: '#f59e0b', fontWeight: 700 }}>
-                🔥 {streakDays}d
-              </Typography>
-            </Box>
           </Tooltip>
 
           {/* Notifications (Glass Circle) */}
@@ -695,25 +605,6 @@ export default function Header({ onMenuToggle, drawerWidth }: HeaderProps) {
               />
             </MenuItem>
           )}
-
-          <Divider sx={{ my: 0.5, borderColor: isLight ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.08)' }} />
-
-          <MenuItem
-            onClick={() => { handleMenuClose(); handleLaunchTour(); }}
-            sx={{
-              borderRadius: 2,
-              my: 0.35,
-              py: 0.85,
-              px: 1.5,
-              '&:hover': { bgcolor: isLight ? 'rgba(5, 150, 105, 0.08)' : 'rgba(16, 185, 129, 0.12)' },
-            }}
-          >
-            <ListItemIcon><SportsEsportsOutlined fontSize="small" sx={{ color: isLight ? '#059669' : '#34D399' }} /></ListItemIcon>
-            <ListItemText
-              primary={<Typography sx={{ fontSize: '0.84rem', fontWeight: 600 }}>Interactive Product Tour</Typography>}
-              secondary={<Typography sx={{ fontSize: '0.7rem', color: 'text.secondary' }}>Auto-play walkthrough of real features</Typography>}
-            />
-          </MenuItem>
 
           <Divider sx={{ my: 0.5, borderColor: isLight ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.08)' }} />
 

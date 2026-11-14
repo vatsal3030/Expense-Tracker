@@ -67,7 +67,7 @@ const navSections: NavSection[] = [
       { label: 'Expenses', icon: <ExpenseIcon sx={{ fontSize: 20 }} />, path: '/expenses' },
       { label: 'Groups', icon: <GroupIcon sx={{ fontSize: 20 }} />, path: '/groups' },
       { label: 'Analytics', icon: <AnalyticsIcon sx={{ fontSize: 20 }} />, path: '/analytics' },
-      { label: 'FairScore', icon: <FairScoreIcon sx={{ fontSize: 20 }} />, path: '/fairscore', badge: 'PRO' },
+      { label: 'FairScore', icon: <FairScoreIcon sx={{ fontSize: 20 }} />, path: '/fairscore' },
     ],
   },
   {
@@ -75,7 +75,7 @@ const navSections: NavSection[] = [
     items: [
       { label: 'Settlements', icon: <SettlementIcon sx={{ fontSize: 20 }} />, path: '/settlements' },
       { label: 'Budgets', icon: <BudgetIcon sx={{ fontSize: 20 }} />, path: '/budgets' },
-      { label: 'Recurring', icon: <RecurringIcon sx={{ fontSize: 20 }} />, path: '/recurring', badge: 'NEW' },
+      { label: 'Recurring', icon: <RecurringIcon sx={{ fontSize: 20 }} />, path: '/recurring' },
       { label: 'Currency', icon: <CurrencyIcon sx={{ fontSize: 20 }} />, path: '/currency' },
     ],
   },
@@ -95,7 +95,7 @@ const navSections: NavSection[] = [
 ];
 
 const bottomNavItems: NavItem[] = [
-  { label: 'Admin Portal', icon: <AdminIcon sx={{ fontSize: 20 }} />, path: '/admin', badge: 'OPS' },
+  { label: 'Admin Portal', icon: <AdminIcon sx={{ fontSize: 20 }} />, path: '/admin' },
   { label: 'Settings', icon: <SettingsIcon sx={{ fontSize: 20 }} />, path: '/settings' },
 ];
 
@@ -112,7 +112,7 @@ export default function Sidebar({ open, onClose, collapsed, onToggleCollapse }: 
   const router = useRouter();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const { profile } = useAuth();
-  const isLight = theme.palette.mode === 'light';
+  const isLight = false;
   const drawerWidth = collapsed && !isMobile ? DRAWER_COLLAPSED_WIDTH : DRAWER_WIDTH;
 
   const currentPath = pathname;
@@ -257,64 +257,38 @@ export default function Sidebar({ open, onClose, collapsed, onToggleCollapse }: 
                         if (isMobile) onClose();
                       }}
                       sx={{
-                        minHeight: { xs: 34, sm: 38 },
-                        px: collapsed && !isMobile ? 1 : { xs: 1.15, sm: 1.4 },
-                        py: { xs: 0.45, sm: 0.55 },
-                        my: 0.18,
-                        borderRadius: 1,
+                        minHeight: 40,
+                        px: collapsed && !isMobile ? 1 : { xs: 1.25, sm: 1.5 },
+                        py: 0.5,
+                        my: 0.25,
+                        borderRadius: 'var(--r-md, 14px)',
                         position: 'relative',
                         justifyContent: collapsed && !isMobile ? 'center' : 'flex-start',
                         bgcolor: active
-                          ? isLight
-                            ? 'rgba(5, 150, 105, 0.08)'
-                            : 'rgba(16, 185, 129, 0.14)'
+                          ? 'rgba(52, 211, 153, 0.16)'
                           : 'transparent',
+                        background: active
+                          ? 'var(--glass-tint-accent, linear-gradient(180deg, rgba(52,211,153,.26), rgba(16,185,129,.14)))'
+                          : undefined,
                         color: active
-                          ? isLight
-                            ? '#059669'
-                            : '#34D399'
-                          : 'text.secondary',
+                          ? 'var(--ink-0, #f4f7f6)'
+                          : 'var(--ink-1, rgba(244,247,246,0.74))',
                         border: active
-                          ? `1px solid ${isLight ? 'rgba(5, 150, 105, 0.22)' : 'rgba(16, 185, 129, 0.32)'}`
+                          ? '1px solid rgba(52, 211, 153, 0.35)'
                           : '1px solid transparent',
                         boxShadow: active
-                          ? isLight
-                            ? 'inset 0 1px 1px rgba(255, 255, 255, 0.8), 0 1px 4px rgba(5, 150, 105, 0.06)'
-                            : 'inset 0 1px 1px rgba(255, 255, 255, 0.14), 0 2px 8px rgba(16, 185, 129, 0.18)'
+                          ? 'inset 0 1px 0 rgba(255, 255, 255, 0.18)'
                           : 'none',
-                        '&::before': active ? {
-                          content: '""',
-                          position: 'absolute',
-                          left: 5,
-                          width: 3,
-                          height: 15,
-                          borderRadius: 2,
-                          bgcolor: isLight ? '#059669' : '#34D399',
-                          boxShadow: isLight ? 'none' : '0 0 6px #10B981',
-                        } : undefined,
                         '&:hover': {
                           bgcolor: active
-                            ? isLight
-                              ? 'rgba(5, 150, 105, 0.12)'
-                              : 'rgba(16, 185, 129, 0.20)'
-                            : isLight
-                            ? 'rgba(0, 0, 0, 0.03)'
-                            : 'rgba(255, 255, 255, 0.04)',
-                          color: active
-                            ? isLight
-                              ? '#059669'
-                              : '#34D399'
-                            : isLight
-                            ? '#1E293B'
-                            : '#E2E8F0',
+                            ? 'rgba(52, 211, 153, 0.22)'
+                            : 'rgba(255, 255, 255, 0.05)',
+                          color: 'var(--ink-0, #f4f7f6)',
                         },
                         '&.Mui-focusVisible, &:focus-visible': {
                           outline: 'none',
-                          bgcolor: active
-                            ? (isLight ? 'rgba(5, 150, 105, 0.12)' : 'rgba(16, 185, 129, 0.20)')
-                            : 'transparent',
                         },
-                        transition: 'all 0.15s cubic-bezier(0.16, 1, 0.3, 1)',
+                        transition: 'all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)',
                       }}
                     >
                       <ListItemIcon
@@ -394,58 +368,38 @@ export default function Sidebar({ open, onClose, collapsed, onToggleCollapse }: 
                   if (isMobile) onClose();
                 }}
                 sx={{
-                  minHeight: { xs: 34, sm: 38 },
-                  px: collapsed && !isMobile ? 1 : { xs: 1.15, sm: 1.4 },
-                  py: { xs: 0.45, sm: 0.55 },
-                  my: 0.18,
-                  borderRadius: 1,
+                  minHeight: 40,
+                  px: collapsed && !isMobile ? 1 : { xs: 1.25, sm: 1.5 },
+                  py: 0.5,
+                  my: 0.25,
+                  borderRadius: 'var(--r-md, 14px)',
                   position: 'relative',
                   justifyContent: collapsed && !isMobile ? 'center' : 'flex-start',
                   color: active
-                    ? isLight
-                      ? '#059669'
-                      : '#34D399'
-                    : 'text.secondary',
+                    ? 'var(--ink-0, #f4f7f6)'
+                    : 'var(--ink-1, rgba(244,247,246,0.74))',
                   bgcolor: active
-                    ? isLight
-                      ? 'rgba(5, 150, 105, 0.08)'
-                      : 'rgba(16, 185, 129, 0.14)'
+                    ? 'rgba(52, 211, 153, 0.16)'
                     : 'transparent',
+                  background: active
+                    ? 'var(--glass-tint-accent, linear-gradient(180deg, rgba(52,211,153,.26), rgba(16,185,129,.14)))'
+                    : undefined,
                   border: active
-                    ? `1px solid ${isLight ? 'rgba(5, 150, 105, 0.22)' : 'rgba(16, 185, 129, 0.32)'}`
+                    ? '1px solid rgba(52, 211, 153, 0.35)'
                     : '1px solid transparent',
                   boxShadow: active
-                    ? isLight
-                      ? 'inset 0 1px 1px rgba(255, 255, 255, 0.8), 0 1px 4px rgba(5, 150, 105, 0.06)'
-                      : 'inset 0 1px 1px rgba(255, 255, 255, 0.14), 0 2px 8px rgba(16, 185, 129, 0.18)'
+                    ? 'inset 0 1px 0 rgba(255, 255, 255, 0.18)'
                     : 'none',
-                  '&::before': active ? {
-                    content: '""',
-                    position: 'absolute',
-                    left: 5,
-                    width: 3,
-                    height: 15,
-                    borderRadius: 2,
-                    bgcolor: isLight ? '#059669' : '#34D399',
-                    boxShadow: isLight ? 'none' : '0 0 6px #10B981',
-                  } : undefined,
                   '&:hover': {
                     bgcolor: active
-                      ? isLight
-                        ? 'rgba(5, 150, 105, 0.12)'
-                        : 'rgba(16, 185, 129, 0.20)'
-                      : isLight
-                      ? 'rgba(0, 0, 0, 0.03)'
-                      : 'rgba(255, 255, 255, 0.04)',
-                    color: active ? (isLight ? '#059669' : '#34D399') : (isLight ? '#1E293B' : '#E2E8F0'),
+                      ? 'rgba(52, 211, 153, 0.22)'
+                      : 'rgba(255, 255, 255, 0.05)',
+                    color: 'var(--ink-0, #f4f7f6)',
                   },
                   '&.Mui-focusVisible, &:focus-visible': {
                     outline: 'none',
-                    bgcolor: active
-                      ? (isLight ? 'rgba(5, 150, 105, 0.12)' : 'rgba(16, 185, 129, 0.20)')
-                      : 'transparent',
                   },
-                  transition: 'all 0.15s cubic-bezier(0.16, 1, 0.3, 1)',
+                  transition: 'all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)',
                 }}
               >
                 <ListItemIcon
