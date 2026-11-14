@@ -37,6 +37,7 @@ import {
 import AppLayout from '@/components/layout/AppLayout';
 import { useAuth } from '@/providers/AuthProvider';
 import { settlementApi } from '@/lib/api';
+import { formatShortName } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
 import UpiPaymentModal from '@/components/settlement/UpiPaymentModal';
 
@@ -52,6 +53,8 @@ export default function SettlementsPage() {
     currentUserBalance: number;
     savingsCount: number;
   } | null>(null);
+  const [simplifiedLoading, setSimplifiedLoading] = useState(true);
+  const [debtFilter, setDebtFilter] = useState<'me' | 'all'>('me');
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState(0);
   const [page, setPage] = useState(1);
@@ -96,6 +99,9 @@ export default function SettlementsPage() {
       if (!hasLoadedSettlementsRef.current && settlements.length === 0) {
         setLoading(true);
       }
+      if (!simplifiedData) {
+        setSimplifiedLoading(true);
+      }
       const params: Record<string, any> = { page, limit: 50 };
 
       const [listRes, simplifiedRes] = await Promise.allSettled([
@@ -122,6 +128,7 @@ export default function SettlementsPage() {
     } finally {
       isFetchingSettlementsRef.current = false;
       setLoading(false);
+      setSimplifiedLoading(false);
     }
   }, [page, settlements.length]);
 
@@ -135,6 +142,22 @@ export default function SettlementsPage() {
     if (tab === 2) return settlements.filter((s) => s.status === 'CONFIRMED');
     return settlements;
   }, [settlements, tab]);
+
+  const allSimplifiedDebts = useMemo(() => simplifiedData?.simplifiedDebts || [], [simplifiedData]);
+  const userSimplifiedDebts = useMemo(() => {
+    const dbId = profile?.id;
+    const sbId = user?.id;
+    const myName = (profile?.name || (user?.user_metadata as any)?.name)?.toLowerCase();
+
+    return allSimplifiedDebts.filter((d) => {
+      if (dbId && (d.from.id === dbId || d.to.id === dbId)) return true;
+      if (sbId && (d.from.id === sbId || d.to.id === sbId)) return true;
+      if (d.from.name?.toLowerCase() === 'you' || d.to.name?.toLowerCase() === 'you') return true;
+      if (myName && (d.from.name?.toLowerCase() === myName || d.to.name?.toLowerCase() === myName)) return true;
+      return false;
+    });
+  }, [allSimplifiedDebts, profile?.id, profile?.name, user?.id, (user?.user_metadata as any)?.name]);
+  const activeDebts = debtFilter === 'me' ? userSimplifiedDebts : allSimplifiedDebts;
 
   // Fast optimistic confirmation (0ms UI lag)
   const handleConfirm = async (id: string) => {
@@ -194,19 +217,19 @@ export default function SettlementsPage() {
           className="glass-secondary glass-specular-top glass-emerald-ambient"
           sx={{
             mb: { xs: 1.5, sm: 2 },
-            borderRadius: { xs: 2.5, sm: 3 },
-            p: { xs: 1.5, sm: 2.5 },
-            display: (simplifiedData?.simplifiedDebts && simplifiedData.simplifiedDebts.length > 0) ? 'block' : { xs: 'none', md: 'block' },
+            borderRadius: 2.5,
+            p: { xs: 1.25, sm: 2 },
+            display: (allSimplifiedDebts.length > 0) ? 'block' : { xs: 'none', md: 'block' },
           }}
         >
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: { xs: 1, sm: 2 }, flexWrap: 'wrap', gap: 1 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.25, flexWrap: 'wrap', gap: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <Box
                 className="glass-tertiary"
                 sx={{
-                  width: { xs: 32, sm: 38 },
-                  height: { xs: 32, sm: 38 },
-                  borderRadius: 2,
+                  width: { xs: 28, sm: 34 },
+                  height: { xs: 28, sm: 34 },
+                  borderRadius: 1.5,
                   bgcolor: 'rgba(16, 185, 129, 0.15)',
                   border: '1px solid rgba(16, 185, 129, 0.3)',
                   color: '#10B981',
@@ -216,69 +239,179 @@ export default function SettlementsPage() {
                   flexShrink: 0,
                 }}
               >
-                <AutoAwesome sx={{ fontSize: { xs: 18, sm: 20 } }} />
+                <AutoAwesome sx={{ fontSize: { xs: 16, sm: 18 } }} />
               </Box>
               <Box>
-                <Typography variant="subtitle1" fontWeight={750} sx={{ color: 'text.primary', fontSize: { xs: '0.85rem', sm: '1rem' } }}>
+                <Typography variant="subtitle2" fontWeight={750} sx={{ color: 'text.primary', fontSize: { xs: '0.84rem', sm: '0.95rem' } }}>
                   Debt Simplification
                 </Typography>
-                <Typography variant="caption" sx={{ color: 'text.secondary', display: { xs: 'none', sm: 'block' } }}>
-                  If A owes B ₹100 and B owes C ₹100, Owino routes A → C directly.
-                </Typography>
+                {simplifiedLoading ? (
+                  <Skeleton width={140} height={14} animation="wave" />
+                ) : (
+                  <Typography variant="caption" sx={{ color: 'text.secondary', display: { xs: 'none', sm: 'block' }, fontSize: '0.72rem' }}>
+                    {simplifiedData?.savingsCount || 0} redundant group transfers eliminated
+                  </Typography>
+                )}
               </Box>
             </Box>
-            <Chip
-              label={`${simplifiedData?.savingsCount || 0} Transfers Eliminated`}
-              size="small"
-              sx={{ bgcolor: 'rgba(16, 185, 129, 0.15)', color: '#34D399', border: '1px solid rgba(16, 185, 129, 0.3)', fontWeight: 700, fontSize: { xs: '0.65rem', sm: '0.7rem' }, height: { xs: 20, sm: 24 } }}
-            />
+
+            {/* Filter Toggle: Only User Debts (Default) vs All Group Debts */}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.6 }}>
+              <Chip
+                label={`Your Debts (${userSimplifiedDebts.length})`}
+                size="small"
+                onClick={() => setDebtFilter('me')}
+                sx={{
+                  height: 24,
+                  fontSize: '0.68rem',
+                  fontWeight: debtFilter === 'me' ? 750 : 550,
+                  cursor: 'pointer',
+                  borderRadius: 1.25,
+                  bgcolor: debtFilter === 'me' ? 'rgba(16, 185, 129, 0.22)' : 'rgba(255, 255, 255, 0.04)',
+                  color: debtFilter === 'me' ? '#34D399' : 'text.secondary',
+                  border: `1px solid ${debtFilter === 'me' ? 'rgba(16, 185, 129, 0.4)' : 'rgba(255, 255, 255, 0.08)'}`,
+                  transition: 'all 0.15s ease',
+                }}
+              />
+              <Chip
+                label={`All (${allSimplifiedDebts.length})`}
+                size="small"
+                onClick={() => setDebtFilter('all')}
+                sx={{
+                  height: 24,
+                  fontSize: '0.68rem',
+                  fontWeight: debtFilter === 'all' ? 750 : 550,
+                  cursor: 'pointer',
+                  borderRadius: 1.25,
+                  bgcolor: debtFilter === 'all' ? 'rgba(16, 185, 129, 0.22)' : 'rgba(255, 255, 255, 0.04)',
+                  color: debtFilter === 'all' ? '#34D399' : 'text.secondary',
+                  border: `1px solid ${debtFilter === 'all' ? 'rgba(16, 185, 129, 0.4)' : 'rgba(255, 255, 255, 0.08)'}`,
+                  transition: 'all 0.15s ease',
+                }}
+              />
+            </Box>
           </Box>
 
-          {simplifiedData?.simplifiedDebts && simplifiedData.simplifiedDebts.length > 0 ? (
-            <Grid container spacing={2} sx={{ mt: 1 }}>
-              {simplifiedData.simplifiedDebts.map((debt, idx) => {
-                const isUserPaying = debt.from.id === (profile?.id || user?.id);
-                const isUserReceiving = debt.to.id === (profile?.id || user?.id);
+          {simplifiedLoading ? (
+            <Grid container spacing={1}>
+              {[1, 2, 3, 4].map((i) => (
+                <Grid size={{ xs: 12, md: 6 }} key={i}>
+                  <Box
+                    className="glass-tertiary"
+                    sx={{
+                      px: 1.25,
+                      py: 1,
+                      borderRadius: 1.5,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 1,
+                      minHeight: 52,
+                    }}
+                  >
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flex: 1 }}>
+                      <Skeleton variant="circular" width={30} height={30} animation="wave" />
+                      <Box sx={{ flex: 1 }}>
+                        <Skeleton width="50%" height={16} animation="wave" />
+                        <Skeleton width="35%" height={12} sx={{ mt: 0.5 }} animation="wave" />
+                      </Box>
+                    </Box>
+                    <Skeleton variant="rounded" width={55} height={20} sx={{ borderRadius: 1 }} animation="wave" />
+                  </Box>
+                </Grid>
+              ))}
+            </Grid>
+          ) : activeDebts.length > 0 ? (
+            <Grid container spacing={1}>
+              {activeDebts.map((debt, idx) => {
+                const dbId = profile?.id;
+                const sbId = user?.id;
+                const myName = (profile?.name || (user?.user_metadata as any)?.name)?.toLowerCase();
+                const isUserPaying = Boolean(
+                  (dbId && debt.from.id === dbId) ||
+                  (sbId && debt.from.id === sbId) ||
+                  debt.from.name?.toLowerCase() === 'you' ||
+                  (myName && debt.from.name?.toLowerCase() === myName)
+                );
+                const isUserReceiving = Boolean(
+                  (dbId && debt.to.id === dbId) ||
+                  (sbId && debt.to.id === sbId) ||
+                  debt.to.name?.toLowerCase() === 'you' ||
+                  (myName && debt.to.name?.toLowerCase() === myName)
+                );
+                const fromShort = formatShortName(debt.from.name);
+                const toShort = formatShortName(debt.to.name);
 
                 return (
                   <Grid size={{ xs: 12, md: 6 }} key={idx}>
                     <Box
                       className="glass-tertiary"
                       sx={{
-                        p: 2,
-                        borderRadius: 3,
-                        borderColor: isUserPaying ? 'rgba(239, 68, 68, 0.35) !important' : isUserReceiving ? 'rgba(16, 185, 129, 0.35) !important' : undefined,
-                        bgcolor: isUserPaying ? 'rgba(239, 68, 68, 0.06)' : isUserReceiving ? 'rgba(16, 185, 129, 0.06)' : undefined,
+                        px: { xs: 1, sm: 1.25 },
+                        py: { xs: 0.65, sm: 0.85 },
+                        borderRadius: 1.5,
+                        border: '1px solid',
+                        borderColor: isUserPaying ? 'rgba(239, 68, 68, 0.35) !important' : isUserReceiving ? 'rgba(16, 185, 129, 0.35) !important' : 'rgba(255, 255, 255, 0.08) !important',
+                        bgcolor: isUserPaying ? 'rgba(239, 68, 68, 0.06)' : isUserReceiving ? 'rgba(16, 185, 129, 0.06)' : 'rgba(255, 255, 255, 0.02)',
                         display: 'flex',
-                        alignItems: { xs: 'flex-start', sm: 'center' },
+                        alignItems: 'center',
                         justifyContent: 'space-between',
-                        flexDirection: { xs: 'column', sm: 'row' },
-                        gap: { xs: 1.5, sm: 0 },
+                        gap: 1,
+                        minHeight: { xs: 42, sm: 46 },
                       }}
                     >
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                        <Avatar sx={{ width: 32, height: 32, bgcolor: isUserPaying ? 'rgba(239, 68, 68, 0.2)' : 'rgba(16, 185, 129, 0.2)', color: isUserPaying ? '#EF4444' : '#10B981', fontSize: '0.8rem', fontWeight: 700 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0, flex: 1 }}>
+                        <Avatar
+                          sx={{
+                            width: 26,
+                            height: 26,
+                            bgcolor: isUserPaying ? 'rgba(239, 68, 68, 0.2)' : isUserReceiving ? 'rgba(16, 185, 129, 0.2)' : 'rgba(148, 163, 184, 0.15)',
+                            color: isUserPaying ? '#EF4444' : isUserReceiving ? '#10B981' : '#94A3B8',
+                            fontSize: '0.7rem',
+                            fontWeight: 700,
+                            flexShrink: 0,
+                          }}
+                        >
                           {debt.from.name.charAt(0)}
                         </Avatar>
-                        <Box>
-                          <Typography variant="body2" fontWeight={600} sx={{ color: 'text.primary' }}>
-                            {debt.from.name} {isUserPaying && '(You)'}
+                        <Box sx={{ minWidth: 0, flex: 1 }}>
+                          <Typography
+                            noWrap
+                            variant="body2"
+                            fontWeight={650}
+                            sx={{ color: 'text.primary', fontSize: { xs: '0.78rem', sm: '0.82rem' }, lineHeight: 1.2 }}
+                          >
+                            {fromShort} {isUserPaying && '(You)'}
                           </Typography>
-                          <Typography variant="caption" color="text.secondary">
-                            owes {debt.to.name} {isUserReceiving && '(You)'}
+                          <Typography
+                            noWrap
+                            variant="caption"
+                            color="text.secondary"
+                            sx={{ fontSize: { xs: '0.64rem', sm: '0.68rem' }, display: 'block' }}
+                          >
+                            {isUserPaying ? 'owe' : 'owes'} {toShort} {isUserReceiving && '(You)'}
                           </Typography>
                         </Box>
                       </Box>
 
-                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: { xs: 'space-between', sm: 'flex-end' }, width: { xs: '100%', sm: 'auto' }, gap: 1.5 }}>
-                        <Typography variant="subtitle1" fontWeight={800} sx={{ color: isUserPaying ? '#EF4444' : '#10B981' }}>
-                          {formatCurrency(debt.amount)}
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexShrink: 0 }}>
+                        <Typography
+                          variant="body2"
+                          fontWeight={800}
+                          sx={{
+                            color: isUserPaying ? '#EF4444' : isUserReceiving ? '#10B981' : 'text.primary',
+                            fontSize: { xs: '0.82rem', sm: '0.88rem' },
+                            fontVariantNumeric: 'tabular-nums',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {isUserPaying ? `-${formatCurrency(debt.amount)}` : isUserReceiving ? `+${formatCurrency(debt.amount)}` : formatCurrency(debt.amount)}
                         </Typography>
                         {isUserPaying && (
                           <Button
                             size="small"
                             variant="contained"
-                            startIcon={<QrCode2 fontSize="small" />}
+                            startIcon={<QrCode2 sx={{ fontSize: 12 }} />}
                             onClick={() =>
                               setUpiModal({
                                 open: true,
@@ -286,31 +419,31 @@ export default function SettlementsPage() {
                                 amount: debt.amount,
                               })
                             }
-                            className="glass-emerald-active"
                             sx={{
                               bgcolor: isLight ? '#059669' : '#10B981',
                               color: '#FFFFFF',
                               textTransform: 'none',
-                              fontSize: '0.75rem',
+                              fontSize: '0.66rem',
                               fontWeight: 700,
-                              borderRadius: 2,
-                              py: 0.6,
-                              px: 1.75,
-                              boxShadow: '0 2px 10px rgba(16,185,129,0.3)',
+                              borderRadius: 1.25,
+                              py: 0.15,
+                              px: 0.75,
+                              minHeight: 24,
+                              boxShadow: '0 2px 6px rgba(16,185,129,0.3)',
                               '&:hover': { bgcolor: isLight ? '#047857' : '#059669' },
                             }}
                           >
-                            Pay UPI
+                            Pay
                           </Button>
                         )}
                         {isUserReceiving && (
                           <Button
                             size="small"
                             variant="outlined"
-                            startIcon={<WhatsApp fontSize="small" sx={{ color: '#25D366' }} />}
+                            startIcon={<WhatsApp sx={{ fontSize: 12, color: '#25D366' }} />}
                             onClick={() => {
                               const shareText = encodeURIComponent(
-                                `Hi ${debt.from.name}, friendly reminder to settle the balance of ₹${debt.amount} on FairShare: ${typeof window !== 'undefined' ? window.location.origin : ''}/settlements`
+                                `Hi ${fromShort}, friendly reminder to settle the balance of ₹${debt.amount} on FairShare: ${typeof window !== 'undefined' ? window.location.origin : ''}/settlements`
                               );
                               window.open(`https://wa.me/?text=${shareText}`, '_blank');
                             }}
@@ -318,11 +451,12 @@ export default function SettlementsPage() {
                               borderColor: 'rgba(37, 211, 102, 0.4)',
                               color: '#25D366',
                               textTransform: 'none',
-                              fontSize: '0.75rem',
+                              fontSize: '0.66rem',
                               fontWeight: 600,
-                              borderRadius: 2,
-                              py: 0.5,
-                              px: 1.5,
+                              borderRadius: 1.25,
+                              py: 0.15,
+                              px: 0.75,
+                              minHeight: 24,
                               '&:hover': {
                                 bgcolor: 'rgba(37, 211, 102, 0.1)',
                                 borderColor: '#25D366',
@@ -339,23 +473,36 @@ export default function SettlementsPage() {
               })}
             </Grid>
           ) : (
-            <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>
-              All balances are currently settled or balanced. No active simplified debts.
-            </Typography>
+            <Box sx={{ py: 1.5, textAlign: 'center' }}>
+              <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.8rem' }}>
+                {debtFilter === 'me'
+                  ? 'You are completely settled up! No active debts involving you.'
+                  : 'All group balances are settled. No simplified debts.'}
+              </Typography>
+              {debtFilter === 'me' && allSimplifiedDebts.length > 0 && (
+                <Button
+                  size="small"
+                  onClick={() => setDebtFilter('all')}
+                  sx={{ mt: 0.5, fontSize: '0.72rem', textTransform: 'none', color: '#10B981' }}
+                >
+                  View all other group debts ({allSimplifiedDebts.length})
+                </Button>
+              )}
+            </Box>
           )}
         </Card>
 
-        {/* Tab Filter (Floating Control Layer - Z2 - Centered) */}
-        <Box sx={{ width: '100%', mb: { xs: 1.5, sm: 2.5 }, display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+        {/* Tab Filter — Single Word Tabs for Perfect Mobile Fit */}
+        <Box sx={{ width: '100%', mb: { xs: 1.25, sm: 2 }, display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
           <Box
             className="glass-control-surface"
             sx={{
-              borderRadius: { xs: 2.5, sm: 3 },
-              p: 0.4,
+              borderRadius: 2,
+              p: 0.35,
               display: 'inline-flex',
               mx: 'auto',
-              width: { xs: '100%', sm: 'auto' },
-              maxWidth: { xs: '100%', sm: 'auto' },
+              width: { xs: '100%', sm: 360 },
+              maxWidth: '100%',
               justifyContent: 'center',
             }}
           >
@@ -365,33 +512,28 @@ export default function SettlementsPage() {
                 setTab(v);
                 setPage(1);
               }}
-              variant={isMobile ? 'scrollable' : 'standard'}
-              centered={!isMobile}
-              scrollButtons={false}
-              allowScrollButtonsMobile={isMobile}
+              variant="fullWidth"
               sx={{
-                minHeight: 38,
-                width: { xs: '100%', sm: 'auto' },
-                '& .MuiTabs-flexContainer': {
-                  justifyContent: 'center',
-                },
+                minHeight: 34,
+                width: '100%',
                 '& .MuiTabs-indicator': {
                   height: '100%',
-                  borderRadius: 2.5,
-                  bgcolor: theme.palette.mode === 'dark' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(14, 98, 69, 0.1)',
-                  border: '1px solid rgba(16, 185, 129, 0.35)',
+                  borderRadius: 1.5,
+                  bgcolor: theme.palette.mode === 'dark' ? 'rgba(16, 185, 129, 0.22)' : 'rgba(14, 98, 69, 0.1)',
+                  border: '1px solid rgba(16, 185, 129, 0.4)',
                   zIndex: 0,
                 },
                 '& .MuiTab-root': {
                   textTransform: 'none',
                   fontWeight: 700,
-                  fontSize: { xs: '0.75rem', sm: '0.825rem' },
-                  minWidth: { xs: 'auto', sm: 110 },
-                  px: { xs: 1.25, sm: 2 },
-                  minHeight: 36,
+                  fontSize: { xs: '0.76rem', sm: '0.825rem' },
+                  minWidth: 0,
+                  px: { xs: 1, sm: 1.5 },
+                  minHeight: 32,
+                  py: 0.5,
                   zIndex: 1,
-                  borderRadius: 2.5,
-                  transition: 'all 0.2s ease',
+                  borderRadius: 1.5,
+                  transition: 'all 0.15s ease',
                   color: 'text.secondary',
                   '&.Mui-selected': {
                     color: theme.palette.mode === 'dark' ? '#34D399' : '#059669',
@@ -399,8 +541,8 @@ export default function SettlementsPage() {
                 },
               }}
             >
-              <Tab label="All Settlements" />
-              <Tab label="Pending Confirmation" />
+              <Tab label="All" />
+              <Tab label="Pending" />
               <Tab label="Confirmed" />
             </Tabs>
           </Box>
@@ -410,14 +552,14 @@ export default function SettlementsPage() {
         <Card
           className="glass-secondary glass-specular-top"
           sx={{
-            borderRadius: 3.5,
+            borderRadius: 2.5,
             boxShadow: isLight ? '0 4px 16px rgba(0,0,0,0.03)' : '0 12px 30px rgba(0,0,0,0.35)',
             overflow: 'hidden',
           }}
         >
           <CardContent sx={{ p: 0 }}>
             {loading && settlements.length === 0 ? (
-              <Box sx={{ p: { xs: 2, sm: 3 } }}>
+              <Box sx={{ p: { xs: 1.5, sm: 2.5 } }}>
                 {[1, 2, 3, 4].map((i) => (
                   <Box
                     key={i}
@@ -425,32 +567,29 @@ export default function SettlementsPage() {
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      py: 2,
+                      py: 1.5,
                       px: 1,
                       borderBottom: `1px solid ${theme.palette.divider}`,
                     }}
                   >
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flex: 1 }}>
-                      <Skeleton variant="circular" width={44} height={44} animation="wave" />
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flex: 1 }}>
+                      <Skeleton variant="circular" width={34} height={34} animation="wave" />
                       <Box sx={{ flex: 1 }}>
-                        <Skeleton width="45%" height={22} animation="wave" />
-                        <Skeleton width="30%" height={16} sx={{ mt: 0.5 }} animation="wave" />
+                        <Skeleton width="45%" height={18} animation="wave" />
+                        <Skeleton width="30%" height={14} sx={{ mt: 0.5 }} animation="wave" />
                       </Box>
                     </Box>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                      <Skeleton variant="rounded" width={80} height={26} sx={{ borderRadius: 2 }} animation="wave" />
-                      <Skeleton variant="rounded" width={90} height={32} sx={{ borderRadius: 2 }} animation="wave" />
-                    </Box>
+                    <Skeleton variant="rounded" width={70} height={26} sx={{ borderRadius: 1.5 }} animation="wave" />
                   </Box>
                 ))}
               </Box>
             ) : displayedSettlements.length === 0 ? (
-              <Box sx={{ textAlign: 'center', py: 8 }}>
-                <Handshake sx={{ fontSize: 64, color: 'text.secondary', opacity: 0.3, mb: 2 }} />
-                <Typography variant="h6" color="text.secondary">
+              <Box sx={{ textAlign: 'center', py: 6 }}>
+                <Handshake sx={{ fontSize: 48, color: 'text.secondary', opacity: 0.3, mb: 1.5 }} />
+                <Typography variant="subtitle1" fontWeight={650} color="text.secondary">
                   No settlements found
                 </Typography>
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="caption" color="text.secondary">
                   Record payments to balance out group or friend ledgers.
                 </Typography>
               </Box>
@@ -466,51 +605,55 @@ export default function SettlementsPage() {
                     <React.Fragment key={s.id}>
                       <ListItem
                         sx={{
-                          px: { xs: 2, sm: 3 },
-                          py: 2,
-                          flexDirection: { xs: 'column', sm: 'row' },
-                          alignItems: { xs: 'flex-start', sm: 'center' },
-                          gap: { xs: 1.5, sm: 0 },
-                          transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
+                          px: { xs: 1.5, sm: 2.5 },
+                          py: { xs: 1.1, sm: 1.35 },
+                          display: 'flex',
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: { xs: 1, sm: 1.5 },
+                          transition: 'all 0.15s ease',
                           '&:hover': {
                             bgcolor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.02)',
                           },
                         }}
                       >
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: { xs: '100%', sm: 'auto' }, flex: 1 }}>
-                          <ListItemAvatar sx={{ minWidth: { xs: 44, sm: 56 } }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0, flex: 1 }}>
+                          <ListItemAvatar sx={{ minWidth: { xs: 34, sm: 42 } }}>
                             <Avatar
                               className="glass-tertiary"
                               sx={{
-                                width: 44,
-                                height: 44,
+                                width: { xs: 32, sm: 38 },
+                                height: { xs: 32, sm: 38 },
                                 bgcolor: 'rgba(16, 185, 129, 0.15)',
                                 border: '1px solid rgba(16, 185, 129, 0.3)',
                                 color: '#10B981',
                               }}
                             >
-                              <Handshake />
+                              <Handshake sx={{ fontSize: { xs: 16, sm: 19 } }} />
                             </Avatar>
                           </ListItemAvatar>
 
                           <ListItemText
+                            sx={{ m: 0, minWidth: 0 }}
                             disableTypography
                             primary={
-                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-                                <Typography variant="body1" fontWeight={600}>
-                                  {s.payer?.name} {isPayer && '(You)'}
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'nowrap', overflow: 'hidden' }}>
+                                <Typography noWrap variant="body2" fontWeight={650} sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' }, color: 'text.primary' }}>
+                                  {formatShortName(s.payer?.name)} {isPayer && '(You)'}
                                 </Typography>
-                                <ArrowForward sx={{ fontSize: 16, color: 'text.secondary' }} />
-                                <Typography variant="body1" fontWeight={600}>
-                                  {s.payee?.name} {isPayee && '(You)'}
+                                <ArrowForward sx={{ fontSize: 13, color: 'text.secondary', flexShrink: 0 }} />
+                                <Typography noWrap variant="body2" fontWeight={650} sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' }, color: 'text.primary' }}>
+                                  {formatShortName(s.payee?.name)} {isPayee && '(You)'}
                                 </Typography>
                                 <Chip
                                   label={cfg.label}
                                   size="small"
                                   sx={{
-                                    height: 20,
-                                    fontSize: '0.675rem',
+                                    height: 18,
+                                    fontSize: '0.62rem',
                                     fontWeight: 700,
+                                    flexShrink: 0,
                                     bgcolor:
                                       s.status === 'CONFIRMED'
                                         ? isLight ? alpha('#059669', 0.12) : alpha('#10B981', 0.15)
@@ -528,7 +671,7 @@ export default function SettlementsPage() {
                               </Box>
                             }
                             secondary={
-                              <Typography variant="caption" color="text.secondary">
+                              <Typography noWrap variant="caption" color="text.secondary" sx={{ fontSize: { xs: '0.68rem', sm: '0.73rem' }, display: 'block', mt: 0.2 }}>
                                 {s.group?.name ? `${s.group.name} • ` : ''}
                                 {new Date(s.createdAt).toLocaleDateString('en-IN', {
                                   day: 'numeric',
@@ -541,16 +684,25 @@ export default function SettlementsPage() {
                           />
                         </Box>
 
-                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: { xs: 'space-between', sm: 'flex-end' }, width: { xs: '100%', sm: 'auto' }, gap: 1.5, pl: { xs: 7, sm: 0 } }}>
-                          <Typography variant="h6" fontWeight={700} sx={{ color: 'text.primary' }}>
-                            {formatCurrency(Number(s.amount))}
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
+                          <Typography
+                            variant="body2"
+                            fontWeight={750}
+                            sx={{
+                              color: isPayer ? '#EF4444' : isPayee ? '#10B981' : 'text.primary',
+                              fontSize: { xs: '0.86rem', sm: '0.96rem' },
+                              fontVariantNumeric: 'tabular-nums',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {isPayer ? `-${formatCurrency(Number(s.amount))}` : isPayee ? `+${formatCurrency(Number(s.amount))}` : formatCurrency(Number(s.amount))}
                           </Typography>
 
                           {s.status === 'PENDING' && isPayer && (
                             <Button
                               size="small"
                               variant="contained"
-                              startIcon={<QrCode2 fontSize="small" />}
+                              startIcon={<QrCode2 sx={{ fontSize: 13 }} />}
                               onClick={() =>
                                 setUpiModal({
                                   open: true,
@@ -560,19 +712,20 @@ export default function SettlementsPage() {
                                 })
                               }
                               sx={{
-                                borderRadius: 2,
-                                fontWeight: 600,
-                                fontSize: '0.75rem',
+                                borderRadius: 1.5,
+                                fontWeight: 700,
+                                fontSize: '0.7rem',
                                 textTransform: 'none',
-                                py: 0.5,
-                                px: 1.5,
+                                py: 0.25,
+                                px: 1,
+                                minHeight: 26,
                                 bgcolor: isLight ? '#059669' : '#10B981',
                                 color: '#ffffff',
-                                boxShadow: '0 4px 12px rgba(16, 185, 129, 0.3)',
+                                boxShadow: '0 2px 6px rgba(16, 185, 129, 0.3)',
                                 '&:hover': { bgcolor: isLight ? '#047857' : '#059669' },
                               }}
                             >
-                              Pay UPI
+                              Pay
                             </Button>
                           )}
 
@@ -581,22 +734,32 @@ export default function SettlementsPage() {
                               <IconButton
                                 size="small"
                                 onClick={() => handleConfirm(s.id)}
-                                sx={{ color: isLight ? '#059669' : '#34D399', bgcolor: isLight ? alpha('#059669', 0.12) : alpha('#10B981', 0.15) }}
+                                sx={{
+                                  width: 28,
+                                  height: 28,
+                                  color: isLight ? '#059669' : '#34D399',
+                                  bgcolor: isLight ? alpha('#059669', 0.12) : alpha('#10B981', 0.15),
+                                }}
                               >
-                                <Check fontSize="small" />
+                                <Check sx={{ fontSize: 15 }} />
                               </IconButton>
                               <IconButton
                                 size="small"
                                 onClick={() => handleReject(s.id)}
-                                sx={{ color: '#EF4444', bgcolor: alpha('#EF4444', 0.1) }}
+                                sx={{
+                                  width: 28,
+                                  height: 28,
+                                  color: '#EF4444',
+                                  bgcolor: alpha('#EF4444', 0.1),
+                                }}
                               >
-                                <Close fontSize="small" />
+                                <Close sx={{ fontSize: 15 }} />
                               </IconButton>
                             </Box>
                           )}
                         </Box>
                       </ListItem>
-                      {i < settlements.length - 1 && <Divider component="li" sx={{ borderColor: theme.palette.divider }} />}
+                      {i < displayedSettlements.length - 1 && <Divider component="li" sx={{ borderColor: theme.palette.divider }} />}
                     </React.Fragment>
                   );
                 })}

@@ -26,7 +26,7 @@ const baseTheme = {
     button: { fontFamily: headingFontFamily, fontSize: '0.8125rem', fontWeight: 600, textTransform: 'none' as const, letterSpacing: '-0.005em' },
   },
   shape: {
-    borderRadius: 12,
+    borderRadius: 8,
   },
   components: {
     MuiButton: {
@@ -69,7 +69,7 @@ const baseTheme = {
     MuiCard: {
       styleOverrides: {
         root: {
-          borderRadius: 18,
+          borderRadius: 14,
           transition: 'border-color 0.2s ease, box-shadow 0.2s ease',
         },
       },
@@ -77,7 +77,7 @@ const baseTheme = {
     MuiChip: {
       styleOverrides: {
         root: {
-          borderRadius: 8,
+          borderRadius: 6,
           fontWeight: 600,
           fontSize: '0.75rem',
           letterSpacing: '0.01em',
@@ -88,7 +88,7 @@ const baseTheme = {
       styleOverrides: {
         root: {
           '& .MuiOutlinedInput-root': {
-            borderRadius: 10,
+            borderRadius: 8,
             transition: 'border-color 0.15s ease',
             '&:hover fieldset': {
               borderColor: '#334155',
@@ -104,13 +104,13 @@ const baseTheme = {
     MuiDialog: {
       styleOverrides: {
         paper: {
-          borderRadius: 22,
+          borderRadius: 16,
           '@media (max-width: 600px)': {
             margin: '12px !important',
             width: 'calc(100% - 24px) !important',
             maxWidth: 'calc(100% - 24px) !important',
             maxHeight: 'calc(100% - 32px) !important',
-            borderRadius: '18px !important',
+            borderRadius: '14px !important',
           },
         },
       },
@@ -262,7 +262,7 @@ export const darkTheme = responsiveFontSizes(
       MuiDialog: {
         styleOverrides: {
           paper: {
-            borderRadius: 22,
+            borderRadius: 16,
             background: 'linear-gradient(160deg, rgba(16, 22, 34, 0.88) 0%, rgba(10, 14, 22, 0.84) 100%)',
             backdropFilter: 'blur(28px) saturate(190%)',
             WebkitBackdropFilter: 'blur(28px) saturate(190%)',
@@ -276,7 +276,7 @@ export const darkTheme = responsiveFontSizes(
       MuiMenu: {
         styleOverrides: {
           paper: {
-            borderRadius: 16,
+            borderRadius: 12,
             background: 'linear-gradient(160deg, rgba(16, 22, 32, 0.92) 0%, rgba(10, 14, 20, 0.88) 100%)',
             backdropFilter: 'blur(24px) saturate(190%)',
             WebkitBackdropFilter: 'blur(24px) saturate(190%)',

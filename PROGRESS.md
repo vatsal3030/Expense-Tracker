@@ -66,3 +66,8 @@
   - `client/src/app/globals.css`: Root CSS variables (`--background`, `--primary`, `--glass-primary-bg`, etc.), `@theme` block mapping (`--color-primary`, `--color-accent`), and liquid glass utility classes.
   - `client/tailwind.config.ts`: Extended color palette and radius tokens (`lg: 0.75rem`, `md: calc(0.75rem - 2px)`, `sm: calc(0.75rem - 4px)`).
   - Ad-hoc definitions: Components currently contain direct inline `sx` styles with hardcoded hex, rgba, and numeric radius values that will be consolidated into single-source tokens.
+
+## Phase 1: Tokens & Globals (Complete)
+- **Tokens & CSS Variables**: Integrated Section 3 design tokens into `client/src/styles/tokens.css` (inks `--ink-0`..`--ink-3`, glass levels 1-3, semantic palette, radii `--r-sm`..`--r-xl`, 4px grid `--s-1`..`--s-12`, and `--chart-1`..`--chart-5`).
+- **Globals & Atmosphere**: Configured dark-first base (`--bg-base: #070b0d`), fixed `.ambient` multi-orb canvas with fractal noise in `globals.css` & `layout.tsx`, glass utilities (`.glass`, `.glass--raised`, `.glass--overlay`), tabular figures, and `:focus-visible` rings.
+- **Universal Formatter**: Implemented `formatINR(val, options)` in `client/src/lib/utils.ts` with real minus `\u2212`, conditional paise decimals, plus `formatDateTime`, `formatRelativeTime`, and `formatShortName`. Verified clean compilation (`tsc --noEmit`).

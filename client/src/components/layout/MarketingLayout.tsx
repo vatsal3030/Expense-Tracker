@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTheme } from '@mui/material';
 import BrandLogo from '@/components/brand/BrandLogo';
-import { useThemeMode } from '@/providers/ThemeProvider';
 import {
   Menu as MenuIcon,
   Close as CloseIcon,
@@ -29,8 +28,7 @@ interface MarketingLayoutProps {
 export default function MarketingLayout({ children }: MarketingLayoutProps) {
   const pathname = usePathname();
   const theme = useTheme();
-  const { mode, toggleTheme } = useThemeMode();
-  const isLight = mode === 'light';
+  const isLight = false;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navLinks = [

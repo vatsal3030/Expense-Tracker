@@ -26,6 +26,7 @@ import {
   Skeleton,
   Paper,
   useTheme,
+  useMediaQuery,
   alpha,
   Stack,
   Tooltip,
@@ -71,6 +72,7 @@ import {
 import AppLayout from '@/components/layout/AppLayout';
 import { useAuth } from '@/providers/AuthProvider';
 import { expenseApi, groupApi, settlementApi } from '@/lib/api';
+import { formatShortName } from '@/lib/utils';
 import { useRouter, useSearchParams } from 'next/navigation';
 import UpiPaymentModal from '@/components/settlement/UpiPaymentModal';
 import SplitwiseExpenseItem from '@/components/expense/SplitwiseExpenseItem';
@@ -95,6 +97,7 @@ const CATEGORY_EMOJI: Record<string, string> = {
 function ExpensesContent() {
   const theme = useTheme();
   const isLight = theme.palette.mode === 'light';
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const router = useRouter();
   const { user, profile, loading: authLoading } = useAuth();
   const searchParams = useSearchParams();
@@ -316,7 +319,13 @@ function ExpensesContent() {
   const filteredExpenses = useMemo(() => {
     return expenses.filter((exp) => {
       if (filterCategory && exp.category !== filterCategory) return false;
-      if (filterGroup && exp.groupId !== filterGroup) return false;
+      if (filterGroup) {
+        if (filterGroup === 'personal' || filterGroup === 'non-group') {
+          if (exp.groupId) return false;
+        } else if (exp.groupId !== filterGroup) {
+          return false;
+        }
+      }
       if (filterSplitType && exp.splitType !== filterSplitType) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
@@ -755,7 +764,7 @@ function ExpensesContent() {
                           <Search fontSize="small" sx={{ color: 'text.secondary' }} />
                         </InputAdornment>
                       ),
-                      sx: { borderRadius: 2.5, bgcolor: theme.palette.mode === 'light' ? '#F4F5F7' : 'rgba(255,255,255,0.04)', fontSize: { xs: '0.8rem', sm: '0.875rem' } },
+                      sx: { borderRadius: 1.25, bgcolor: theme.palette.mode === 'light' ? '#F4F5F7' : 'rgba(255,255,255,0.04)', fontSize: { xs: '0.8rem', sm: '0.875rem' } },
                     },
                   }}
                 />
@@ -772,7 +781,7 @@ function ExpensesContent() {
                       setFilterCategory(e.target.value);
                       setPage(1);
                     }}
-                    sx={{ borderRadius: 2.5, fontSize: { xs: '0.78rem', sm: '0.875rem' }, '& .MuiSelect-select': { py: { xs: 0.6, sm: 1 } } }}
+                    sx={{ borderRadius: 1.25, fontSize: { xs: '0.78rem', sm: '0.875rem' }, '& .MuiSelect-select': { py: { xs: 0.6, sm: 1 } } }}
                   >
                     <MenuItem value="">All Categories</MenuItem>
                     {CATEGORIES.map((cat) => (
@@ -795,9 +804,10 @@ function ExpensesContent() {
                       setFilterGroup(e.target.value);
                       setPage(1);
                     }}
-                    sx={{ borderRadius: 2.5, fontSize: { xs: '0.78rem', sm: '0.875rem' }, '& .MuiSelect-select': { py: { xs: 0.6, sm: 1 } } }}
+                    sx={{ borderRadius: 1.25, fontSize: { xs: '0.78rem', sm: '0.875rem' }, '& .MuiSelect-select': { py: { xs: 0.6, sm: 1 } } }}
                   >
                     <MenuItem value="">All Groups</MenuItem>
+                    <MenuItem value="personal">Personal (Non-Group)</MenuItem>
                     {groups.map((g) => (
                       <MenuItem key={g.id} value={g.id}>
                         {g.name}
@@ -818,7 +828,7 @@ function ExpensesContent() {
                       setFilterDatePreset(e.target.value as any);
                       setPage(1);
                     }}
-                    sx={{ borderRadius: 2.5, fontSize: { xs: '0.78rem', sm: '0.875rem' }, '& .MuiSelect-select': { py: { xs: 0.6, sm: 1 } } }}
+                    sx={{ borderRadius: 1.25, fontSize: { xs: '0.78rem', sm: '0.875rem' }, '& .MuiSelect-select': { py: { xs: 0.6, sm: 1 } } }}
                   >
                     <MenuItem value="all">All Time</MenuItem>
                     <MenuItem value="today">Today</MenuItem>
@@ -839,7 +849,7 @@ function ExpensesContent() {
                       setSortBy(e.target.value);
                       setPage(1);
                     }}
-                    sx={{ borderRadius: 2.5, fontSize: { xs: '0.78rem', sm: '0.875rem' }, '& .MuiSelect-select': { py: { xs: 0.6, sm: 1 } } }}
+                    sx={{ borderRadius: 1.25, fontSize: { xs: '0.78rem', sm: '0.875rem' }, '& .MuiSelect-select': { py: { xs: 0.6, sm: 1 } } }}
                   >
                     <MenuItem value="date_desc">Newest First</MenuItem>
                     <MenuItem value="date_asc">Oldest First</MenuItem>
@@ -1084,9 +1094,9 @@ function ExpensesContent() {
           <Add />
         </Fab>
 
-        {/* Detailed Expense Drawer / Modal */}
+        {/* Detailed Expense Drawer / Bottom Sheet */}
         <Drawer
-          anchor="right"
+          anchor={isMobile ? 'bottom' : 'right'}
           open={Boolean(selectedExpense)}
           onClose={() => setSelectedExpense(null)}
           sx={{ zIndex: 1400 }}
@@ -1097,15 +1107,22 @@ function ExpensesContent() {
               sx: {
                 zIndex: 1401,
                 width: { xs: '100%', sm: 480 },
-                p: 3,
-                borderLeft: (th) => `1px solid ${th.palette.mode === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)'}`,
-                boxShadow: '-10px 0 40px rgba(0,0,0,0.4)',
+                maxHeight: { xs: '88vh', sm: '100%' },
+                borderRadius: { xs: '20px 20px 0 0', sm: 0 },
+                p: { xs: 2.25, sm: 3 },
+                borderLeft: (th) => isMobile ? 'none' : `1px solid ${th.palette.mode === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)'}`,
+                borderTop: (th) => isMobile ? `1px solid ${th.palette.mode === 'dark' ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.08)'}` : 'none',
+                boxShadow: isMobile ? '0 -10px 40px rgba(0,0,0,0.5)' : '-10px 0 40px rgba(0,0,0,0.4)',
+                overflowY: 'auto',
               },
             },
           }}
         >
           {selectedExpense && (
             <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+              {isMobile && (
+                <Box sx={{ width: 36, height: 4, borderRadius: 2, bgcolor: 'rgba(255,255,255,0.2)', mx: 'auto', mb: 1.5, flexShrink: 0 }} />
+              )}
               {/* Header */}
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>

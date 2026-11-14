@@ -158,6 +158,7 @@ export default function RootLayout({
         />
       </head>
       <body>
+        <div className="ambient" aria-hidden="true" />
         <ThemeProvider>
           <AuthProvider>
             <SocketProvider>

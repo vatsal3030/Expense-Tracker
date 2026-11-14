@@ -17,6 +17,7 @@ import {
 import AppLayout from '@/components/layout/AppLayout';
 import { useAuth } from '@/providers/AuthProvider';
 import { friendApi, userApi } from '@/lib/api';
+import { formatShortName } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
 import QrCodeModal from '@/components/common/QrCodeModal';
 
@@ -537,7 +538,7 @@ export default function FriendsPage() {
                       sx: {
                         fontSize: { xs: '0.75rem', sm: '0.8rem' },
                         fontFamily: 'monospace',
-                        borderRadius: 2.5,
+                        borderRadius: 1.25,
                       },
                     },
                   }}
@@ -546,6 +547,9 @@ export default function FriendsPage() {
                     width: { xs: '100%', sm: 380 },
                     flexGrow: 1,
                     maxWidth: { sm: 440 },
+                    '& .MuiOutlinedInput-root': {
+                      borderRadius: 1.25,
+                    },
                   }}
                 />
                 <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', width: { xs: '100%', sm: 'auto' } }}>
@@ -556,7 +560,7 @@ export default function FriendsPage() {
                     className={copiedLink ? '' : 'glass-emerald-active'}
                     sx={{
                       flex: { xs: 1, sm: 'none' },
-                      borderRadius: 2.5,
+                      borderRadius: 1.25,
                       fontWeight: 700,
                       bgcolor: copiedLink ? '#10B981' : undefined,
                       color: '#FFFFFF',
@@ -824,7 +828,7 @@ export default function FriendsPage() {
                             <Box sx={{ minWidth: 0, flex: 1 }}>
                               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                                 <Typography variant="body1" fontWeight={700} sx={{ color: 'text.primary', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                  {f.friend?.name}
+                                  {isMobile ? formatShortName(f.friend?.name) : f.friend?.name}
                                 </Typography>
                                 <Chip
                                   label="Mutual"

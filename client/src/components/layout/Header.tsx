@@ -306,7 +306,7 @@ export default function Header({ onMenuToggle, drawerWidth }: HeaderProps) {
 
         {/* Mobile Brand Logo — Only circular icon without long text */}
         <Box sx={{ display: { xs: 'flex', md: 'none' }, mr: { xs: 0.5, sm: 1.5 }, flexShrink: 0, minWidth: 40, minHeight: 40, alignItems: 'center', justifyContent: 'center' }}>
-          <BrandLogo size="md" showText={false} href="/dashboard" />
+          <BrandLogo size="md" showText={false} href="/" />
         </Box>
 
         {/* Search Bar (Tertiary Glass Pill) — Click to open Elastic Search Modal */}
@@ -325,7 +325,7 @@ export default function Header({ onMenuToggle, drawerWidth }: HeaderProps) {
             alignItems: 'center',
             bgcolor: isLight ? 'rgba(255, 255, 255, 0.65)' : 'rgba(26, 34, 48, 0.45)',
             backdropFilter: 'blur(10px)',
-            borderRadius: 9999,
+            borderRadius: 2,
             px: 2,
             py: 0.7,
             flexShrink: 0,
@@ -408,7 +408,7 @@ export default function Header({ onMenuToggle, drawerWidth }: HeaderProps) {
                 gap: 1.1,
                 px: 1.6,
                 py: 0.65,
-                borderRadius: 9999,
+                borderRadius: 1.5,
                 border: `1px solid ${isLight ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.10)'}`,
                 bgcolor: isLight ? 'rgba(0, 0, 0, 0.03)' : 'rgba(255, 255, 255, 0.04)',
                 backdropFilter: 'blur(14px)',
@@ -448,7 +448,7 @@ export default function Header({ onMenuToggle, drawerWidth }: HeaderProps) {
                 gap: 1.25,
                 px: 1.75,
                 py: 0.6,
-                borderRadius: 9999,
+                borderRadius: 1.5,
                 border: `1px solid ${isLight ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.10)'}`,
                 bgcolor: isLight ? 'rgba(0, 0, 0, 0.03)' : 'rgba(255, 255, 255, 0.04)',
                 boxShadow: 'none',
@@ -468,29 +468,6 @@ export default function Header({ onMenuToggle, drawerWidth }: HeaderProps) {
                 🔥 {streakDays}d
               </Typography>
             </Box>
-          </Tooltip>
-
-          {/* Theme Toggle (Glass Circle) */}
-          <Tooltip title={`Switch to ${mode === 'dark' ? 'light' : 'dark'} mode`}>
-            <IconButton
-              onClick={toggleTheme}
-              sx={{
-                bgcolor: isLight ? 'rgba(255, 255, 255, 0.65)' : 'rgba(255, 255, 255, 0.05)',
-                border: `1px solid ${isLight ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.08)'}`,
-                backdropFilter: 'blur(12px)',
-                transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-                '&:hover': {
-                  bgcolor: isLight ? 'rgba(255, 255, 255, 0.90)' : 'rgba(255, 255, 255, 0.10)',
-                  borderColor: isLight ? '#059669' : 'rgba(255, 255, 255, 0.20)',
-                },
-              }}
-            >
-              {mode === 'dark' ? (
-                <LightModeIcon sx={{ color: '#fbbf24', fontSize: 20 }} />
-              ) : (
-                <DarkModeIcon sx={{ color: '#64748b', fontSize: 20 }} />
-              )}
-            </IconButton>
           </Tooltip>
 
           {/* Notifications (Glass Circle) */}

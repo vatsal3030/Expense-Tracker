@@ -29,7 +29,7 @@ export default function ReportsPage() {
   const theme = useTheme();
   const isLight = theme.palette.mode === 'light';
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
+  const { user, profile, loading: authLoading } = useAuth();
 
   const [groups, setGroups] = useState<any[]>([]);
   const [report, setReport] = useState<any>(null);
@@ -177,8 +177,55 @@ export default function ReportsPage() {
   const formatCurrency = (amount: number) =>
     new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount);
 
-  const summary = report?.summary;
-  const expensesList: any[] = report?.expenses || [];
+  const rawExpenses: any[] = report?.expenses || [];
+  // Ensure only expenses where the user is directly involved (paid or has a positive share) are included.
+  // The user's directive: personal reports must never show rows where user is not involved.
+  const expensesList = useMemo(() => {
+    return rawExpenses.filter((exp: any) => {
+      const dbId = profile?.id;
+      const sbId = user?.id;
+      const userEmail = (user?.email || profile?.email)?.toLowerCase();
+
+      const isPaidByMe = Boolean(
+        exp.isPaidByMe ||
+        (dbId && exp.paidById === dbId) ||
+        (sbId && exp.paidById === sbId)
+      );
+
+      const userShareNum = Number(exp.userShare || 0);
+      const hasPositiveShare = userShareNum > 0 || Boolean(
+        exp.shares?.some((s: any) => {
+          const sAmt = Number(s.amount || 0);
+          if (sAmt <= 0) return false;
+          if (dbId && s.userId === dbId) return true;
+          if (sbId && s.userId === sbId) return true;
+          if (userEmail && s.email && s.email.toLowerCase() === userEmail) return true;
+          return false;
+        })
+      );
+
+      return isPaidByMe || hasPositiveShare;
+    });
+  }, [rawExpenses, user?.id, user?.email, profile?.id, profile?.email]);
+
+  const summary = useMemo(() => {
+    if (!report?.summary) return null;
+    let totalAmount = 0;
+    const catBreakdown: Record<string, number> = {};
+    for (const exp of expensesList) {
+      const amt = Number(exp.userShare !== undefined && Number(exp.userShare) > 0 ? exp.userShare : exp.amount);
+      totalAmount += amt;
+      const cat = exp.category || 'GENERAL';
+      catBreakdown[cat] = (catBreakdown[cat] || 0) + amt;
+    }
+    return {
+      ...report.summary,
+      totalExpenses: expensesList.length,
+      totalAmount,
+      averagePerExpense: expensesList.length > 0 ? Math.round(totalAmount / expensesList.length) : 0,
+      categoryBreakdown: catBreakdown,
+    };
+  }, [report?.summary, expensesList, selectedGroup]);
 
   const paginatedExpenses = useMemo(() => {
     if (rowsPerPage === 'all') return expensesList;
@@ -793,7 +840,7 @@ const getCategoryColorScale = (pct: number) => {
                         const userShare = Number(exp.userShare ?? exp.amount);
                         const totalBill = Number(exp.totalBill ?? exp.amount);
                         const isSplitExpense = (exp.isSplit || (exp.shares && exp.shares.length > 1) || (exp.group && exp.group !== 'Personal')) && totalBill > userShare;
-                        const displayAmount = (selectedGroup === 'personal' && exp.userShare !== undefined) ? userShare : Number(exp.amount);
+                        const displayAmount = (exp.userShare !== undefined && Number(exp.userShare) > 0) ? Number(exp.userShare) : Number(exp.amount);
 
                         return (
                           <TableRow key={exp.id || idx} hover sx={{ '&:last-child td, &:last-child th': { border: 0 } }}>

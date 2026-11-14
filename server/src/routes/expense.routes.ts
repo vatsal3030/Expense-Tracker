@@ -283,7 +283,11 @@ expenseRouter.get('/', async (req: AuthenticatedRequest, res: Response): Promise
     };
 
     if (groupId && typeof groupId === 'string' && groupId.trim() !== '') {
-      where.groupId = groupId;
+      if (groupId === 'null' || groupId === 'none' || groupId === 'personal' || groupId === 'non-group') {
+        where.groupId = null;
+      } else {
+        where.groupId = groupId;
+      }
     }
     if (category && typeof category === 'string' && category.trim() !== '') {
       where.category = category;

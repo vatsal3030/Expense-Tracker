@@ -20,6 +20,7 @@ import {
 import AppLayout from '@/components/layout/AppLayout';
 import { useAuth } from '@/providers/AuthProvider';
 import { groupApi, settlementApi, expenseApi } from '@/lib/api';
+import { formatShortName } from '@/lib/utils';
 import { useRouter, useParams } from 'next/navigation';
 import UpiPaymentModal from '@/components/settlement/UpiPaymentModal';
 import QrCodeModal from '@/components/common/QrCodeModal';
@@ -412,7 +413,10 @@ function GroupDetailContent() {
     const targetId = target.userId || target.user?.id || target.id;
     const targetSupabaseId = target.user?.supabaseId || target.supabaseId;
     const targetEmail = (target.user?.email || target.email)?.toLowerCase();
+    const myName = (profile?.name || (user?.user_metadata as any)?.name || (user?.user_metadata as any)?.full_name)?.toLowerCase();
+    const targetName = (target.user?.name || target.name)?.toLowerCase();
 
+    if (targetName === 'you' || (myName && targetName && targetName === myName)) return true;
     if (myId && (targetId === myId || targetSupabaseId === myId)) return true;
     if (mySupabaseId && (targetId === mySupabaseId || targetSupabaseId === mySupabaseId)) return true;
     if (myEmail && targetEmail && targetEmail === myEmail) return true;
@@ -431,6 +435,22 @@ function GroupDetailContent() {
     const member = group.members.find((m: any) => isCurrentUser(m));
     return member?.role === 'ADMIN';
   }, [group, isCurrentUser, profile]);
+
+  const sortedSimplifiedDebts = useMemo(() => {
+    if (!balances?.simplifiedDebts || !Array.isArray(balances.simplifiedDebts)) return [];
+    return [...balances.simplifiedDebts].sort((a: any, b: any) => {
+      const aInvolved = isCurrentUser(a.from) || isCurrentUser(a.to);
+      const bInvolved = isCurrentUser(b.from) || isCurrentUser(b.to);
+      if (aInvolved && !bInvolved) return -1;
+      if (!aInvolved && bInvolved) return 1;
+      return (b.amount || 0) - (a.amount || 0);
+    });
+  }, [balances?.simplifiedDebts, isCurrentUser]);
+
+  const userSimplifiedDebtsCount = useMemo(() => {
+    if (!balances?.simplifiedDebts || !Array.isArray(balances.simplifiedDebts)) return 0;
+    return balances.simplifiedDebts.filter((d: any) => isCurrentUser(d.from) || isCurrentUser(d.to)).length;
+  }, [balances?.simplifiedDebts, isCurrentUser]);
 
   const [memberMenuAnchorEl, setMemberMenuAnchorEl] = useState<null | HTMLElement>(null);
   const [selectedMember, setSelectedMember] = useState<any>(null);
@@ -857,17 +877,17 @@ function GroupDetailContent() {
             {isGroupAdmin ? (
               <Button
                 variant="outlined"
-                startIcon={<Settings sx={{ fontSize: { xs: '16px !important', sm: '20px !important' } }} />}
+                startIcon={<Settings sx={{ fontSize: { xs: '15px !important', sm: '18px !important' } }} />}
                 onClick={() => setActiveTab(3)}
                 className="glass-tertiary"
                 sx={{
-                  borderRadius: 2.5,
+                  borderRadius: 1.5,
                   color: 'text.primary',
                   fontWeight: 600,
                   textTransform: 'none',
-                  px: { xs: 1.25, sm: 2 },
-                  py: { xs: 0.55, sm: 0.75 },
-                  fontSize: { xs: '0.75rem', sm: '0.875rem' },
+                  px: { xs: 1.25, sm: 1.75 },
+                  py: { xs: 0.5, sm: 0.7 },
+                  fontSize: { xs: '0.72rem', sm: '0.825rem' },
                   whiteSpace: 'nowrap',
                   '&:hover': {
                     borderColor: '#10B981',
@@ -881,16 +901,16 @@ function GroupDetailContent() {
               <Button
                 variant="outlined"
                 color="inherit"
-                startIcon={<Logout sx={{ fontSize: { xs: '16px !important', sm: '20px !important' } }} />}
+                startIcon={<Logout sx={{ fontSize: { xs: '15px !important', sm: '18px !important' } }} />}
                 onClick={() => setLeaveGroupOpen(true)}
                 className="glass-tertiary"
                 sx={{
-                  borderRadius: 2.5,
+                  borderRadius: 1.5,
                   fontWeight: 600,
                   textTransform: 'none',
-                  px: { xs: 1.25, sm: 2 },
-                  py: { xs: 0.55, sm: 0.75 },
-                  fontSize: { xs: '0.75rem', sm: '0.875rem' },
+                  px: { xs: 1.25, sm: 1.75 },
+                  py: { xs: 0.5, sm: 0.7 },
+                  fontSize: { xs: '0.72rem', sm: '0.825rem' },
                   whiteSpace: 'nowrap',
                   color: 'text.secondary',
                   '&:hover': { color: 'error.main', borderColor: 'error.main' },
@@ -901,17 +921,17 @@ function GroupDetailContent() {
             )}
             <Button
               variant="outlined"
-              startIcon={<QrCode2 sx={{ fontSize: { xs: '16px !important', sm: '20px !important' } }} />}
+              startIcon={<QrCode2 sx={{ fontSize: { xs: '15px !important', sm: '18px !important' } }} />}
               onClick={() => setQrModalOpen(true)}
               className="glass-tertiary"
               sx={{
-                borderRadius: 2.5,
+                borderRadius: 1.5,
                 color: 'text.primary',
                 fontWeight: 600,
                 textTransform: 'none',
-                px: { xs: 1.25, sm: 2 },
-                py: { xs: 0.55, sm: 0.75 },
-                fontSize: { xs: '0.75rem', sm: '0.875rem' },
+                px: { xs: 1.25, sm: 1.75 },
+                py: { xs: 0.5, sm: 0.7 },
+                fontSize: { xs: '0.72rem', sm: '0.825rem' },
                 whiteSpace: 'nowrap',
                 '&:hover': {
                   borderColor: '#10B981',
@@ -919,22 +939,22 @@ function GroupDetailContent() {
                 },
               }}
             >
-              Group QR
+              <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>Group </Box>QR
             </Button>
             {(!group?.onlyAdminInvite || isGroupAdmin) ? (
               <Button
                 variant="outlined"
-                startIcon={<Share sx={{ fontSize: { xs: '16px !important', sm: '20px !important' } }} />}
+                startIcon={<Share sx={{ fontSize: { xs: '15px !important', sm: '18px !important' } }} />}
                 onClick={() => setInviteOpen(true)}
                 className="glass-tertiary"
                 sx={{
-                  borderRadius: 2.5,
+                  borderRadius: 1.5,
                   color: 'text.primary',
                   fontWeight: 600,
                   textTransform: 'none',
-                  px: { xs: 1.25, sm: 2 },
-                  py: { xs: 0.55, sm: 0.75 },
-                  fontSize: { xs: '0.75rem', sm: '0.875rem' },
+                  px: { xs: 1.25, sm: 1.75 },
+                  py: { xs: 0.5, sm: 0.7 },
+                  fontSize: { xs: '0.72rem', sm: '0.825rem' },
                   whiteSpace: 'nowrap',
                   '&:hover': {
                     borderColor: '#10B981',
@@ -949,92 +969,59 @@ function GroupDetailContent() {
                 <span>
                   <Button
                     variant="outlined"
-                    startIcon={<Share sx={{ fontSize: { xs: '16px !important', sm: '20px !important' } }} />}
+                    startIcon={<Share sx={{ fontSize: { xs: '15px !important', sm: '18px !important' } }} />}
                     disabled
                     className="glass-tertiary"
                     sx={{
-                      borderRadius: 2.5,
+                      borderRadius: 1.5,
                       fontWeight: 600,
                       textTransform: 'none',
-                      px: { xs: 1.25, sm: 2 },
-                      py: { xs: 0.55, sm: 0.75 },
-                      fontSize: { xs: '0.75rem', sm: '0.875rem' },
+                      px: { xs: 1.25, sm: 1.75 },
+                      py: { xs: 0.5, sm: 0.7 },
+                      fontSize: { xs: '0.72rem', sm: '0.825rem' },
                       whiteSpace: 'nowrap',
                       opacity: 0.6,
                     }}
                   >
-                    Invite (Admin Only)
+                    Invite (Admin)
                   </Button>
                 </span>
               </Tooltip>
             )}
             <Button
               variant="contained"
-              startIcon={<Add sx={{ fontSize: { xs: '16px !important', sm: '20px !important' } }} />}
+              startIcon={<Add sx={{ fontSize: { xs: '15px !important', sm: '18px !important' } }} />}
               onClick={() => router.push(`/expenses/new?groupId=${group?.id}`)}
               className="glass-emerald-active"
               sx={{
-                borderRadius: 2.5,
+                borderRadius: 1.5,
                 fontWeight: 700,
                 textTransform: 'none',
                 bgcolor: isLight ? '#059669' : '#10B981',
                 color: '#FFFFFF',
-                px: { xs: 1.75, sm: 2.5 },
-                py: { xs: 0.55, sm: 0.75 },
-                fontSize: { xs: '0.75rem', sm: '0.875rem' },
+                px: { xs: 1.5, sm: 2.25 },
+                py: { xs: 0.5, sm: 0.7 },
+                fontSize: { xs: '0.72rem', sm: '0.825rem' },
                 whiteSpace: 'nowrap',
                 flexShrink: 0,
                 boxShadow: '0 4px 14px rgba(16,185,129,0.3)',
                 '&:hover': { bgcolor: isLight ? '#047857' : '#059669' },
               }}
             >
-              Add Expense
+              <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>Add </Box>Expense
             </Button>
           </Box>
         </Box>
 
         {/* Financial Summary Cards for this Group */}
         <Grid container spacing={{ xs: 1, sm: 2.5 }} sx={{ mb: { xs: 2, sm: 3.5 } }}>
-          {/* 1. Total Group Spend (Neutral Slate / Cyan) */}
-          <Grid size={{ xs: 4, sm: 4 }}>
-            <Card
-              className="glass-secondary glass-specular-top"
-              sx={{
-                p: { xs: 1.1, sm: 1.75 },
-                borderRadius: { xs: 2.5, sm: 3 },
-                boxShadow: isLight ? '0 4px 16px rgba(0,0,0,0.03)' : '0 12px 30px rgba(0,0,0,0.35)',
-                bgcolor: isLight ? 'rgba(255, 255, 255, 0.8)' : 'rgba(30, 41, 59, 0.35)',
-                border: isLight ? undefined : '1px solid rgba(255, 255, 255, 0.10)',
-                height: '100%',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-              }}
-            >
-              <Box>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.25 }}>
-                  <Box sx={{ width: 5, height: 5, borderRadius: '50%', bgcolor: '#38BDF8' }} />
-                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, textTransform: 'uppercase', letterSpacing: '0.04em', fontSize: { xs: '0.625rem', sm: '0.72rem' }, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    Group Spend
-                  </Typography>
-                </Box>
-                <Typography fontWeight={700} sx={{ color: 'text.primary', mt: { xs: 0.25, sm: 0.5 }, letterSpacing: '-0.02em', fontSize: { xs: '0.95rem', sm: '1.25rem', md: '1.45rem' }, lineHeight: 1.2 }}>
-                  {formatCurrency(totalSpent)}
-                </Typography>
-              </Box>
-              <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block', fontSize: { xs: '0.625rem', sm: '0.72rem' } }}>
-                {group?.expenses?.length || 0} bills<Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}> across {group?.members?.length || 0} members</Box>
-              </Typography>
-            </Card>
-          </Grid>
-
-          {/* 2. Your Group Balance (Emerald for Owed, Rose for You Owe) */}
-          <Grid size={{ xs: 4, sm: 4 }}>
+          {/* 1. Your Group Balance (Full Width Hero on Mobile, 4/12 on Tablet/Desktop) */}
+          <Grid size={{ xs: 12, sm: 4 }}>
             <Card
               className={myBalance > 0 ? "glass-secondary glass-specular-top glass-emerald-ambient" : "glass-secondary glass-specular-top"}
               sx={{
-                p: { xs: 1.1, sm: 1.75 },
-                borderRadius: { xs: 2.5, sm: 3 },
+                p: { xs: 1.5, sm: 1.75 },
+                borderRadius: { xs: 2, sm: 2.5 },
                 boxShadow: isLight ? '0 4px 16px rgba(0,0,0,0.03)' : '0 12px 30px rgba(0,0,0,0.35)',
                 bgcolor: myBalance > 0
                   ? isLight ? 'rgba(16, 185, 129, 0.08)' : 'rgba(6, 78, 59, 0.28)'
@@ -1052,45 +1039,81 @@ function GroupDetailContent() {
                 justifyContent: 'space-between',
               }}
             >
-              <Box>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.25 }}>
-                  <Box sx={{ width: 5, height: 5, borderRadius: '50%', bgcolor: myBalance > 0 ? '#10B981' : myBalance < 0 ? '#EF4444' : 'text.secondary' }} />
-                  <Typography variant="caption" sx={{ color: myBalance > 0 ? '#34D399' : myBalance < 0 ? '#FB7185' : 'text.secondary', fontWeight: 650, textTransform: 'uppercase', letterSpacing: '0.04em', fontSize: { xs: '0.625rem', sm: '0.72rem' }, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    Your Balance
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.25 }}>
+                    <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: myBalance > 0 ? '#10B981' : myBalance < 0 ? '#EF4444' : 'text.secondary' }} />
+                    <Typography variant="caption" sx={{ color: myBalance > 0 ? '#34D399' : myBalance < 0 ? '#FB7185' : 'text.secondary', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', fontSize: { xs: '0.68rem', sm: '0.72rem' } }}>
+                      Your Balance
+                    </Typography>
+                  </Box>
+                  <Typography
+                    fontWeight={800}
+                    sx={{
+                      color: myBalance > 0 ? '#10B981' : myBalance < 0 ? '#EF4444' : 'text.primary',
+                      mt: { xs: 0.25, sm: 0.5 },
+                      letterSpacing: '-0.02em',
+                      fontSize: { xs: '1.25rem', sm: '1.35rem', md: '1.5rem' },
+                      lineHeight: 1.2,
+                      fontVariantNumeric: 'tabular-nums',
+                    }}
+                  >
+                    {myBalance > 0 ? '+' : ''}{formatCurrency(myBalance)}
                   </Typography>
                 </Box>
-                <Typography
-                  fontWeight={700}
-                  sx={{
-                    color: myBalance > 0 ? '#10B981' : myBalance < 0 ? '#EF4444' : 'text.primary',
-                    mt: { xs: 0.25, sm: 0.5 },
-                    letterSpacing: '-0.02em',
-                    fontSize: { xs: '0.95rem', sm: '1.25rem', md: '1.45rem' },
-                    lineHeight: 1.2,
-                  }}
-                >
-                  {myBalance > 0 ? '+' : ''}{formatCurrency(myBalance)}
-                </Typography>
-              </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5 }}>
-                {myBalance > 0 ? (
-                  <Chip label="Owed" size="small" sx={{ height: { xs: 18, sm: 20 }, fontSize: { xs: '0.6rem', sm: '0.675rem' }, fontWeight: 700, bgcolor: 'rgba(16, 185, 129, 0.15)', color: '#34D399', border: '1px solid rgba(16, 185, 129, 0.3)' }} />
-                ) : myBalance < 0 ? (
-                  <Chip label="You owe" size="small" sx={{ height: { xs: 18, sm: 20 }, fontSize: { xs: '0.6rem', sm: '0.675rem' }, fontWeight: 700, bgcolor: 'rgba(239, 68, 68, 0.15)', color: '#F87171', border: '1px solid rgba(239, 68, 68, 0.3)' }} />
-                ) : (
-                  <Chip label="Settled" size="small" sx={{ height: { xs: 18, sm: 20 }, fontSize: { xs: '0.6rem', sm: '0.675rem' }, fontWeight: 700, bgcolor: alpha(theme.palette.text.secondary, 0.1), color: 'text.secondary' }} />
-                )}
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                  {myBalance > 0 ? (
+                    <Chip label="Owed" size="small" sx={{ height: 22, fontSize: '0.68rem', fontWeight: 700, bgcolor: 'rgba(16, 185, 129, 0.15)', color: '#34D399', border: '1px solid rgba(16, 185, 129, 0.3)' }} />
+                  ) : myBalance < 0 ? (
+                    <Chip label="You owe" size="small" sx={{ height: 22, fontSize: '0.68rem', fontWeight: 700, bgcolor: 'rgba(239, 68, 68, 0.15)', color: '#F87171', border: '1px solid rgba(239, 68, 68, 0.3)' }} />
+                  ) : (
+                    <Chip label="Settled" size="small" sx={{ height: 22, fontSize: '0.68rem', fontWeight: 700, bgcolor: alpha(theme.palette.text.secondary, 0.1), color: 'text.secondary' }} />
+                  )}
+                </Box>
               </Box>
             </Card>
           </Grid>
 
-          {/* 3. Debt Simplification (Algorithmic Violet / Purple) */}
-          <Grid size={{ xs: 4, sm: 4 }}>
+          {/* 2. Total Group Spend */}
+          <Grid size={{ xs: 6, sm: 4 }}>
             <Card
               className="glass-secondary glass-specular-top"
               sx={{
-                p: { xs: 1.1, sm: 1.75 },
-                borderRadius: { xs: 2.5, sm: 3 },
+                p: { xs: 1.25, sm: 1.75 },
+                borderRadius: { xs: 2, sm: 2.5 },
+                boxShadow: isLight ? '0 4px 16px rgba(0,0,0,0.03)' : '0 12px 30px rgba(0,0,0,0.35)',
+                bgcolor: isLight ? 'rgba(255, 255, 255, 0.8)' : 'rgba(30, 41, 59, 0.35)',
+                border: isLight ? undefined : '1px solid rgba(255, 255, 255, 0.10)',
+                height: '100%',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+              }}
+            >
+              <Box>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.25 }}>
+                  <Box sx={{ width: 5, height: 5, borderRadius: '50%', bgcolor: '#38BDF8' }} />
+                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, textTransform: 'uppercase', letterSpacing: '0.04em', fontSize: { xs: '0.65rem', sm: '0.72rem' }, whiteSpace: 'nowrap' }}>
+                    Group Spend
+                  </Typography>
+                </Box>
+                <Typography fontWeight={750} sx={{ color: 'text.primary', mt: { xs: 0.25, sm: 0.5 }, letterSpacing: '-0.02em', fontSize: { xs: '1rem', sm: '1.25rem', md: '1.45rem' }, lineHeight: 1.2, fontVariantNumeric: 'tabular-nums' }}>
+                  {formatCurrency(totalSpent)}
+                </Typography>
+              </Box>
+              <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block', fontSize: { xs: '0.65rem', sm: '0.72rem' } }}>
+                {group?.expenses?.length || 0} bills<Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}> across {group?.members?.length || 0} members</Box>
+              </Typography>
+            </Card>
+          </Grid>
+
+          {/* 3. Debt Simplification */}
+          <Grid size={{ xs: 6, sm: 4 }}>
+            <Card
+              className="glass-secondary glass-specular-top"
+              sx={{
+                p: { xs: 1.25, sm: 1.75 },
+                borderRadius: { xs: 2, sm: 2.5 },
                 boxShadow: isLight ? '0 4px 16px rgba(0,0,0,0.03)' : '0 12px 30px rgba(0,0,0,0.35)',
                 display: 'flex',
                 flexDirection: 'column',
@@ -1103,15 +1126,15 @@ function GroupDetailContent() {
               <Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.25 }}>
                   <Box sx={{ width: 5, height: 5, borderRadius: '50%', bgcolor: '#A855F7' }} />
-                  <Typography variant="caption" sx={{ color: isLight ? '#7E22CE' : '#C084FC', fontWeight: 650, textTransform: 'uppercase', letterSpacing: '0.04em', fontSize: { xs: '0.625rem', sm: '0.72rem' }, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  <Typography variant="caption" sx={{ color: isLight ? '#7E22CE' : '#C084FC', fontWeight: 650, textTransform: 'uppercase', letterSpacing: '0.04em', fontSize: { xs: '0.65rem', sm: '0.72rem' }, whiteSpace: 'nowrap' }}>
                     Debts
                   </Typography>
                 </Box>
-                <Typography fontWeight={700} sx={{ color: isLight ? '#7E22CE' : '#C084FC', mt: { xs: 0.25, sm: 0.5 }, fontSize: { xs: '0.95rem', sm: '1.15rem' }, lineHeight: 1.2 }}>
+                <Typography fontWeight={750} sx={{ color: isLight ? '#7E22CE' : '#C084FC', mt: { xs: 0.25, sm: 0.5 }, fontSize: { xs: '1rem', sm: '1.15rem' }, lineHeight: 1.2 }}>
                   {balances?.simplifiedDebts?.length || 0} Pending
                 </Typography>
                 <Typography variant="caption" color="text.secondary" sx={{ display: { xs: 'none', md: 'block' }, mt: 0.25, fontSize: '0.72rem' }}>
-                  Greedy cash-flow algorithm active
+                  Greedy cash-flow active
                 </Typography>
               </Box>
               <Button
@@ -1121,13 +1144,13 @@ function GroupDetailContent() {
                 sx={{
                   color: isLight ? '#7E22CE' : '#C084FC',
                   p: 0,
-                  justifyContent: 'flex-start',
+                  fontSize: '0.68rem',
                   fontWeight: 700,
-                  fontSize: { xs: '0.65rem', sm: '0.775rem' },
                   textTransform: 'none',
+                  justifyContent: 'flex-start',
+                  minWidth: 'auto',
                   mt: 0.5,
-                  minWidth: 0,
-                  '&:hover': { bgcolor: 'transparent', textDecoration: 'underline', color: isLight ? '#581C87' : '#E9D5FF' },
+                  '&:hover': { bgcolor: 'transparent', textDecoration: 'underline' },
                 }}
               >
                 Review →
@@ -1144,7 +1167,7 @@ function GroupDetailContent() {
               display: 'inline-flex',
               mx: 'auto',
               p: 0.4,
-              borderRadius: { xs: 2.5, sm: 3 },
+              borderRadius: { xs: 1.5, sm: 2 },
               width: { xs: '100%', sm: 'auto' },
               maxWidth: { xs: '100%', sm: 'auto' },
               justifyContent: 'center',
@@ -1165,7 +1188,7 @@ function GroupDetailContent() {
                 },
                 '& .MuiTabs-indicator': {
                   height: '100%',
-                  borderRadius: 2.5,
+                  borderRadius: 1.5,
                   bgcolor: theme.palette.mode === 'dark' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(14, 98, 69, 0.1)',
                   border: '1px solid rgba(16, 185, 129, 0.35)',
                   zIndex: 0,
@@ -1178,7 +1201,7 @@ function GroupDetailContent() {
                   px: { xs: 1.5, sm: 2.25 },
                   minHeight: 36,
                   zIndex: 1,
-                  borderRadius: 2.5,
+                  borderRadius: 1.5,
                   transition: 'all 0.2s ease',
                   color: 'text.secondary',
                   '&.Mui-selected': {
@@ -1188,7 +1211,7 @@ function GroupDetailContent() {
               }}
             >
               <Tab label={`Expenses (${group?.expenses?.length || 0})`} />
-              <Tab label={`Balances & Settle Up (${balances?.balances?.length || 0})`} />
+              <Tab label={isMobile ? `Balances (${balances?.balances?.length || 0})` : `Balances & Settle Up (${balances?.balances?.length || 0})`} />
               <Tab label={`Members (${group?.members?.length || 0})`} />
               <Tab label="Settings" />
             </Tabs>
@@ -1204,7 +1227,7 @@ function GroupDetailContent() {
               <SmartQuickAddBar
                 initialGroupId={group?.id}
                 onExpenseCreated={fetchGroup}
-                placeholder={`⚡ Quick Add in ${group?.name || 'this group'}: e.g. "Dinner 1200" or "Taxi 350"`}
+                placeholder={`e.g. "Dinner 1200" or "Taxi 350" in ${group?.name || 'group'}`}
               />
 
               {/* Expense Stream Card */}
@@ -1492,38 +1515,59 @@ function GroupDetailContent() {
                   }}
                 >
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
-                    <Typography variant="subtitle2" fontWeight={800} sx={{ color: 'text.primary' }}>
-                      Simplified Debts
-                    </Typography>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <Typography variant="subtitle2" fontWeight={800} sx={{ color: 'text.primary' }}>
+                        Simplified Debts
+                      </Typography>
+                      {userSimplifiedDebtsCount > 0 && (
+                        <Chip
+                          size="small"
+                          label={`You: ${userSimplifiedDebtsCount}`}
+                          sx={{
+                            height: 18,
+                            fontSize: '0.62rem',
+                            fontWeight: 700,
+                            bgcolor: alpha('#10B981', 0.15),
+                            color: '#10B981',
+                            borderRadius: 1,
+                          }}
+                        />
+                      )}
+                    </Box>
                     <Chip
                       size="small"
-                      label={`${balances?.simplifiedDebts?.length || 0} pending`}
+                      label={`${balances?.simplifiedDebts?.length || 0} total`}
                       sx={{
                         height: 20,
                         fontSize: '0.675rem',
                         fontWeight: 700,
-                        bgcolor: alpha('#10B981', 0.12),
-                        color: '#10B981',
+                        bgcolor: alpha(theme.palette.text.secondary, 0.1),
+                        color: 'text.secondary',
+                        borderRadius: 1.25,
                       }}
                     />
                   </Box>
 
-                  {balances?.simplifiedDebts && balances.simplifiedDebts.length > 0 ? (
+                  {sortedSimplifiedDebts.length > 0 ? (
                     <List disablePadding>
-                      {balances.simplifiedDebts.slice(0, 4).map((d: any, idx: number) => {
+                      {sortedSimplifiedDebts.slice(0, 4).map((d: any, idx: number) => {
                         const fromMe = isCurrentUser(d.from);
                         const toMe = isCurrentUser(d.to);
+                        const fromShort = formatShortName(d.from?.name);
+                        const toShort = formatShortName(d.to?.name);
+                        const isFromMe = fromMe || fromShort?.toLowerCase() === 'you' || d.from?.name?.toLowerCase() === 'you';
+                        const isToMe = toMe || toShort?.toLowerCase() === 'you' || d.to?.name?.toLowerCase() === 'you';
                         return (
-                          <ListItem key={idx} disablePadding sx={{ py: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <ListItem key={idx} disablePadding sx={{ py: 0.85, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
-                              <Avatar sx={{ width: 26, height: 26, fontSize: '0.75rem', bgcolor: alpha(theme.palette.primary.main, 0.15), color: theme.palette.primary.main }}>
-                                {d.from?.name?.charAt(0) || '?'}
+                              <Avatar sx={{ width: 24, height: 24, fontSize: '0.72rem', bgcolor: alpha(theme.palette.primary.main, 0.15), color: theme.palette.primary.main }}>
+                                {(d.from?.name?.charAt(0) || '?').toUpperCase()}
                               </Avatar>
-                              <Typography variant="body2" sx={{ fontSize: '0.825rem' }} noWrap>
-                                <strong>{fromMe ? 'You' : d.from?.name}</strong> owes <strong>{toMe ? 'You' : d.to?.name}</strong>
+                              <Typography variant="body2" sx={{ fontSize: '0.8rem' }} noWrap>
+                                <strong>{isFromMe ? 'You' : fromShort}</strong> {isFromMe ? 'owe' : 'owes'} <strong>{isToMe ? 'You' : toShort}</strong>
                               </Typography>
                             </Box>
-                            <Typography variant="body2" fontWeight={800} sx={{ color: fromMe ? '#EF4444' : toMe ? '#10B981' : 'text.primary', ml: 1, flexShrink: 0 }}>
+                            <Typography variant="body2" fontWeight={800} sx={{ color: isFromMe ? '#EF4444' : isToMe ? '#10B981' : 'text.primary', ml: 1, flexShrink: 0, fontSize: '0.825rem' }}>
                               {formatCurrency(d.amount)}
                             </Typography>
                           </ListItem>
@@ -1908,29 +1952,42 @@ function GroupDetailContent() {
                               </Avatar>
                             </ListItemAvatar>
                             <Box sx={{ minWidth: 0, flex: 1 }}>
-                              <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-                                <Typography variant="body2" fontWeight={700} noWrap>
-                                  {memberName} {isSelf && '(You)'}
-                                </Typography>
-                                {(m.user?.username || m.user?.email) && (
-                                  <Chip
-                                    label={`@${m.user?.username || m.user?.email?.split('@')[0]}`}
-                                    size="small"
-                                    sx={{
-                                      height: 19,
-                                      fontSize: '0.68rem',
-                                      fontWeight: 650,
-                                      bgcolor: 'rgba(59, 130, 246, 0.12)',
-                                      color: '#60A5FA',
-                                      border: '1px solid rgba(59, 130, 246, 0.25)',
-                                      px: 0.3,
-                                    }}
-                                  />
-                                )}
-                              </Stack>
-                              <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
-                                {m.user?.email || m.user?.phone || 'Member'}
-                              </Typography>
+                              {(() => {
+                                const isSynthetic = Boolean(
+                                  (m.user?.email && (m.user.email.endsWith('@fairshare.local') || m.user.email.includes('guest_') || m.user.email.includes('_mvsei'))) ||
+                                  (m.user?.username && (m.user.username.startsWith('guest_') || m.user.username.includes('_mvsei')))
+                                );
+                                const displayHandle = !isSynthetic && (m.user?.username || m.user?.email?.split('@')[0]);
+                                const displaySubtitle = isSynthetic ? (m.user?.phone || 'Group Member') : (m.user?.email || m.user?.phone || 'Group Member');
+
+                                return (
+                                  <>
+                                    <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+                                      <Typography variant="body2" fontWeight={700} noWrap>
+                                        {memberName} {isSelf && '(You)'}
+                                      </Typography>
+                                      {displayHandle && (
+                                        <Chip
+                                          label={`@${displayHandle}`}
+                                          size="small"
+                                          sx={{
+                                            height: 19,
+                                            fontSize: '0.68rem',
+                                            fontWeight: 650,
+                                            bgcolor: 'rgba(59, 130, 246, 0.12)',
+                                            color: '#60A5FA',
+                                            border: '1px solid rgba(59, 130, 246, 0.25)',
+                                            px: 0.3,
+                                          }}
+                                        />
+                                      )}
+                                    </Stack>
+                                    <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block', fontSize: '0.72rem' }}>
+                                      {displaySubtitle}
+                                    </Typography>
+                                  </>
+                                );
+                              })()}
                             </Box>
                           </Box>
 
@@ -2159,8 +2216,22 @@ function GroupDetailContent() {
                     fullWidth
                     size="small"
                     value={inviteLink}
-                    slotProps={{ input: { readOnly: true } }}
+                    slotProps={{
+                      input: {
+                        readOnly: true,
+                        sx: {
+                          borderRadius: 1.25,
+                          fontSize: { xs: '0.75rem', sm: '0.8rem' },
+                          fontFamily: 'monospace',
+                        },
+                      },
+                    }}
                     className="glass-tertiary"
+                    sx={{
+                      '& .MuiOutlinedInput-root': {
+                        borderRadius: 1.25,
+                      },
+                    }}
                   />
                   <Button
                     variant="contained"
@@ -2171,6 +2242,7 @@ function GroupDetailContent() {
                       px: 2,
                       fontWeight: 700,
                       flexShrink: 0,
+                      borderRadius: 1.25,
                       bgcolor: copied ? 'success.main' : isLight ? '#059669' : '#10B981',
                       color: '#FFFFFF',
                       textTransform: 'none',
@@ -2189,7 +2261,7 @@ function GroupDetailContent() {
                   className="glass-tertiary"
                   sx={{
                     py: 1,
-                    borderRadius: 2.5,
+                    borderRadius: 1.25,
                     fontWeight: 600,
                     borderColor: alpha('#25D366', 0.5),
                     color: theme.palette.text.primary,

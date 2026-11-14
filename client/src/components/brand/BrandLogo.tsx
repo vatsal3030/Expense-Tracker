@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/providers/AuthProvider';
 
@@ -22,8 +23,9 @@ export default function BrandLogo({
   textColor,
   href,
 }: BrandLogoProps) {
+  const router = useRouter();
   const { user } = useAuth();
-  const targetHref = href !== undefined ? href : (user ? '/dashboard' : '/');
+  const targetHref = href !== undefined ? href : '/';
   const iconDimensions = {
     sm: { width: 28, height: 28, stroke: 2.2 },
     md: { width: 36, height: 36, stroke: 2.5 },
@@ -108,7 +110,7 @@ export default function BrandLogo({
   );
 
   const content = (
-    <div className={cn("inline-flex items-center gap-2.5 group select-none", className)}>
+    <div className={cn("inline-flex items-center gap-2.5 group select-none cursor-pointer", className)}>
       {logoMark}
       {showText && (
         <div className="flex flex-col justify-center leading-none">
@@ -128,7 +130,15 @@ export default function BrandLogo({
 
   if (asLink) {
     return (
-      <Link href={targetHref} className="inline-flex items-center no-underline outline-none">
+      <Link
+        href={targetHref}
+        onClick={(e) => {
+          // Direct navigation guarantees redirect even if event bubbling is delayed
+          router.push(targetHref);
+        }}
+        className="inline-flex items-center no-underline outline-none cursor-pointer"
+        prefetch={true}
+      >
         {content}
       </Link>
     );

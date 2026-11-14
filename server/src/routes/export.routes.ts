@@ -104,8 +104,7 @@ exportRouter.get('/personal', async (req: AuthenticatedRequest, res: Response): 
         isDeleted: false,
         OR: [
           { paidById: req.user!.id },
-          { createdById: req.user!.id },
-          { shares: { some: { userId: req.user!.id } } },
+          { shares: { some: { userId: req.user!.id, amount: { gt: 0 } } } },
         ],
         ...(Object.keys(dateFilter).length > 0 ? { date: dateFilter } : {}),
       },
@@ -181,8 +180,7 @@ exportRouter.get('/report', async (req: AuthenticatedRequest, res: Response): Pr
     } else {
       whereClause.OR = [
         { paidById: req.user!.id },
-        { createdById: req.user!.id },
-        { shares: { some: { userId: req.user!.id } } },
+        { shares: { some: { userId: req.user!.id, amount: { gt: 0 } } } },
       ];
     }
 
@@ -201,11 +199,19 @@ exportRouter.get('/report', async (req: AuthenticatedRequest, res: Response): Pr
     const currentUserId = req.user!.id;
     const isPersonalScope = !groupId;
 
+    // Only include bills where the user is directly involved (paid or has non-zero split share).
+    // Reports are personal to the user and must not include third-party group expenses where user has ₹0 involvement.
+    const activeExpenses = expenses.filter((exp) => {
+      const myShare = exp.shares.find((s) => s.userId === currentUserId);
+      const shareAmt = myShare ? Number(myShare.amount) : 0;
+      return exp.paidById === currentUserId || shareAmt > 0;
+    });
+
     // Category breakdown
     const categoryBreakdown: Record<string, number> = {};
     let totalAmount = 0;
 
-    expenses.forEach((exp) => {
+    activeExpenses.forEach((exp) => {
       const myShare = exp.shares.find((s) => s.userId === currentUserId);
       const userShareAmount = myShare
         ? Number(myShare.amount)
@@ -219,7 +225,7 @@ exportRouter.get('/report', async (req: AuthenticatedRequest, res: Response): Pr
 
     // Monthly breakdown
     const monthlyBreakdown: Record<string, number> = {};
-    expenses.forEach((exp) => {
+    activeExpenses.forEach((exp) => {
       const myShare = exp.shares.find((s) => s.userId === currentUserId);
       const userShareAmount = myShare
         ? Number(myShare.amount)
@@ -240,17 +246,17 @@ exportRouter.get('/report', async (req: AuthenticatedRequest, res: Response): Pr
         reportDate: new Date().toISOString(),
         generatedBy: user,
         period: {
-          from: from || expenses[expenses.length - 1]?.date || null,
-          to: to || expenses[0]?.date || null,
+          from: from || activeExpenses[activeExpenses.length - 1]?.date || null,
+          to: to || activeExpenses[0]?.date || null,
         },
         summary: {
-          totalExpenses: expenses.length,
+          totalExpenses: activeExpenses.length,
           totalAmount,
-          averagePerExpense: expenses.length > 0 ? Math.round(totalAmount / expenses.length) : 0,
+          averagePerExpense: activeExpenses.length > 0 ? Math.round(totalAmount / activeExpenses.length) : 0,
           categoryBreakdown,
           monthlyBreakdown,
         },
-        expenses: expenses.map((exp) => {
+        expenses: activeExpenses.map((exp) => {
           const myShare = exp.shares.find((s) => s.userId === currentUserId);
           const userShareAmount = myShare
             ? Number(myShare.amount)

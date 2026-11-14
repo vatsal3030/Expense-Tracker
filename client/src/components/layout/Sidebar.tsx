@@ -181,7 +181,7 @@ export default function Sidebar({ open, onClose, collapsed, onToggleCollapse }: 
           size={collapsed && !isMobile ? 'sm' : 'md'}
           showText={!collapsed || isMobile}
           asLink={true}
-          href="/dashboard"
+          href="/"
         />
         {!isMobile && (
           <IconButton
@@ -261,7 +261,7 @@ export default function Sidebar({ open, onClose, collapsed, onToggleCollapse }: 
                         px: collapsed && !isMobile ? 1 : { xs: 1.15, sm: 1.4 },
                         py: { xs: 0.45, sm: 0.55 },
                         my: 0.18,
-                        borderRadius: 2,
+                        borderRadius: 1,
                         position: 'relative',
                         justifyContent: collapsed && !isMobile ? 'center' : 'flex-start',
                         bgcolor: active
@@ -398,7 +398,7 @@ export default function Sidebar({ open, onClose, collapsed, onToggleCollapse }: 
                   px: collapsed && !isMobile ? 1 : { xs: 1.15, sm: 1.4 },
                   py: { xs: 0.45, sm: 0.55 },
                   my: 0.18,
-                  borderRadius: 2,
+                  borderRadius: 1,
                   position: 'relative',
                   justifyContent: collapsed && !isMobile ? 'center' : 'flex-start',
                   color: active

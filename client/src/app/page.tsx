@@ -30,8 +30,6 @@ import {
   CreditCard,
   Layers,
   Sparkle,
-  Sun,
-  Moon,
   LayoutDashboard,
   Mic,
   Radio,
@@ -39,9 +37,15 @@ import {
 } from 'lucide-react';
 import BrandLogo from '@/components/brand/BrandLogo';
 import QrCodeModal from '@/components/common/QrCodeModal';
-import { useThemeMode } from '@/providers/ThemeProvider';
 import { useAuth } from '@/providers/AuthProvider';
 import { supabase } from '@/lib/supabase';
+import { motion, AnimatePresence } from 'motion/react';
+import SmoothScroll from '@/components/animation/SmoothScroll';
+import FadeInView from '@/components/animation/FadeInView';
+import LiquidGlassCard from '@/components/animation/LiquidGlassCard';
+import BorderBeam from '@/components/animation/BorderBeam';
+import ShimmerText from '@/components/animation/ShimmerText';
+import LiquidBackgroundMesh from '@/components/animation/LiquidBackgroundMesh';
 
 // Cartoon & Gaming Avatar Profiles for Live Interactive Simulation
 const SIMULATED_HERO_USERS = [
@@ -104,9 +108,9 @@ const PRESET_BILLS = [
 
 export default function LandingPage() {
   const router = useRouter();
-  const { mode, toggleTheme } = useThemeMode();
   const { user, profile, loading: authLoading } = useAuth();
-  const isLight = mode === 'light';
+  // Entire application is permanently locked to Dark FinTech theme
+  const isLight = false;
 
     // Automatically intercept Supabase OAuth, email verification, or invite links that land on /#
   useEffect(() => {
@@ -314,6 +318,11 @@ export default function LandingPage() {
           : 'bg-[#06080D] text-slate-100 selection:bg-emerald-500/25 selection:text-emerald-300'
       }`}
     >
+      {/* Butter-Smooth Inertial Scroll (Lenis Engine) */}
+      <SmoothScroll />
+
+      {/* Floating Fluid Ambient Liquid Mesh Spheres (Apple visionOS Refraction) */}
+      <LiquidBackgroundMesh />
       {/* Dynamic Ambient Background Glows that shine vividly through liquid glass */}
       <div
         className={`fixed top-[-80px] left-1/4 w-[750px] h-[500px] blur-[130px] pointer-events-none rounded-full transition-all duration-700 ${
@@ -392,52 +401,8 @@ export default function LandingPage() {
             </Link>
           </nav>
 
-          {/* Action buttons + Theme Toggle */}
+          {/* Action buttons */}
           <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-            {/* Themed Segmented Switcher for Light & Dark (Desktop) */}
-            <div className="hidden sm:flex macos-liquid-surface items-center p-0.5 sm:p-1 rounded-full shadow-inner">
-              <button
-                onClick={() => {
-                  if (mode !== 'light') toggleTheme();
-                }}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold transition-all ${
-                  isLight
-                    ? 'bg-white/90 text-emerald-800 shadow-sm border border-white/60'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-                title="Switch to Light Theme"
-                aria-label="Light Theme"
-              >
-                <Sun className="w-3.5 h-3.5 text-amber-500" />
-                <span>Light</span>
-              </button>
-              <button
-                onClick={() => {
-                  if (mode !== 'dark') toggleTheme();
-                }}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold transition-all ${
-                  !isLight
-                    ? 'bg-slate-700/80 text-white shadow-sm border border-white/10'
-                    : 'text-slate-500 hover:text-slate-800'
-                }`}
-                title="Switch to Dark Theme"
-                aria-label="Dark Theme"
-              >
-                <Moon className="w-3.5 h-3.5 text-indigo-300" />
-                <span>Dark</span>
-              </button>
-            </div>
-
-            {/* Compact Mobile Theme Switcher */}
-            <button
-              onClick={toggleTheme}
-              className="sm:hidden w-8 h-8 rounded-full macos-liquid-surface flex items-center justify-center border border-white/10 text-slate-300 active:scale-95 transition-all shrink-0"
-              aria-label="Toggle Theme"
-              title="Toggle Theme"
-            >
-              {isLight ? <Moon className="w-4 h-4 text-indigo-600" /> : <Sun className="w-4 h-4 text-amber-400" />}
-            </button>
-
             {/* Authenticated Dashboard Button vs Guest Auth Buttons */}
             {user ? (
               <div className="flex items-center gap-1 sm:gap-2 shrink-0">
@@ -479,112 +444,127 @@ export default function LandingPage() {
 
       {/* HERO SECTION */}
       <section className="relative pt-10 sm:pt-14 pb-12 sm:pb-16 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto text-center">
-      {/* Trust Pill or Logged In Welcome Pill */}
+        {/* Trust Pill or Logged In Welcome Pill */}
         {user ? (
-          <div className="macos-glass-pill inline-flex items-center gap-2 px-3.5 py-1 text-xs font-semibold mb-5 animate-fade-in shadow-inner">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className={isLight ? 'text-emerald-900 font-bold' : 'text-emerald-300 font-bold'}>
-              Logged in as {profile?.name || user.email?.split('@')[0]}
-            </span>
-            <span className="text-slate-400">•</span>
-            <Link href="/dashboard" className="underline hover:text-emerald-600 dark:hover:text-emerald-200 font-bold">
-              Go to Financial Dashboard &rarr;
-            </Link>
-          </div>
+          <FadeInView direction="down" duration={0.45}>
+            <div className="relative inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold mb-5 bg-white/[0.04] border border-emerald-500/30 backdrop-blur-xl shadow-lg">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="text-emerald-300 font-bold">
+                Logged in as {profile?.name || user.email?.split('@')[0]}
+              </span>
+              <span className="text-slate-500">•</span>
+              <Link href="/dashboard" className="underline hover:text-emerald-200 font-bold transition-colors">
+                Go to Financial Dashboard &rarr;
+              </Link>
+            </div>
+          </FadeInView>
         ) : (
-          <div className="macos-glass-pill inline-flex items-center gap-2 px-3.5 py-1 text-xs font-semibold mb-5 animate-fade-in shadow-inner">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
-            <span className={isLight ? 'text-emerald-900 font-bold' : 'text-emerald-300 font-bold'}>
-              100% Free • Unlimited Daily Splits • Zero Subscription Paywalls
-            </span>
-          </div>
+          <FadeInView direction="down" duration={0.45}>
+            <div className="relative inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold mb-5 bg-white/[0.04] border border-emerald-500/30 backdrop-blur-xl shadow-lg shadow-emerald-950/20">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+              <ShimmerText className="text-xs">
+                100% Free • Unlimited Daily Splits • Zero Subscription Paywalls
+              </ShimmerText>
+            </div>
+          </FadeInView>
         )}
 
         {/* Main Title — Compact, balanced typography matching app standards */}
-        <h1
-          className={`text-2xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-tight mb-4 ${
-            isLight ? 'text-slate-900' : 'text-white'
-          }`}
-        >
-          Split expenses fairly. <br />
-          <span
-            className={`bg-clip-text text-transparent bg-gradient-to-r ${
-              isLight
-                ? 'from-emerald-700 via-teal-600 to-emerald-800'
-                : 'from-emerald-400 via-teal-300 to-emerald-200'
+        <FadeInView delay={0.08} duration={0.55}>
+          <h1
+            className={`text-2xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-tight mb-4 ${
+              isLight ? 'text-slate-900' : 'text-white'
             }`}
           >
-            Settle instantly via UPI.
-          </span>
-        </h1>
+            Split expenses fairly. <br />
+            <span
+              className={`bg-clip-text text-transparent bg-gradient-to-r ${
+                isLight
+                  ? 'from-emerald-700 via-teal-600 to-emerald-800'
+                  : 'from-emerald-400 via-teal-300 to-emerald-200'
+              }`}
+            >
+              Settle instantly via UPI.
+            </span>
+          </h1>
+        </FadeInView>
 
-        <p
-          className={`max-w-2xl mx-auto text-xs sm:text-sm md:text-base leading-relaxed mb-7 ${
-            isLight ? 'text-slate-600' : 'text-slate-300/90'
-          }`}
-        >
-          The modern, privacy-first FinTech expense ledger. Calculate 5 split strategies with penny accuracy, minimize group debts mathematically, and pay direct bank-to-bank via dynamic QR codes.
-        </p>
+        <FadeInView delay={0.16} duration={0.55}>
+          <p
+            className={`max-w-2xl mx-auto text-xs sm:text-sm md:text-base leading-relaxed mb-7 ${
+              isLight ? 'text-slate-600' : 'text-slate-300/90'
+            }`}
+          >
+            The modern, privacy-first FinTech expense ledger. Calculate 5 split strategies with penny accuracy, minimize group debts mathematically, and pay direct bank-to-bank via dynamic QR codes.
+          </p>
+        </FadeInView>
 
         {/* Hero Action Buttons */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-10">
-          {user ? (
-            <Link
-              href="/dashboard"
-              className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-950/20 hover:shadow-emerald-900/30 transition-all active:scale-95"
-            >
-              <LayoutDashboard className="w-4 h-4" />
-              Go to Your Dashboard
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          ) : (
-            <Link
-              href="/auth/signup"
-              className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-950/20 hover:shadow-emerald-900/30 transition-all active:scale-95"
-            >
-              Start Splitting for Free
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          )}
-          <a
-            href="#simulator"
-            className="macos-glass-card w-full sm:w-auto px-5 py-2.5 rounded-xl font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all hover:scale-[1.02]"
-          >
-            <Sparkles className="w-4 h-4 text-emerald-500" />
-            <span className={isLight ? 'text-slate-800' : 'text-slate-200'}>Try Live Interactive Simulator</span>
-          </a>
-        </div>
-
-        {/* Live Metrics Bar */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 max-w-2xl mx-auto mb-12">
-          {[
-            { label: 'Platform Fee', val: '₹0 Always' },
-            { label: 'Daily Expense Cap', val: 'Unlimited' },
-            { label: 'Debt Reductions', val: 'Up to 70%' },
-            { label: 'UPI Settlement', val: 'Instant QR' },
-          ].map((m, i) => (
-            <div
-              key={i}
-              className="macos-liquid-surface p-2.5 sm:p-3 rounded-xl text-center transition-all hover:scale-[1.02]"
-            >
-              <span className={`text-[10px] sm:text-[11px] font-medium block uppercase tracking-wider ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-                {m.label}
-              </span>
-              <span
-                className={`text-sm sm:text-base font-bold mt-0.5 block ${
-                  isLight ? 'text-emerald-750' : 'text-emerald-400'
-                }`}
+        <FadeInView delay={0.22} duration={0.55}>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-10">
+            {user ? (
+              <Link
+                href="/dashboard"
+                className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-950/20 hover:shadow-emerald-900/30 transition-all active:scale-95"
               >
-                {m.val}
-              </span>
-            </div>
-          ))}
-        </div>
+                <LayoutDashboard className="w-4 h-4" />
+                Go to Your Dashboard
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            ) : (
+              <Link
+                href="/auth/signup"
+                className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-950/20 hover:shadow-emerald-900/30 transition-all active:scale-95"
+              >
+                Start Splitting for Free
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            )}
+            <a
+              href="#simulator"
+              className="macos-glass-card w-full sm:w-auto px-5 py-2.5 rounded-xl font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all hover:scale-[1.02]"
+            >
+              <Sparkles className="w-4 h-4 text-emerald-500" />
+              <span className={isLight ? 'text-slate-800' : 'text-slate-200'}>Try Live Interactive Simulator</span>
+            </a>
+          </div>
+        </FadeInView>
+
+        {/* Live Metrics Bar with Liquid Glass */}
+        <FadeInView delay={0.28} duration={0.55}>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 max-w-2xl mx-auto mb-12">
+            {[
+              { label: 'Platform Fee', val: '₹0 Always' },
+              { label: 'Daily Expense Cap', val: 'Unlimited' },
+              { label: 'Debt Reductions', val: 'Up to 70%' },
+              { label: 'UPI Settlement', val: 'Instant QR' },
+            ].map((m, i) => (
+              <LiquidGlassCard
+                key={i}
+                variant="secondary"
+                enableSpotlight={true}
+                className="p-2.5 sm:p-3 rounded-xl text-center"
+              >
+                <span className={`text-[10px] sm:text-[11px] font-medium block uppercase tracking-wider ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
+                  {m.label}
+                </span>
+                <span
+                  className={`text-sm sm:text-base font-bold mt-0.5 block ${
+                    isLight ? 'text-emerald-750' : 'text-emerald-400'
+                  }`}
+                >
+                  {m.val}
+                </span>
+              </LiquidGlassCard>
+            ))}
+          </div>
+        </FadeInView>
 
         {/* ========================================================================= */}
         {/* INTERACTIVE BILL SPLIT SIMULATOR (Core Interactive Feature for Visitors) */}
         {/* ========================================================================= */}
-        <div id="simulator" className="scroll-mt-28 text-left max-w-5xl mx-auto">
+        <FadeInView delay={0.32} duration={0.6} distance={30}>
+          <div id="simulator" className="scroll-mt-28 text-left max-w-5xl mx-auto">
           <div className="macos-glass-card p-6 sm:p-8 relative transition-all shadow-2xl">
             <div
               className={`flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b ${
@@ -871,6 +851,7 @@ export default function LandingPage() {
             </div>
           </div>
         </div>
+        </FadeInView>
       </section>
 
       {/* ========================================================================= */}
@@ -882,248 +863,251 @@ export default function LandingPage() {
           isLight ? 'border-slate-300/60' : 'border-slate-800/80'
         }`}
       >
-        <div className="text-center max-w-2xl mx-auto mb-10">
-          <div className="macos-glass-pill inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold mb-2.5">
-            <Scale className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-            <span className={isLight ? 'text-emerald-900' : 'text-emerald-300'}>
-              Mathematical Debt Graph Optimization
-            </span>
-          </div>
-          <h2 className={`text-xl sm:text-2xl md:text-3xl font-bold tracking-tight ${isLight ? 'text-slate-900' : 'text-white'}`}>
-            Cut redundant payments by up to 70%.
-          </h2>
-          <p className={`mt-2.5 text-xs sm:text-sm ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-            In any group trip, circular IOUs create confusion. FairShare runs a greedy minimum-cash-flow graph reduction algorithm so you settle in the fewest possible direct transfers.
-          </p>
-
-          {/* Toggle Interactive Controller */}
-          <div className="macos-liquid-surface inline-flex flex-wrap items-center justify-center p-1.5 rounded-2xl mt-6 shadow-inner gap-1">
-            <button
-              type="button"
-              id="btn-debt-unoptimized"
-              onClick={() => setDebtViewMode('unoptimized')}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-                debtViewMode === 'unoptimized'
-                  ? isLight
-                    ? 'bg-rose-500/20 text-rose-900 border border-rose-400/50 shadow-sm ring-1 ring-rose-500/30'
-                    : 'bg-rose-500/25 text-rose-200 border border-rose-500/50 shadow ring-1 ring-rose-500/40'
-                  : isLight
-                  ? 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
-              }`}
-            >
-              Unoptimized Debts (5 Transfers)
-            </button>
-            <button
-              type="button"
-              id="btn-debt-optimized"
-              onClick={() => setDebtViewMode('optimized')}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-                debtViewMode === 'optimized'
-                  ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-950/30 ring-1 ring-emerald-400/50'
-                  : isLight
-                  ? 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
-              }`}
-            >
-              FairShare Greedy Reduction (2 Transfers)
-            </button>
-            <button
-              type="button"
-              id="btn-debt-compare"
-              onClick={() => setDebtViewMode('compare')}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
-                debtViewMode === 'compare'
-                  ? isLight
-                    ? 'bg-cyan-600 text-white shadow-md'
-                    : 'bg-cyan-500 text-slate-950 font-black shadow-md'
-                  : isLight
-                  ? 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
-              }`}
-            >
-              Compare Side-by-Side
-            </button>
-          </div>
-        </div>
-
-        {/* Visualizer Cards Container */}
-        <div
-          className={`transition-all duration-300 ${
-            debtViewMode === 'compare'
-              ? 'grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto'
-              : 'max-w-2xl mx-auto'
-          }`}
-        >
-          {/* Card 1: Before Reduction */}
-          {(debtViewMode === 'unoptimized' || debtViewMode === 'compare') && (
-            <div
-              className={`macos-glass-card p-6 sm:p-7 rounded-3xl relative transition-all ring-2 ring-rose-500/40 shadow-xl ${
-                debtViewMode === 'unoptimized' ? 'w-full animate-in fade-in zoom-in-95 duration-200' : ''
-              }`}
-            >
-              <div
-                className={`flex items-center justify-between pb-4 border-b mb-4 ${
-                  isLight ? 'border-slate-300/60' : 'border-slate-800'
-                }`}
-              >
-                <div className="flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full bg-rose-500 animate-ping" />
-                  <h4 className={`font-bold text-base ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                    Without Simplification (Debt Chaos)
-                  </h4>
-                </div>
-                <span className="macos-glass-pill px-2.5 py-0.5 text-xs font-bold text-rose-700 dark:text-rose-300">
-                  5 Separate Transfers
-                </span>
-              </div>
-
-              <p className={`text-xs mb-3 font-medium ${isLight ? 'text-rose-800' : 'text-rose-300/90'}`}>
-                ⚠️ Circular transactions: Money travels in loops between friends, wasting time and payment attempts.
-              </p>
-
-              <div className="space-y-2.5">
-                {[
-                  { from: 'Shadow Ninja', to: 'Pixel Mage', amt: 600, reason: 'Beach Shack Lunch' },
-                  { from: 'Pixel Mage', to: 'Robo Mecha', amt: 600, reason: 'Cab Ride' },
-                  { from: 'Robo Mecha', to: 'Astro Pilot', amt: 400, reason: 'Groceries' },
-                  { from: 'Astro Pilot', to: 'Shadow Ninja', amt: 200, reason: 'Coffee' },
-                  { from: 'Pixel Mage', to: 'Astro Pilot', amt: 300, reason: 'Snacks' },
-                ].map((t, idx) => (
-                  <div
-                    key={idx}
-                    className="macos-liquid-surface p-3 rounded-xl flex items-center justify-between text-xs hover:border-rose-500/30 transition-colors"
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className={`font-semibold ${isLight ? 'text-slate-800' : 'text-slate-200'}`}>{t.from}</span>
-                      <ArrowRight className="w-3.5 h-3.5 text-rose-400" />
-                      <span className={`font-semibold ${isLight ? 'text-slate-800' : 'text-slate-200'}`}>{t.to}</span>
-                    </div>
-                    <div className="text-right">
-                      <span className="font-extrabold text-rose-600 dark:text-rose-300">₹{t.amt}</span>
-                      <span className="block text-[10px] text-slate-400">{t.reason}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div
-                className={`mt-4 pt-3 border-t text-[11px] ${
-                  isLight ? 'border-slate-300/60 text-slate-600' : 'border-slate-800/80 text-slate-400'
-                }`}
-              >
-                Total Cash Circulated:{' '}
-                <strong className={isLight ? 'text-slate-900' : 'text-slate-200'}>
-                  ₹2,100 across 5 individual UPI payments
-                </strong>
-              </div>
-
-              {debtViewMode === 'unoptimized' && (
-                <div className="mt-5 pt-3 border-t border-rose-500/20 flex flex-col sm:flex-row items-center justify-between gap-3">
-                  <span className="text-xs text-rose-400 font-semibold">Want to see how FairShare fixes this?</span>
-                  <button
-                    type="button"
-                    onClick={() => setDebtViewMode('optimized')}
-                    className="w-full sm:w-auto py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-emerald-950/30 transition-all hover:scale-[1.02]"
-                  >
-                    <Zap className="w-3.5 h-3.5" />
-                    Run Greedy Reduction (Cut to 2 Transfers)
-                  </button>
-                </div>
-              )}
+        <FadeInView duration={0.6}>
+          <div className="text-center max-w-4xl mx-auto mb-10">
+            <div className="relative inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold mb-2.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-300">
+              <Scale className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Mathematical Debt Graph Optimization</span>
             </div>
-          )}
+            <h2 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight text-white">
+              Cut redundant payments by up to 70%.
+            </h2>
+            <p className="mt-2.5 text-xs sm:text-sm text-slate-400">
+              In any group trip, circular IOUs create confusion. FairShare runs a greedy minimum-cash-flow graph reduction algorithm so you settle in the fewest possible direct transfers.
+            </p>
 
-          {/* Card 2: After FairShare Greedy Simplification */}
-          {(debtViewMode === 'optimized' || debtViewMode === 'compare') && (
-            <div
-              className={`macos-glass-card p-6 sm:p-7 rounded-3xl relative transition-all ring-2 ring-emerald-500/40 shadow-xl ${
-                debtViewMode === 'optimized' ? 'w-full animate-in fade-in zoom-in-95 duration-200' : ''
-              }`}
-            >
-              <div
-                className={`flex items-center justify-between pb-4 border-b mb-4 ${
-                  isLight ? 'border-slate-300/60' : 'border-slate-800'
-                }`}
-              >
-                <div className="flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full bg-emerald-500 animate-pulse" />
-                  <h4 className={`font-bold text-base ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                    FairShare Greedy Optimized
-                  </h4>
-                </div>
-                <span className="macos-glass-pill px-2.5 py-0.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
-                  Only 2 Direct Payments (60% Savings)
-                </span>
-              </div>
-
-              <div className="space-y-3">
-                {[
-                  { from: 'Shadow Ninja', to: 'Robo Mecha', amt: 400, note: 'Direct final settlement' },
-                  { from: 'Pixel Mage', to: 'Robo Mecha', amt: 500, note: 'Direct final settlement' },
-                ].map((t, idx) => (
-                  <div
-                    key={idx}
-                    className="macos-liquid-surface p-4 rounded-xl flex items-center justify-between text-sm hover:border-emerald-500/30 transition-colors"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <span className={`font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>{t.from}</span>
-                      <ArrowRight className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                      <span className={`font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>{t.to}</span>
-                    </div>
-                    <div className="text-right">
-                      <span
-                        className={`font-extrabold text-base block ${
-                          isLight ? 'text-emerald-750' : 'text-emerald-400'
-                        }`}
-                      >
-                        ₹{t.amt}
-                      </span>
-                      <span className={`text-[10px] ${isLight ? 'text-slate-600' : 'text-emerald-300/80'}`}>
-                        {t.note}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-
-                <div className="macos-liquid-surface p-4 rounded-xl text-xs">
-                  <div
-                    className={`flex items-center gap-2 font-bold mb-1 ${
-                      isLight ? 'text-emerald-750' : 'text-emerald-300'
+            {/* Toggle Interactive Controller - 1 Pristine Row without Line-Breaking */}
+            <div className="relative inline-flex flex-nowrap items-center justify-center p-1.5 rounded-2xl mt-6 shadow-inner gap-1 sm:gap-2 max-w-full overflow-x-auto bg-slate-900/80 border border-slate-800/90 backdrop-blur-xl">
+              {[
+                {
+                  id: 'unoptimized',
+                  label: 'Unoptimized (5)',
+                  activeClass: 'bg-rose-500/20 text-rose-200 border-rose-500/40 shadow-sm',
+                },
+                {
+                  id: 'optimized',
+                  label: 'Greedy Reduction (2)',
+                  activeClass: 'bg-emerald-600 text-white shadow-lg shadow-emerald-950/30 border-emerald-500/50',
+                },
+                {
+                  id: 'compare',
+                  label: 'Side-by-Side Compare',
+                  activeClass: 'bg-cyan-500 text-slate-950 font-black shadow-md border-cyan-400',
+                },
+              ].map((tab) => {
+                const isActive = debtViewMode === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setDebtViewMode(tab.id as any)}
+                    className={`relative px-3 sm:px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-colors z-10 ${
+                      isActive ? 'text-white' : 'text-slate-400 hover:text-slate-200'
                     }`}
                   >
-                    <CheckCircle2 className="w-4 h-4" />
-                    Mathematically Proven Balanced
+                    {isActive && (
+                      <motion.div
+                        layoutId="activeDebtTab"
+                        transition={{ type: 'spring', bounce: 0.15, duration: 0.4 }}
+                        className={`absolute inset-0 rounded-xl -z-10 border ${tab.activeClass}`}
+                      />
+                    )}
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </FadeInView>
+
+        {/* Visualizer Cards Container with AnimatePresence */}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={debtViewMode}
+            initial={{ opacity: 0, y: 14, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -14, scale: 0.98 }}
+            transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
+            className={`transition-all duration-300 ${
+              debtViewMode === 'compare'
+                ? 'grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto'
+                : 'max-w-2xl mx-auto'
+            }`}
+          >
+            {/* Card 1: Before Reduction */}
+            {(debtViewMode === 'unoptimized' || debtViewMode === 'compare') && (
+              <LiquidGlassCard
+                variant="elevated"
+                enableSpotlight={true}
+                spotlightColor="rgba(244, 63, 94, 0.16)"
+                className="p-6 sm:p-7 rounded-3xl relative ring-2 ring-rose-500/40 shadow-xl"
+              >
+                <div
+                  className={`flex items-center justify-between pb-4 border-b mb-4 ${
+                    isLight ? 'border-slate-300/60' : 'border-slate-800'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="w-3 h-3 rounded-full bg-rose-500 animate-ping" />
+                    <h4 className={`font-bold text-base ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                      Without Simplification (Debt Chaos)
+                    </h4>
                   </div>
-                  <span className={isLight ? 'text-slate-700' : 'text-slate-300'}>
-                    Everyone ends with the exact same net balance (+₹900 received, -₹900 paid), eliminating 3 redundant money transfers and UPI steps entirely.
+                  <span className="macos-glass-pill px-2.5 py-0.5 text-xs font-bold text-rose-700 dark:text-rose-300">
+                    5 Separate Transfers
                   </span>
                 </div>
-              </div>
 
-              <div
-                className={`mt-4 pt-3 border-t text-[11px] font-semibold ${
-                  isLight ? 'border-slate-300/60 text-emerald-800' : 'border-slate-800/80 text-emerald-400'
-                }`}
-              >
-                Included free in all FairShare groups (No premium paywalls).
-              </div>
+                <p className={`text-xs mb-3 font-medium ${isLight ? 'text-rose-800' : 'text-rose-300/90'}`}>
+                  ⚠️ Circular transactions: Money travels in loops between friends, wasting time and payment attempts.
+                </p>
 
-              {debtViewMode === 'optimized' && (
-                <div className="mt-4 pt-3 border-t border-emerald-500/20 flex items-center justify-between text-xs">
-                  <span className="text-emerald-500 font-semibold">✓ 3 redundant transactions eliminated</span>
-                  <button
-                    type="button"
-                    onClick={() => setDebtViewMode('compare')}
-                    className="text-cyan-400 hover:text-cyan-300 hover:underline font-bold text-[11px] transition-colors"
-                  >
-                    Compare side-by-side &rarr;
-                  </button>
+                <div className="space-y-2.5">
+                  {[
+                    { from: 'Shadow Ninja', to: 'Pixel Mage', amt: 600, reason: 'Beach Shack Lunch' },
+                    { from: 'Pixel Mage', to: 'Robo Mecha', amt: 600, reason: 'Cab Ride' },
+                    { from: 'Robo Mecha', to: 'Astro Pilot', amt: 400, reason: 'Groceries' },
+                    { from: 'Astro Pilot', to: 'Shadow Ninja', amt: 200, reason: 'Coffee' },
+                    { from: 'Pixel Mage', to: 'Astro Pilot', amt: 300, reason: 'Snacks' },
+                  ].map((t, idx) => (
+                    <div
+                      key={idx}
+                      className="macos-liquid-surface p-3 rounded-xl flex items-center justify-between text-xs hover:border-rose-500/30 transition-colors"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className={`font-semibold ${isLight ? 'text-slate-800' : 'text-slate-200'}`}>{t.from}</span>
+                        <ArrowRight className="w-3.5 h-3.5 text-rose-400" />
+                        <span className={`font-semibold ${isLight ? 'text-slate-800' : 'text-slate-200'}`}>{t.to}</span>
+                      </div>
+                      <div className="text-right">
+                        <span className="font-extrabold text-rose-600 dark:text-rose-300">₹{t.amt}</span>
+                        <span className="block text-[10px] text-slate-400">{t.reason}</span>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              )}
-            </div>
-          )}
-        </div>
+
+                <div
+                  className={`mt-4 pt-3 border-t text-[11px] ${
+                    isLight ? 'border-slate-300/60 text-slate-600' : 'border-slate-800/80 text-slate-400'
+                  }`}
+                >
+                  Total Cash Circulated:{' '}
+                  <strong className={isLight ? 'text-slate-900' : 'text-slate-200'}>
+                    ₹2,100 across 5 individual UPI payments
+                  </strong>
+                </div>
+
+                {debtViewMode === 'unoptimized' && (
+                  <div className="mt-5 pt-3 border-t border-rose-500/20 flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <span className="text-xs text-rose-400 font-semibold">Want to see how FairShare fixes this?</span>
+                    <button
+                      type="button"
+                      onClick={() => setDebtViewMode('optimized')}
+                      className="w-full sm:w-auto py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-emerald-950/30 transition-all hover:scale-[1.02]"
+                    >
+                      <Zap className="w-3.5 h-3.5" />
+                      Run Greedy Reduction (Cut to 2 Transfers)
+                    </button>
+                  </div>
+                )}
+              </LiquidGlassCard>
+            )}
+
+            {/* Card 2: After FairShare Greedy Simplification */}
+            {(debtViewMode === 'optimized' || debtViewMode === 'compare') && (
+              <LiquidGlassCard
+                variant="accent"
+                enableSpotlight={true}
+                enableBorderBeam={debtViewMode === 'optimized'}
+                borderBeamProps={{ colorFrom: '#10B981', colorTo: '#06B6D4', duration: 7 }}
+                spotlightColor="rgba(16, 185, 129, 0.22)"
+                className="p-6 sm:p-7 rounded-3xl relative ring-2 ring-emerald-500/40 shadow-xl"
+              >
+                <div
+                  className={`flex items-center justify-between pb-4 border-b mb-4 ${
+                    isLight ? 'border-slate-300/60' : 'border-slate-800'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="w-3 h-3 rounded-full bg-emerald-500 animate-pulse" />
+                    <h4 className={`font-bold text-base ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                      FairShare Greedy Optimized
+                    </h4>
+                  </div>
+                  <span className="macos-glass-pill px-2.5 py-0.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                    Only 2 Direct Payments (60% Savings)
+                  </span>
+                </div>
+
+                <div className="space-y-3">
+                  {[
+                    { from: 'Shadow Ninja', to: 'Robo Mecha', amt: 400, note: 'Direct final settlement' },
+                    { from: 'Pixel Mage', to: 'Robo Mecha', amt: 500, note: 'Direct final settlement' },
+                  ].map((t, idx) => (
+                    <div
+                      key={idx}
+                      className="macos-liquid-surface p-4 rounded-xl flex items-center justify-between text-sm hover:border-emerald-500/30 transition-colors"
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <span className={`font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>{t.from}</span>
+                        <ArrowRight className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                        <span className={`font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>{t.to}</span>
+                      </div>
+                      <div className="text-right">
+                        <span
+                          className={`font-extrabold text-base block ${
+                            isLight ? 'text-emerald-750' : 'text-emerald-400'
+                          }`}
+                        >
+                          ₹{t.amt}
+                        </span>
+                        <span className={`text-[10px] ${isLight ? 'text-slate-600' : 'text-emerald-300/80'}`}>
+                          {t.note}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+
+                  <div className="macos-liquid-surface p-4 rounded-xl text-xs">
+                    <div
+                      className={`flex items-center gap-2 font-bold mb-1 ${
+                        isLight ? 'text-emerald-750' : 'text-emerald-300'
+                      }`}
+                    >
+                      <CheckCircle2 className="w-4 h-4" />
+                      Mathematically Proven Balanced
+                    </div>
+                    <span className={isLight ? 'text-slate-700' : 'text-slate-300'}>
+                      Everyone ends with the exact same net balance (+₹900 received, -₹900 paid), eliminating 3 redundant money transfers and UPI steps entirely.
+                    </span>
+                  </div>
+                </div>
+
+                <div
+                  className={`mt-4 pt-3 border-t text-[11px] font-semibold ${
+                    isLight ? 'border-slate-300/60 text-emerald-800' : 'border-slate-800/80 text-emerald-400'
+                  }`}
+                >
+                  Included free in all FairShare groups (No premium paywalls).
+                </div>
+
+                {debtViewMode === 'optimized' && (
+                  <div className="mt-4 pt-3 border-t border-emerald-500/20 flex items-center justify-between text-xs">
+                    <span className="text-emerald-500 font-semibold">✓ 3 redundant transactions eliminated</span>
+                    <button
+                      type="button"
+                      onClick={() => setDebtViewMode('compare')}
+                      className="text-cyan-400 hover:text-cyan-300 hover:underline font-bold text-[11px] transition-colors"
+                    >
+                      Compare side-by-side &rarr;
+                    </button>
+                  </div>
+                )}
+              </LiquidGlassCard>
+            )}
+          </motion.div>
+        </AnimatePresence>
       </section>
 
       {/* ========================================================================= */}
@@ -1135,178 +1119,180 @@ export default function LandingPage() {
           isLight ? 'border-slate-300/60' : 'border-slate-800/80'
         }`}
       >
-        <div className="text-center max-w-2xl mx-auto mb-10">
-          <div className="macos-glass-pill inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold mb-2.5">
-            <Zap className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-            <span className={isLight ? 'text-emerald-900' : 'text-emerald-300'}>
-              Natural Language & Web Speech Voice Engine
-            </span>
-          </div>
-          <h2 className={`text-xl sm:text-2xl md:text-3xl font-bold tracking-tight ${isLight ? 'text-slate-900' : 'text-white'}`}>
-            Speak or type. Log in 1 second flat.
-          </h2>
-          <p className={`mt-2.5 text-xs sm:text-sm ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-            Forget clicking through 6 tedious form steps. Just speak or write in universal shorthand:{' '}
-            <code className="px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-mono text-xs font-bold">
-              item amount [group]
-            </code>
-            . FairShare auto-categorizes, matches the group, and syncs across all devices live.
-          </p>
-        </div>
-
-        {/* Interactive Try-it-Out Bar */}
-        <div className="macos-glass-card max-w-3xl mx-auto p-4 sm:p-6 rounded-2xl shadow-xl">
-          <div className="flex flex-col sm:flex-row items-center gap-3">
-            <div className="relative flex-1 w-full">
-              <input
-                type="text"
-                value={nlInput}
-                onChange={(e) => setNlInput(e.target.value)}
-                placeholder="e.g. Pizza 1200 Goa Trip, or Chai 40"
-                className={`w-full py-3.5 pl-4 pr-12 rounded-2xl text-sm sm:text-base font-medium outline-none transition-all ${
-                  isLight
-                    ? 'bg-white/80 border border-slate-300 text-slate-900 focus:border-emerald-500 shadow-inner'
-                    : 'bg-slate-950/70 border border-slate-700/80 text-white focus:border-emerald-500 shadow-inner'
-                }`}
-              />
-              <button
-                onClick={() => {
-                  setIsSimulatedListening(true);
-                  const samples = ['Pizza 1200 Goa Trip', 'Uber 350 Airport Ride', 'Chai 40', 'Movie 800 Weekend Fun'];
-                  const next = samples[(samples.indexOf(nlInput) + 1) % samples.length];
-                  setTimeout(() => {
-                    setNlInput(next);
-                    setIsSimulatedListening(false);
-                  }, 700);
-                }}
-                title="Simulate Voice Dictation"
-                className={`absolute right-2.5 top-1/2 -translate-y-1/2 p-2 rounded-xl transition-all ${
-                  isSimulatedListening
-                    ? 'bg-rose-500 text-white animate-pulse'
-                    : 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/30'
-                }`}
-              >
-                <Mic className="w-4 h-4" />
-              </button>
+        <FadeInView duration={0.6}>
+          <div className="text-center max-w-2xl mx-auto mb-10">
+            <div className="relative inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold mb-2.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-300">
+              <Zap className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Natural Language & Web Speech Voice Engine</span>
             </div>
+            <h2 className={`text-xl sm:text-2xl md:text-3xl font-bold tracking-tight ${isLight ? 'text-slate-900' : 'text-white'}`}>
+              Speak or type. Log in 1 second flat.
+            </h2>
+            <p className={`mt-2.5 text-xs sm:text-sm ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
+              Forget clicking through 6 tedious form steps. Just speak or write in universal shorthand:{' '}
+              <code className="px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-mono text-xs font-bold">
+                item amount [group]
+              </code>
+              . FairShare auto-categorizes, matches the group, and syncs across all devices live.
+            </p>
           </div>
 
-          {/* Quick Syntax Preset Chips */}
-          <div className="flex flex-wrap items-center gap-2 mt-4">
-            <span className={`text-xs font-semibold ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-              Try examples:
-            </span>
+          {/* Interactive Try-it-Out Bar with Liquid Glass */}
+          <LiquidGlassCard variant="primary" enableSpotlight={true} className="max-w-3xl mx-auto p-4 sm:p-6 rounded-2xl shadow-xl">
+            <div className="flex flex-col sm:flex-row items-center gap-3">
+              <div className="relative flex-1 w-full">
+                <input
+                  type="text"
+                  value={nlInput}
+                  onChange={(e) => setNlInput(e.target.value)}
+                  placeholder="e.g. Pizza 1200 Goa Trip, or Chai 40"
+                  className={`w-full py-3.5 pl-4 pr-12 rounded-2xl text-sm sm:text-base font-medium outline-none transition-all ${
+                    isLight
+                      ? 'bg-white/80 border border-slate-300 text-slate-900 focus:border-emerald-500 shadow-inner'
+                      : 'bg-slate-950/70 border border-slate-700/80 text-white focus:border-emerald-500 shadow-inner'
+                  }`}
+                />
+                <button
+                  onClick={() => {
+                    setIsSimulatedListening(true);
+                    const samples = ['Pizza 1200 Goa Trip', 'Uber 350 Airport Ride', 'Chai 40', 'Movie 800 Weekend Fun'];
+                    const next = samples[(samples.indexOf(nlInput) + 1) % samples.length];
+                    setTimeout(() => {
+                      setNlInput(next);
+                      setIsSimulatedListening(false);
+                    }, 700);
+                  }}
+                  title="Simulate Voice Dictation"
+                  className={`absolute right-2.5 top-1/2 -translate-y-1/2 p-2 rounded-xl transition-all ${
+                    isSimulatedListening
+                      ? 'bg-rose-500 text-white animate-pulse'
+                      : 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/30'
+                  }`}
+                >
+                  <Mic className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Quick Syntax Preset Chips */}
+            <div className="flex flex-wrap items-center gap-2 mt-4">
+              <span className={`text-xs font-semibold ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
+                Try examples:
+              </span>
+              {[
+                { text: 'Pizza 1200 Goa Trip', icon: '🍕' },
+                { text: 'Chai 40', icon: '☕' },
+                { text: 'Uber 450 Weekend Outing', icon: '🚗' },
+                { text: 'Movie 800 @pixel', icon: '🎬' },
+                { text: 'Groceries 2400 Apartment Rent', icon: '🛒' },
+              ].map((ex) => (
+                <button
+                  key={ex.text}
+                  onClick={() => setNlInput(ex.text)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-all ${
+                    nlInput === ex.text
+                      ? 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border-emerald-500/50 font-bold'
+                      : isLight
+                      ? 'bg-white/60 hover:bg-white text-slate-700 border-slate-300/80'
+                      : 'bg-slate-900/60 hover:bg-slate-800 text-slate-300 border-slate-800'
+                  }`}
+                >
+                  {ex.icon} {ex.text}
+                </button>
+              ))}
+            </div>
+
+            {/* Instant Parsed Preview Card */}
+            <div
+              className={`mt-6 p-4 sm:p-5 rounded-2xl border ${
+                isLight
+                  ? 'bg-emerald-500/5 border-emerald-500/20'
+                  : 'bg-emerald-950/20 border-emerald-500/20'
+              }`}
+            >
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  Live Instant Parsing Result
+                </span>
+                <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                  <Radio className="w-3 h-3 text-emerald-400 animate-pulse" />
+                  Socket.io Live Sync Ready
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-left">
+                <div className="p-3 rounded-xl bg-black/5 dark:bg-white/5">
+                  <div className="text-[10px] uppercase font-bold text-slate-500">Expense Item</div>
+                  <div className={`font-bold text-sm sm:text-base mt-0.5 ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                    {parsedNl.item}
+                  </div>
+                </div>
+                <div className="p-3 rounded-xl bg-black/5 dark:bg-white/5">
+                  <div className="text-[10px] uppercase font-bold text-slate-500">Amount</div>
+                  <div className="font-extrabold text-sm sm:text-base mt-0.5 text-emerald-600 dark:text-emerald-400">
+                    ₹{parsedNl.amount.toLocaleString('en-IN')}
+                  </div>
+                </div>
+                <div className="p-3 rounded-xl bg-black/5 dark:bg-white/5">
+                  <div className="text-[10px] uppercase font-bold text-slate-500">Category</div>
+                  <div className={`font-bold text-sm sm:text-base mt-0.5 ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                    {parsedNl.category}
+                  </div>
+                </div>
+                <div className="p-3 rounded-xl bg-black/5 dark:bg-white/5">
+                  <div className="text-[10px] uppercase font-bold text-slate-500">Destination</div>
+                  <div className={`font-bold text-sm sm:text-base mt-0.5 ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                    {parsedNl.group}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </LiquidGlassCard>
+
+          {/* 4 Feature Pillars Grid with Liquid Glass Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-5xl mx-auto mt-8">
             {[
-              { text: 'Pizza 1200 Goa Trip', icon: '🍕' },
-              { text: 'Chai 40', icon: '☕' },
-              { text: 'Uber 450 Weekend Outing', icon: '🚗' },
-              { text: 'Movie 800 @pixel', icon: '🎬' },
-              { text: 'Groceries 2400 Apartment Rent', icon: '🛒' },
-            ].map((ex) => (
-              <button
-                key={ex.text}
-                onClick={() => setNlInput(ex.text)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-all ${
-                  nlInput === ex.text
-                    ? 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border-emerald-500/50 font-bold'
-                    : isLight
-                    ? 'bg-white/60 hover:bg-white text-slate-700 border-slate-300/80'
-                    : 'bg-slate-900/60 hover:bg-slate-800 text-slate-300 border-slate-800'
-                }`}
+              {
+                icon: <Mic className="w-4 h-4 text-emerald-500" />,
+                title: 'Voice Dictation',
+                desc: 'Use Web Speech recognition directly in Chrome, Edge, and Safari with zero plugins.',
+              },
+              {
+                icon: <Radio className="w-4 h-4 text-emerald-500" />,
+                title: 'Socket.io Live Sync',
+                desc: 'Expenses, settlements, and notifications reflect across all devices in real-time without refreshing.',
+              },
+              {
+                icon: <ShieldCheck className="w-4 h-4 text-emerald-500" />,
+                title: 'Payee Confirmation',
+                desc: 'Group admins can toggle settlement confirmation rules to match their group trust model.',
+              },
+              {
+                icon: <AtSign className="w-4 h-4 text-emerald-500" />,
+                title: 'Unique @Usernames',
+                desc: 'Clean disambiguation when multiple friends share the same common first name.',
+              },
+            ].map((card, i) => (
+              <LiquidGlassCard
+                key={i}
+                variant="secondary"
+                enableSpotlight={true}
+                className="p-4 rounded-2xl text-left"
               >
-                {ex.icon} {ex.text}
-              </button>
+                <div className="flex items-center gap-2 mb-1.5">
+                  {card.icon}
+                  <h4 className={`text-sm font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                    {card.title}
+                  </h4>
+                </div>
+                <p className={`text-xs leading-relaxed ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
+                  {card.desc}
+                </p>
+              </LiquidGlassCard>
             ))}
           </div>
-
-          {/* Instant Parsed Preview Card */}
-          <div
-            className={`mt-6 p-4 sm:p-5 rounded-2xl border ${
-              isLight
-                ? 'bg-emerald-500/5 border-emerald-500/20'
-                : 'bg-emerald-950/20 border-emerald-500/20'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5" />
-                Live Instant Parsing Result
-              </span>
-              <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                <Radio className="w-3 h-3 text-emerald-400 animate-pulse" />
-                Socket.io Live Sync Ready
-              </span>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-left">
-              <div className="p-3 rounded-xl bg-black/5 dark:bg-white/5">
-                <div className="text-[10px] uppercase font-bold text-slate-500">Expense Item</div>
-                <div className={`font-bold text-sm sm:text-base mt-0.5 ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                  {parsedNl.item}
-                </div>
-              </div>
-              <div className="p-3 rounded-xl bg-black/5 dark:bg-white/5">
-                <div className="text-[10px] uppercase font-bold text-slate-500">Amount</div>
-                <div className="font-extrabold text-sm sm:text-base mt-0.5 text-emerald-600 dark:text-emerald-400">
-                  ₹{parsedNl.amount.toLocaleString('en-IN')}
-                </div>
-              </div>
-              <div className="p-3 rounded-xl bg-black/5 dark:bg-white/5">
-                <div className="text-[10px] uppercase font-bold text-slate-500">Category</div>
-                <div className={`font-bold text-sm sm:text-base mt-0.5 ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                  {parsedNl.category}
-                </div>
-              </div>
-              <div className="p-3 rounded-xl bg-black/5 dark:bg-white/5">
-                <div className="text-[10px] uppercase font-bold text-slate-500">Destination</div>
-                <div className={`font-bold text-sm sm:text-base mt-0.5 ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                  {parsedNl.group}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* 4 Feature Pillars Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-5xl mx-auto mt-8">
-          {[
-            {
-              icon: <Mic className="w-4 h-4 text-emerald-500" />,
-              title: 'Voice Dictation',
-              desc: 'Use Web Speech recognition directly in Chrome, Edge, and Safari with zero plugins.',
-            },
-            {
-              icon: <Radio className="w-4 h-4 text-emerald-500" />,
-              title: 'Socket.io Live Sync',
-              desc: 'Expenses, settlements, and notifications reflect across all devices in real-time without refreshing.',
-            },
-            {
-              icon: <ShieldCheck className="w-4 h-4 text-emerald-500" />,
-              title: 'Payee Confirmation',
-              desc: 'Group admins can toggle settlement confirmation rules to match their group trust model.',
-            },
-            {
-              icon: <AtSign className="w-4 h-4 text-emerald-500" />,
-              title: 'Unique @Usernames',
-              desc: 'Clean disambiguation when multiple friends share the same common first name.',
-            },
-          ].map((card, i) => (
-            <div
-              key={i}
-              className="macos-glass-card p-4 rounded-2xl text-left border hover:border-emerald-500/40 transition-colors"
-            >
-              <div className="flex items-center gap-2 mb-1.5">
-                {card.icon}
-                <h4 className={`text-sm font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                  {card.title}
-                </h4>
-              </div>
-              <p className={`text-xs leading-relaxed ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-                {card.desc}
-              </p>
-            </div>
-          ))}
-        </div>
+        </FadeInView>
       </section>
 
       {/* ========================================================================= */}
@@ -1318,163 +1304,169 @@ export default function LandingPage() {
           isLight ? 'border-slate-300/60' : 'border-slate-800/80'
         }`}
       >
-        <div className="text-center max-w-2xl mx-auto mb-10">
-          <div className="macos-glass-pill inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold mb-2.5">
-            <QrCode className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-            <span className={isLight ? 'text-emerald-900' : 'text-emerald-300'}>
-              Universal QR Code Infrastructure
-            </span>
-          </div>
-          <h2 className={`text-xl sm:text-2xl md:text-3xl font-bold tracking-tight ${isLight ? 'text-slate-900' : 'text-white'}`}>
-            Point, scan, and settle. Zero typing needed.
-          </h2>
-          <p className={`mt-2.5 text-xs sm:text-sm ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-            Every group ledger, user profile, and settlement transaction automatically generates a high-contrast dynamic QR code readable by any smartphone camera or UPI app.
-          </p>
-
-          {/* QR Feature Tabs */}
-          <div className="macos-liquid-surface inline-flex p-1 rounded-xl mt-5 shadow-inner">
-            {[
-              { id: 'UPI', label: '1. Instant UPI QR' },
-              { id: 'GROUP', label: '2. Group Join QR' },
-              { id: 'CONNECT', label: '3. Personal Connect QR' },
-            ].map((t) => (
-              <button
-                key={t.id}
-                onClick={() => setQrTab(t.id as any)}
-                className={`px-3 sm:px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  qrTab === t.id
-                    ? 'bg-emerald-600 text-white shadow-md'
-                    : isLight
-                    ? 'text-slate-600 hover:text-slate-900'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* QR Showcase Card */}
-        <div className="macos-glass-card max-w-4xl mx-auto p-5 sm:p-7 rounded-2xl shadow-xl">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
-            {/* Left: Explanation */}
-            <div>
-              {qrTab === 'UPI' && (
-                <div>
-                  <span className="macos-glass-pill px-2.5 py-1 text-[10px] font-bold text-emerald-800 dark:text-emerald-300">
-                    BANK-TO-BANK SETTLEMENT
-                  </span>
-                  <h3 className={`text-2xl font-bold mt-3 mb-2 ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                    Instant UPI Deep-Link QR Codes
-                  </h3>
-                  <p className={`text-sm leading-relaxed mb-4 ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-                    Eliminate copy-pasting UPI IDs. When settling a shared expense or simplified debt, FairShare encodes the exact rupee amount, payee VPA, and reference note into an interactive QR code.
-                  </p>
-                  <ul className={`space-y-2 text-xs ${isLight ? 'text-slate-700' : 'text-slate-300'}`}>
-                    <li className="flex items-center gap-2">
-                      <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                      Compatible with Google Pay, PhonePe, Paytm, and BHIM
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                      Zero intermediary fees — direct bank transfer
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                      Two-party verification marks it cleared on both sides
-                    </li>
-                  </ul>
-                </div>
-              )}
-
-              {qrTab === 'GROUP' && (
-                <div>
-                  <span className="macos-glass-pill px-2.5 py-1 text-[10px] font-bold text-teal-800 dark:text-teal-300">
-                    FRICTIONLESS ONBOARDING
-                  </span>
-                  <h3 className={`text-2xl font-bold mt-3 mb-2 ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                    Instant Group Join via Camera Scan
-                  </h3>
-                  <p className={`text-sm leading-relaxed mb-4 ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-                    Sitting together at a restaurant? Open your FairShare group, tap &quot;Group QR&quot;, and have everyone scan the screen with their phone camera. They&apos;re instantly added to the ledger without searching names or sharing invite links.
-                  </p>
-                  <ul className={`space-y-2 text-xs ${isLight ? 'text-slate-700' : 'text-slate-300'}`}>
-                    <li className="flex items-center gap-2">
-                      <Check className="w-4 h-4 text-teal-600 dark:text-teal-400" />
-                      No app download required to view shared bills
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <Check className="w-4 h-4 text-teal-600 dark:text-teal-400" />
-                      Optional passcode protection for private trips
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <Check className="w-4 h-4 text-teal-600 dark:text-teal-400" />
-                      One-tap WhatsApp & Telegram sharing options
-                    </li>
-                  </ul>
-                </div>
-              )}
-
-              {qrTab === 'CONNECT' && (
-                <div>
-                  <span className="macos-glass-pill px-2.5 py-1 text-[10px] font-bold text-indigo-800 dark:text-indigo-300">
-                    IDENTITY & PEER NETWORKING
-                  </span>
-                  <h3 className={`text-2xl font-bold mt-3 mb-2 ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                    Personal Friend Connect QR Code
-                  </h3>
-                  <p className={`text-sm leading-relaxed mb-4 ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-                    Connect with friends, roommates, and colleagues in person. Your profile has a unique QR code linked to your account, gaming avatar, and preferred UPI ID.
-                  </p>
-                  <ul className={`space-y-2 text-xs ${isLight ? 'text-slate-700' : 'text-slate-300'}`}>
-                    <li className="flex items-center gap-2">
-                      <Check className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                      1-click friend addition without typing emails
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <Check className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                      Shows your equipped cartoon or gaming avatar
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <Check className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                      High resolution PNG & SVG downloadable QR cards
-                    </li>
-                  </ul>
-                </div>
-              )}
+        <FadeInView duration={0.6}>
+          <div className="text-center max-w-2xl mx-auto mb-10">
+            <div className="relative inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold mb-2.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-300">
+              <QrCode className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Universal QR Code Infrastructure</span>
             </div>
+            <h2 className={`text-xl sm:text-2xl md:text-3xl font-bold tracking-tight ${isLight ? 'text-slate-900' : 'text-white'}`}>
+              Point, scan, and settle. Zero typing needed.
+            </h2>
+            <p className={`mt-2.5 text-xs sm:text-sm ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
+              Every group ledger, user profile, and settlement transaction automatically generates a high-contrast dynamic QR code readable by any smartphone camera or UPI app.
+            </p>
 
-            {/* Right: Live Interactive Rendered QR Card */}
-            <div className="macos-liquid-surface flex flex-col items-center justify-center p-6 rounded-2xl">
-              <div className="p-3 bg-white rounded-2xl shadow-xl border border-slate-200">
-                <img
-                  src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(
-                    qrTab === 'UPI'
-                      ? 'upi://pay?pa=fairshare@okhdfcbank&pn=ShadowNinja&am=1200&cu=INR&tn=FairShare%20Dinner'
-                      : qrTab === 'GROUP'
-                      ? 'https://fairshare.app/groups/join/demo-goa-trip'
-                      : 'https://fairshare.app/friends/connect/shadow-ninja'
-                  )}&color=059669&bgcolor=ffffff&margin=8`}
-                  alt="QR Code"
-                  className="w-44 h-44 object-contain"
-                />
+            {/* QR Feature Tabs with Liquid Surface */}
+            <div className="relative inline-flex p-1 rounded-xl mt-5 shadow-inner bg-slate-900/60 border border-slate-800/80 backdrop-blur-xl">
+              {[
+                { id: 'UPI', label: '1. Instant UPI QR' },
+                { id: 'GROUP', label: '2. Group Join QR' },
+                { id: 'CONNECT', label: '3. Personal Connect QR' },
+              ].map((t) => {
+                const isActive = qrTab === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    onClick={() => setQrTab(t.id as any)}
+                    className={`relative px-3 sm:px-4 py-1.5 rounded-lg text-xs font-bold transition-colors z-10 ${
+                      isActive ? 'text-white' : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {isActive && (
+                      <motion.div
+                        layoutId="activeQrTab"
+                        transition={{ type: 'spring', bounce: 0.15, duration: 0.4 }}
+                        className="absolute inset-0 rounded-lg bg-emerald-600 shadow-md -z-10"
+                      />
+                    )}
+                    {t.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* QR Showcase Card with Liquid Glass */}
+          <LiquidGlassCard variant="primary" enableSpotlight={true} className="max-w-4xl mx-auto p-5 sm:p-7 rounded-2xl shadow-xl">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+              {/* Left: Explanation */}
+              <div>
+                {qrTab === 'UPI' && (
+                  <div>
+                    <span className="macos-glass-pill px-2.5 py-1 text-[10px] font-bold text-emerald-800 dark:text-emerald-300">
+                      BANK-TO-BANK SETTLEMENT
+                    </span>
+                    <h3 className={`text-2xl font-bold mt-3 mb-2 ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                      Instant UPI Deep-Link QR Codes
+                    </h3>
+                    <p className={`text-sm leading-relaxed mb-4 ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
+                      Eliminate copy-pasting UPI IDs. When settling a shared expense or simplified debt, FairShare encodes the exact rupee amount, payee VPA, and reference note into an interactive QR code.
+                    </p>
+                    <ul className={`space-y-2 text-xs ${isLight ? 'text-slate-700' : 'text-slate-300'}`}>
+                      <li className="flex items-center gap-2">
+                        <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                        Compatible with Google Pay, PhonePe, Paytm, and BHIM
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                        Zero intermediary fees — direct bank transfer
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                        Two-party verification marks it cleared on both sides
+                      </li>
+                    </ul>
+                  </div>
+                )}
+
+                {qrTab === 'GROUP' && (
+                  <div>
+                    <span className="macos-glass-pill px-2.5 py-1 text-[10px] font-bold text-teal-800 dark:text-teal-300">
+                      FRICTIONLESS ONBOARDING
+                    </span>
+                    <h3 className={`text-2xl font-bold mt-3 mb-2 ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                      Instant Group Join via Camera Scan
+                    </h3>
+                    <p className={`text-sm leading-relaxed mb-4 ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
+                      Sitting together at a restaurant? Open your FairShare group, tap &quot;Group QR&quot;, and have everyone scan the screen with their phone camera. They&apos;re instantly added to the ledger without searching names or sharing invite links.
+                    </p>
+                    <ul className={`space-y-2 text-xs ${isLight ? 'text-slate-700' : 'text-slate-300'}`}>
+                      <li className="flex items-center gap-2">
+                        <Check className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                        No app download required to view shared bills
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <Check className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                        Optional passcode protection for private trips
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <Check className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                        One-tap WhatsApp & Telegram sharing options
+                      </li>
+                    </ul>
+                  </div>
+                )}
+
+                {qrTab === 'CONNECT' && (
+                  <div>
+                    <span className="macos-glass-pill px-2.5 py-1 text-[10px] font-bold text-indigo-800 dark:text-indigo-300">
+                      IDENTITY & PEER NETWORKING
+                    </span>
+                    <h3 className={`text-2xl font-bold mt-3 mb-2 ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                      Personal Friend Connect QR Code
+                    </h3>
+                    <p className={`text-sm leading-relaxed mb-4 ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
+                      Connect with friends, roommates, and colleagues in person. Your profile has a unique QR code linked to your account, gaming avatar, and preferred UPI ID.
+                    </p>
+                    <ul className={`space-y-2 text-xs ${isLight ? 'text-slate-700' : 'text-slate-300'}`}>
+                      <li className="flex items-center gap-2">
+                        <Check className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                        1-click friend addition without typing emails
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <Check className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                        Shows your equipped cartoon or gaming avatar
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <Check className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                        High resolution PNG & SVG downloadable QR cards
+                      </li>
+                    </ul>
+                  </div>
+                )}
               </div>
 
-              <span className={`text-xs font-bold mt-3 ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                {qrTab === 'UPI'
-                  ? 'UPI Pay: Shadow Ninja (₹1,200)'
-                  : qrTab === 'GROUP'
-                  ? 'Join Group: Goa Beach Villa'
-                  : 'Connect with: Shadow Ninja'}
-              </span>
-              <span className={`text-[11px] ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-                Scan with your smartphone camera
-              </span>
+              {/* Right: Live Interactive Rendered QR Card */}
+              <div className="macos-liquid-surface flex flex-col items-center justify-center p-6 rounded-2xl">
+                <div className="p-3 bg-white rounded-2xl shadow-xl border border-slate-200">
+                  <img
+                    src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(
+                      qrTab === 'UPI'
+                        ? 'upi://pay?pa=fairshare@okhdfcbank&pn=ShadowNinja&am=1200&cu=INR&tn=FairShare%20Dinner'
+                        : qrTab === 'GROUP'
+                        ? 'https://fairshare.app/groups/join/demo-goa-trip'
+                        : 'https://fairshare.app/friends/connect/shadow-ninja'
+                    )}&color=059669&bgcolor=ffffff&margin=8`}
+                    alt="QR Code"
+                    className="w-44 h-44 object-contain"
+                  />
+                </div>
+
+                <span className={`text-xs font-bold mt-3 ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                  {qrTab === 'UPI'
+                    ? 'UPI Pay: Shadow Ninja (₹1,200)'
+                    : qrTab === 'GROUP'
+                    ? 'Join Group: Goa Beach Villa'
+                    : 'Connect with: Shadow Ninja'}
+                </span>
+                <span className={`text-[11px] ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
+                  Scan with your smartphone camera
+                </span>
+              </div>
             </div>
-          </div>
-        </div>
+          </LiquidGlassCard>
+        </FadeInView>
       </section>
 
       {/* ========================================================================= */}
@@ -1486,71 +1478,75 @@ export default function LandingPage() {
           isLight ? 'border-slate-300/60' : 'border-slate-800/80'
         }`}
       >
-        <div className="text-center max-w-2xl mx-auto mb-10">
-          <span className="macos-glass-pill text-xs font-bold px-3 py-1 text-emerald-800 dark:text-emerald-400">
-            ENGINEERED FOR FINTECH EXCELLENCE
-          </span>
-          <h2 className={`text-xl sm:text-2xl md:text-3xl font-bold tracking-tight mt-2.5 ${isLight ? 'text-slate-900' : 'text-white'}`}>
-            Every feature you need. Zero gimmicks.
-          </h2>
-          <p className={`mt-2 text-xs sm:text-sm ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-            Engineered from scratch to replace cluttered, ad-supported apps with high-speed mathematical clarity.
-          </p>
-        </div>
+        <FadeInView duration={0.6}>
+          <div className="text-center max-w-2xl mx-auto mb-10">
+            <span className="macos-glass-pill text-xs font-bold px-3 py-1 text-emerald-800 dark:text-emerald-400">
+              ENGINEERED FOR FINTECH EXCELLENCE
+            </span>
+            <h2 className={`text-xl sm:text-2xl md:text-3xl font-bold tracking-tight mt-2.5 ${isLight ? 'text-slate-900' : 'text-white'}`}>
+              Every feature you need. Zero gimmicks.
+            </h2>
+            <p className={`mt-2 text-xs sm:text-sm ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
+              Engineered from scratch to replace cluttered, ad-supported apps with high-speed mathematical clarity.
+            </p>
+          </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-          {[
-            {
-              icon: <Scale className="w-4 h-4" />,
-              title: 'Greedy Graph Simplification',
-              desc: 'Solves complex multilateral debts with linear programming reduction so no circular money transfers occur.',
-            },
-            {
-              icon: <PieChart className="w-4 h-4" />,
-              title: '5 Precise Splitting Strategies',
-              desc: 'Split equally, by exact amount, percentage, weighted shares, or individual adjustment offsets with zero penny loss.',
-            },
-            {
-              icon: <QrCode className="w-4 h-4" />,
-              title: 'Universal QR Codes',
-              desc: 'Instant QR generation for group invites, UPI settlement payments, and personal friend connections.',
-            },
-            {
-              icon: <Gamepad2 className="w-4 h-4" />,
-              title: 'Gaming & Cartoon Avatars',
-              desc: 'Choose from 12+ playful avatars (Shadow Ninja, Pixel Mage, Robo Mecha) or upload your own avatar.',
-            },
-            {
-              icon: <TrendingUp className="w-4 h-4" />,
-              title: 'Category Budgets & Alerts',
-              desc: 'Set monthly budget limits for Food, Travel, and Utilities. Get real-time alerts at 80% and 100% caps.',
-            },
-            {
-              icon: <ShieldCheck className="w-4 h-4" />,
-              title: 'Two-Party Verification',
-              desc: 'Settlements require mutual confirmation from both the payer and payee to ensure complete accounting trust.',
-            },
-          ].map((f, i) => (
-            <div
-              key={i}
-              className="macos-glass-card p-4 sm:p-5 rounded-2xl transition-all group hover:-translate-y-0.5 hover:shadow-lg"
-            >
-              <div
-                className={`w-9 h-9 rounded-xl border flex items-center justify-center mb-3 group-hover:scale-105 transition-transform ${
-                  isLight
-                    ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-800'
-                    : 'bg-emerald-950/60 border-emerald-500/30 text-emerald-400'
-                }`}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+            {[
+              {
+                icon: <Scale className="w-4 h-4 text-emerald-400" />,
+                title: 'Greedy Graph Simplification',
+                desc: 'Solves complex multilateral debts with linear programming reduction so no circular money transfers occur.',
+              },
+              {
+                icon: <PieChart className="w-4 h-4 text-emerald-400" />,
+                title: '5 Precise Splitting Strategies',
+                desc: 'Split equally, by exact amount, percentage, weighted shares, or individual adjustment offsets with zero penny loss.',
+              },
+              {
+                icon: <QrCode className="w-4 h-4 text-emerald-400" />,
+                title: 'Universal QR Codes',
+                desc: 'Instant QR generation for group invites, UPI settlement payments, and personal friend connections.',
+              },
+              {
+                icon: <Gamepad2 className="w-4 h-4 text-emerald-400" />,
+                title: 'Gaming & Cartoon Avatars',
+                desc: 'Choose from 12+ playful avatars (Shadow Ninja, Pixel Mage, Robo Mecha) or upload your own avatar.',
+              },
+              {
+                icon: <TrendingUp className="w-4 h-4 text-emerald-400" />,
+                title: 'Category Budgets & Alerts',
+                desc: 'Set monthly budget limits for Food, Travel, and Utilities. Get real-time alerts at 80% and 100% caps.',
+              },
+              {
+                icon: <ShieldCheck className="w-4 h-4 text-emerald-400" />,
+                title: 'Two-Party Verification',
+                desc: 'Settlements require mutual confirmation from both the payer and payee to ensure complete accounting trust.',
+              },
+            ].map((f, i) => (
+              <LiquidGlassCard
+                key={i}
+                variant="secondary"
+                enableSpotlight={true}
+                className="p-4 sm:p-5 rounded-2xl group"
               >
-                {f.icon}
-              </div>
-              <h3 className={`text-sm sm:text-base font-bold mb-1.5 ${isLight ? 'text-slate-900' : 'text-white'}`}>{f.title}</h3>
-              <p className={`text-xs leading-relaxed ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-                {f.desc}
-              </p>
-            </div>
-          ))}
-        </div>
+                <div
+                  className={`w-9 h-9 rounded-xl border flex items-center justify-center mb-3 group-hover:scale-105 transition-transform ${
+                    isLight
+                      ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-800'
+                      : 'bg-emerald-950/60 border-emerald-500/30 text-emerald-400'
+                  }`}
+                >
+                  {f.icon}
+                </div>
+                <h3 className={`text-sm sm:text-base font-bold mb-1.5 ${isLight ? 'text-slate-900' : 'text-white'}`}>{f.title}</h3>
+                <p className={`text-xs leading-relaxed ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
+                  {f.desc}
+                </p>
+              </LiquidGlassCard>
+            ))}
+          </div>
+        </FadeInView>
       </section>
 
       {/* ========================================================================= */}
@@ -1562,75 +1558,74 @@ export default function LandingPage() {
           isLight ? 'border-slate-300/60' : 'border-slate-800/80'
         }`}
       >
-        <div className="text-center max-w-2xl mx-auto mb-10">
-          <span className="macos-glass-pill text-xs font-bold px-3 py-1 text-emerald-800 dark:text-emerald-400">
-            TRANSPARENT VALUE
-          </span>
-          <h2 className={`text-xl sm:text-2xl md:text-3xl font-bold tracking-tight mt-2.5 ${isLight ? 'text-slate-900' : 'text-white'}`}>
-            Why people are switching to FairShare.
-          </h2>
-          <p className={`mt-2 text-xs sm:text-sm ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-            See how FairShare eliminates artificial limitations imposed by incumbent tools.
-          </p>
-        </div>
-
-        <div className="macos-glass-card rounded-2xl overflow-hidden shadow-xl">
-          <div
-            className={`grid grid-cols-3 p-3.5 sm:p-4 font-bold text-[11px] sm:text-xs uppercase tracking-wider border-b ${
-              isLight
-                ? 'bg-white/40 text-slate-800 border-slate-300/60'
-                : 'bg-slate-900/60 text-slate-300 border-slate-800'
-            }`}
-          >
-            <div>Feature</div>
-            <div className="text-center text-emerald-600 dark:text-emerald-400 font-bold">FairShare</div>
-            <div className="text-center text-slate-400">Other Split Apps</div>
+        <FadeInView duration={0.6}>
+          <div className="text-center max-w-2xl mx-auto mb-10">
+            <span className="macos-glass-pill text-xs font-bold px-3 py-1 text-emerald-800 dark:text-emerald-400">
+              TRANSPARENT VALUE
+            </span>
+            <h2 className={`text-xl sm:text-2xl md:text-3xl font-bold tracking-tight mt-2.5 ${isLight ? 'text-slate-900' : 'text-white'}`}>
+              Why people are switching to FairShare.
+            </h2>
+            <p className={`mt-2 text-xs sm:text-sm ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
+              See how FairShare eliminates artificial limitations imposed by incumbent tools.
+            </p>
           </div>
 
-          <div
-            className={`divide-y text-xs sm:text-sm ${
-              isLight ? 'divide-slate-300/50' : 'divide-slate-800/70'
-            }`}
-          >
-            {[
-              { feat: 'Daily Expense Entries', fair: 'Unlimited Always', other: 'Capped at 3/day' },
-              { feat: 'Natural Language & Voice Add', fair: 'Included (Speech + Syntax)', other: 'Tedious multi-step forms' },
-              { feat: 'Real-Time Sync (Socket.io)', fair: 'Live Zero-Refresh Updates', other: 'Manual refresh / 10s lag' },
-              { feat: 'Payee Settlement Verification', fair: 'Admin Governance Controls', other: 'Unverified manual checks' },
-              { feat: 'Unique @Username Handles', fair: 'Clean Disambiguation', other: 'Name collision confusion' },
-              { feat: 'Debt Simplification Graph', fair: 'Free & Built-in', other: 'Locked behind Pro tier' },
-              { feat: 'Instant UPI Settlement QR', fair: 'Integrated (Zero fees)', other: 'Not available' },
-              { feat: 'Ad-Free Clean Experience', fair: '100% Ad-Free', other: 'Intrusive video & banner ads' },
-              { feat: 'Penny-Balancing Precision', fair: 'Exact Penny Match', other: 'Rounding discrepancies' },
-              { feat: 'Gaming & Cartoon Avatars', fair: 'Included', other: 'Generic initials only' },
-              { feat: 'Group Join QR Codes', fair: '1-Second Camera Scan', other: 'Manual email invites' },
-              { feat: 'Receipt Attachments', fair: 'Free Storage', other: 'Pro plan only' },
-            ].map((row, i) => (
-              <div
-                key={i}
-                className={`grid grid-cols-3 p-3 sm:p-3.5 items-center transition-colors ${
-                  isLight ? 'hover:bg-white/40' : 'hover:bg-slate-800/40'
-                }`}
-              >
-                <span className={`font-semibold text-xs sm:text-sm ${isLight ? 'text-slate-800' : 'text-slate-200'}`}>{row.feat}</span>
-                <span
-                  className={`text-center font-bold flex items-center justify-center gap-1.5 text-xs sm:text-sm ${
-                    isLight ? 'text-emerald-700' : 'text-emerald-400'
+          <LiquidGlassCard variant="secondary" enableSpotlight={false} className="rounded-2xl overflow-hidden shadow-xl">
+            <div
+              className={`grid grid-cols-3 p-3.5 sm:p-4 font-bold text-[11px] sm:text-xs uppercase tracking-wider border-b ${
+                isLight
+                  ? 'bg-white/40 text-slate-800 border-slate-300/60'
+                  : 'bg-slate-900/60 text-slate-300 border-slate-800'
+              }`}
+            >
+              <div>Feature</div>
+              <div className="text-center text-emerald-600 dark:text-emerald-400 font-bold">FairShare</div>
+              <div className="text-center text-slate-400">Other Split Apps</div>
+            </div>
+
+            <div
+              className={`divide-y text-xs sm:text-sm ${
+                isLight ? 'divide-slate-300/50' : 'divide-slate-800/70'
+              }`}
+            >
+              {[
+                { feat: 'Daily Expense Entries', fair: 'Unlimited Always', other: 'Capped at 3/day' },
+                { feat: 'Natural Language & Voice Add', fair: 'Included (Speech + Syntax)', other: 'Tedious multi-step forms' },
+                { feat: 'Real-Time Sync (Socket.io)', fair: 'Live Zero-Refresh Updates', other: 'Manual refresh / 10s lag' },
+                { feat: 'Payee Settlement Verification', fair: 'Admin Governance Controls', other: 'Unverified manual checks' },
+                { feat: 'Unique @Username Handles', fair: 'Clean Disambiguation', other: 'Name collision confusion' },
+                { feat: 'Debt Simplification Graph', fair: 'Free & Built-in', other: 'Locked behind Pro tier' },
+                { feat: 'Instant UPI Settlement QR', fair: 'Integrated (Zero fees)', other: 'Not available' },
+                { feat: 'Ad-Free Clean Experience', fair: '100% Ad-Free', other: 'Intrusive video & banner ads' },
+                { feat: 'Penny-Balancing Precision', fair: 'Exact Penny Match', other: 'Rounding discrepancies' },
+                { feat: 'Gaming & Cartoon Avatars', fair: 'Included', other: 'Generic initials only' },
+                { feat: 'Group Join QR Codes', fair: '1-Second Camera Scan', other: 'Manual email invites' },
+                { feat: 'Receipt Attachments', fair: 'Free Storage', other: 'Pro plan only' },
+              ].map((row, i) => (
+                <div
+                  key={i}
+                  className={`grid grid-cols-3 p-3 sm:p-3.5 items-center transition-colors ${
+                    isLight ? 'hover:bg-white/40' : 'hover:bg-slate-800/40'
                   }`}
                 >
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                  {row.fair}
-                </span>
-                <span className={`text-center text-xs sm:text-sm ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>{row.other}</span>
-              </div>
-            ))}
-          </div>
-        </div>
+                  <span className={`font-semibold text-xs sm:text-sm ${isLight ? 'text-slate-800' : 'text-slate-200'}`}>{row.feat}</span>
+                  <span
+                    className={`text-center font-bold flex items-center justify-center gap-1.5 text-xs sm:text-sm ${
+                      isLight ? 'text-emerald-700' : 'text-emerald-400'
+                    }`}
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    {row.fair}
+                  </span>
+                  <span className={`text-center text-xs sm:text-sm ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>{row.other}</span>
+                </div>
+              ))}
+            </div>
+          </LiquidGlassCard>
+        </FadeInView>
       </section>
 
-      {/* ========================================================================= */}
-      {/* FAQ ACCORDION */}
-      {/* ========================================================================= */}
       {/* ========================================================================= */}
       {/* FAQ ACCORDION */}
       {/* ========================================================================= */}
@@ -1640,74 +1635,88 @@ export default function LandingPage() {
           isLight ? 'border-slate-300/60' : 'border-slate-800/80'
         }`}
       >
-        <div className="text-center max-w-2xl mx-auto mb-10">
-          <h2 className={`text-xl sm:text-2xl md:text-3xl font-bold tracking-tight ${isLight ? 'text-slate-900' : 'text-white'}`}>
-            Frequently Asked Questions
-          </h2>
-          <p className={`mt-2 text-xs sm:text-sm ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-            Everything you need to know about FairShare, privacy, and settlements.
-          </p>
-        </div>
+        <FadeInView duration={0.6}>
+          <div className="text-center max-w-2xl mx-auto mb-10">
+            <h2 className={`text-xl sm:text-2xl md:text-3xl font-bold tracking-tight ${isLight ? 'text-slate-900' : 'text-white'}`}>
+              Frequently Asked Questions
+            </h2>
+            <p className={`mt-2 text-xs sm:text-sm ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
+              Everything you need to know about FairShare, privacy, and settlements.
+            </p>
+          </div>
 
-        <div className="space-y-2.5">
-          {[
-            {
-              q: 'Is FairShare genuinely 100% free with no hidden charges?',
-              a: 'Yes! There are no subscription paywalls, no artificial limits on daily expense logging, and zero platform fees for generating UPI payment QR codes.',
-            },
-            {
-              q: 'How does the greedy debt minimization algorithm work?',
-              a: 'Instead of having everyone settle individual IOUs with each other, FairShare calculates each member’s net balance (total paid minus total owed) and matches debtors with creditors to clear all balances in the minimum mathematical number of direct transfers.',
-            },
-            {
-              q: 'Do you charge transaction fees on UPI payments?',
-              a: 'No. FairShare generates standardized UPI deep-links and dynamic QR codes that open directly in your banking app (Google Pay, PhonePe, Paytm, BHIM). All funds move bank-to-bank directly with zero deductions.',
-            },
-            {
-              q: 'Can I split bills unequally or by percentage and shares?',
-              a: 'Yes. FairShare supports 5 split strategies: Equal, Exact Amounts, Percentages (with 100% validation), Weighted Shares (e.g., 2 shares for couples), and Custom Adjustments.',
-            },
-            {
-              q: 'How do the gaming and cartoon avatars work?',
-              a: 'In Account Preferences, you can choose from curated cartoon and gaming characters (Shadow Ninja, Pixel Mage, Robo Mecha, Astro Pilot, and more) or upload your own custom picture.',
-            },
-          ].map((faq, index) => {
-            const isOpen = openFaq === index;
-            return (
-              <div
-                key={index}
-                className="macos-glass-card rounded-xl overflow-hidden transition-all"
-              >
-                <button
-                  onClick={() => setOpenFaq(isOpen ? null : index)}
-                  className={`w-full p-3.5 sm:p-4 text-left flex items-center justify-between gap-4 font-semibold text-xs sm:text-sm transition-colors ${
-                    isLight
-                      ? 'text-slate-900 hover:text-emerald-700'
-                      : 'text-white hover:text-emerald-400'
-                  }`}
+          <div className="space-y-2.5">
+            {[
+              {
+                q: 'Is FairShare genuinely 100% free with no hidden charges?',
+                a: 'Yes! There are no subscription paywalls, no artificial limits on daily expense logging, and zero platform fees for generating UPI payment QR codes.',
+              },
+              {
+                q: 'How does the greedy debt minimization algorithm work?',
+                a: 'Instead of having everyone settle individual IOUs with each other, FairShare calculates each member’s net balance (total paid minus total owed) and matches debtors with creditors to clear all balances in the minimum mathematical number of direct transfers.',
+              },
+              {
+                q: 'Do you charge transaction fees on UPI payments?',
+                a: 'No. FairShare generates standardized UPI deep-links and dynamic QR codes that open directly in your banking app (Google Pay, PhonePe, Paytm, BHIM). All funds move bank-to-bank directly with zero deductions.',
+              },
+              {
+                q: 'Can I split bills unequally or by percentage and shares?',
+                a: 'Yes. FairShare supports 5 split strategies: Equal, Exact Amounts, Percentages (with 100% validation), Weighted Shares (e.g., 2 shares for couples), and Custom Adjustments.',
+              },
+              {
+                q: 'How do the gaming and cartoon avatars work?',
+                a: 'In Account Preferences, you can choose from curated cartoon and gaming characters (Shadow Ninja, Pixel Mage, Robo Mecha, Astro Pilot, and more) or upload your own custom picture.',
+              },
+            ].map((faq, index) => {
+              const isOpen = openFaq === index;
+              return (
+                <div
+                  key={index}
+                  className="macos-glass-card rounded-xl overflow-hidden transition-all"
                 >
-                  <span>{faq.q}</span>
-                  {isOpen ? (
-                    <ChevronUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                  ) : (
-                    <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
-                  )}
-                </button>
-                {isOpen && (
-                  <div
-                    className={`px-4 pb-4 text-xs leading-relaxed border-t pt-2.5 ${
+                  <button
+                    onClick={() => setOpenFaq(isOpen ? null : index)}
+                    className={`w-full p-3.5 sm:p-4 text-left flex items-center justify-between gap-4 font-semibold text-xs sm:text-sm transition-colors ${
                       isLight
-                        ? 'border-slate-300/60 text-slate-700'
-                        : 'border-slate-800/80 text-slate-300/90'
+                        ? 'text-slate-900 hover:text-emerald-700'
+                        : 'text-white hover:text-emerald-400'
                     }`}
                   >
-                    {faq.a}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+                    <span>{faq.q}</span>
+                    <motion.div
+                      animate={{ rotate: isOpen ? 180 : 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="shrink-0"
+                    >
+                      <ChevronDown className="w-4 h-4 text-slate-400" />
+                    </motion.div>
+                  </button>
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.25, ease: 'easeOut' }}
+                        className="overflow-hidden"
+                      >
+                        <div
+                          className={`px-4 pb-4 text-xs leading-relaxed border-t pt-2.5 ${
+                            isLight
+                              ? 'border-slate-300/60 text-slate-700'
+                              : 'border-slate-800/80 text-slate-300/90'
+                          }`}
+                        >
+                          {faq.a}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              );
+            })}
+          </div>
+        </FadeInView>
       </section>
 
       {/* ========================================================================= */}
@@ -1718,12 +1727,20 @@ export default function LandingPage() {
           isLight ? 'border-slate-300/60' : 'border-slate-800/80'
         }`}
       >
-        <div className="macos-glass-card p-6 sm:p-10 rounded-2xl relative overflow-hidden shadow-xl">
-          <div
-            className={`absolute top-0 right-0 w-64 h-64 blur-[90px] rounded-full pointer-events-none ${
-              isLight ? 'bg-emerald-400/25' : 'bg-emerald-500/15'
-            }`}
-          />
+        <FadeInView duration={0.6}>
+          <LiquidGlassCard
+            variant="accent"
+            enableSpotlight={true}
+            enableBorderBeam={true}
+            borderBeamProps={{ colorFrom: '#10B981', colorTo: '#34D399', duration: 7 }}
+            spotlightColor="rgba(16, 185, 129, 0.24)"
+            className="p-6 sm:p-10 rounded-2xl relative overflow-hidden shadow-2xl"
+          >
+            <div
+              className={`absolute top-0 right-0 w-64 h-64 blur-[90px] rounded-full pointer-events-none ${
+                isLight ? 'bg-emerald-400/25' : 'bg-emerald-500/15'
+              }`}
+            />
 
           <BrandLogo size="md" className="justify-center mb-4" asLink={false} textColor={isLight ? "text-slate-900" : "text-white"} />
           <h2 className={`text-xl sm:text-2xl md:text-3xl font-bold tracking-tight mb-2.5 ${isLight ? 'text-slate-900' : 'text-white'}`}>
@@ -1748,17 +1765,12 @@ export default function LandingPage() {
               <span className={isLight ? 'text-slate-800' : 'text-slate-200'}>Sign In to Existing Account</span>
             </Link>
           </div>
-        </div>
+          </LiquidGlassCard>
+        </FadeInView>
       </section>
 
       {/* FOOTER */}
-      <footer
-        className={`border-t py-12 px-4 sm:px-6 text-xs transition-colors ${
-          isLight
-            ? 'bg-slate-200/50 border-slate-300 text-slate-600'
-            : 'bg-[#05070A] border-slate-800 text-slate-400'
-        }`}
-      >
+      <footer className="relative z-10 border-t py-12 px-4 sm:px-6 text-xs transition-colors bg-[#05070A] border-slate-800 text-slate-400">
         <div className="max-w-7xl mx-auto space-y-10">
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8">
             {/* Col 1: Brand & NAP */}

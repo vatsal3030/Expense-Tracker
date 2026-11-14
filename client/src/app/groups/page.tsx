@@ -288,7 +288,7 @@ export default function GroupsPage() {
               onClick={() => setSplitwiseModalOpen(true)}
               sx={{
                 flex: { xs: 1, sm: 'none' },
-                borderRadius: 2.5,
+                borderRadius: 1.25,
                 px: { xs: 1.25, sm: 2.5 },
                 py: { xs: 0.65, sm: 0.9 },
                 fontSize: { xs: '0.76rem', sm: '0.85rem' },
@@ -314,7 +314,7 @@ export default function GroupsPage() {
               onClick={() => setDialogOpen(true)}
               sx={{
                 flex: { xs: 1, sm: 'none' },
-                borderRadius: 2.5,
+                borderRadius: 1.25,
                 px: { xs: 1.5, sm: 3 },
                 py: { xs: 0.65, sm: 0.9 },
                 fontSize: { xs: '0.76rem', sm: '0.85rem' },
@@ -497,9 +497,9 @@ export default function GroupsPage() {
                 }}
                 sx={{
                   maxWidth: { xs: '100%', md: 360 },
-                  borderRadius: 2.5,
+                  borderRadius: 1.25,
                   '& .MuiOutlinedInput-root': {
-                    borderRadius: 2.5,
+                    borderRadius: 1.25,
                   },
                 }}
               />
@@ -619,6 +619,88 @@ export default function GroupsPage() {
               </Card>
             ) : (
               <Grid container spacing={2.5}>
+                {/* Permanent Non-Group / Personal Expenses Hub */}
+                {(!searchQuery.trim() || 'personal non-group individual'.includes(searchQuery.toLowerCase())) && selectedType === 'ALL' && (
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <Card
+                      className="glass-secondary glass-specular-top"
+                      sx={{
+                        cursor: 'pointer',
+                        borderRadius: 3.5,
+                        boxShadow: isLight ? '0 4px 16px rgba(0,0,0,0.03)' : '0 12px 30px rgba(0,0,0,0.35)',
+                        transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'space-between',
+                        height: '100%',
+                        border: '1px solid rgba(16, 185, 129, 0.35)',
+                        bgcolor: isLight ? 'rgba(16, 185, 129, 0.04)' : 'rgba(16, 185, 129, 0.06)',
+                        '&:hover': {
+                          borderColor: '#10B981 !important',
+                          transform: 'translateY(-2px)',
+                          boxShadow: '0 12px 32px rgba(16, 185, 129, 0.2)',
+                        },
+                      }}
+                      onClick={() => router.push('/expenses?groupId=personal')}
+                    >
+                      <CardContent sx={{ p: 2.75 }}>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <Box
+                              sx={{
+                                width: 36,
+                                height: 36,
+                                borderRadius: 1.5,
+                                bgcolor: 'rgba(16, 185, 129, 0.15)',
+                                border: '1px solid rgba(16, 185, 129, 0.3)',
+                                color: '#10B981',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                              }}
+                            >
+                              <ReceiptLong fontSize="small" />
+                            </Box>
+                            <Chip
+                              label="Permanent Container"
+                              size="small"
+                              sx={{
+                                height: 20,
+                                fontSize: '0.66rem',
+                                fontWeight: 700,
+                                bgcolor: 'rgba(16, 185, 129, 0.15)',
+                                color: '#10B981',
+                                borderRadius: 1,
+                              }}
+                            />
+                          </Box>
+                          <Chip
+                            label="Personal"
+                            size="small"
+                            sx={{
+                              height: 20,
+                              fontSize: '0.65rem',
+                              fontWeight: 700,
+                              bgcolor: 'rgba(255, 255, 255, 0.06)',
+                              color: 'text.secondary',
+                              borderRadius: 1,
+                            }}
+                          />
+                        </Box>
+                        <Typography variant="h6" fontWeight={800} sx={{ letterSpacing: '-0.02em', mb: 0.5, fontSize: { xs: '1rem', sm: '1.15rem' } }}>
+                          Non-Group & Personal Expenses
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.8rem', mb: 2 }}>
+                          Dedicated ledger for all personal bills, non-group transactions, and individual split receipts.
+                        </Typography>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: '#10B981', fontSize: '0.8rem', fontWeight: 700 }}>
+                          <span>Open Personal Ledger</span>
+                          <ArrowForward sx={{ fontSize: 16 }} />
+                        </Box>
+                      </CardContent>
+                    </Card>
+                  </Grid>
+                )}
                 {filteredGroups.map((group) => {
                   const cfg = GROUP_TYPE_CONFIG[group.type] || GROUP_TYPE_CONFIG.OTHER;
                   const isCopied = copiedId === group.id;
@@ -1271,7 +1353,7 @@ export default function GroupsPage() {
           </DialogContent>
 
           <DialogActions sx={{ px: { xs: 2, sm: 3 }, pb: { xs: 2.5, sm: 3 }, pt: 1, gap: 1 }}>
-            <Button onClick={() => setDialogOpen(false)} sx={{ borderRadius: 2.5, textTransform: 'none', fontWeight: 600 }}>
+            <Button onClick={() => setDialogOpen(false)} sx={{ borderRadius: 1.25, textTransform: 'none', fontWeight: 600 }}>
               Cancel
             </Button>
             <Button
@@ -1279,7 +1361,7 @@ export default function GroupsPage() {
               onClick={handleCreate}
               disabled={submitting || !form.name}
               sx={{
-                borderRadius: 2.5,
+                borderRadius: 1.25,
                 px: 3.5,
                 fontWeight: 700,
                 bgcolor: isLight ? '#059669' : '#10B981',

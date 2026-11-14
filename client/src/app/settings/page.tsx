@@ -1470,44 +1470,30 @@ function SettingsContent() {
                     </Typography>
                     <Grid container spacing={2}>
                       {[
-                        { key: 'light', label: 'Warm Ivory Light', desc: 'Curated ivory (#FAF9F5) with emerald accents', icon: <LightMode sx={{ color: '#f59e0b' }} /> },
-                        { key: 'dark', label: 'Sleek Dark', desc: 'Restrained slate with high-contrast surfaces', icon: <DarkMode sx={{ color: '#34d399' }} /> },
-                      ].map((t) => {
-                        const isSelected = mode === t.key;
-                        return (
-                          <Grid key={t.key} size={{ xs: 12, sm: 6 }}>
-                            <Box
-                              onClick={() => {
-                                if (mode !== t.key) toggleTheme();
-                              }}
-                              className="glass-tertiary"
-                              sx={{
-                                p: 2,
-                                borderRadius: 2.5,
-                                border: isSelected
-                                  ? '1px solid rgba(16, 185, 129, 0.45)'
-                                  : '1px solid rgba(255, 255, 255, 0.08)',
-                                bgcolor: isSelected ? 'rgba(16, 185, 129, 0.10)' : undefined,
-                                cursor: 'pointer',
-                                transition: 'border-color 0.15s ease, background-color 0.15s ease',
-                                '&:hover': {
-                                  borderColor: 'rgba(255, 255, 255, 0.2)',
-                                },
-                              }}
-                            >
-                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 0.5 }}>
-                                {t.icon}
-                                <Typography variant="body2" fontWeight={750} sx={{ color: 'text.primary' }}>
-                                  {t.label}
-                                </Typography>
-                              </Box>
-                              <Typography variant="caption" color="text.secondary">
-                                {t.desc}
+                        { key: 'dark', label: 'Sleek Dark (System Standard)', desc: 'Restrained high-contrast dark palette designed for low eye strain', icon: <DarkMode sx={{ color: '#34d399' }} /> },
+                      ].map((t) => (
+                        <Grid key={t.key} size={{ xs: 12 }}>
+                          <Box
+                            className="glass-tertiary"
+                            sx={{
+                              p: 2,
+                              borderRadius: 2.5,
+                              border: '1px solid rgba(16, 185, 129, 0.45)',
+                              bgcolor: 'rgba(16, 185, 129, 0.10)',
+                            }}
+                          >
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 0.5 }}>
+                              {t.icon}
+                              <Typography variant="body2" fontWeight={750} sx={{ color: 'text.primary' }}>
+                                {t.label}
                               </Typography>
                             </Box>
-                          </Grid>
-                        );
-                      })}
+                            <Typography variant="caption" color="text.secondary">
+                              {t.desc}
+                            </Typography>
+                          </Box>
+                        </Grid>
+                      ))}
                     </Grid>
                   </Box>
 

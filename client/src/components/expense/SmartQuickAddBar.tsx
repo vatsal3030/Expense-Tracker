@@ -87,7 +87,7 @@ interface SmartQuickAddBarProps {
 export default function SmartQuickAddBar({
   initialGroupId,
   onExpenseCreated,
-  placeholder = '⚡ Syntax: item amount [group] (e.g. "Pizza 1200 Goa Trip" or "Chai 40" for personal)',
+  placeholder = 'e.g. "Dinner 1200 Goa" or "Chai 40"',
 }: SmartQuickAddBarProps) {
   const theme = useTheme();
   const router = useRouter();
@@ -536,7 +536,7 @@ export default function SmartQuickAddBar({
         className="glass-secondary glass-specular-top"
         sx={{
           p: { xs: 1.75, sm: 2.25 },
-          borderRadius: 3.5,
+          borderRadius: 2,
           border: isListening ? '1.5px solid #10B981 !important' : `1px solid ${theme.palette.divider}`,
           boxShadow: isListening
             ? '0 0 25px rgba(16, 185, 129, 0.25)'
@@ -589,7 +589,7 @@ export default function SmartQuickAddBar({
                   </InputAdornment>
                 ),
                 sx: {
-                  borderRadius: 2.5,
+                  borderRadius: 1.25,
                   bgcolor: isLight ? 'rgba(0,0,0,0.03)' : 'rgba(255,255,255,0.03)',
                   fontSize: { xs: '0.875rem', sm: '0.95rem' },
                   '& fieldset': { borderColor: 'transparent' },
@@ -606,7 +606,7 @@ export default function SmartQuickAddBar({
             onClick={handleInstantSubmit}
             className="glass-emerald-active"
             sx={{
-              borderRadius: 2.5,
+              borderRadius: 1.25,
               fontWeight: 700,
               textTransform: 'none',
               px: { xs: 2, sm: 2.75 },
@@ -740,7 +740,7 @@ export default function SmartQuickAddBar({
               sx={{
                 fontSize: '0.68rem',
                 fontWeight: 700,
-                borderRadius: 2,
+                borderRadius: 1,
                 bgcolor: alpha('#10B981', 0.1),
                 color: '#10B981',
                 border: '1px dashed rgba(16, 185, 129, 0.35)',
@@ -759,7 +759,7 @@ export default function SmartQuickAddBar({
                   fontSize: '0.7rem',
                   fontWeight: 600,
                   cursor: 'pointer',
-                  borderRadius: 2,
+                  borderRadius: 1,
                   bgcolor: isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.04)',
                   border: `1px solid ${theme.palette.divider}`,
                   '&:hover': {

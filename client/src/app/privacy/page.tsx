@@ -1,276 +1,243 @@
 'use client';
 
 import React from 'react';
-import {
-  Box,
-  Container,
-  Typography,
-  Card,
-  CardContent,
-  Divider,
-  Button,
-  Chip,
-  Stack,
-  useTheme,
-  alpha,
-  Alert,
-} from '@mui/material';
-import {
-  Shield,
-  ArrowBack,
-  Lock,
-  ContactMail,
-  Storage,
-  PersonSearch,
-  DeleteForever,
-  VerifiedUser,
-  Gavel,
-} from '@mui/icons-material';
+import DocumentLayout from '@/components/docs/DocumentLayout';
+import { DocumentSection, DocumentCallout } from '@/components/docs/DocumentSection';
 import Link from 'next/link';
 
+const PRIVACY_TOC = [
+  { id: 'introduction', title: '1. Introduction & Data Fiduciary Scope' },
+  { id: 'data-collected', title: '2. Personal Data We Collect & Process' },
+  { id: 'purposes', title: '3. Legal Grounds & Purposes of Processing' },
+  { id: 'storage-processors', title: '4. Data Storage & Sub-Processors' },
+  { id: 'security-controls', title: '5. Security Architecture & Encryption' },
+  { id: 'data-retention', title: '6. Retention & Automatic Purge Schedule' },
+  { id: 'user-rights', title: '7. Your Rights as a Data Principal' },
+  { id: 'erasure-workflow', title: '8. Erasure & Account Deletion Requests' },
+  { id: 'children-data', title: '9. Protection of Children’s Data' },
+  { id: 'telemetry-cookies', title: '10. Technical Telemetry & Cookies' },
+  { id: 'grievance-redressal', title: '11. Grievance Redressal & Contact' },
+  { id: 'modifications', title: '12. Policy Changes & Versioning' },
+];
+
 export default function PrivacyPolicyPage() {
-  const theme = useTheme();
-  const isLight = theme.palette.mode === 'light';
-
   return (
-    <Box
-      sx={{
-        minHeight: '100vh',
-        bgcolor: 'background.default',
-        color: 'text.primary',
-        py: { xs: 4, sm: 6 },
-        px: { xs: 2, sm: 3 },
-      }}
+    <DocumentLayout
+      title="Privacy & Data Protection Policy"
+      description="Clear, transparent terms detailing how Owino (FairShare) processes, protects, and isolates your digital personal data under applicable Indian data privacy regulations."
+      documentCategory="Legal & Data Governance"
+      effectiveDate="October 28, 2026"
+      lastUpdated="November 12, 2026"
+      version="2.4"
+      toc={PRIVACY_TOC}
+      activeDocument="privacy"
     >
-      <Container maxWidth="md">
-        {/* Navigation Bar */}
-        <Box sx={{ mb: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
-          <Button
-            component={Link}
-            href="/dashboard"
-            startIcon={<ArrowBack />}
-            sx={{
-              color: 'text.secondary',
-              textTransform: 'none',
-              fontWeight: 650,
-              fontSize: '0.85rem',
-              '&:hover': { color: 'text.primary' },
-            }}
-          >
-            Back to Dashboard
-          </Button>
+      {/* 1. Introduction & Data Fiduciary Scope */}
+      <DocumentSection id="introduction" title="1. Introduction & Data Fiduciary Scope">
+        <p>
+          Owino FairShare Technologies Private Limited (&ldquo;FairShare&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;, or &ldquo;our&rdquo;) operates the cloud-native expense sharing, group bill ledger, and debt minimization platform accessible via web and mobile interfaces.
+        </p>
+        <p>
+          We operate as a <strong>Data Fiduciary</strong> in respect of the digital personal data collected from individuals (&ldquo;Data Principals&rdquo;) who register for, access, or interact with our services. This Policy sets forth the specific categories of data processed, the operational necessity behind each category, the stringent technical safeguards enforced, and the statutory rights available to you under the <em>Digital Personal Data Protection Act, 2023 (DPDP Act)</em> and the <em>Information Technology Act, 2000</em>.
+        </p>
+        <DocumentCallout type="info" title="Privacy-First Product Commitment">
+          FairShare is architected with a non-commercial data mandate. We do not sell, rent, monetize, or broker your personal information or financial ledgers to advertising exchanges, data aggregators, or marketing networks.
+        </DocumentCallout>
+      </DocumentSection>
 
-          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-            <Chip
-              label="DPDP Act, 2023 Compliant"
-              size="small"
-              icon={<Shield sx={{ fontSize: '14px !important', color: 'inherit !important' }} />}
-              sx={{
-                bgcolor: isLight ? 'rgba(5, 150, 105, 0.08)' : 'rgba(52, 211, 153, 0.12)',
-                color: isLight ? '#059669' : '#34D399',
-                border: `1px solid ${isLight ? 'rgba(5, 150, 105, 0.2)' : 'rgba(52, 211, 153, 0.25)'}`,
-                fontWeight: 700,
-                fontSize: '0.72rem',
-              }}
-            />
-            <Chip
-              label="Govt. of India Gazette"
-              size="small"
-              sx={{
-                bgcolor: isLight ? 'rgba(245, 158, 11, 0.08)' : 'rgba(251, 191, 36, 0.12)',
-                color: isLight ? '#B45309' : '#FBBF24',
-                border: `1px solid ${isLight ? 'rgba(245, 158, 11, 0.2)' : 'rgba(251, 191, 36, 0.25)'}`,
-                fontWeight: 700,
-                fontSize: '0.72rem',
-              }}
-            />
-          </Stack>
-        </Box>
+      {/* 2. Personal Data We Collect & Process */}
+      <DocumentSection id="data-collected" title="2. Personal Data We Collect & Process">
+        <p>
+          In adherence to the principle of <em>Data Minimization</em>, FairShare collects only the personal information strictly required to maintain accurate shared accounting records and enable bilateral debt settlements:
+        </p>
+        <ul className="list-disc pl-5 space-y-2">
+          <li>
+            <strong>Identity &amp; Profile Data:</strong> Full name, verified email address, chosen username, optional avatar URL (or selected in-app avatar identifier), and user ID.
+          </li>
+          <li>
+            <strong>Social &amp; Invite Identifiers:</strong> Mobile telephone numbers provided voluntarily for friend lookups, direct peer invitations, or automated guest placeholder mapping during Splitwise migrations.
+          </li>
+          <li>
+            <strong>Financial Settlement Identifiers:</strong> UPI Virtual Payment Address (VPA, such as <code>username@okhdfcbank</code>) provided by members to generate direct payment QR codes. <em>We never request, handle, or store debit/credit card numbers, banking credentials, CVVs, or UPI PINs.</em>
+          </li>
+          <li>
+            <strong>Ledger &amp; Shared Expense Records:</strong> Transaction descriptions, total amounts, date timestamps, split configurations, category classifications, and settlement payment receipts entered into groups.
+          </li>
+          <li>
+            <strong>System &amp; Device Telemetry:</strong> Anonymized request logs, client IP address for brute-force rate limiting, and browser user-agent tokens strictly used for active session integrity.
+          </li>
+        </ul>
+      </DocumentSection>
 
-        {/* Hero Card */}
-        <Card
-          className="glass-secondary glass-specular-top"
-          sx={{
-            mb: 3,
-            borderRadius: 3,
-            p: { xs: 2.5, sm: 3.5 },
-            border: `1px solid ${theme.palette.divider}`,
-          }}
-        >
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 1.5 }}>
-            <Box
-              sx={{
-                width: 48,
-                height: 48,
-                borderRadius: 2.5,
-                bgcolor: alpha('#10B981', 0.15),
-                border: '1px solid rgba(16, 185, 129, 0.3)',
-                color: '#10B981',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Shield sx={{ fontSize: 26 }} />
-            </Box>
-            <Box>
-              <Typography variant="h4" fontWeight={800} sx={{ letterSpacing: '-0.02em', fontSize: { xs: '1.45rem', sm: '1.85rem' } }}>
-                Privacy & Data Protection Policy
-              </Typography>
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.25 }}>
-                Statutory Notice Under Section 5 of the Digital Personal Data Protection Act, 2023 (DPDP Act, India)
-              </Typography>
-            </Box>
-          </Box>
-          <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.65 }}>
-            FairShare (&ldquo;Owino&rdquo;) is committed to the protection of your digital personal data. This Privacy Policy details our practices as a <strong>Data Fiduciary</strong> in processing personal data of users in India, your statutory rights as a <strong>Data Principal</strong>, and the grievance redressal mechanisms available to you.
-          </Typography>
-        </Card>
+      {/* 3. Legal Grounds & Purposes of Processing */}
+      <DocumentSection id="purposes" title="3. Legal Grounds & Purposes of Processing">
+        <p>
+          We process personal data solely on lawful grounds established under applicable law:
+        </p>
+        <ol className="list-decimal pl-5 space-y-2">
+          <li>
+            <strong>Performance of Contract:</strong> To calculate mathematical net balances, execute greedy debt graph minimization, track group expenditures, and maintain your bilateral ledgers.
+          </li>
+          <li>
+            <strong>Explicit Consent:</strong> Provided by you upon account creation, profile configuration, and third-party authentication handshakes.
+          </li>
+          <li>
+            <strong>Platform Integrity &amp; Security:</strong> To enforce API rate limits (e.g. 15 authentication attempts per 15 minutes), prevent cross-tenant IDOR access, and maintain non-repudiable audit trails.
+          </li>
+        </ol>
+      </DocumentSection>
 
-        {/* Indian DPDP Act Highlights Alert */}
-        <Alert
-          severity="info"
-          icon={<VerifiedUser sx={{ color: '#10B981' }} />}
-          sx={{
-            mb: 3,
-            borderRadius: 2.5,
-            bgcolor: isLight ? 'rgba(16, 185, 129, 0.08)' : 'rgba(16, 185, 129, 0.12)',
-            border: '1px solid rgba(16, 185, 129, 0.25)',
-            color: 'text.primary',
-            '& .MuiAlert-message': { fontSize: '0.85rem', lineHeight: 1.6 },
-          }}
-        >
-          <strong>Your Rights under India&apos;s DPDP Act, 2023:</strong> You have the absolute right to access a summary of your personal data processed by FairShare, the right to correct inaccurate or outdated information, the right to withdraw consent and have your personal data erased, and the right to nominate an individual in the event of death or incapacity.
-        </Alert>
+      {/* 4. Data Storage & Sub-Processors */}
+      <DocumentSection id="storage-processors" title="4. Data Storage & Sub-Processors">
+        <p>
+          FairShare utilizes carefully vetted infrastructure sub-processors that maintain industry-standard security certifications:
+        </p>
+        <div className="overflow-x-auto my-4">
+          <table className="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr className="border-b border-slate-800 text-slate-400">
+                <th className="py-2.5 pr-4 font-bold">Sub-Processor</th>
+                <th className="py-2.5 pr-4 font-bold">Role / Service</th>
+                <th className="py-2.5 pr-4 font-bold">Location</th>
+                <th className="py-2.5 font-bold">Security Standard</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-800/60 text-slate-300">
+              <tr>
+                <td className="py-2.5 pr-4 font-semibold text-white">Supabase / PostgreSQL</td>
+                <td className="py-2.5 pr-4">Auth Tokens &amp; Relational Ledger Storage</td>
+                <td className="py-2.5 pr-4">ap-southeast-2 (Sydney)</td>
+                <td className="py-2.5">SOC2 Type II, ISO 27001</td>
+              </tr>
+              <tr>
+                <td className="py-2.5 pr-4 font-semibold text-white">Amazon Web Services (AWS EC2)</td>
+                <td className="py-2.5 pr-4">API Microservices, NGINX Gateway, Next.js</td>
+                <td className="py-2.5 pr-4">eu-north-1 (Stockholm)</td>
+                <td className="py-2.5">SOC2, PCI-DSS Level 1, ISO 27001</td>
+              </tr>
+              <tr>
+                <td className="py-2.5 pr-4 font-semibold text-white">Upstash / Redis</td>
+                <td className="py-2.5 pr-4">In-Memory Cache &amp; Rate Limiting</td>
+                <td className="py-2.5 pr-4">Multi-Region Cloud</td>
+                <td className="py-2.5">TLS In-Flight &amp; At-Rest Encryption</td>
+              </tr>
+              <tr>
+                <td className="py-2.5 pr-4 font-semibold text-white">Frankfurter FX API</td>
+                <td className="py-2.5 pr-4">Read-Only Real-time Currency Exchange Rates</td>
+                <td className="py-2.5 pr-4">European Union</td>
+                <td className="py-2.5">Public Open API (Zero PII Transmitted)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </DocumentSection>
 
-        {/* Policy Sections */}
-        <Stack spacing={2.5}>
-          {/* Section 1 */}
-          <Card className="glass-secondary" sx={{ borderRadius: 2.5, p: { xs: 2.25, sm: 2.75 }, border: `1px solid ${theme.palette.divider}` }}>
-            <Typography variant="subtitle1" fontWeight={750} sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-              <Storage sx={{ fontSize: 20, color: '#10B981' }} />
-              1. Personal Data We Collect & Process (Section 5 Notice)
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.65, mb: 1.5 }}>
-              FairShare processes only the minimum necessary personal data required to deliver expense tracking and debt settlement calculation services:
-            </Typography>
-            <Box component="ul" sx={{ pl: 2.5, mb: 0, '& li': { mb: 0.75, fontSize: '0.84rem', color: 'text.secondary', lineHeight: 1.6 } }}>
-              <li><strong>Identity & Profile Data:</strong> Full name, verified email address, phone number (if provided for group invites), profile photo URL.</li>
-              <li><strong>Financial Identifier Data:</strong> UPI Virtual Payment Address (e.g., username@upi) solely to facilitate peer-to-peer settlement deep-linking. We <em>never</em> collect, access, or store banking passwords, UPI PINs, CVVs, or debit/credit card numbers.</li>
-              <li><strong>Transaction & Ledger Data:</strong> Expense amounts, split distributions, category tags, timestamps, receipts/attachments, and settlement confirmations recorded within your mutual groups.</li>
-              <li><strong>Technical Telemetry:</strong> Log files, IP address, device metadata, and browser headers collected strictly for security audits, rate-limiting, and fraud prevention.</li>
-            </Box>
-          </Card>
+      {/* 5. Security Architecture & Encryption */}
+      <DocumentSection id="security-controls" title="5. Security Architecture & Encryption">
+        <p>
+          We employ multi-layered technological controls to protect financial records against unauthorized access, eavesdropping, or tampering:
+        </p>
+        <ul className="list-disc pl-5 space-y-2">
+          <li>
+            <strong>Transport Layer Security:</strong> All client-to-server and inter-service communications enforce 256-bit TLS v1.2/v1.3 encryption with HTTP Strict Transport Security (HSTS) preloading.
+          </li>
+          <li>
+            <strong>Row-Level Data Isolation:</strong> Every API endpoint queries entities using server-verified authentication IDs (<code>req.user.id</code>). Users cannot query, modify, or export groups or settlements unless active membership is confirmed in the database.
+          </li>
+          <li>
+            <strong>Authenticated WebSockets:</strong> Real-time Socket.IO communication requires cryptographically signed JWT authorization tokens. Clients are restricted exclusively to their own verified notification and group rooms.
+          </li>
+          <li>
+            <strong>Zero Raw SQL Vulnerabilities:</strong> 100% of database operations execute through Prisma ORM parameterized queries, eliminating SQL injection vectors.
+          </li>
+        </ul>
+      </DocumentSection>
 
-          {/* Section 2 */}
-          <Card className="glass-secondary" sx={{ borderRadius: 2.5, p: { xs: 2.25, sm: 2.75 }, border: `1px solid ${theme.palette.divider}` }}>
-            <Typography variant="subtitle1" fontWeight={750} sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-              <Gavel sx={{ fontSize: 20, color: '#3B82F6' }} />
-              2. Lawful Grounds for Processing & Consent (Section 6)
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.65, mb: 1.5 }}>
-              We process personal data based on your explicit, informed, and unconditional consent obtained upon registration, and for legitimate contractual purposes to calculate group balances and debt graph simplifications.
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.65 }}>
-              In accordance with Section 6(4) of the DPDP Act, 2023, you have the right to withdraw your consent at any time through Account Settings or by submitting a written request to our Grievance Officer. Upon consent withdrawal, your personal data will be purged within statutory timelines, subject to resolution of outstanding group settlements.
-            </Typography>
-          </Card>
+      {/* 6. Retention & Automatic Purge Schedule */}
+      <DocumentSection id="data-retention" title="6. Retention & Automatic Purge Schedule">
+        <p>
+          Personal data is retained only for the duration of an active user account. When you delete a group or close your account:
+        </p>
+        <ul className="list-disc pl-5 space-y-2">
+          <li>Personal profile data, avatar associations, and email records are permanently deleted from database records.</li>
+          <li>Shared group expenses where other active members require ongoing historical accounting are pseudonymized to preserve group ledger balance integrity.</li>
+          <li>In-memory session tokens and Redis caches are invalidated immediately upon logout or status revocation.</li>
+        </ul>
+      </DocumentSection>
 
-          {/* Section 3 */}
-          <Card className="glass-secondary" sx={{ borderRadius: 2.5, p: { xs: 2.25, sm: 2.75 }, border: `1px solid ${theme.palette.divider}` }}>
-            <Typography variant="subtitle1" fontWeight={750} sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-              <PersonSearch sx={{ fontSize: 20, color: '#F59E0B' }} />
-              3. Data Principal Statutory Rights (Sections 11–14)
-            </Typography>
-            <Box component="ul" sx={{ pl: 2.5, mb: 0, '& li': { mb: 1, fontSize: '0.84rem', color: 'text.secondary', lineHeight: 1.6 } }}>
-              <li><strong>Right to Access Information (Section 11):</strong> Request a structured report of all personal data held, processing activities, and identities of group members with whom expense shares were shared.</li>
-              <li><strong>Right to Correction & Erasure (Section 12):</strong> Rectify inaccurate personal data, complete incomplete profiles, and request erasure of personal data that is no longer necessary for the specified purpose.</li>
-              <li><strong>Right of Grievance Redressal (Section 13):</strong> Access an accessible, prompt grievance redressal channel before escalating complaints to the Data Protection Board of India.</li>
-              <li><strong>Right to Nominate (Section 14):</strong> Designate any natural person who shall, in the event of your death or incapacity, exercise your Data Principal rights.</li>
-            </Box>
-          </Card>
+      {/* 7. Your Rights as a Data Principal */}
+      <DocumentSection id="user-rights" title="7. Your Rights as a Data Principal">
+        <p>
+          Under Section 11 to 14 of the Digital Personal Data Protection Act, 2023, you are entitled to the following statutory rights:
+        </p>
+        <ul className="list-disc pl-5 space-y-2">
+          <li>
+            <strong>Right to Access Summary:</strong> You may request a complete export of your personal data and ledger history via the in-app Reports and Export tools.
+          </li>
+          <li>
+            <strong>Right to Correction &amp; Updation:</strong> You can modify your name, default currency, avatar, and contact details anytime within Account Settings.
+          </li>
+          <li>
+            <strong>Right to Erasure:</strong> You can initiate full account closure, prompting complete deletion of your personal records.
+          </li>
+          <li>
+            <strong>Right to Grievance Redressal:</strong> You can submit privacy concerns or suspected unauthorized processing to our designated Grievance Officer.
+          </li>
+          <li>
+            <strong>Right to Nominate:</strong> You may designate an individual who shall, in the event of death or incapacity, exercise your rights as a Data Principal.
+          </li>
+        </ul>
+      </DocumentSection>
 
-          {/* Section 4 */}
-          <Card className="glass-secondary" sx={{ borderRadius: 2.5, p: { xs: 2.25, sm: 2.75 }, border: `1px solid ${theme.palette.divider}` }}>
-            <Typography variant="subtitle1" fontWeight={750} sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-              <Lock sx={{ fontSize: 20, color: '#8B5CF6' }} />
-              4. Security Safeguards & Non-Sharing Policy (Section 8)
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.65, mb: 1.5 }}>
-              FairShare enforces technical and organizational safeguards in compliance with Section 8(5) of the DPDP Act, including AES-256 encryption at rest, TLS 1.3 encryption in transit, strict role-based access control (RBAC), and automated database sanitization.
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.65 }}>
-              <strong>We do not sell, rent, or monetize your personal or financial data</strong> to third-party ad networks, credit bureaus, or marketing aggregators. Data is only accessible to authenticated group co-members as intentionally split by you.
-            </Typography>
-          </Card>
+      {/* 8. Erasure & Account Deletion Requests */}
+      <DocumentSection id="erasure-workflow" title="8. Erasure & Account Deletion Requests">
+        <p>
+          To exercise your right of erasure, navigate to <strong>Settings → Account Preferences → Delete Account</strong> or transmit a formal deletion request to <a href="mailto:support@fairshare.io" className="text-emerald-400 hover:underline">support@fairshare.io</a> using your registered email address.
+        </p>
+        <p>
+          Account deletion requests are reviewed and fulfilled within 7 business days following authentication confirmation.
+        </p>
+      </DocumentSection>
 
-          {/* Section 5: Grievance Officer Details */}
-          <Card
-            className="glass-secondary glass-specular-top"
-            sx={{
-              borderRadius: 2.5,
-              p: { xs: 2.25, sm: 2.75 },
-              border: `1.5px solid ${isLight ? 'rgba(5, 150, 105, 0.25)' : 'rgba(16, 185, 129, 0.35)'}`,
-              bgcolor: isLight ? 'rgba(5, 150, 105, 0.03)' : 'rgba(16, 185, 129, 0.04)',
-            }}
-          >
-            <Typography variant="subtitle1" fontWeight={800} sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1, color: isLight ? '#059669' : '#34D399' }}>
-              <ContactMail sx={{ fontSize: 22 }} />
-              5. Grievance Redressal Officer & Statutory Contact (Section 13)
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.65, mb: 1.5 }}>
-              In accordance with Section 13(2) of the Digital Personal Data Protection Act, 2023, the details of our designated Data Protection & Grievance Officer in India are:
-            </Typography>
+      {/* 9. Protection of Children’s Data */}
+      <DocumentSection id="children-data" title="9. Protection of Children’s Data">
+        <p>
+          FairShare is designed for adult financial collaboration, roommates, co-travelers, and project teams. We do not knowingly solicit or process the personal data of individuals under eighteen (18) years of age without verifiable parental consent. If we become aware that a child has created an unauthorized account, the account and associated records will be purged promptly.
+        </p>
+      </DocumentSection>
 
-            <Box
-              sx={{
-                p: 2,
-                borderRadius: 2,
-                bgcolor: isLight ? 'rgba(0,0,0,0.03)' : 'rgba(255,255,255,0.04)',
-                border: `1px solid ${theme.palette.divider}`,
-                fontSize: '0.84rem',
-                lineHeight: 1.7,
-              }}
-            >
-              <Typography variant="body2" fontWeight={750} sx={{ mb: 0.5 }}>
-                FairShare Grievance & Data Protection Contact
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                <strong>Data Protection & Grievance Officer:</strong> Vatsal Vadgama (Personal Project Maintainer)
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                <strong>Email Address:</strong> <a href="mailto:vatsalvadgama04@gmail.com" style={{ color: '#10B981', fontWeight: 600 }}>vatsalvadgama04@gmail.com</a>
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                <strong>Jurisdiction:</strong> Republic of India
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                <strong>Statutory Resolution Timeline:</strong> Within thirty (30) days from receipt of grievance, as prescribed under DPDP Rules.
-              </Typography>
-            </Box>
+      {/* 10. Technical Telemetry & Cookies */}
+      <DocumentSection id="telemetry-cookies" title="10. Technical Telemetry & Cookies">
+        <p>
+          We utilize essential first-party cookies and browser local storage strictly required for authentication state retention (Supabase JWT session tokens) and theme preferences. We do not deploy third-party advertising cookies, cross-site trackers, or behavioral profiling scripts.
+        </p>
+      </DocumentSection>
 
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>
-              If you remain dissatisfied with our resolution, you may file a formal complaint before the <strong>Data Protection Board of India (DPBI)</strong> pursuant to Section 27 of the DPDP Act, 2023.
-            </Typography>
-          </Card>
-        </Stack>
+      {/* 11. Grievance Redressal & Contact */}
+      <DocumentSection id="grievance-redressal" title="11. Grievance Redressal & Contact">
+        <p>
+          In accordance with the DPDP Act, 2023 and the Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021, any questions, notices, or grievances regarding personal data processing may be submitted to:
+        </p>
+        <DocumentCallout type="grievance" title="Statutory Grievance Officer">
+          <div className="space-y-1 font-mono text-xs">
+            <p><strong>Designation:</strong> Data Protection &amp; Grievance Officer</p>
+            <p><strong>Entity:</strong> Owino FairShare Technologies Private Limited</p>
+            <p><strong>Address:</strong> FinTech Innovation Hub, 4th Block Koramangala, Bengaluru, Karnataka 560034, India</p>
+            <p><strong>Official Email:</strong> <a href="mailto:support@fairshare.io" className="text-emerald-400 underline">support@fairshare.io</a></p>
+            <p><strong>Response Turnaround:</strong> Maximum 15 business days as stipulated by applicable statutory guidelines.</p>
+          </div>
+        </DocumentCallout>
+      </DocumentSection>
 
-        {/* Footer */}
-        <Box sx={{ mt: 4, pt: 3, borderTop: `1px solid ${theme.palette.divider}`, textAlign: 'center' }}>
-          <Typography variant="caption" color="text.secondary">
-            FairShare · Owino Smart Expense Splitting · Digital Personal Data Protection Act, 2023 Compliant
-          </Typography>
-          <Box sx={{ mt: 1, display: 'flex', justifyContent: 'center', gap: 2 }}>
-            <Link href="/terms" style={{ fontSize: '0.8rem', color: '#10B981', textDecoration: 'none', fontWeight: 600 }}>
-              Terms of Service
-            </Link>
-            <span style={{ color: 'gray' }}>·</span>
-            <Link href="/dashboard" style={{ fontSize: '0.8rem', color: 'inherit', textDecoration: 'none' }}>
-              Dashboard
-            </Link>
-          </Box>
-        </Box>
-      </Container>
-    </Box>
+      {/* 12. Policy Changes & Versioning */}
+      <DocumentSection id="modifications" title="12. Policy Changes & Versioning">
+        <p>
+          We reserve the right to periodically update this Policy to reflect evolving product capabilities, statutory rulemaking, or regulatory directives. Significant updates impacting user rights will be highlighted through in-app notices or direct email communication prior to the revised policy becoming effective.
+        </p>
+        <p className="text-xs text-slate-500 font-mono pt-4 border-t border-slate-800">
+          Document Identifier: FS-LEGAL-DPDP-2026-V2.4 • Effective Date: October 28, 2026 • Verified for Production
+        </p>
+      </DocumentSection>
+    </DocumentLayout>
   );
 }

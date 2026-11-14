@@ -179,7 +179,7 @@ export default function ActivityPage() {
         <Card
           className="glass-secondary glass-specular-top"
           sx={{
-            borderRadius: 3.5,
+            borderRadius: 2.5,
             overflow: 'hidden',
             width: '100%',
             maxWidth: '100%',
@@ -188,24 +188,24 @@ export default function ActivityPage() {
         >
           <CardContent sx={{ p: 0 }}>
             {loading ? (
-              <Box sx={{ p: 3 }}>
+              <Box sx={{ p: { xs: 1.5, sm: 2.5 } }}>
                 {[1, 2, 3, 4, 5].map((i) => (
-                  <Box key={i} sx={{ display: 'flex', gap: 2, py: 2 }}>
-                    <Skeleton variant="circular" width={42} height={42} sx={{ bgcolor: 'rgba(255, 255, 255, 0.05)' }} />
+                  <Box key={i} sx={{ display: 'flex', gap: 1.5, py: 1.5, alignItems: 'center' }}>
+                    <Skeleton variant="circular" width={34} height={34} sx={{ bgcolor: 'rgba(255, 255, 255, 0.05)' }} />
                     <Box sx={{ flex: 1 }}>
-                      <Skeleton width="55%" height={24} sx={{ bgcolor: 'rgba(255, 255, 255, 0.05)' }} />
-                      <Skeleton width="30%" height={18} sx={{ mt: 0.5, bgcolor: 'rgba(255, 255, 255, 0.05)' }} />
+                      <Skeleton width="55%" height={18} sx={{ bgcolor: 'rgba(255, 255, 255, 0.05)' }} />
+                      <Skeleton width="30%" height={14} sx={{ mt: 0.5, bgcolor: 'rgba(255, 255, 255, 0.05)' }} />
                     </Box>
                   </Box>
                 ))}
               </Box>
             ) : filteredActivities.length === 0 ? (
-              <Box sx={{ textAlign: 'center', py: 8, px: 3 }}>
-                <TimelineIcon sx={{ fontSize: 56, color: 'text.secondary', opacity: 0.25, mb: 1.5 }} />
-                <Typography variant="h6" fontWeight={700} sx={{ color: 'text.primary', mb: 0.5 }}>
+              <Box sx={{ textAlign: 'center', py: 6, px: 2 }}>
+                <TimelineIcon sx={{ fontSize: 48, color: 'text.secondary', opacity: 0.25, mb: 1 }} />
+                <Typography variant="subtitle1" fontWeight={700} sx={{ color: 'text.primary', mb: 0.5 }}>
                   No activity found
                 </Typography>
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="caption" color="text.secondary">
                   {selectedCategory !== 'ALL'
                     ? `No ${selectedCategory.toLowerCase()} recorded in this period.`
                     : 'Activities will automatically appear here as you create expenses and record settlements.'}
@@ -224,19 +224,21 @@ export default function ActivityPage() {
                     <React.Fragment key={activity.id || i}>
                       <ListItem
                         sx={{
-                          px: { xs: 2, sm: 2.5 },
-                          py: 1.35,
-                          transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
+                          px: { xs: 1.5, sm: 2.25 },
+                          py: { xs: 1, sm: 1.25 },
+                          display: 'flex',
+                          alignItems: 'center',
+                          transition: 'all 0.15s ease',
                           '&:hover': {
                             bgcolor: 'rgba(255, 255, 255, 0.04)',
                           },
                         }}
                       >
-                        <ListItemAvatar>
+                        <ListItemAvatar sx={{ minWidth: { xs: 42, sm: 48 } }}>
                           <Avatar
                             sx={{
-                              width: 36,
-                              height: 36,
+                              width: { xs: 32, sm: 36 },
+                              height: { xs: 32, sm: 36 },
                               bgcolor: alpha(cfg.color, 0.12),
                               color: cfg.color,
                               border: `1px solid ${alpha(cfg.color, 0.25)}`,
@@ -246,17 +248,18 @@ export default function ActivityPage() {
                           </Avatar>
                         </ListItemAvatar>
                         <ListItemText
+                          sx={{ m: 0, minWidth: 0, flex: 1 }}
                           disableTypography
                           primary={
-                            <Typography variant="body2" sx={{ color: 'text.primary', fontSize: '0.865rem' }}>
+                            <Typography variant="body2" sx={{ color: 'text.primary', fontSize: { xs: '0.8rem', sm: '0.865rem' }, lineHeight: 1.3 }}>
                               <strong style={{ fontWeight: 650, color: '#FFFFFF' }}>{activity.user?.name || 'Someone'}</strong>{' '}
                               <span style={{ color: 'rgba(240, 246, 252, 0.75)' }}>{activity.message}</span>
                             </Typography>
                           }
                           secondary={
-                            <Box sx={{ mt: 0.25 }}>
-                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.72rem' }}>
+                            <Box sx={{ mt: 0.2 }}>
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
+                                <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.68rem' }}>
                                   {formatDate(activity.createdAt)}
                                 </Typography>
                                 {activity.group && (
@@ -265,8 +268,8 @@ export default function ActivityPage() {
                                     size="small"
                                     className="glass-tertiary"
                                     sx={{
-                                      height: 18,
-                                      fontSize: '0.65rem',
+                                      height: 16,
+                                      fontSize: '0.62rem',
                                       fontWeight: 600,
                                       color: 'text.secondary',
                                       border: '1px solid rgba(255, 255, 255, 0.08)',
@@ -277,15 +280,15 @@ export default function ActivityPage() {
 
                               {/* Accountability Audit Trail: Exact diffs of who edited / deleted what */}
                               {activity.metadata?.changes && Object.keys(activity.metadata.changes).length > 0 && (
-                                <Box sx={{ mt: 0.6, display: 'flex', flexWrap: 'wrap', gap: 0.6 }}>
+                                <Box sx={{ mt: 0.4, display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                                   {Object.entries(activity.metadata.changes).map(([field, val]: [string, any]) => (
                                     <Chip
                                       key={field}
                                       size="small"
                                       label={`${field}: ${typeof val?.from === 'object' ? JSON.stringify(val.from) : val?.from} → ${typeof val?.to === 'object' ? JSON.stringify(val.to) : val?.to}`}
                                       sx={{
-                                        fontSize: '0.68rem',
-                                        height: 19,
+                                        fontSize: '0.64rem',
+                                        height: 18,
                                         bgcolor: isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.06)',
                                         border: isLight ? '1px solid rgba(0,0,0,0.1)' : '1px solid rgba(255,255,255,0.1)',
                                         color: isLight ? '#334155' : '#CBD5E1',
@@ -296,13 +299,13 @@ export default function ActivityPage() {
                                 </Box>
                               )}
                               {activity.metadata?.snapshot && (
-                                <Box sx={{ mt: 0.6 }}>
+                                <Box sx={{ mt: 0.4 }}>
                                   <Chip
                                     size="small"
                                     label={`Deleted Snapshot: ₹${Number(activity.metadata.snapshot.amount).toLocaleString('en-IN')} (${activity.metadata.snapshot.category || 'General'})`}
                                     sx={{
-                                      fontSize: '0.68rem',
-                                      height: 19,
+                                      fontSize: '0.64rem',
+                                      height: 18,
                                       bgcolor: 'rgba(244,63,94,0.1)',
                                       border: '1px solid rgba(244,63,94,0.2)',
                                       color: '#F43F5E',
@@ -322,8 +325,11 @@ export default function ActivityPage() {
                               color: isLight ? '#DC2626' : '#F87171',
                               fontWeight: 700,
                               letterSpacing: '-0.02em',
-                              fontSize: '0.9rem',
+                              fontSize: { xs: '0.84rem', sm: '0.9rem' },
                               fontVariantNumeric: 'tabular-nums',
+                              whiteSpace: 'nowrap',
+                              flexShrink: 0,
+                              ml: 1.25,
                             }}
                           >
                             -₹{Number(activity.expense.amount).toLocaleString('en-IN')}

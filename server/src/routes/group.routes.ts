@@ -269,136 +269,163 @@ groupRouter.post(
   }
 );
 
+// In-flight groups request deduplication map to prevent connection pool exhaustion
+const inFlightGroups = new Map<string, Promise<any>>();
+
 // GET /api/groups — Get all groups for current user (with high-level financial stance)
 groupRouter.get('/', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
-    const cacheKey = `groups:list:${req.user!.id}`;
-    const cached = await appCache.get(cacheKey);
+    const userId = req.user!.id;
+    const cacheKey = `groups:list:${userId}`;
+    const cached = appCache.getSync(cacheKey) || (await appCache.get(cacheKey));
     if (cached) {
       res.json({ success: true, data: cached });
       return;
     }
 
-    const userIds = [req.user!.id, req.user!.supabaseId].filter(Boolean) as string[];
-    const groups = await prisma.group.findMany({
-      where: {
-        members: { some: { userId: { in: userIds } } },
-        isActive: true,
-      },
-      include: {
-        members: {
-          include: {
-            user: { select: { id: true, name: true, email: true, avatarUrl: true, username: true } },
+    if (inFlightGroups.has(userId)) {
+      const data = await inFlightGroups.get(userId);
+      res.json({ success: true, data });
+      return;
+    }
+
+    const computePromise = (async () => {
+      const userIds = [req.user!.id, req.user!.supabaseId].filter(Boolean) as string[];
+      const groups = await prisma.group.findMany({
+        where: {
+          members: { some: { userId: { in: userIds } } },
+          isActive: true,
+        },
+        include: {
+          members: {
+            include: {
+              user: { select: { id: true, name: true, email: true, avatarUrl: true, username: true } },
+            },
           },
+          _count: { select: { expenses: true } },
         },
-        _count: { select: { expenses: true } },
-      },
-      orderBy: { updatedAt: 'desc' },
-    });
+        orderBy: { updatedAt: 'desc' },
+      });
 
-    const groupIds = groups.map((g) => g.id);
+      const groupIds = groups.map((g) => g.id);
 
-    // 1. Compute total spending per group (non-deleted expenses)
-    const groupTotals = await prisma.expense.groupBy({
-      by: ['groupId'],
-      where: {
-        groupId: { in: groupIds },
-        isDeleted: false,
-      },
-      _sum: { amount: true },
-    });
-    const totalSpentMap: Record<string, number> = {};
-    for (const item of groupTotals) {
-      if (item.groupId) {
-        totalSpentMap[item.groupId] = Number(item._sum.amount || 0);
+      if (groupIds.length === 0) {
+        return [];
       }
-    }
 
-    // 2. Compute total amount paid by the user per group
-    const userPaidTotals = await prisma.expense.groupBy({
-      by: ['groupId'],
-      where: {
-        groupId: { in: groupIds },
-        paidById: { in: userIds },
-        isDeleted: false,
-      },
-      _sum: { amount: true },
-    });
-    const userPaidMap: Record<string, number> = {};
-    for (const item of userPaidTotals) {
-      if (item.groupId) {
-        userPaidMap[item.groupId] = Number(item._sum.amount || 0);
+      // Parallel resilient execution of all group aggregates in a single batch
+      const [groupTotals, userPaidTotals, userShares, settlements] = await Promise.all([
+        prisma.expense.groupBy({
+          by: ['groupId'],
+          where: {
+            groupId: { in: groupIds },
+            isDeleted: false,
+          },
+          _sum: { amount: true },
+        }),
+        prisma.expense.groupBy({
+          by: ['groupId'],
+          where: {
+            groupId: { in: groupIds },
+            paidById: { in: userIds },
+            isDeleted: false,
+          },
+          _sum: { amount: true },
+        }),
+        prisma.expenseShare.findMany({
+          where: {
+            userId: { in: userIds },
+            expense: {
+              groupId: { in: groupIds },
+              isDeleted: false,
+            },
+          },
+          select: {
+            amount: true,
+            expense: { select: { groupId: true } },
+          },
+        }),
+        prisma.settlement.findMany({
+          where: {
+            groupId: { in: groupIds },
+            status: 'CONFIRMED',
+            OR: [
+              { payerId: { in: userIds } },
+              { payeeId: { in: userIds } },
+            ],
+          },
+          select: {
+            groupId: true,
+            amount: true,
+            payerId: true,
+            payeeId: true,
+          },
+        }),
+      ]);
+
+      const totalSpentMap: Record<string, number> = {};
+      for (const item of groupTotals) {
+        if (item.groupId) {
+          totalSpentMap[item.groupId] = Number(item._sum.amount || 0);
+        }
       }
-    }
 
-    // 3. Compute user's shares across all non-deleted expenses in these groups
-    const userShares = await prisma.expenseShare.findMany({
-      where: {
-        userId: { in: userIds },
-        expense: {
-          groupId: { in: groupIds },
-          isDeleted: false,
-        },
-      },
-      select: {
-        amount: true,
-        expense: { select: { groupId: true } },
-      },
-    });
-    const userShareMap: Record<string, number> = {};
-    for (const s of userShares) {
-      if (s.expense?.groupId) {
-        userShareMap[s.expense.groupId] = (userShareMap[s.expense.groupId] || 0) + Number(s.amount);
+      const userPaidMap: Record<string, number> = {};
+      for (const item of userPaidTotals) {
+        if (item.groupId) {
+          userPaidMap[item.groupId] = Number(item._sum.amount || 0);
+        }
       }
+
+      const userShareMap: Record<string, number> = {};
+      for (const s of userShares) {
+        if (s.expense?.groupId) {
+          userShareMap[s.expense.groupId] = (userShareMap[s.expense.groupId] || 0) + Number(s.amount);
+        }
+      }
+
+      const settlementDeltaMap: Record<string, number> = {};
+      for (const st of settlements) {
+        if (!st.groupId) continue;
+        const amt = Number(st.amount);
+        const isPayer = userIds.includes(st.payerId);
+        const isPayee = userIds.includes(st.payeeId);
+        if (isPayer) settlementDeltaMap[st.groupId] = (settlementDeltaMap[st.groupId] || 0) + amt;
+        if (isPayee) settlementDeltaMap[st.groupId] = (settlementDeltaMap[st.groupId] || 0) - amt;
+      }
+
+      const mapped = groups.map((g) => {
+        const meta = parseGroupMeta(g.description);
+        const totalSpent = Math.round((totalSpentMap[g.id] || 0) * 100) / 100;
+        const userPaid = userPaidMap[g.id] || 0;
+        const userShare = userShareMap[g.id] || 0;
+        const stDelta = settlementDeltaMap[g.id] || 0;
+        const userNetBalance = Math.round((userPaid - userShare + stDelta) * 100) / 100;
+
+        return {
+          ...g,
+          totalSpent,
+          userNetBalance,
+          expensesCount: g._count.expenses,
+          description: meta.description,
+          isPasswordProtected: meta.isPasswordProtected,
+          requireAdminApproval: meta.requireAdminApproval,
+        };
+      });
+
+      return mapped;
+    })();
+
+    inFlightGroups.set(userId, computePromise);
+
+    let mapped;
+    try {
+      mapped = await computePromise;
+    } finally {
+      inFlightGroups.delete(userId);
     }
 
-    // 4. Compute user's confirmed settlements in these groups
-    const settlements = await prisma.settlement.findMany({
-      where: {
-        groupId: { in: groupIds },
-        status: 'CONFIRMED',
-        OR: [
-          { payerId: { in: userIds } },
-          { payeeId: { in: userIds } },
-        ],
-      },
-      select: {
-        groupId: true,
-        amount: true,
-        payerId: true,
-        payeeId: true,
-      },
-    });
-    const settlementDeltaMap: Record<string, number> = {};
-    for (const st of settlements) {
-      if (!st.groupId) continue;
-      const amt = Number(st.amount);
-      const isPayer = userIds.includes(st.payerId);
-      const isPayee = userIds.includes(st.payeeId);
-      if (isPayer) settlementDeltaMap[st.groupId] = (settlementDeltaMap[st.groupId] || 0) + amt;
-      if (isPayee) settlementDeltaMap[st.groupId] = (settlementDeltaMap[st.groupId] || 0) - amt;
-    }
-
-    const mapped = groups.map((g) => {
-      const meta = parseGroupMeta(g.description);
-      const totalSpent = Math.round((totalSpentMap[g.id] || 0) * 100) / 100;
-      const userPaid = userPaidMap[g.id] || 0;
-      const userShare = userShareMap[g.id] || 0;
-      const stDelta = settlementDeltaMap[g.id] || 0;
-      const userNetBalance = Math.round((userPaid - userShare + stDelta) * 100) / 100;
-
-      return {
-        ...g,
-        totalSpent,
-        userNetBalance,
-        expensesCount: g._count.expenses,
-        description: meta.description,
-        isPasswordProtected: meta.isPasswordProtected,
-        requireAdminApproval: meta.requireAdminApproval,
-      };
-    });
-
-    appCache.set(cacheKey, mapped, 20000);
+    appCache.set(cacheKey, mapped, 30000);
     res.json({ success: true, data: mapped });
   } catch (error: any) {
     console.error('Get groups error:', error);
