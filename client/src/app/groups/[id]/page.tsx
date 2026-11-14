@@ -445,12 +445,12 @@ function GroupDetailContent() {
       if (!aInvolved && bInvolved) return 1;
       return (b.amount || 0) - (a.amount || 0);
     });
-  }, [balances?.simplifiedDebts, isCurrentUser]);
+  }, [balances, isCurrentUser]);
 
   const userSimplifiedDebtsCount = useMemo(() => {
     if (!balances?.simplifiedDebts || !Array.isArray(balances.simplifiedDebts)) return 0;
     return balances.simplifiedDebts.filter((d: any) => isCurrentUser(d.from) || isCurrentUser(d.to)).length;
-  }, [balances?.simplifiedDebts, isCurrentUser]);
+  }, [balances, isCurrentUser]);
 
   const [memberMenuAnchorEl, setMemberMenuAnchorEl] = useState<null | HTMLElement>(null);
   const [selectedMember, setSelectedMember] = useState<any>(null);

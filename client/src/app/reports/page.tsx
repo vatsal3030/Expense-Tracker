@@ -169,14 +169,13 @@ export default function ReportsPage() {
 
   const formatCurrency = (amount: number) => formatINR(amount);
 
-  const rawExpenses: any[] = report?.expenses || [];
   // Ensure only expenses where the user is directly involved (paid or has a positive share) are included.
   // The user's directive: personal reports must never show rows where user is not involved.
   const expensesList = useMemo(() => {
-    return rawExpenses.filter((exp: any) => {
+    const raw: any[] = report?.expenses || [];
+    return raw.filter((exp: any) => {
       const dbId = profile?.id;
       const sbId = user?.id;
-      const userEmail = (user?.email || profile?.email)?.toLowerCase();
 
       const userShareNum = Number(exp.userShare || 0);
       const isPaidByMe = Boolean(
@@ -190,7 +189,7 @@ export default function ReportsPage() {
       const outflowAmount = userShareNum > 0 ? userShareNum : (isPaidByMe ? Number(exp.amount || 0) : 0);
       return outflowAmount > 0;
     });
-  }, [rawExpenses, user?.id, user?.email, profile?.id, profile?.name, profile?.email]);
+  }, [report?.expenses, user, profile]);
 
   const summary = useMemo(() => {
     if (!report?.summary) return null;

@@ -908,15 +908,30 @@ html.light input[type="time"]::-webkit-calendar-picker-indicator,
 
   /* Card and table borders in print */
   .MuiCard-root,
+  .glass,
+  .glass--raised,
+  .glass--overlay,
   .glass-secondary,
   .glass-card,
   table,
   tr,
   td,
   th {
+    background: #ffffff !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
     border-color: #E2E8F0 !important;
+    box-shadow: none !important;
     page-break-inside: avoid !important;
     break-inside: avoid !important;
+  }
+
+  .glass::before {
+    display: none !important;
+  }
+
+  .ambient {
+    display: none !important;
   }
 
   /* Typography clarity on paper / PDF */

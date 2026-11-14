@@ -156,7 +156,7 @@ export default function SettlementsPage() {
       if (myName && (d.from.name?.toLowerCase() === myName || d.to.name?.toLowerCase() === myName)) return true;
       return false;
     });
-  }, [allSimplifiedDebts, profile?.id, profile?.name, user?.id, (user?.user_metadata as any)?.name]);
+  }, [allSimplifiedDebts, profile, user]);
   const activeDebts = debtFilter === 'me' ? userSimplifiedDebts : allSimplifiedDebts;
 
   // Fast optimistic confirmation (0ms UI lag)
