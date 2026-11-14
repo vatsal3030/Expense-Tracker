@@ -4,34 +4,32 @@ import * as React from 'react';
 import { cn } from '@/lib/utils';
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLDivElement> {
-  variant?: 'default' | 'secondary' | 'success' | 'warning' | 'destructive' | 'outline';
+  variant?: 'neutral' | 'success' | 'warning' | 'danger' | 'default' | 'secondary' | 'destructive' | 'outline';
 }
 
 function Badge({
   className,
-  variant = 'default',
+  variant = 'neutral',
   ...props
 }: BadgeProps) {
+  // Map legacy names to new Liquid Glass token variants
+  let resolved = variant;
+  if (variant === 'default' || variant === 'success') resolved = 'success';
+  else if (variant === 'destructive') resolved = 'danger';
+  else if (variant === 'secondary' || variant === 'outline') resolved = 'neutral';
+
   const variants = {
-    default:
-      'border-transparent bg-emerald-600/20 text-emerald-400 border border-emerald-500/30',
-    secondary:
-      'border-transparent bg-slate-800 text-slate-300 border border-slate-700',
-    success:
-      'border-transparent bg-emerald-500/15 text-emerald-400 border border-emerald-500/30',
-    warning:
-      'border-transparent bg-amber-500/15 text-amber-400 border border-amber-500/30',
-    destructive:
-      'border-transparent bg-red-500/15 text-red-400 border border-red-500/30',
-    outline:
-      'text-slate-300 border border-slate-700 bg-transparent',
+    neutral: 'bg-white/[0.07] text-[var(--ink-1)] border border-white/10',
+    success: 'bg-[var(--pos)]/14 text-[var(--pos)] border border-[var(--pos)]/25',
+    warning: 'bg-[var(--warn)]/14 text-[var(--warn)] border border-[var(--warn)]/25',
+    danger: 'bg-[var(--neg)]/14 text-[var(--neg)] border border-[var(--neg)]/25',
   };
 
   return (
     <div
       className={cn(
-        'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2',
-        variants[variant],
+        'inline-flex items-center justify-center h-6 px-2.5 rounded-[var(--r-sm)] text-[12px] font-medium leading-none whitespace-nowrap select-none transition-colors',
+        variants[resolved as keyof typeof variants] || variants.neutral,
         className
       )}
       {...props}
@@ -39,4 +37,4 @@ function Badge({
   );
 }
 
-export { Badge };
+export { Badge, Badge as Chip };

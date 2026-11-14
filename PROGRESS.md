@@ -71,3 +71,8 @@
 - **Tokens & CSS Variables**: Integrated Section 3 design tokens into `client/src/styles/tokens.css` (inks `--ink-0`..`--ink-3`, glass levels 1-3, semantic palette, radii `--r-sm`..`--r-xl`, 4px grid `--s-1`..`--s-12`, and `--chart-1`..`--chart-5`).
 - **Globals & Atmosphere**: Configured dark-first base (`--bg-base: #070b0d`), fixed `.ambient` multi-orb canvas with fractal noise in `globals.css` & `layout.tsx`, glass utilities (`.glass`, `.glass--raised`, `.glass--overlay`), tabular figures, and `:focus-visible` rings.
 - **Universal Formatter**: Implemented `formatINR(val, options)` in `client/src/lib/utils.ts` with real minus `\u2212`, conditional paise decimals, plus `formatDateTime`, `formatRelativeTime`, and `formatShortName`. Verified clean compilation (`tsc --noEmit`).
+
+## Phase 2: Design System Primitives (Complete)
+- **Core Primitives Created**: Standardized `GlassPanel` (levels 1-3), `Button` (height 40, `--r-md`, primary inner highlight & soft shadow), `IconButton` (40×40 with mandatory `aria-label`), `Badge`/`Chip` (height 24, `--r-sm`), `Input` (height 44, `--r-sm`, focus rings, errors), `SegmentedControl` (sliding pill thumb), `StatCard` (mono-tabular metric), `ListRow` (64-72px, hairline divider), `EmptyState`, `Skeleton`, and `Modal` (level 3 overlay with scrim).
+- **Test Showcase**: Built hidden live showcase route at `/design-system` displaying all primitives, semantic color variants, and modal states.
+- **Verification**: Executed TypeScript check (`tsc --noEmit`) with 0 errors. Committed as `phase 2: primitives`.

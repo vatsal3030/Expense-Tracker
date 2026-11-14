@@ -2,22 +2,48 @@
 
 import * as React from 'react';
 import { cn } from '@/lib/utils';
+import { AlertCircle } from 'lucide-react';
 
 export interface InputProps
-  extends React.InputHTMLAttributes<HTMLInputElement> {}
+  extends React.InputHTMLAttributes<HTMLInputElement> {
+  label?: string;
+  error?: string;
+}
 
 const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ className, type, ...props }, ref) => {
+  ({ className, type, label, error, id, ...props }, ref) => {
+    const inputId = id || React.useId();
+
     return (
-      <input
-        type={type}
-        className={cn(
-          'flex h-10 w-full rounded-lg border border-slate-800 bg-slate-900/90 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500 disabled:cursor-not-allowed disabled:opacity-50 transition-colors',
-          className
+      <div className="flex flex-col gap-1.5 w-full">
+        {label && (
+          <label
+            htmlFor={inputId}
+            className="text-[13px] font-medium text-[var(--ink-1)]"
+          >
+            {label}
+          </label>
         )}
-        ref={ref}
-        {...props}
-      />
+        <div className="relative">
+          <input
+            id={inputId}
+            type={type}
+            ref={ref}
+            className={cn(
+              'flex h-11 w-full rounded-[var(--r-sm)] border border-[var(--hairline)] bg-white/[0.05] px-3.5 py-2 text-[15px] text-[var(--ink-0)] placeholder:text-[var(--ink-2)] hover:border-white/16 transition-colors focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50',
+              error && 'border-[var(--neg)]/60 focus-visible:border-[var(--neg)] focus-visible:shadow-[0_0_0_3px_rgba(251,113,133,0.18)]',
+              className
+            )}
+            {...props}
+          />
+        </div>
+        {error && (
+          <div className="flex items-center gap-1 text-[12px] text-[var(--neg)] font-medium mt-0.5">
+            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+      </div>
     );
   }
 );
