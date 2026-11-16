@@ -35,13 +35,17 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const getCanonicalOrigin = (): string => {
   if (typeof window !== 'undefined') {
+    // If developing on localhost or 127.0.0.1, always preserve the exact local port & origin
+    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+      return window.location.origin;
+    }
     // If user accessed via raw EC2 IP address, enforce the SSL domain
     if (window.location.hostname === '16.192.15.202') {
       return 'https://16.192.15.202.sslip.io';
     }
     return window.location.origin;
   }
-  return process.env.NEXT_PUBLIC_APP_URL || 'https://16.192.15.202.sslip.io';
+  return process.env.NEXT_PUBLIC_APP_URL || (process.env.NODE_ENV === 'development' ? 'http://localhost:3000' : 'https://16.192.15.202.sslip.io');
 };
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -232,9 +236,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       };
     }
     try {
+      const origin = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+        ? window.location.origin
+        : getCanonicalOrigin();
+      const redirectUrl = `${origin}/auth/callback`;
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: `${getCanonicalOrigin()}/auth/callback` },
+        options: { redirectTo: redirectUrl },
       });
       if (error) {
         if (error.message.includes('not enabled') || error.message.includes('validation_failed')) {
@@ -259,9 +267,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       };
     }
     try {
+      const origin = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+        ? window.location.origin
+        : getCanonicalOrigin();
+      const redirectUrl = `${origin}/auth/callback`;
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'github',
-        options: { redirectTo: `${getCanonicalOrigin()}/auth/callback` },
+        options: { redirectTo: redirectUrl },
       });
       if (error) {
         if (error.message.includes('not enabled') || error.message.includes('validation_failed')) {

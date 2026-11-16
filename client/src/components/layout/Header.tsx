@@ -38,10 +38,12 @@ import {
 } from '@mui/icons-material';
 import { Chip, Button } from '@mui/material';
 import { useAuth } from '@/providers/AuthProvider';
+import { useThemeMode } from '@/providers/ThemeProvider';
 import { useDataRefresh } from '@/lib/events';
 import { useRouter, usePathname } from 'next/navigation';
 import BrandLogo from '@/components/brand/BrandLogo';
 import GlobalSearchModal from '@/components/search/GlobalSearchModal';
+import { routes } from '@/lib/routes';
 
 interface HeaderProps {
   onMenuToggle: () => void;
@@ -53,6 +55,7 @@ export default function Header({ onMenuToggle, drawerWidth }: HeaderProps) {
   const router = useRouter();
   const pathname = usePathname();
   const { user, profile, signOut } = useAuth();
+  const { mode, toggleTheme } = useThemeMode();
 
   const googleIdentity = (user as any)?.identities?.find((i: any) => i.provider === 'google')?.identity_data;
   const displayAvatar =
@@ -69,17 +72,26 @@ export default function Header({ onMenuToggle, drawerWidth }: HeaderProps) {
   const [notifAnchorEl, setNotifAnchorEl] = React.useState<null | HTMLElement>(null);
   const [searchOpen, setSearchOpen] = React.useState(false);
 
-  // Global Cmd+K / Ctrl+K keyboard shortcut
+  // Global Cmd+K, /, and N keyboard shortcuts
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+      if (['INPUT', 'TEXTAREA'].includes(target.tagName) || target.isContentEditable) return;
+
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setSearchOpen((prev) => !prev);
+      } else if (e.key === '/') {
+        e.preventDefault();
+        setSearchOpen(true);
+      } else if (e.key === 'n' || e.key === 'N') {
+        e.preventDefault();
+        router.push(routes.expenseNew);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [router]);
 
   const [notifications, setNotifications] = React.useState<any[]>([]);
 
@@ -216,7 +228,7 @@ export default function Header({ onMenuToggle, drawerWidth }: HeaderProps) {
     router.push('/auth/login');
   };
 
-  const isLight = false;
+  const isLight = mode === 'light';
 
   return (
     <AppBar
@@ -224,6 +236,7 @@ export default function Header({ onMenuToggle, drawerWidth }: HeaderProps) {
       elevation={0}
       className="glass-nav-island"
       sx={{
+        zIndex: 'var(--z-sticky)',
         top: { xs: 8, md: 12 },
         left: { xs: 8, md: `${drawerWidth + 16}px` },
         right: { xs: 8, md: 16 },
@@ -245,7 +258,6 @@ export default function Header({ onMenuToggle, drawerWidth }: HeaderProps) {
           easing: theme.transitions.easing.sharp,
           duration: theme.transitions.duration.leavingScreen,
         }),
-        zIndex: theme.zIndex.appBar,
       }}
     >
       {/* Hairline Specular Edge */}
@@ -371,8 +383,8 @@ export default function Header({ onMenuToggle, drawerWidth }: HeaderProps) {
               onClick={() => setSearchOpen(true)}
               sx={{
                 display: { xs: 'flex', sm: 'none' },
-                bgcolor: 'rgba(255, 255, 255, 0.05)',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
+                bgcolor: isLight ? 'rgba(255, 255, 255, 0.65)' : 'rgba(255, 255, 255, 0.05)',
+                border: `1px solid ${isLight ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.08)'}`,
                 p: 1,
               }}
             >

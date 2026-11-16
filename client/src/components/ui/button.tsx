@@ -5,43 +5,41 @@ import { cn } from '@/lib/utils';
 
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'ghost' | 'destructive' | 'outline' | 'default';
+  variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link';
   size?: 'default' | 'sm' | 'lg' | 'icon';
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant = 'primary', size = 'default', disabled, ...props }, ref) => {
-    // Normalise default -> primary
-    const resolvedVariant = variant === 'default' ? 'primary' : variant;
-
+  ({ className, variant = 'default', size = 'default', ...props }, ref) => {
     const baseStyles =
-      'inline-flex items-center justify-center whitespace-nowrap rounded-[var(--r-md)] text-[14px] font-semibold transition-all duration-150 select-none cursor-pointer focus-visible:outline-none focus-visible:ring-0 disabled:opacity-45 disabled:cursor-not-allowed disabled:shadow-none disabled:active:scale-100';
+      'inline-flex items-center justify-center whitespace-nowrap rounded-lg text-sm font-medium ring-offset-background transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 select-none';
 
     const variants = {
-      primary:
-        'bg-[var(--accent)] text-[var(--on-accent)] [box-shadow:inset_0_1px_0_rgba(255,255,255,0.35),0_6px_16px_-6px_rgba(16,185,129,0.5)] hover:brightness-105 active:scale-[0.98]',
-      secondary:
-        'glass text-[var(--ink-0)] border border-[var(--glass-1-border)] hover:bg-white/[0.06] active:scale-[0.98]',
-      outline:
-        'glass text-[var(--ink-0)] border border-[var(--glass-1-border)] hover:bg-white/[0.06] active:scale-[0.98]',
-      ghost:
-        'bg-transparent text-[var(--ink-1)] hover:text-[var(--ink-0)] hover:bg-white/[0.06] active:scale-[0.98]',
+      default:
+        'bg-emerald-500 text-slate-950 font-semibold hover:bg-emerald-400 shadow-[0_4px_14px_-3px_rgba(16,185,129,0.45)] border-t border-white/30 active:scale-[0.98]',
       destructive:
-        'glass text-[var(--neg)] border border-[var(--neg)]/30 hover:bg-[var(--neg)]/10 active:scale-[0.98]',
+        'border border-rose-500/30 bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 active:scale-[0.98]',
+      outline:
+        'border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] text-slate-100 backdrop-blur-md shadow-sm active:scale-[0.98]',
+      secondary:
+        'border border-white/10 bg-white/[0.06] hover:bg-white/[0.10] text-slate-100 backdrop-blur-md active:scale-[0.98]',
+      ghost:
+        'hover:bg-white/[0.06] text-slate-300 hover:text-white',
+      link:
+        'text-emerald-400 underline-offset-4 hover:underline p-0 h-auto',
     };
 
     const sizes = {
-      default: 'h-10 px-4 py-2',
-      sm: 'h-8 px-3 text-[13px] rounded-[var(--r-sm)]',
-      lg: 'h-12 px-6 text-[15px] rounded-[var(--r-md)]',
+      default: 'h-10 px-4 py-2 text-sm',
+      sm: 'h-8 rounded-md px-3 text-xs',
+      lg: 'h-11 rounded-lg px-6 text-sm font-semibold',
       icon: 'h-10 w-10 p-0',
     };
 
     return (
       <button
+        className={cn(baseStyles, variants[variant], sizes[size], className)}
         ref={ref}
-        disabled={disabled}
-        className={cn(baseStyles, variants[resolvedVariant] || variants.primary, sizes[size], className)}
         {...props}
       />
     );
@@ -49,23 +47,4 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 );
 Button.displayName = 'Button';
 
-export interface IconButtonProps extends ButtonProps {
-  'aria-label': string; // Mandatory accessibility aria-label per Section 6
-}
-
-const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
-  ({ className, variant = 'secondary', size = 'icon', ...props }, ref) => {
-    return (
-      <Button
-        ref={ref}
-        variant={variant}
-        size={size}
-        className={cn('w-10 h-10 p-0', className)}
-        {...props}
-      />
-    );
-  }
-);
-IconButton.displayName = 'IconButton';
-
-export { Button, IconButton };
+export { Button };

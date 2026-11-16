@@ -47,25 +47,21 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import AppLayout from '@/components/layout/AppLayout';
-import PageHeader from '@/components/layout/PageHeader';
 import { useAuth } from '@/providers/AuthProvider';
 import api, { groupApi } from '@/lib/api';
 import { useDataRefresh } from '@/lib/events';
-import { formatINR } from '@/lib/utils';
-
-const CHART_PALETTE = ['#34d399', '#2dd4bf', '#818cf8', '#fbbf24', '#94a3b8'];
 
 const CATEGORY_COLORS: Record<string, string> = {
-  FOOD: '#34d399',
-  TRANSPORT: '#2dd4bf',
-  ENTERTAINMENT: '#818cf8',
-  SHOPPING: '#fbbf24',
-  UTILITIES: '#94a3b8',
-  RENT: '#34d399',
-  TRAVEL: '#2dd4bf',
-  GROCERIES: '#818cf8',
-  GENERAL: '#94a3b8',
-  OTHER: '#94a3b8',
+  FOOD: '#F59E0B',
+  TRANSPORT: '#3B82F6',
+  ENTERTAINMENT: '#8B5CF6',
+  SHOPPING: '#EC4899',
+  UTILITIES: '#EAB308',
+  RENT: '#6366F1',
+  TRAVEL: '#06B6D4',
+  GROCERIES: '#22C55E',
+  GENERAL: '#64748B',
+  OTHER: '#94A3B8',
 };
 
 export default function AnalyticsPage() {
@@ -136,21 +132,6 @@ export default function AnalyticsPage() {
     fetchAnalytics();
   }, [fetchAnalytics]));
 
-  const handleExportCSV = () => {
-    if (!data?.categoryBreakdown) return;
-    const headers = 'Category,Amount,Count,Percentage\n';
-    const rows = data.categoryBreakdown
-      .map((c: any) => `${c.category},${c.amount},${c.count},${c.percentage}%`)
-      .join('\n');
-    const blob = new Blob([headers + rows], { type: 'text/csv' });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `fairshare_analytics_${timeframe}_${viewType}_${new Date().toISOString().split('T')[0]}.csv`;
-    a.click();
-  };
-
-
   const daysCount = data?.daysCount || (timeframe === '7D' ? 7 : timeframe === '90D' ? 90 : timeframe === '1Y' ? 365 : timeframe === 'ALL' ? 365 : 30);
   const totalSpend = data?.totalSpend ?? data?.total30Days ?? 0;
   const dailyAverage = daysCount > 0 && totalSpend > 0 ? Math.round(totalSpend / daysCount) : 0;
@@ -158,37 +139,27 @@ export default function AnalyticsPage() {
 
   return (
     <AppLayout>
-      <Box sx={{ pb: { xs: 4, sm: 4 }, width: '100%', maxWidth: '100%', minWidth: 0, overflowX: 'hidden' }}>
+      <Box sx={{ pb: { xs: 4, sm: 4 }, width: '100%', maxWidth: '100%', minWidth: 0, overflowX: 'clip' }}>
         {/* Header */}
-        <PageHeader
-          title="Insights"
-          subtitle="Spending trends across your groups"
-          actions={
-            <Button
-              variant="outlined"
-              size="small"
-              startIcon={<Download fontSize="small" />}
-              onClick={handleExportCSV}
-              sx={{
-                color: 'var(--ink-0)',
-                bgcolor: 'rgba(255, 255, 255, 0.05)',
-                border: '1px solid var(--hairline)',
-                borderRadius: 'var(--r-md)',
-                fontWeight: 600,
-                textTransform: 'none',
-                py: 0.8,
-                px: 2,
-                fontSize: '0.875rem',
-                '&:hover': {
-                  borderColor: 'rgba(255, 255, 255, 0.2)',
-                  bgcolor: 'rgba(255, 255, 255, 0.08)',
-                },
-              }}
-            >
-              Export
-            </Button>
-          }
-        />
+        <Box
+          sx={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            mb: 1.75,
+            flexWrap: 'wrap',
+            gap: 1.5,
+          }}
+        >
+          <Box>
+            <Typography variant="h4" fontWeight={800} sx={{ letterSpacing: '-0.02em', color: 'text.primary', fontSize: { xs: '1.35rem', sm: '1.65rem', md: '1.85rem' } }}>
+              Insights
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, fontSize: { xs: '0.78rem', sm: '0.85rem' }, display: { xs: 'none', sm: 'block' } }}>
+              Spending trends across your groups
+            </Typography>
+          </Box>
+        </Box>
 
         {/* Filter Surface */}
         <Card
@@ -384,39 +355,36 @@ export default function AnalyticsPage() {
         <Grid container spacing={{ xs: 1.25, sm: 1.75 }} sx={{ mb: { xs: 2, sm: 3 } }}>
           <Grid size={{ xs: 6, sm: 6, lg: 3 }}>
             <Card
-              className="glass"
+              className="glass-secondary glass-specular-top glass-accent-emerald"
               sx={{
-                borderRadius: 'var(--r-lg)',
-                p: { xs: 1.5, sm: 2 },
-                border: '1px solid var(--hairline)',
-                boxShadow: 'var(--shadow-1)',
-                bgcolor: 'transparent',
+                borderRadius: { xs: 2.5, sm: 3 },
+                p: { xs: 1.25, sm: 1.75 },
               }}
             >
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <Box sx={{ minWidth: 0, flex: 1, pr: 0.5 }}>
-                  <Typography variant="caption" noWrap sx={{ display: 'block', color: 'var(--ink-2)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', fontSize: '11px' }}>
+                  <Typography variant="caption" noWrap sx={{ display: 'block', color: theme.palette.mode === 'dark' ? '#34D399' : 'text.secondary', fontWeight: 650, textTransform: 'uppercase', letterSpacing: '0.04em', fontSize: { xs: '0.625rem', sm: '0.72rem' } }}>
                     {timeframe === '7D' ? '7-Day' : timeframe === '90D' ? '90-Day' : timeframe === '1Y' ? '1-Year' : timeframe === 'ALL' ? 'All-Time' : '30-Day'} {viewType === 'total' ? 'Spend' : 'Share'}
                   </Typography>
-                  <Typography sx={{ fontWeight: 600, color: 'var(--ink-0)', mt: 0.5, fontSize: { xs: '1.2rem', sm: '1.45rem' }, fontVariantNumeric: 'tabular-nums' }}>
-                    {loading ? <Skeleton width={80} /> : formatINR(totalSpend)}
+                  <Typography sx={{ fontWeight: 700, color: 'text.primary', mt: 0.25, fontSize: { xs: '1.1rem', sm: '1.3rem', md: '1.45rem' } }}>
+                    {loading ? <Skeleton width={80} /> : `₹${totalSpend.toLocaleString('en-IN')}`}
                   </Typography>
                 </Box>
-                <Box sx={{ p: 0.75, borderRadius: 'var(--r-sm)', bgcolor: 'rgba(52, 211, 153, 0.12)', border: '1px solid rgba(52, 211, 153, 0.25)', color: 'var(--accent)', flexShrink: 0 }}>
-                  <AccountBalanceWallet sx={{ fontSize: 18 }} />
+                <Box className="glass-tertiary" sx={{ p: { xs: 0.5, sm: 0.75 }, borderRadius: 2, bgcolor: 'rgba(16, 185, 129, 0.15)', border: '1px solid rgba(16, 185, 129, 0.3)', color: '#10B981', flexShrink: 0 }}>
+                  <AccountBalanceWallet sx={{ fontSize: { xs: 15, sm: 18 } }} />
                 </Box>
               </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: 1 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: { xs: 0.75, sm: 1 } }}>
                 <Chip
                   size="small"
                   label={viewType === 'total' ? 'Total volume' : 'Your share'}
                   sx={{
-                    bgcolor: 'rgba(255, 255, 255, 0.06)',
-                    color: 'var(--ink-1)',
-                    border: '1px solid var(--hairline)',
-                    fontSize: '0.7rem',
-                    fontWeight: 500,
-                    height: 20,
+                    bgcolor: 'rgba(16, 185, 129, 0.15)',
+                    color: '#34D399',
+                    border: '1px solid rgba(16, 185, 129, 0.3)',
+                    fontSize: { xs: '0.6rem', sm: '0.675rem' },
+                    fontWeight: 700,
+                    height: { xs: 18, sm: 20 },
                   }}
                 />
               </Box>
@@ -425,90 +393,81 @@ export default function AnalyticsPage() {
 
           <Grid size={{ xs: 6, sm: 6, lg: 3 }}>
             <Card
-              className="glass"
+              className="glass-secondary glass-specular-top"
               sx={{
-                borderRadius: 'var(--r-lg)',
-                p: { xs: 1.5, sm: 2 },
-                border: '1px solid var(--hairline)',
-                boxShadow: 'var(--shadow-1)',
-                bgcolor: 'transparent',
+                borderRadius: { xs: 2.5, sm: 3 },
+                p: { xs: 1.25, sm: 1.75 },
               }}
             >
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <Box sx={{ minWidth: 0, flex: 1, pr: 0.5 }}>
-                  <Typography variant="caption" noWrap sx={{ display: 'block', color: 'var(--ink-2)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', fontSize: '11px' }}>
+                  <Typography variant="caption" noWrap sx={{ display: 'block', color: 'text.secondary', fontWeight: 650, textTransform: 'uppercase', letterSpacing: '0.04em', fontSize: { xs: '0.625rem', sm: '0.72rem' } }}>
                     Daily Average
                   </Typography>
-                  <Typography sx={{ fontWeight: 600, color: 'var(--ink-0)', mt: 0.5, fontSize: { xs: '1.2rem', sm: '1.45rem' }, fontVariantNumeric: 'tabular-nums' }}>
-                    {loading ? <Skeleton width={80} /> : formatINR(dailyAverage)}
+                  <Typography sx={{ fontWeight: 700, color: 'text.primary', mt: 0.25, fontSize: { xs: '1.1rem', sm: '1.3rem', md: '1.45rem' } }}>
+                    {loading ? <Skeleton width={80} /> : `₹${dailyAverage.toLocaleString('en-IN')}`}
                   </Typography>
                 </Box>
-                <Box sx={{ p: 0.75, borderRadius: 'var(--r-sm)', bgcolor: 'rgba(255, 255, 255, 0.06)', border: '1px solid var(--hairline)', color: 'var(--ink-1)', flexShrink: 0 }}>
-                  <TrendingUp sx={{ fontSize: 18 }} />
+                <Box className="glass-tertiary" sx={{ p: { xs: 0.5, sm: 0.75 }, borderRadius: 2, bgcolor: alpha(theme.palette.primary.main, 0.15), border: '1px solid rgba(16, 185, 129, 0.3)', color: '#10B981', flexShrink: 0 }}>
+                  <TrendingUp sx={{ fontSize: { xs: 15, sm: 18 } }} />
                 </Box>
               </Box>
-              <Typography variant="caption" noWrap sx={{ color: 'var(--ink-2)', display: 'block', mt: 1, fontSize: '0.75rem' }}>
-                Based on active period
+              <Typography variant="caption" noWrap sx={{ color: 'text.secondary', display: 'block', mt: { xs: 0.75, sm: 1 }, fontSize: { xs: '0.625rem', sm: '0.72rem' } }}>
+                ~₹{(dailyAverage * 30).toLocaleString('en-IN')}/mo pace
               </Typography>
             </Card>
           </Grid>
 
           <Grid size={{ xs: 6, sm: 6, lg: 3 }}>
             <Card
-              className="glass"
+              className="glass-secondary glass-specular-top"
               sx={{
-                borderRadius: 'var(--r-lg)',
-                p: { xs: 1.5, sm: 2 },
-                border: '1px solid var(--hairline)',
-                boxShadow: 'var(--shadow-1)',
-                bgcolor: 'transparent',
+                borderRadius: { xs: 2.5, sm: 3 },
+                p: { xs: 1.25, sm: 1.75 },
               }}
             >
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <Box sx={{ minWidth: 0, flex: 1, pr: 0.5 }}>
-                  <Typography variant="caption" noWrap sx={{ display: 'block', color: 'var(--ink-2)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', fontSize: '11px' }}>
-                    Reimbursed %
+                  <Typography variant="caption" noWrap sx={{ display: 'block', color: 'text.secondary', fontWeight: 650, textTransform: 'uppercase', letterSpacing: '0.04em', fontSize: { xs: '0.625rem', sm: '0.72rem' } }}>
+                    Reimbursed Rate
                   </Typography>
-                  <Typography sx={{ fontWeight: 600, color: 'var(--ink-0)', mt: 0.5, fontSize: { xs: '1.2rem', sm: '1.45rem' }, fontVariantNumeric: 'tabular-nums' }}>
-                    {data?.reimbursementRate !== undefined ? `${data.reimbursementRate}%` : '—'}
+                  <Typography sx={{ fontWeight: 700, color: '#10B981', mt: 0.25, fontSize: { xs: '1.1rem', sm: '1.3rem', md: '1.45rem' } }}>
+                    {data?.reimbursedRate ? `${data.reimbursedRate}%` : '100%'}
                   </Typography>
                 </Box>
-                <Box sx={{ p: 0.75, borderRadius: 'var(--r-sm)', bgcolor: 'rgba(255, 255, 255, 0.06)', border: '1px solid var(--hairline)', color: 'var(--ink-1)', flexShrink: 0 }}>
-                  <CheckCircle sx={{ fontSize: 18 }} />
+                <Box className="glass-tertiary" sx={{ p: { xs: 0.5, sm: 0.75 }, borderRadius: 2, bgcolor: 'rgba(16, 185, 129, 0.15)', border: '1px solid rgba(16, 185, 129, 0.3)', color: '#10B981', flexShrink: 0 }}>
+                  <CheckCircle sx={{ fontSize: { xs: 15, sm: 18 } }} />
                 </Box>
               </Box>
-              <Typography variant="caption" noWrap sx={{ color: 'var(--ink-2)', display: 'block', mt: 1, fontSize: '0.75rem' }}>
-                Settlement rate
+              <Typography variant="caption" noWrap sx={{ color: 'text.secondary', display: 'block', mt: { xs: 0.75, sm: 1 }, fontSize: { xs: '0.625rem', sm: '0.72rem' } }}>
+                Settled balance ratio
               </Typography>
             </Card>
           </Grid>
 
           <Grid size={{ xs: 6, sm: 6, lg: 3 }}>
             <Card
-              className="glass"
+              className="glass-secondary glass-specular-top"
               sx={{
-                borderRadius: 'var(--r-lg)',
-                p: { xs: 1.5, sm: 2 },
-                border: '1px solid var(--hairline)',
-                boxShadow: 'var(--shadow-1)',
-                bgcolor: 'transparent',
+                borderRadius: { xs: 2.5, sm: 3 },
+                p: { xs: 1.25, sm: 1.75 },
               }}
             >
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <Box sx={{ minWidth: 0, flex: 1, pr: 0.5 }}>
-                  <Typography variant="caption" noWrap sx={{ display: 'block', color: 'var(--ink-2)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', fontSize: '11px' }}>
-                    Active Bills
+                  <Typography variant="caption" noWrap sx={{ display: 'block', color: 'text.secondary', fontWeight: 650, textTransform: 'uppercase', letterSpacing: '0.04em', fontSize: { xs: '0.625rem', sm: '0.72rem' } }}>
+                    Active Shared Bills
                   </Typography>
-                  <Typography sx={{ fontWeight: 600, color: 'var(--ink-0)', mt: 0.5, fontSize: { xs: '1.2rem', sm: '1.45rem' }, fontVariantNumeric: 'tabular-nums' }}>
+                  <Typography sx={{ fontWeight: 700, color: 'text.primary', mt: 0.25, fontSize: { xs: '1.1rem', sm: '1.3rem', md: '1.45rem' } }}>
                     {loading ? <Skeleton width={50} /> : categories.reduce((sum: number, c: any) => sum + c.count, 0)}
                   </Typography>
                 </Box>
-                <Box sx={{ p: 0.75, borderRadius: 'var(--r-sm)', bgcolor: 'rgba(255, 255, 255, 0.06)', border: '1px solid var(--hairline)', color: 'var(--ink-1)', flexShrink: 0 }}>
-                  <ReceiptLong sx={{ fontSize: 18 }} />
+                <Box className="glass-tertiary" sx={{ p: { xs: 0.5, sm: 0.75 }, borderRadius: 2, bgcolor: alpha('#F59E0B', 0.15), border: '1px solid rgba(245, 158, 11, 0.3)', color: '#FBBF24', flexShrink: 0 }}>
+                  <ReceiptLong sx={{ fontSize: { xs: 15, sm: 18 } }} />
                 </Box>
               </Box>
-              <Typography variant="caption" noWrap sx={{ color: 'var(--ink-2)', display: 'block', mt: 1, fontSize: '0.75rem' }}>
-                Across selected groups
+              <Typography variant="caption" noWrap sx={{ color: 'text.secondary', display: 'block', mt: { xs: 0.75, sm: 1 }, fontSize: { xs: '0.625rem', sm: '0.72rem' } }}>
+                All friend & trip groups
               </Typography>
             </Card>
           </Grid>

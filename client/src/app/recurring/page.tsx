@@ -12,10 +12,10 @@ import {
   CalendarMonth, Schedule, TrendingUp, NotificationsActive,
 } from '@mui/icons-material';
 import AppLayout from '@/components/layout/AppLayout';
-import PageHeader from '@/components/layout/PageHeader';
 import { useAuth } from '@/providers/AuthProvider';
 import { recurringApi } from '@/lib/api';
 import { formatINR } from '@/lib/utils';
+import CategoryIcon from '@/components/common/CategoryIcon';
 import { useRouter } from 'next/navigation';
 
 const CATEGORIES = [
@@ -155,15 +155,13 @@ export default function RecurringPage() {
     }
   };
 
-  const formatCurrency = (amount: number) => {
-    return formatINR(amount);
-  };
+  const formatCurrency = (amount: number) => formatINR(amount);
 
   const getStatusColor = (rule: any) => {
-    if (!rule.isActive) return 'var(--ink-3)';
-    if (rule.isOverdue) return 'var(--neg)';
-    if (rule.isDueSoon) return 'var(--warn)';
-    return 'var(--pos)';
+    if (!rule.isActive) return theme.palette.text.disabled;
+    if (rule.isOverdue) return '#EF4444';
+    if (rule.isDueSoon) return '#F59E0B';
+    return isLight ? '#059669' : '#10B981';
   };
 
   const getStatusLabel = (rule: any) => {
@@ -190,34 +188,34 @@ export default function RecurringPage() {
 
   return (
     <AppLayout>
-      <Box sx={{ pb: { xs: 4, sm: 4 }, width: '100%', maxWidth: '100%', minWidth: 0, overflowX: 'hidden' }}>
+      <Box sx={{ pb: { xs: 4, sm: 4 }, width: '100%', maxWidth: '100%', minWidth: 0, overflowX: 'clip' }}>
         {/* Header */}
-        <PageHeader
-          title="Recurring"
-          subtitle="Automated expenses scheduled for regular logging"
-          actions={
-            <Button
-              variant="contained"
-              startIcon={<Add fontSize="small" />}
-              onClick={() => setDialogOpen(true)}
-              sx={{
-                width: { xs: '100%', sm: 'auto' },
-                borderRadius: 'var(--r-md)',
-                px: 2.5,
-                py: 0.8,
-                fontSize: '0.875rem',
-                fontWeight: 600,
-                bgcolor: 'var(--accent)',
-                color: 'var(--on-accent)',
-                textTransform: 'none',
-                boxShadow: '0 6px 16px -6px rgba(16, 185, 129, 0.5)',
-                '&:hover': { bgcolor: 'var(--accent-strong)' },
-              }}
-            >
-              Add Recurring
-            </Button>
-          }
-        />
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.75, flexWrap: 'wrap', gap: 1.5 }}>
+          <Box>
+            <Typography fontWeight={700} sx={{ letterSpacing: '-0.02em', color: 'text.primary', fontSize: { xs: '1.2rem', sm: '1.45rem', md: '1.65rem' } }}>
+              Recurring Expenses
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, fontSize: { xs: '0.78rem', sm: '0.85rem' }, display: { xs: 'none', sm: 'block' } }}>
+              Set and forget — auto-logged on schedule
+            </Typography>
+          </Box>
+          <Button
+            variant="contained"
+            startIcon={<Add fontSize="small" />}
+            onClick={() => setDialogOpen(true)}
+            sx={{
+              width: { xs: '100%', sm: 'auto' },
+              borderRadius: 2.5, px: { xs: 2, sm: 3 }, py: { xs: 0.6, sm: 0.85 },
+              fontSize: { xs: '0.8rem', sm: '0.875rem' },
+              fontWeight: 700,
+              bgcolor: isLight ? '#059669' : '#10B981', color: '#ffffff', textTransform: 'none',
+              boxShadow: '0 4px 14px rgba(16,185,129,0.3)',
+              '&:hover': { bgcolor: isLight ? '#047857' : '#059669' },
+            }}
+          >
+            Add Rule
+          </Button>
+        </Box>
 
         {/* Summary Cards */}
         {!loading && rules.length > 0 && (
@@ -336,9 +334,9 @@ export default function RecurringPage() {
                             bgcolor: isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.06)',
                             border: `1.5px solid ${theme.palette.divider}`,
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            fontSize: { xs: '1rem', sm: '1.1rem' }, fontWeight: 700, color: 'var(--accent)', flexShrink: 0,
+                            color: '#10B981', flexShrink: 0,
                           }}>
-                            {rule.category?.charAt(0) || 'R'}
+                            <CategoryIcon category={rule.category} size={20} />
                           </Box>
                           <Box>
                             <Typography variant="body1" fontWeight={750} sx={{ color: 'text.primary', fontSize: { xs: '0.85rem', sm: '0.95rem' } }}>
@@ -455,7 +453,10 @@ export default function RecurringPage() {
               />
               <TextField fullWidth select label="Category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
                 {CATEGORIES.map((cat) => (
-                  <MenuItem key={cat} value={cat}>{cat.charAt(0) + cat.slice(1).toLowerCase()}</MenuItem>
+                  <MenuItem key={cat} value={cat} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <CategoryIcon category={cat} size={16} />
+                    <span>{cat.charAt(0) + cat.slice(1).toLowerCase()}</span>
+                  </MenuItem>
                 ))}
               </TextField>
               <TextField fullWidth select label="Frequency" value={form.frequency} onChange={(e) => setForm({ ...form, frequency: e.target.value })}>

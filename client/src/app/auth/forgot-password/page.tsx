@@ -56,7 +56,7 @@ export default function ForgotPasswordPage() {
         py: { xs: 3, sm: 2 },
         bgcolor: 'background.default',
         position: 'relative',
-        overflowY: 'auto',
+        overflowX: 'clip',
       }}
     >
       <Box

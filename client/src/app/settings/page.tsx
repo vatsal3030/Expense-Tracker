@@ -119,7 +119,7 @@ function SettingsContent() {
   // Extended User Preferences
   const [preferences, setPreferences] = useState({
     defaultSplitType: 'EQUAL',
-    upiId: 'user@okhdfcbank',
+    upiId: '',
     autoSimplifyDebts: true,
     lakhsFormatting: true,
     compactDensity: false,
@@ -128,7 +128,8 @@ function SettingsContent() {
     emailFrequency: 'instant',
     budgetAlertThreshold: '80',
     involvedOnlyNotifications: true,
-    bioTagline: 'Splits on time • FairShare Member',
+    bioTagline: '',
+    effectsLevel: 'balanced' as 'rich' | 'balanced' | 'lite',
   });
 
   const [saving, setSaving] = useState(false);
@@ -202,6 +203,13 @@ function SettingsContent() {
       console.warn('Failed loading preferences:', e);
     }
   }, []);
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.remove('fx-rich', 'fx-balanced', 'fx-lite');
+      document.documentElement.classList.add(`fx-${preferences.effectsLevel || 'balanced'}`);
+    }
+  }, [preferences.effectsLevel]);
 
   useEffect(() => {
     if (profile && !hasLoadedProfileRef.current) {
@@ -470,7 +478,7 @@ function SettingsContent() {
 
   return (
     <AppLayout>
-      <Box className="animate-fade-in" sx={{ pb: 8, maxWidth: { xs: '100%', md: 1040 }, mx: 'auto', width: '100%', minWidth: 0, overflowX: 'hidden' }}>
+      <Box className="animate-fade-in" sx={{ pb: 8, maxWidth: { xs: '100%', md: 1040 }, mx: 'auto', width: '100%', minWidth: 0, overflowX: 'clip' }}>
         {/* Top Header Banner */}
         <Box
           sx={{
@@ -1494,6 +1502,63 @@ function SettingsContent() {
                           </Box>
                         </Grid>
                       ))}
+                    </Grid>
+                  </Box>
+
+                  <Divider sx={{ borderColor: 'rgba(255, 255, 255, 0.06)' }} />
+
+                  {/* Effects Level Setting (Prompt 03 Section 4.4 & 9.9) */}
+                  <Box>
+                    <Typography variant="body2" fontWeight={700} sx={{ mb: 1, color: 'text.primary' }}>
+                      Visual Effects & Glass Fidelity
+                    </Typography>
+                    <Grid container spacing={2}>
+                      {[
+                        { key: 'balanced', label: 'Balanced', desc: 'Glass v2 with liquid edge illumination, subtle specular depth, and 60fps scrolling', badge: 'Default' },
+                        { key: 'rich', label: 'Rich', desc: 'SVG refraction, chromatic edge dispersion, and interactive specular highlights', badge: 'Desktop' },
+                        { key: 'lite', label: 'Lite', desc: 'Solid translucent glass without backdrop blur filters for maximum battery life', badge: 'Fast' },
+                      ].map((eff) => {
+                        const isSelected = (preferences.effectsLevel || 'balanced') === eff.key;
+                        return (
+                          <Grid key={eff.key} size={{ xs: 12, sm: 4 }}>
+                            <Box
+                              onClick={() => setPreferences({ ...preferences, effectsLevel: eff.key as any })}
+                              sx={{
+                                p: 2,
+                                height: '100%',
+                                borderRadius: 2.5,
+                                border: `1px solid ${isSelected ? '#10B981' : 'rgba(255, 255, 255, 0.08)'}`,
+                                bgcolor: isSelected ? 'rgba(16, 185, 129, 0.12)' : 'rgba(255, 255, 255, 0.02)',
+                                cursor: 'pointer',
+                                transition: 'all 0.18s ease',
+                                '&:hover': {
+                                  borderColor: isSelected ? '#10B981' : 'rgba(255, 255, 255, 0.2)',
+                                },
+                              }}
+                            >
+                              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
+                                <Typography variant="body2" fontWeight={750} sx={{ color: isSelected ? '#10B981' : 'text.primary' }}>
+                                  {eff.label}
+                                </Typography>
+                                <Chip
+                                  size="small"
+                                  label={eff.badge}
+                                  sx={{
+                                    height: 20,
+                                    fontSize: '0.65rem',
+                                    fontWeight: 700,
+                                    bgcolor: isSelected ? 'rgba(16, 185, 129, 0.2)' : 'rgba(255, 255, 255, 0.06)',
+                                    color: isSelected ? '#34D399' : 'text.secondary',
+                                  }}
+                                />
+                              </Box>
+                              <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.72rem', display: 'block' }}>
+                                {eff.desc}
+                              </Typography>
+                            </Box>
+                          </Grid>
+                        );
+                      })}
                     </Grid>
                   </Box>
 

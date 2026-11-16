@@ -40,6 +40,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/providers/AuthProvider';
 import BrandLogo from '@/components/brand/BrandLogo';
+import { routes } from '@/lib/routes';
 
 // Persistent scroll memory for the sidebar across route changes
 let globalSidebarScrollTop = 0;
@@ -112,7 +113,7 @@ export default function Sidebar({ open, onClose, collapsed, onToggleCollapse }: 
   const router = useRouter();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const { profile } = useAuth();
-  const isLight = false;
+  const isLight = theme.palette.mode === 'light';
   const drawerWidth = collapsed && !isMobile ? DRAWER_COLLAPSED_WIDTH : DRAWER_WIDTH;
 
   const currentPath = pathname;
@@ -257,38 +258,54 @@ export default function Sidebar({ open, onClose, collapsed, onToggleCollapse }: 
                         if (isMobile) onClose();
                       }}
                       sx={{
-                        minHeight: 40,
-                        px: collapsed && !isMobile ? 1 : { xs: 1.25, sm: 1.5 },
-                        py: 0.5,
-                        my: 0.25,
-                        borderRadius: 'var(--r-md, 14px)',
+                        minHeight: { xs: 34, sm: 38 },
+                        px: collapsed && !isMobile ? 1 : { xs: 1.15, sm: 1.4 },
+                        py: { xs: 0.45, sm: 0.55 },
+                        my: 0.18,
+                        borderRadius: 1,
                         position: 'relative',
                         justifyContent: collapsed && !isMobile ? 'center' : 'flex-start',
                         bgcolor: active
-                          ? 'rgba(52, 211, 153, 0.16)'
+                          ? isLight
+                            ? 'rgba(5, 150, 105, 0.08)'
+                            : 'rgba(16, 185, 129, 0.12)'
                           : 'transparent',
-                        background: active
-                          ? 'var(--glass-tint-accent, linear-gradient(180deg, rgba(52,211,153,.26), rgba(16,185,129,.14)))'
-                          : undefined,
                         color: active
-                          ? 'var(--ink-0, #f4f7f6)'
-                          : 'var(--ink-1, rgba(244,247,246,0.74))',
+                          ? isLight
+                            ? '#059669'
+                            : '#34D399'
+                          : 'text.secondary',
                         border: active
-                          ? '1px solid rgba(52, 211, 153, 0.35)'
+                          ? `1px solid ${isLight ? 'rgba(5, 150, 105, 0.22)' : 'rgba(16, 185, 129, 0.28)'}`
                           : '1px solid transparent',
                         boxShadow: active
-                          ? 'inset 0 1px 0 rgba(255, 255, 255, 0.18)'
+                          ? isLight
+                            ? 'inset 0 1px 1px rgba(255, 255, 255, 0.8), 0 1px 4px rgba(5, 150, 105, 0.06)'
+                            : 'inset 0 1px 1px rgba(255, 255, 255, 0.15), 0 2px 6px rgba(0, 0, 0, 0.25)'
                           : 'none',
                         '&:hover': {
                           bgcolor: active
-                            ? 'rgba(52, 211, 153, 0.22)'
-                            : 'rgba(255, 255, 255, 0.05)',
-                          color: 'var(--ink-0, #f4f7f6)',
+                            ? isLight
+                              ? 'rgba(5, 150, 105, 0.12)'
+                              : 'rgba(16, 185, 129, 0.20)'
+                            : isLight
+                            ? 'rgba(0, 0, 0, 0.03)'
+                            : 'rgba(255, 255, 255, 0.04)',
+                          color: active
+                            ? isLight
+                              ? '#059669'
+                              : '#34D399'
+                            : isLight
+                            ? '#1E293B'
+                            : '#E2E8F0',
                         },
                         '&.Mui-focusVisible, &:focus-visible': {
                           outline: 'none',
+                          bgcolor: active
+                            ? (isLight ? 'rgba(5, 150, 105, 0.12)' : 'rgba(16, 185, 129, 0.20)')
+                            : 'transparent',
                         },
-                        transition: 'all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)',
+                        transition: 'all 0.15s cubic-bezier(0.16, 1, 0.3, 1)',
                       }}
                     >
                       <ListItemIcon
@@ -368,38 +385,48 @@ export default function Sidebar({ open, onClose, collapsed, onToggleCollapse }: 
                   if (isMobile) onClose();
                 }}
                 sx={{
-                  minHeight: 40,
-                  px: collapsed && !isMobile ? 1 : { xs: 1.25, sm: 1.5 },
-                  py: 0.5,
-                  my: 0.25,
-                  borderRadius: 'var(--r-md, 14px)',
+                  minHeight: { xs: 34, sm: 38 },
+                  px: collapsed && !isMobile ? 1 : { xs: 1.15, sm: 1.4 },
+                  py: { xs: 0.45, sm: 0.55 },
+                  my: 0.18,
+                  borderRadius: 1,
                   position: 'relative',
                   justifyContent: collapsed && !isMobile ? 'center' : 'flex-start',
                   color: active
-                    ? 'var(--ink-0, #f4f7f6)'
-                    : 'var(--ink-1, rgba(244,247,246,0.74))',
+                    ? isLight
+                      ? '#059669'
+                      : '#34D399'
+                    : 'text.secondary',
                   bgcolor: active
-                    ? 'rgba(52, 211, 153, 0.16)'
+                    ? isLight
+                      ? 'rgba(5, 150, 105, 0.08)'
+                      : 'rgba(16, 185, 129, 0.12)'
                     : 'transparent',
-                  background: active
-                    ? 'var(--glass-tint-accent, linear-gradient(180deg, rgba(52,211,153,.26), rgba(16,185,129,.14)))'
-                    : undefined,
                   border: active
-                    ? '1px solid rgba(52, 211, 153, 0.35)'
+                    ? `1px solid ${isLight ? 'rgba(5, 150, 105, 0.22)' : 'rgba(16, 185, 129, 0.28)'}`
                     : '1px solid transparent',
                   boxShadow: active
-                    ? 'inset 0 1px 0 rgba(255, 255, 255, 0.18)'
+                    ? isLight
+                      ? 'inset 0 1px 1px rgba(255, 255, 255, 0.8), 0 1px 4px rgba(5, 150, 105, 0.06)'
+                      : 'inset 0 1px 1px rgba(255, 255, 255, 0.15), 0 2px 6px rgba(0, 0, 0, 0.25)'
                     : 'none',
                   '&:hover': {
                     bgcolor: active
-                      ? 'rgba(52, 211, 153, 0.22)'
-                      : 'rgba(255, 255, 255, 0.05)',
-                    color: 'var(--ink-0, #f4f7f6)',
+                      ? isLight
+                        ? 'rgba(5, 150, 105, 0.12)'
+                        : 'rgba(16, 185, 129, 0.20)'
+                      : isLight
+                      ? 'rgba(0, 0, 0, 0.03)'
+                      : 'rgba(255, 255, 255, 0.04)',
+                    color: active ? (isLight ? '#059669' : '#34D399') : (isLight ? '#1E293B' : '#E2E8F0'),
                   },
                   '&.Mui-focusVisible, &:focus-visible': {
                     outline: 'none',
+                    bgcolor: active
+                      ? (isLight ? 'rgba(5, 150, 105, 0.12)' : 'rgba(16, 185, 129, 0.20)')
+                      : 'transparent',
                   },
-                  transition: 'all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)',
+                  transition: 'all 0.15s cubic-bezier(0.16, 1, 0.3, 1)',
                 }}
               >
                 <ListItemIcon
@@ -471,7 +498,7 @@ export default function Sidebar({ open, onClose, collapsed, onToggleCollapse }: 
                 easing: theme.transitions.easing.sharp,
                 duration: theme.transitions.duration.enteringScreen,
               }),
-              overflowX: 'hidden',
+              overflowX: 'clip',
             },
           }}
         >

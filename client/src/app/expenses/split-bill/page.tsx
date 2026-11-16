@@ -16,6 +16,7 @@ import AppLayout from '@/components/layout/AppLayout';
 import { useAuth } from '@/providers/AuthProvider';
 import { groupApi, expenseApi } from '@/lib/api';
 import { useRouter, useSearchParams } from 'next/navigation';
+import Sheet from '@/components/ui/Sheet';
 
 export interface BillLineItem {
   id: string;
@@ -36,21 +37,20 @@ function SplitBillContent() {
   const [selectedGroup, setSelectedGroup] = useState<any | null>(null);
   const [loadingGroup, setLoadingGroup] = useState(false);
 
-  const [billTitle, setBillTitle] = useState('Restaurant Bill');
+  const [billTitle, setBillTitle] = useState('');
   const [currency, setCurrency] = useState('INR');
-  const [taxPercent, setTaxPercent] = useState('5');
-  const [tipPercent, setTipPercent] = useState('10');
+  const [taxPercent, setTaxPercent] = useState('0');
+  const [tipPercent, setTipPercent] = useState('0');
   const [paidById, setPaidById] = useState<string>('');
 
   const [items, setItems] = useState<BillLineItem[]>([
-    { id: '1', name: 'Starters & Appetizers', amount: '350', assignedMemberIds: [] },
-    { id: '2', name: 'Main Course', amount: '720', assignedMemberIds: [] },
-    { id: '3', name: 'Drinks & Beverages', amount: '280', assignedMemberIds: [] },
+    { id: '1', name: '', amount: '', assignedMemberIds: [] },
   ]);
 
   // Popover state for compressed member selector
   const [popoverAnchor, setPopoverAnchor] = useState<HTMLElement | null>(null);
   const [activeItemId, setActiveItemId] = useState<string | null>(null);
+  const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
@@ -208,7 +208,7 @@ function SplitBillContent() {
 
   // Copy Summary text
   const handleCopySummary = () => {
-    let summary = `${billTitle} (${currSymbol}${calculations.grandTotal})\n`;
+    let summary = `*${billTitle}* (${currSymbol}${calculations.grandTotal})\n`;
     summary += `------------------------\n`;
     items.forEach((it) => {
       const amt = parseFloat(it.amount) || 0;
@@ -218,12 +218,12 @@ function SplitBillContent() {
     summary += `Subtotal: ${currSymbol}${calculations.subtotal.toFixed(2)}\n`;
     if (calculations.taxAmount > 0) summary += `Tax (${taxPercent}%): ${currSymbol}${calculations.taxAmount.toFixed(2)}\n`;
     if (calculations.tipAmount > 0) summary += `Tip (${tipPercent}%): ${currSymbol}${calculations.tipAmount.toFixed(2)}\n`;
-    summary += `Total: ${currSymbol}${calculations.grandTotal.toFixed(2)}\n\n`;
-    summary += `Individual Shares:\n`;
+    summary += `*Total: ${currSymbol}${calculations.grandTotal.toFixed(2)}*\n\n`;
+    summary += `*Individual Shares:*\n`;
 
     members.forEach((m: any) => {
       const share = calculations.memberFinalTotals[m.id] || 0;
-      summary += `- ${m.name}: ${currSymbol}${share.toFixed(2)}\n`;
+      summary += `• ${m.name}: ${currSymbol}${share.toFixed(2)}\n`;
     });
 
     summary += `\nSplit calculated via Owino`;
@@ -236,10 +236,10 @@ function SplitBillContent() {
 
   // WhatsApp Share
   const handleWhatsAppShare = () => {
-    let summary = `${billTitle} (${currSymbol}${calculations.grandTotal})\n\n`;
+    let summary = `*${billTitle}* (${currSymbol}${calculations.grandTotal})\n\n`;
     members.forEach((m: any) => {
       const share = calculations.memberFinalTotals[m.id] || 0;
-      summary += `- ${m.name}: ${currSymbol}${share.toFixed(2)}\n`;
+      summary += `• ${m.name}: ${currSymbol}${share.toFixed(2)}\n`;
     });
     summary += `\nTotal: ${currSymbol}${calculations.grandTotal.toFixed(2)}`;
     window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(summary)}`, '_blank');
@@ -283,7 +283,7 @@ function SplitBillContent() {
 
   return (
     <AppLayout>
-      <Box sx={{ pb: 6, width: '100%', maxWidth: '100%', minWidth: 0 }}>
+      <Box sx={{ pb: { xs: 16, lg: 6 }, width: '100%', maxWidth: '100%', minWidth: 0 }}>
         {/* Top Header */}
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 3, gap: 1.5, flexWrap: 'wrap' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
@@ -297,11 +297,11 @@ function SplitBillContent() {
               <ArrowBack />
             </IconButton>
             <Box>
-              <Typography variant="h5" fontWeight={600} sx={{ letterSpacing: '-0.01em', color: 'var(--ink-0)', fontSize: { xs: '1.25rem', sm: '1.5rem' } }}>
-                Split Bill
+              <Typography variant="h5" fontWeight={800} sx={{ letterSpacing: '-0.02em', color: 'text.primary', fontSize: { xs: '1.25rem', sm: '1.5rem' } }}>
+                Itemized Bill &amp; Restaurant Splitter
               </Typography>
-              <Typography variant="body2" sx={{ color: 'var(--ink-1)' }}>
-                Split dishes, tax, and tip across group members
+              <Typography variant="body2" color="text.secondary">
+                Split complex dishes, tax, and service charges across group members with zero math errors
               </Typography>
             </Box>
           </Box>
@@ -327,6 +327,46 @@ function SplitBillContent() {
               WhatsApp
             </Button>
           </Stack>
+        </Box>
+
+        {/* Mode Switch: Simple | Itemized */}
+        <Box sx={{ mb: 2.5, display: 'inline-flex', p: 0.5, borderRadius: 2, bgcolor: isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.05)', border: `1px solid ${theme.palette.divider}` }}>
+          <Button
+            type="button"
+            size="small"
+            onClick={() => router.push(selectedGroupId ? `/expenses/new?groupId=${selectedGroupId}` : '/expenses/new')}
+            sx={{
+              textTransform: 'none',
+              fontWeight: 600,
+              fontSize: '0.75rem',
+              color: 'text.secondary',
+              borderRadius: 1.5,
+              py: 0.4,
+              px: 1.5,
+              minWidth: 0,
+              '&:hover': { color: 'text.primary', bgcolor: isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.04)' },
+            }}
+          >
+            Simple
+          </Button>
+          <Button
+            type="button"
+            size="small"
+            sx={{
+              textTransform: 'none',
+              fontWeight: 700,
+              fontSize: '0.75rem',
+              color: '#FFFFFF',
+              bgcolor: isLight ? '#059669' : '#10B981',
+              borderRadius: 1.5,
+              py: 0.4,
+              px: 1.5,
+              minWidth: 0,
+              '&:hover': { bgcolor: isLight ? '#047857' : '#059669' },
+            }}
+          >
+            Itemized
+          </Button>
         </Box>
 
         <Grid container spacing={3}>
@@ -360,20 +400,20 @@ function SplitBillContent() {
                     value={billTitle}
                     onChange={(e) => setBillTitle(e.target.value)}
                     size="small"
-                    placeholder="e.g. Dinner, Drinks, Cafe"
+                    placeholder="e.g. Domino's Pizza, Havmor, Dinner"
                   />
                 </Grid>
               </Grid>
 
               {/* Quick Presets */}
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2.5, flexWrap: 'wrap' }}>
-                <Typography variant="caption" sx={{ color: 'var(--ink-2)', fontWeight: 600 }}>
-                  Quick add:
+                <Typography variant="caption" color="text.secondary" fontWeight={700}>
+                  Quick items:
                 </Typography>
-                <Chip size="small" label="Pizza ₹450" onClick={() => handleAddItem('Pizza', '450')} clickable sx={{ borderRadius: 'var(--r-sm)', bgcolor: 'rgba(255,255,255,0.06)', color: 'var(--ink-1)' }} />
-                <Chip size="small" label="Burgers ₹350" onClick={() => handleAddItem('Burgers & Fries', '350')} clickable sx={{ borderRadius: 'var(--r-sm)', bgcolor: 'rgba(255,255,255,0.06)', color: 'var(--ink-1)' }} />
-                <Chip size="small" label="Drinks ₹280" onClick={() => handleAddItem('Drinks', '280')} clickable sx={{ borderRadius: 'var(--r-sm)', bgcolor: 'rgba(255,255,255,0.06)', color: 'var(--ink-1)' }} />
-                <Chip size="small" label="Dessert ₹220" onClick={() => handleAddItem('Dessert', '220')} clickable sx={{ borderRadius: 'var(--r-sm)', bgcolor: 'rgba(255,255,255,0.06)', color: 'var(--ink-1)' }} />
+                <Chip size="small" variant="outlined" label="Pizza · ₹450" onClick={() => handleAddItem('Pizza', '450')} clickable sx={{ borderRadius: 1.5 }} />
+                <Chip size="small" variant="outlined" label="Burgers · ₹350" onClick={() => handleAddItem('Burgers & Fries', '350')} clickable sx={{ borderRadius: 1.5 }} />
+                <Chip size="small" variant="outlined" label="Drinks · ₹280" onClick={() => handleAddItem('Drinks', '280')} clickable sx={{ borderRadius: 1.5 }} />
+                <Chip size="small" variant="outlined" label="Dessert · ₹220" onClick={() => handleAddItem('Dessert', '220')} clickable sx={{ borderRadius: 1.5 }} />
               </Box>
 
               {/* Line Items Table (Desktop) / Cards (Mobile) */}
@@ -620,18 +660,8 @@ function SplitBillContent() {
               </Stack>
 
               {members.length === 0 && (
-                <Alert
-                  severity="warning"
-                  sx={{
-                    mb: 2,
-                    borderRadius: 'var(--r-md)',
-                    bgcolor: 'rgba(251, 191, 36, 0.12)',
-                    color: 'var(--warn)',
-                    border: '1px solid rgba(251, 191, 36, 0.25)',
-                    fontSize: '0.8rem',
-                  }}
-                >
-                  Select a group with members to split this bill
+                <Alert severity="warning" sx={{ mb: 2, borderRadius: 2 }}>
+                  Select a group with members to split this bill.
                 </Alert>
               )}
 
@@ -643,15 +673,14 @@ function SplitBillContent() {
                 disabled={submitting || calculations.grandTotal <= 0 || members.length === 0}
                 onClick={handleCreateExpense}
                 sx={{
-                  borderRadius: 'var(--r-md)',
+                  borderRadius: 2.5,
                   py: 1.2,
-                  fontWeight: 600,
-                  bgcolor: 'var(--accent)',
-                  color: 'var(--on-accent)',
-                  boxShadow: '0 6px 16px -6px rgba(16, 185, 129, 0.5)',
+                  fontWeight: 750,
+                  bgcolor: isLight ? '#059669' : '#10B981',
+                  color: '#fff',
+                  boxShadow: '0 4px 14px rgba(16,185,129,0.3)',
                   textTransform: 'none',
-                  '&:hover': { bgcolor: 'var(--accent-strong)' },
-                  '&:disabled': { opacity: 0.45, cursor: 'not-allowed' },
+                  '&:hover': { bgcolor: isLight ? '#047857' : '#059669' },
                 }}
               >
                 {submitting ? 'Recording Expense...' : `Save as Expense in Group`}
@@ -753,6 +782,106 @@ function SplitBillContent() {
             {toastMessage}
           </Alert>
         </Snackbar>
+
+        {/* Mobile Sticky Grand Total Bar */}
+        <Box
+          sx={{
+            display: { xs: 'flex', lg: 'none' },
+            position: 'fixed',
+            bottom: 'calc(var(--tabbar-h) + var(--safe-bottom))',
+            left: 0,
+            right: 0,
+            zIndex: 40,
+            px: 2,
+            py: 1.25,
+            backdropFilter: 'blur(20px)',
+            bgcolor: 'rgba(10, 13, 20, 0.92)',
+            borderTop: '1px solid rgba(255, 255, 255, 0.12)',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            boxShadow: '0 -4px 20px rgba(0,0,0,0.5)',
+          }}
+        >
+          <Box onClick={() => setMobileSummaryOpen(true)} sx={{ cursor: 'pointer' }}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, display: 'block', lineHeight: 1 }}>
+              Grand Total ▾
+            </Typography>
+            <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#10B981', fontFamily: 'monospace', lineHeight: 1.3 }}>
+              {currSymbol}{calculations.grandTotal.toFixed(2)}
+            </Typography>
+          </Box>
+          <Button
+            variant="contained"
+            disabled={submitting || calculations.grandTotal <= 0 || members.length === 0}
+            onClick={handleCreateExpense}
+            size="medium"
+            sx={{
+              borderRadius: 2.5,
+              px: 2.5,
+              py: 0.9,
+              fontWeight: 700,
+              bgcolor: '#10B981',
+              color: '#fff',
+              textTransform: 'none',
+              boxShadow: '0 2px 10px rgba(16,185,129,0.3)',
+              '&:hover': { bgcolor: '#059669' },
+            }}
+          >
+            {submitting ? 'Saving...' : 'Save Expense'}
+          </Button>
+        </Box>
+
+        {/* Mobile Summary Breakdown Sheet */}
+        <Sheet
+          open={mobileSummaryOpen}
+          onClose={() => setMobileSummaryOpen(false)}
+          title="Split Breakdown"
+        >
+          <div className="space-y-4 pb-4">
+            <div className="p-3.5 rounded-xl bg-white/[0.04] border border-white/10 space-y-2 text-sm">
+              <div className="flex justify-between text-slate-400">
+                <span>Items Subtotal</span>
+                <span className="font-mono text-slate-200">{currSymbol}{calculations.subtotal.toFixed(2)}</span>
+              </div>
+              {calculations.taxAmount > 0 && (
+                <div className="flex justify-between text-slate-400">
+                  <span>Tax ({taxPercent}%)</span>
+                  <span className="font-mono text-slate-200">+{currSymbol}{calculations.taxAmount.toFixed(2)}</span>
+                </div>
+              )}
+              {calculations.tipAmount > 0 && (
+                <div className="flex justify-between text-slate-400">
+                  <span>Tip ({tipPercent}%)</span>
+                  <span className="font-mono text-slate-200">+{currSymbol}{calculations.tipAmount.toFixed(2)}</span>
+                </div>
+              )}
+              <div className="border-t border-white/10 pt-2 flex justify-between font-bold text-base">
+                <span>Grand Total</span>
+                <span className="font-mono text-emerald-400">{currSymbol}{calculations.grandTotal.toFixed(2)}</span>
+              </div>
+            </div>
+
+            <div>
+              <span className="text-xs uppercase tracking-wider text-slate-400 font-bold block mb-2">Each Member Pays</span>
+              <div className="space-y-2">
+                {members.map((m: any) => {
+                  const share = calculations.memberFinalTotals[m.id] || 0;
+                  return (
+                    <div key={m.id} className="p-2.5 rounded-lg bg-white/[0.02] border border-white/5 flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className="w-7 h-7 rounded-full bg-emerald-600/30 text-emerald-300 flex items-center justify-center text-xs font-bold">
+                          {m.name.charAt(0)}
+                        </div>
+                        <span className="text-sm font-medium text-slate-200">{m.name}</span>
+                      </div>
+                      <span className="font-mono font-bold text-sm text-slate-100">{currSymbol}{share.toFixed(2)}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </Sheet>
       </Box>
     </AppLayout>
   );

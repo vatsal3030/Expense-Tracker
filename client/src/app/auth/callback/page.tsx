@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import CategoryCycleLoader from '@/components/common/CategoryCycleLoader';
+import BrandLoader from '@/components/common/BrandLoader';
 
 export default function AuthCallbackPage() {
   const router = useRouter();
@@ -59,6 +59,6 @@ export default function AuthCallbackPage() {
   }, [router]);
 
   return (
-    <CategoryCycleLoader fullPage={true} message="Verifying authentication session..." />
+    <BrandLoader phase="session" statusText="Verifying authentication session..." />
   );
 }

@@ -15,7 +15,6 @@ import {
   Shield, CurrencyRupee,
 } from '@mui/icons-material';
 import AppLayout from '@/components/layout/AppLayout';
-import PageHeader from '@/components/layout/PageHeader';
 import { useAuth } from '@/providers/AuthProvider';
 import { friendApi, userApi } from '@/lib/api';
 import { formatShortName } from '@/lib/utils';
@@ -420,106 +419,115 @@ export default function FriendsPage() {
     <AppLayout>
       <Box sx={{ pb: { xs: 4, sm: 4 }, width: '100%', maxWidth: '100%', minWidth: 0 }}>
         {/* Header Row */}
-        <PageHeader
-          title="Friends"
-          subtitle="Direct connections for 1-on-1 expenses and group splits"
-          actions={
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, width: { xs: '100%', sm: 'auto' } }}>
-              <Button
-                variant="outlined"
-                size="small"
-                startIcon={<QrCode2 fontSize="small" />}
-                onClick={() => setQrModalOpen(true)}
-                sx={{
-                  flex: { xs: 1, sm: 'none' },
-                  borderRadius: 'var(--r-md)',
-                  px: 2,
-                  py: 0.8,
-                  fontSize: '0.875rem',
-                  fontWeight: 600,
-                  color: 'var(--ink-0)',
-                  bgcolor: 'rgba(255, 255, 255, 0.05)',
-                  textTransform: 'none',
-                  border: '1px solid var(--hairline)',
-                  '&:hover': {
-                    borderColor: 'rgba(255, 255, 255, 0.2)',
-                    bgcolor: 'rgba(255, 255, 255, 0.08)',
-                  },
-                }}
-              >
-                My QR
-              </Button>
-              <Button
-                variant="contained"
-                size="small"
-                startIcon={<PersonAdd fontSize="small" />}
-                onClick={() => {
-                  setSearchOpen(true);
-                  setSearchQuery('');
-                  setSearchResults([]);
-                  setHasSearched(false);
-                }}
-                sx={{
-                  flex: { xs: 1, sm: 'none' },
-                  borderRadius: 'var(--r-md)',
-                  px: 2.5,
-                  py: 0.8,
-                  fontSize: '0.875rem',
-                  fontWeight: 600,
-                  bgcolor: 'var(--accent)',
-                  color: 'var(--on-accent)',
-                  textTransform: 'none',
-                  boxShadow: '0 6px 16px -6px rgba(16, 185, 129, 0.5)',
-                  '&:hover': { bgcolor: 'var(--accent-strong)' },
-                }}
-              >
-                Add Friend
-              </Button>
-            </Box>
-          }
-        />
+        <Box
+          sx={{
+            display: 'flex',
+            flexDirection: { xs: 'column', md: 'row' },
+            justifyContent: 'space-between',
+            alignItems: { xs: 'flex-start', md: 'center' },
+            mb: 1.75,
+            gap: 1.5,
+          }}
+        >
+          <Box>
+            <Typography fontWeight={700} sx={{ letterSpacing: '-0.025em', color: 'text.primary', fontSize: { xs: '1.2rem', sm: '1.45rem', md: '1.65rem' } }}>
+              Friends & Connections
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, letterSpacing: '-0.01em', fontSize: { xs: '0.78rem', sm: '0.85rem' }, display: { xs: 'none', sm: 'block' } }}>
+              Mutual friendship connections for direct 1-on-1 expenses and group splits
+            </Typography>
+          </Box>
 
-        {/* Personal Invite Banner */}
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, width: { xs: '100%', sm: 'auto' } }}>
+            <Button
+              variant="outlined"
+              size="small"
+              className="glass-tertiary"
+              startIcon={<QrCode2 fontSize="small" />}
+              onClick={() => setQrModalOpen(true)}
+              sx={{
+                flex: { xs: 1, sm: 'none' },
+                borderRadius: 2.5,
+                px: { xs: 1.5, sm: 2.5 },
+                py: { xs: 0.6, sm: 1 },
+                fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                fontWeight: 600,
+                color: 'text.primary',
+                textTransform: 'none',
+                border: '1px solid rgba(255, 255, 255, 0.12)',
+                '&:hover': {
+                  borderColor: 'rgba(16, 185, 129, 0.4)',
+                  bgcolor: 'rgba(16, 185, 129, 0.08)',
+                },
+              }}
+            >
+              My QR
+            </Button>
+            <Button
+              variant="contained"
+              size="small"
+              className="glass-emerald-active"
+              startIcon={<PersonAdd fontSize="small" />}
+              onClick={() => {
+                setSearchOpen(true);
+                setSearchQuery('');
+                setSearchResults([]);
+                setHasSearched(false);
+              }}
+              sx={{
+                flex: { xs: 1, sm: 'none' },
+                borderRadius: 2.5,
+                px: { xs: 1.75, sm: 3 },
+                py: { xs: 0.6, sm: 1 },
+                fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                fontWeight: 650,
+                color: '#FFFFFF',
+                textTransform: 'none',
+              }}
+            >
+              Add Friend
+            </Button>
+          </Box>
+        </Box>
+
+        {/* Personal Invite Banner (Liquid Glass Hero Capsule) */}
         <Card
-          className="glass"
+          className="glass-secondary glass-specular-top glass-emerald-ambient"
           sx={{
             mb: { xs: 2, sm: 3.5 },
-            p: { xs: 1.5, sm: 2.5 },
-            borderRadius: 'var(--r-lg)',
-            border: '1px solid var(--hairline)',
-            boxShadow: 'var(--shadow-1)',
-            bgcolor: 'transparent',
+            p: { xs: 1.5, sm: 3 },
+            borderRadius: { xs: 2.5, sm: 3.5 },
             position: 'relative',
             overflow: 'hidden',
           }}
         >
           <Grid container spacing={{ xs: 1.5, sm: 2.5 }} sx={{ alignItems: 'center' }}>
-            <Grid size={{ xs: 12, md: 5 }}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.25, sm: 2 } }}>
                 <Avatar
                   sx={{
-                    width: { xs: 36, sm: 44 },
-                    height: { xs: 36, sm: 44 },
-                    bgcolor: 'rgba(52, 211, 153, 0.14)',
-                    color: 'var(--accent)',
-                    border: '1px solid rgba(52, 211, 153, 0.25)',
+                    width: { xs: 36, sm: 48 },
+                    height: { xs: 36, sm: 48 },
+                    bgcolor: 'rgba(16, 185, 129, 0.18)',
+                    color: '#34D399',
+                    border: '1px solid rgba(52, 211, 153, 0.35)',
                     flexShrink: 0,
                   }}
                 >
                   <Share fontSize="small" />
                 </Avatar>
                 <Box>
-                  <Typography variant="subtitle1" fontWeight={600} sx={{ color: 'var(--ink-0)', letterSpacing: '-0.01em', fontSize: { xs: '0.95rem', sm: '1rem' } }}>
-                    Invite Friends to Owino
+                  <Typography variant="subtitle1" fontWeight={750} sx={{ color: 'text.primary', letterSpacing: '-0.01em', fontSize: { xs: '0.95rem', sm: '1.05rem' } }}>
+                    Invite Friends to FairShare
                   </Typography>
-                  <Typography variant="caption" sx={{ color: 'var(--ink-2)', fontSize: '0.75rem', display: { xs: 'none', sm: 'block' } }}>
-                    Share your unique connection link to split expenses instantly
+                  <Typography variant="caption" color="text.secondary" sx={{ fontSize: { xs: '0.72rem', sm: '0.75rem' }, display: { xs: 'none', sm: 'block' } }}>
+                    Share your unique connection link to link balances instantly without manual searches
                   </Typography>
                 </Box>
               </Box>
             </Grid>
 
-            <Grid size={{ xs: 12, md: 7 }}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1, justifyContent: { xs: 'flex-start', md: 'flex-end' }, alignItems: { xs: 'stretch', sm: 'center' } }}>
                 <TextField
                   size="small"
@@ -528,35 +536,36 @@ export default function FriendsPage() {
                     input: {
                       readOnly: true,
                       sx: {
-                        fontSize: '0.8rem',
-                        fontFamily: 'var(--font-mono, monospace)',
-                        borderRadius: 'var(--r-sm)',
-                        bgcolor: 'rgba(255, 255, 255, 0.05)',
-                        border: '1px solid var(--hairline)',
-                        color: 'var(--ink-1)',
+                        fontSize: { xs: '0.75rem', sm: '0.8rem' },
+                        fontFamily: 'monospace',
+                        borderRadius: 1.25,
                       },
                     },
                   }}
+                  className="glass-tertiary"
                   sx={{
                     width: { xs: '100%', sm: 380 },
                     flexGrow: 1,
+                    maxWidth: { sm: 440 },
+                    '& .MuiOutlinedInput-root': {
+                      borderRadius: 1.25,
+                    },
                   }}
                 />
                 <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', width: { xs: '100%', sm: 'auto' } }}>
                   <Button
-                    variant="outlined"
+                    variant="contained"
                     onClick={handleCopyInvite}
                     startIcon={copiedLink ? <Check fontSize="small" /> : <ContentCopy fontSize="small" />}
+                    className={copiedLink ? '' : 'glass-emerald-active'}
                     sx={{
                       flex: { xs: 1, sm: 'none' },
-                      borderRadius: 'var(--r-md)',
-                      fontWeight: 600,
-                      bgcolor: 'rgba(255, 255, 255, 0.05)',
-                      borderColor: 'var(--hairline)',
-                      color: copiedLink ? 'var(--pos)' : 'var(--ink-0)',
+                      borderRadius: 1.25,
+                      fontWeight: 700,
+                      bgcolor: copiedLink ? '#10B981' : undefined,
+                      color: '#FFFFFF',
                       textTransform: 'none',
-                      px: 2,
-                      py: 0.8,
+                      px: 2.5,
                       flexShrink: 0,
                     }}
                   >
@@ -565,13 +574,12 @@ export default function FriendsPage() {
                   <IconButton
                     onClick={handleShareWhatsApp}
                     title="Share on WhatsApp"
+                    className="glass-tertiary"
                     sx={{
-                      color: 'var(--accent)',
-                      borderRadius: 'var(--r-md)',
-                      border: '1px solid var(--hairline)',
-                      bgcolor: 'rgba(255, 255, 255, 0.05)',
-                      p: 1,
-                      '&:hover': { bgcolor: 'rgba(255, 255, 255, 0.1)' },
+                      color: '#25D366',
+                      borderRadius: 2.5,
+                      border: '1px solid rgba(37, 211, 102, 0.25)',
+                      '&:hover': { bgcolor: 'rgba(37, 211, 102, 0.15)' },
                     }}
                   >
                     <WhatsApp fontSize="small" />
@@ -579,13 +587,12 @@ export default function FriendsPage() {
                   <IconButton
                     onClick={() => setQrModalOpen(true)}
                     title="Show QR Code"
+                    className="glass-tertiary"
                     sx={{
-                      color: 'var(--accent)',
-                      borderRadius: 'var(--r-md)',
-                      border: '1px solid var(--hairline)',
-                      bgcolor: 'rgba(255, 255, 255, 0.05)',
-                      p: 1,
-                      '&:hover': { bgcolor: 'rgba(255, 255, 255, 0.1)' },
+                      color: '#34D399',
+                      borderRadius: 2.5,
+                      border: '1px solid rgba(52, 211, 153, 0.25)',
+                      '&:hover': { bgcolor: 'rgba(52, 211, 153, 0.15)' },
                     }}
                   >
                     <QrCode2 fontSize="small" />
@@ -649,7 +656,7 @@ export default function FriendsPage() {
                 },
               }}
             >
-              <Tab label={`Friends (${friends.length})`} />
+              <Tab label="Friends" />
               <Tab
                 label={
                   <Badge
@@ -657,32 +664,11 @@ export default function FriendsPage() {
                     color="error"
                     sx={{ '& .MuiBadge-badge': { fontSize: '0.65rem', height: 18, minWidth: 18 } }}
                   >
-                    <Box sx={{ pr: pending.length > 0 ? 1.5 : 0 }}>Received ({pending.length})</Box>
+                    <Box sx={{ pr: pending.length > 0 ? 1.5 : 0 }}>Received</Box>
                   </Badge>
                 }
               />
-              <Tab
-                label={
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                    <span>Sent</span>
-                    {sentRequests.length > 0 && (
-                      <Chip
-                        label={sentRequests.length}
-                        size="small"
-                        sx={{
-                          height: 18,
-                          minWidth: 18,
-                          fontSize: '0.675rem',
-                          fontWeight: 700,
-                          bgcolor: 'rgba(245, 158, 11, 0.2)',
-                          color: '#F59E0B',
-                          px: 0.5,
-                        }}
-                      />
-                    )}
-                  </Box>
-                }
-              />
+              <Tab label="Sent" />
             </Tabs>
           </Box>
         </Box>

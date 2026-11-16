@@ -3,7 +3,7 @@
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import {
   Box, Typography, Card, CardContent, Avatar, List, ListItem, ListItemAvatar,
-  ListItemText, Divider, Skeleton, useTheme, alpha, Pagination, Chip,
+  ListItemText, Divider, Skeleton, useTheme, alpha, Pagination, Chip, Grid,
 } from '@mui/material';
 import {
   Timeline as TimelineIcon, ReceiptLong, Handshake, Group,
@@ -114,16 +114,28 @@ export default function ActivityPage() {
     });
   }, [activities, selectedCategory]);
 
+  const activityStats = useMemo(() => {
+    let expenseCount = 0;
+    let settlementCount = 0;
+    let groupCount = 0;
+    activities.forEach((act) => {
+      const type = act.type || '';
+      if (type.startsWith('EXPENSE')) expenseCount++;
+      else if (type.startsWith('SETTLEMENT')) settlementCount++;
+      else if (type.startsWith('GROUP')) groupCount++;
+    });
+    return { expenseCount, settlementCount, groupCount, total: activities.length };
+  }, [activities]);
 
   return (
     <AppLayout>
-      <Box sx={{ pb: { xs: 4, sm: 4 }, width: '100%', maxWidth: '100%', minWidth: 0, overflowX: 'hidden' }}>
+      <Box sx={{ pb: { xs: 4, sm: 4 }, width: '100%', maxWidth: '100%', minWidth: 0, overflowX: 'clip' }}>
         {/* Header */}
-        <Box sx={{ mb: { xs: 1.25, sm: 1.75 }, width: '100%', maxWidth: '100%' }}>
-          <Typography fontWeight={700} sx={{ letterSpacing: '-0.025em', color: 'text.primary', fontSize: { xs: '1.2rem', sm: '1.45rem', md: '1.65rem' } }}>
+        <Box sx={{ mb: { xs: 1.5, sm: 2 }, width: '100%', maxWidth: '100%' }}>
+          <Typography fontWeight={800} sx={{ letterSpacing: '-0.025em', color: 'text.primary', fontSize: { xs: '1.25rem', sm: '1.5rem', md: '1.8rem' } }}>
             Activity Feed
           </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, letterSpacing: '-0.01em', fontSize: { xs: '0.78rem', sm: '0.85rem' }, display: { xs: 'none', sm: 'block' } }}>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, letterSpacing: '-0.01em', fontSize: { xs: '0.78rem', sm: '0.85rem' } }}>
             Real-time audit log of shared expenses, settlements, and member interactions
           </Typography>
         </Box>
@@ -132,14 +144,14 @@ export default function ActivityPage() {
         <Box
           sx={{
             display: 'flex',
-            justifyContent: { xs: 'flex-start', sm: 'center' },
+            justifyContent: 'flex-start',
             gap: { xs: 0.5, sm: 0.75 },
             overflowX: 'auto',
             width: '100%',
             maxWidth: '100%',
             minWidth: 0,
             WebkitOverflowScrolling: 'touch',
-            mb: { xs: 1.25, sm: 1.75 },
+            mb: { xs: 1.5, sm: 2 },
             py: 0.25,
             '&::-webkit-scrollbar': { display: 'none' },
           }}
@@ -175,17 +187,19 @@ export default function ActivityPage() {
           })}
         </Box>
 
-        {/* Activity Timeline Card */}
-        <Card
-          className="glass-secondary glass-specular-top"
-          sx={{
-            borderRadius: 2.5,
-            overflow: 'hidden',
-            width: '100%',
-            maxWidth: '100%',
-            boxSizing: 'border-box',
-          }}
-        >
+        <Grid container spacing={3}>
+          {/* Main Activity Timeline Column */}
+          <Grid size={{ xs: 12, lg: 8, xl: 8.5 }}>
+            <Card
+              className="glass-secondary glass-specular-top"
+              sx={{
+                borderRadius: 2.5,
+                overflow: 'hidden',
+                width: '100%',
+                maxWidth: '100%',
+                boxSizing: 'border-box',
+              }}
+            >
           <CardContent sx={{ p: 0 }}>
             {loading ? (
               <Box sx={{ p: { xs: 1.5, sm: 2.5 } }}>
@@ -380,7 +394,74 @@ export default function ActivityPage() {
             )}
           </CardContent>
         </Card>
-      </Box>
-    </AppLayout>
+      </Grid>
+
+      {/* Right Column: Activity Insights & Live Audit Rail */}
+      <Grid size={{ xs: 12, lg: 4, xl: 3.5 }}>
+        <Box sx={{ position: { lg: 'sticky' }, top: { lg: 88 }, display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+          {/* Summary Card */}
+          <Card
+            className="glass-secondary glass-specular-top"
+            sx={{
+              p: 2.5,
+              borderRadius: 3,
+              boxShadow: isLight ? '0 4px 16px rgba(0,0,0,0.03)' : '0 12px 30px rgba(0,0,0,0.35)',
+            }}
+          >
+            <Typography variant="subtitle1" fontWeight={750} sx={{ letterSpacing: '-0.01em', mb: 2 }}>
+              Audit Metrics
+            </Typography>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <ReceiptLong sx={{ fontSize: 18, color: '#EF4444' }} />
+                  <Typography variant="body2" color="text.secondary">Expense actions</Typography>
+                </Box>
+                <Typography variant="body2" fontWeight={700}>{activityStats.expenseCount}</Typography>
+              </Box>
+              <Divider sx={{ borderColor: theme.palette.divider }} />
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Handshake sx={{ fontSize: 18, color: '#10B981' }} />
+                  <Typography variant="body2" color="text.secondary">Settlements</Typography>
+                </Box>
+                <Typography variant="body2" fontWeight={700}>{activityStats.settlementCount}</Typography>
+              </Box>
+              <Divider sx={{ borderColor: theme.palette.divider }} />
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Group sx={{ fontSize: 18, color: '#8B5CF6' }} />
+                  <Typography variant="body2" color="text.secondary">Group modifications</Typography>
+                </Box>
+                <Typography variant="body2" fontWeight={700}>{activityStats.groupCount}</Typography>
+              </Box>
+            </Box>
+          </Card>
+
+          {/* Audit Integrity Badge */}
+          <Card
+            className="glass-secondary"
+            sx={{
+              p: 2.25,
+              borderRadius: 3,
+              border: '1px solid rgba(16, 185, 129, 0.25)',
+              bgcolor: isLight ? 'rgba(16, 185, 129, 0.03)' : 'rgba(16, 185, 129, 0.05)',
+            }}
+          >
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+              <CheckCircle sx={{ fontSize: 18, color: '#10B981' }} />
+              <Typography variant="subtitle2" fontWeight={700} sx={{ color: '#10B981' }}>
+                Tamper-Evident Ledger
+              </Typography>
+            </Box>
+            <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.5, display: 'block' }}>
+              All group expenses, settlement confirmations, and admin permission changes are immutably logged with user identity and timestamp verification.
+            </Typography>
+          </Card>
+        </Box>
+      </Grid>
+    </Grid>
+  </Box>
+</AppLayout>
   );
 }

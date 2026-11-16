@@ -33,7 +33,6 @@ import {
   Share,
 } from '@mui/icons-material';
 import AppLayout from '@/components/layout/AppLayout';
-import PageHeader from '@/components/layout/PageHeader';
 import { useAuth } from '@/providers/AuthProvider';
 import { useGamification } from '@/lib/useGamification';
 import api from '@/lib/api';
@@ -78,7 +77,7 @@ export default function FairScorePage() {
 
   return (
     <AppLayout>
-      <Box sx={{ pb: { xs: 4, sm: 4 }, width: '100%', maxWidth: '100%', minWidth: 0, overflowX: 'hidden' }}>
+      <Box sx={{ pb: { xs: 4, sm: 4 }, width: '100%', maxWidth: '100%', minWidth: 0, overflowX: 'clip' }}>
         {/* Header */}
         <Box sx={{ mb: { xs: 1.5, sm: 2 } }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
@@ -185,7 +184,7 @@ export default function FairScorePage() {
                       }}
                     />
                     <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-                      Activity Rating
+                      Verified Status
                     </Typography>
                   </Box>
 
@@ -274,27 +273,24 @@ export default function FairScorePage() {
                   THIS WEEK&apos;S STREAK LOG
                 </Typography>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}>
-                  {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, idx) => {
-                    const isFilled = idx < Math.min(7, Math.max(0, streakDays || 0));
-                    return (
-                      <Box
-                        key={idx}
-                        className={isFilled ? "glass-emerald-active" : undefined}
-                        sx={{
-                          flex: 1,
-                          py: 1,
-                          borderRadius: 'var(--r-sm)',
-                          bgcolor: isFilled ? 'var(--accent)' : 'rgba(255, 255, 255, 0.08)',
-                          color: isFilled ? 'var(--on-accent)' : 'var(--ink-2)',
-                          textAlign: 'center',
-                          fontWeight: 600,
-                          fontSize: '0.75rem',
-                        }}
-                      >
-                        {day}
-                      </Box>
-                    );
-                  })}
+                  {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, idx) => (
+                    <Box
+                      key={idx}
+                      className={idx < 6 ? "glass-emerald-active" : undefined}
+                      sx={{
+                        flex: 1,
+                        py: 1,
+                        borderRadius: 2,
+                        bgcolor: idx < 6 ? (isLight ? '#059669' : '#10B981') : isLight ? '#E9ECEF' : 'rgba(255, 255, 255, 0.08)',
+                        color: idx < 6 ? '#FFFFFF' : 'text.secondary',
+                        textAlign: 'center',
+                        fontWeight: 700,
+                        fontSize: '0.75rem',
+                      }}
+                    >
+                      {day}
+                    </Box>
+                  ))}
                 </Box>
               </Box>
             </Card>
@@ -547,7 +543,7 @@ export default function FairScorePage() {
                         }}
                       />
                     </TableCell>
-                    <TableCell sx={{ color: 'var(--accent)', fontWeight: 700, fontSize: '0.825rem', py: 1.25 }}>
+                    <TableCell sx={{ color: '#F59E0B', fontWeight: 700, fontSize: '0.825rem', py: 1.25 }}>
                       {row.isCurrentUser ? streakDays : row.streak}d
                     </TableCell>
                     <TableCell align="right">

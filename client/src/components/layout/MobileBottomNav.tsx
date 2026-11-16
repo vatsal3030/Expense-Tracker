@@ -1,124 +1,143 @@
 'use client';
 
-import React from 'react';
-import { Box, Paper, IconButton, Typography, useTheme, alpha } from '@mui/material';
-import {
-  Dashboard as DashboardIcon,
-  Group as GroupIcon,
-  Add as AddIcon,
-  Timeline as ActivityIcon,
-  People as FriendsIcon,
-} from '@mui/icons-material';
+import React, { useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import {
+  LayoutDashboard,
+  Receipt,
+  Plus,
+  Users,
+  MoreHorizontal,
+} from 'lucide-react';
+import AddExpenseSheet from '@/components/expense/AddExpenseSheet';
+import MoreSheet from '@/components/layout/MoreSheet';
+import { haptic } from '@/components/feedback/haptic';
+import { routes } from '@/lib/routes';
 
 export default function MobileBottomNav() {
-  const theme = useTheme();
-  const router = useRouter();
   const pathname = usePathname();
+  const router = useRouter();
+
+  const [addSheetOpen, setAddSheetOpen] = useState(false);
+  const [moreSheetOpen, setMoreSheetOpen] = useState(false);
 
   const navItems = [
-    { label: 'Home', icon: <DashboardIcon sx={{ fontSize: 22 }} />, path: '/dashboard' },
-    { label: 'Groups', icon: <GroupIcon sx={{ fontSize: 22 }} />, path: '/groups' },
+    { label: 'Home', icon: LayoutDashboard, path: routes.dashboard },
+    { label: 'Expenses', icon: Receipt, path: routes.expenses },
     { label: 'Add', isAction: true },
-    { label: 'Activity', icon: <ActivityIcon sx={{ fontSize: 22 }} />, path: '/activity' },
-    { label: 'Friends', icon: <FriendsIcon sx={{ fontSize: 22 }} />, path: '/friends' },
+    { label: 'Groups', icon: Users, path: routes.groups },
+    { label: 'More', icon: MoreHorizontal, isMore: true },
   ];
 
-  const currentPath = pathname;
+  const handleTabClick = (item: (typeof navItems)[0]) => {
+    haptic('tick');
+
+    if (item.isAction) {
+      setAddSheetOpen(true);
+      return;
+    }
+
+    if (item.isMore) {
+      setMoreSheetOpen(true);
+      return;
+    }
+
+    if (item.path && pathname === item.path) {
+      // Tap active tab again = scroll to top smoothly
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
 
   const isActive = (path?: string) => {
-    if (!path || !currentPath) return false;
-    return currentPath === path || (path !== '/dashboard' && currentPath.startsWith(path));
+    if (!path || !pathname) return false;
+    return pathname === path || (path !== '/dashboard' && pathname.startsWith(path));
   };
 
   return (
-    <Paper
-      elevation={8}
-      data-tour="mobile-nav"
-      sx={{
-        position: 'fixed',
-        bottom: 0,
-        left: 0,
-        right: 0,
-        display: { xs: 'flex', md: 'none' },
-        alignItems: 'center',
-        justifyContent: 'space-around',
-        height: 64,
-        px: 1,
-        pb: 'env(safe-area-inset-bottom, 0px)',
-        zIndex: 1200,
-        bgcolor: alpha(theme.palette.background.paper, 0.94),
-        backdropFilter: 'blur(20px)',
-        borderTop: `1px solid ${theme.palette.divider}`,
-      }}
-    >
-      {navItems.map((item, index) => {
-        if (item.isAction) {
-          return (
-            <Box key={index} sx={{ position: 'relative', top: -14 }}>
-              <IconButton
-                component={Link}
-                href="/expenses/new"
+    <>
+      <nav
+        aria-label="Mobile Navigation"
+        className="mobile-bottom-nav fixed bottom-0 left-0 right-0 z-[var(--z-sticky)] md:hidden px-2 pb-[env(safe-area-inset-bottom,0px)]"
+      >
+        <div className="h-16 mx-auto max-w-md rounded-2xl bg-[#0B0F17]/90 backdrop-blur-2xl border border-white/10 shadow-2xl flex items-center justify-around px-1 relative">
+          {navItems.map((item, index) => {
+            if (item.isAction) {
+              return (
+                <div key={index} className="relative -top-4.5 flex flex-col items-center">
+                  <button
+                    type="button"
+                    onClick={() => handleTabClick(item)}
+                    className="w-13 h-13 rounded-full bg-gradient-to-tr from-emerald-600 to-emerald-400 text-white flex items-center justify-center shadow-lg shadow-emerald-950/60 border-2 border-[#0B0F17] active:scale-92 transition-transform cursor-pointer"
+                    aria-label="Add expense"
+                  >
+                    <Plus className="w-6 h-6 stroke-[2.5]" />
+                  </button>
+                  <span className="text-[10px] font-bold text-slate-400 mt-1 select-none">
+                    Add
+                  </span>
+                </div>
+              );
+            }
+
+            const active = item.path ? isActive(item.path) : false;
+            const Icon = item.icon!;
+
+            if (item.isMore) {
+              return (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={() => handleTabClick(item)}
+                  className="flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all cursor-pointer active:scale-95 text-slate-400 hover:text-slate-200"
+                >
+                  <Icon className="w-5 h-5" />
+                  <span className="text-[10px] font-semibold mt-0.5 select-none">
+                    {item.label}
+                  </span>
+                </button>
+              );
+            }
+
+            return (
+              <Link
+                key={item.label}
+                href={item.path!}
                 prefetch={true}
-                sx={{
-                  width: 52,
-                  height: 52,
-                  bgcolor: 'primary.main',
-                  color: '#ffffff',
-                  boxShadow: '0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25)',
-                  border: `3px solid ${theme.palette.background.paper}`,
-                  transition: 'transform 0.15s ease',
-                  '&:active': { transform: 'scale(0.92)' },
-                  '&:hover': {
-                    bgcolor: 'primary.dark',
-                  },
-                }}
-                aria-label="Add expense"
+                onClick={() => handleTabClick(item)}
+                className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all active:scale-95 ${
+                  active
+                    ? 'text-emerald-400 font-bold'
+                    : 'text-slate-400 hover:text-slate-200 font-medium'
+                }`}
               >
-                <AddIcon sx={{ fontSize: 28 }} />
-              </IconButton>
-            </Box>
-          );
-        }
+                <div
+                  className={`p-1 rounded-lg transition-all ${
+                    active ? 'bg-emerald-500/15' : 'bg-transparent'
+                  }`}
+                >
+                  <Icon className="w-5 h-5" />
+                </div>
+                <span className="text-[10px] tracking-tight mt-0.5 select-none">
+                  {item.label}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
 
-        const active = isActive(item.path);
+      {/* Add Expense Keypad Sheet */}
+      <AddExpenseSheet
+        open={addSheetOpen}
+        onClose={() => setAddSheetOpen(false)}
+      />
 
-        return (
-          <Box
-            key={item.label}
-            component={Link}
-            href={item.path || '/dashboard'}
-            prefetch={true}
-            sx={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              py: 0.8,
-              px: { xs: 0.5, sm: 1.5 },
-              borderRadius: 2,
-              textDecoration: 'none',
-              color: active ? 'primary.main' : 'text.secondary',
-              transition: 'all 0.15s ease',
-              '&:active': { transform: 'scale(0.95)' },
-            }}
-          >
-            {item.icon}
-            <Typography
-              variant="caption"
-              sx={{
-                fontSize: '0.68rem',
-                fontWeight: active ? 700 : 500,
-                mt: 0.3,
-                letterSpacing: '-0.01em',
-              }}
-            >
-              {item.label}
-            </Typography>
-          </Box>
-        );
-      })}
-    </Paper>
+      {/* More Sheet */}
+      <MoreSheet
+        open={moreSheetOpen}
+        onClose={() => setMoreSheetOpen(false)}
+      />
+    </>
   );
 }

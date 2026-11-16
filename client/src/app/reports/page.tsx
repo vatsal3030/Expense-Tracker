@@ -15,8 +15,9 @@ import {
 import AppLayout from '@/components/layout/AppLayout';
 import { useAuth } from '@/providers/AuthProvider';
 import { exportApi, groupApi } from '@/lib/api';
-import { useRouter } from 'next/navigation';
 import { formatINR } from '@/lib/utils';
+import CategoryIcon from '@/components/common/CategoryIcon';
+import { useRouter } from 'next/navigation';
 
 export default function ReportsPage() {
   const theme = useTheme();
@@ -169,27 +170,36 @@ export default function ReportsPage() {
 
   const formatCurrency = (amount: number) => formatINR(amount);
 
+  const rawExpenses: any[] = report?.expenses || [];
   // Ensure only expenses where the user is directly involved (paid or has a positive share) are included.
   // The user's directive: personal reports must never show rows where user is not involved.
   const expensesList = useMemo(() => {
-    const raw: any[] = report?.expenses || [];
-    return raw.filter((exp: any) => {
+    return rawExpenses.filter((exp: any) => {
       const dbId = profile?.id;
       const sbId = user?.id;
+      const userEmail = (user?.email || profile?.email)?.toLowerCase();
 
-      const userShareNum = Number(exp.userShare || 0);
       const isPaidByMe = Boolean(
         exp.isPaidByMe ||
         (dbId && exp.paidById === dbId) ||
-        (sbId && exp.paidById === sbId) ||
-        (profile?.name && exp.paidBy && exp.paidBy.toLowerCase() === profile.name.toLowerCase())
+        (sbId && exp.paidById === sbId)
       );
 
-      // A personal outflow entry MUST have a positive user share or be paid by the user
-      const outflowAmount = userShareNum > 0 ? userShareNum : (isPaidByMe ? Number(exp.amount || 0) : 0);
-      return outflowAmount > 0;
+      const userShareNum = Number(exp.userShare || 0);
+      const hasPositiveShare = userShareNum > 0 || Boolean(
+        exp.shares?.some((s: any) => {
+          const sAmt = Number(s.amount || 0);
+          if (sAmt <= 0) return false;
+          if (dbId && s.userId === dbId) return true;
+          if (sbId && s.userId === sbId) return true;
+          if (userEmail && s.email && s.email.toLowerCase() === userEmail) return true;
+          return false;
+        })
+      );
+
+      return isPaidByMe || hasPositiveShare;
     });
-  }, [report?.expenses, user, profile]);
+  }, [rawExpenses, user?.id, user?.email, profile?.id, profile?.email]);
 
   const summary = useMemo(() => {
     if (!report?.summary) return null;
@@ -304,7 +314,7 @@ const getCategoryColorScale = (pct: number) => {
 
   return (
     <AppLayout>
-      <Box id="print-report-container" sx={{ pb: { xs: 4, sm: 4 }, width: '100%', maxWidth: '100%', minWidth: 0, overflowX: 'hidden' }}>
+      <Box id="print-report-container" sx={{ pb: { xs: 4, sm: 4 }, width: '100%', maxWidth: '100%', minWidth: 0, overflowX: 'clip' }}>
         {/* Print-Only Executive Header (Appears only on printed statements / PDFs) */}
         <Box
           className="print-only"
@@ -356,7 +366,7 @@ const getCategoryColorScale = (pct: number) => {
         >
           <Box>
             <Typography fontWeight={700} sx={{ fontSize: { xs: '1.2rem', sm: '1.45rem', md: '1.65rem' }, letterSpacing: '-0.02em', color: 'text.primary' }}>
-              Reports &amp; Intelligence
+              Reports
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.78rem', sm: '0.875rem' } }}>
               Comprehensive outflow analytics, category distribution, and financial statements
@@ -450,7 +460,7 @@ const getCategoryColorScale = (pct: number) => {
                 >
                   <MenuItem value="personal">Personal Expenses</MenuItem>
                   {groups.map((g) => (
-                    <MenuItem key={g.id} value={g.id}>{g.name}</MenuItem>
+                    <MenuItem key={g.id} value={g.id}>👥 {g.name}</MenuItem>
                   ))}
                 </TextField>
               </Grid>
@@ -734,6 +744,7 @@ const getCategoryColorScale = (pct: number) => {
                         >
                           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.75 }}>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                              <CategoryIcon category={cat} size={16} />
                               <Typography variant="body2" fontWeight={700} sx={{ textTransform: 'capitalize' }}>
                                 {cat.toLowerCase()}
                               </Typography>
@@ -851,6 +862,7 @@ const getCategoryColorScale = (pct: number) => {
                             <TableCell sx={{ fontSize: '0.82rem', py: 1 }}>
                               <Chip
                                 size="small"
+                                icon={<CategoryIcon category={exp.category} size={13} />}
                                 label={exp.category?.toLowerCase()}
                                 sx={{
                                   fontSize: '0.7rem',
@@ -858,6 +870,7 @@ const getCategoryColorScale = (pct: number) => {
                                   height: 22,
                                   textTransform: 'capitalize',
                                   bgcolor: isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.06)',
+                                  '& .MuiChip-icon': { ml: 0.75, mr: -0.25 },
                                 }}
                               />
                             </TableCell>

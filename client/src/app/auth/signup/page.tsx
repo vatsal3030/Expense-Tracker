@@ -30,14 +30,12 @@ import {
   SecurityOutlined,
   MarkEmailRead,
   ArrowForward,
-  FormatQuote,
-  ArrowBackIosNew,
-  ArrowForwardIos,
 } from '@mui/icons-material';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/providers/AuthProvider';
 import BrandLogo from '@/components/brand/BrandLogo';
 import CategoryCycleLoader from '@/components/common/CategoryCycleLoader';
+import AuthPreviewCard from '@/components/auth/AuthPreviewCard';
 
 function GoogleIcon() {
   return (
@@ -62,45 +60,6 @@ function GoogleIcon() {
   );
 }
 
-const REVIEWS = [
-  {
-    quote: "FairShare completely removed the awkwardness of chasing flatmates for rent and utilities. 1-click UPI QR settlements make it effortless.",
-    author: "Alex Rivera",
-    role: "Software Engineer",
-    location: "Mumbai • Flat 402",
-    rating: 5,
-    avatar: "AR",
-    color: "#059669",
-  },
-  {
-    quote: "We used FairShare for our 10-person Goa trip. The debt simplification is magic—it turned 45 messy transactions into just 3 clean settlements.",
-    author: "Priya Sharma",
-    role: "Product Designer",
-    location: "Bangalore",
-    rating: 5,
-    avatar: "PS",
-    color: "#3B82F6",
-  },
-  {
-    quote: "No ads, snappy UI, and dark mode looks incredible. Having unique usernames makes adding friends and splitting bills seamless.",
-    author: "Rohan Mehta",
-    role: "Startup Founder",
-    location: "Delhi",
-    rating: 5,
-    avatar: "RM",
-    color: "#8B5CF6",
-  },
-  {
-    quote: "The monthly PDF export and category breakdown saved our apartment hours at tax time. It's the most dependable financial utility we use.",
-    author: "Kavita Patel",
-    role: "Creative Director",
-    location: "Pune",
-    rating: 5,
-    avatar: "KP",
-    color: "#F59E0B",
-  },
-];
-
 function SignupForm() {
   const theme = useTheme();
   const router = useRouter();
@@ -119,17 +78,8 @@ function SignupForm() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
-  const [reviewIdx, setReviewIdx] = useState(1);
 
   const isLight = theme.palette.mode === 'light';
-
-  // Auto-rotate reviews every 4.5 seconds
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setReviewIdx((prev) => (prev + 1) % REVIEWS.length);
-    }, 4500);
-    return () => clearInterval(timer);
-  }, []);
 
   useEffect(() => {
     if (refCode) {
@@ -212,20 +162,17 @@ function SignupForm() {
     if (res.error) setError(res.error);
   };
 
-  const currentReview = REVIEWS[reviewIdx];
-
   return (
     <Box
       sx={{
-        height: '100vh',
-        maxHeight: '100vh',
+        minHeight: '100dvh',
         display: 'flex',
         flexDirection: { xs: 'column', md: 'row' },
         bgcolor: isLight ? '#F8FAFC' : '#080C14',
-        overflow: 'hidden',
+        overflowX: 'clip',
       }}
     >
-      {/* LEFT FORM PANEL (Compact, Zero-Scroll on Standard Displays) */}
+      {/* LEFT FORM PANEL (Compact, Natural Document Scroll) */}
       <Box
         sx={{
           flex: { xs: '1 1 auto', md: '0 0 50%', lg: '0 0 46%' },
@@ -234,11 +181,9 @@ function SignupForm() {
           justifyContent: 'center',
           alignItems: 'center',
           px: { xs: 2.5, sm: 4, md: 5 },
-          py: { xs: 2, sm: 2.5 },
-          height: '100%',
-          maxHeight: '100vh',
+          py: { xs: 3, sm: 4 },
+          minHeight: '100dvh',
           boxSizing: 'border-box',
-          overflowY: 'auto',
           zIndex: 2,
         }}
       >
@@ -246,6 +191,19 @@ function SignupForm() {
           {/* Header Brand Bar */}
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
             <BrandLogo size="sm" asLink={false} />
+            <Chip
+              label="Free Forever"
+              size="small"
+              sx={{
+                height: 20,
+                fontSize: '0.65rem',
+                fontWeight: 700,
+                bgcolor: isLight ? 'rgba(5, 150, 105, 0.08)' : 'rgba(16, 185, 129, 0.1)',
+                color: isLight ? '#059669' : '#34D399',
+                border: `1px solid ${isLight ? 'rgba(5, 150, 105, 0.2)' : 'rgba(52, 211, 153, 0.25)'}`,
+                borderRadius: 1.5,
+              }}
+            />
           </Box>
 
           {/* Heading */}
@@ -671,12 +629,12 @@ function SignupForm() {
                   gap: 0.75,
                   mt: 2,
                   pt: 1.5,
-                  borderTop: '1px solid var(--hairline)',
+                  borderTop: `1px solid ${isLight ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.05)'}`,
                 }}
               >
-                <SecurityOutlined sx={{ fontSize: 14, color: 'var(--ink-2)' }} />
-                <Typography variant="caption" sx={{ fontSize: '0.75rem', color: 'var(--ink-2)' }}>
-                  Secured by Supabase Auth
+                <SecurityOutlined sx={{ fontSize: 14, color: 'text.secondary', opacity: 0.7 }} />
+                <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.68rem', opacity: 0.8 }}>
+                  Secured by Supabase Auth • Terms &amp; Privacy
                 </Typography>
               </Box>
             </>
@@ -684,7 +642,7 @@ function SignupForm() {
         </Box>
       </Box>
 
-      {/* RIGHT HERO PANEL: Static Liquid Glass Preview */}
+      {/* RIGHT HERO PANEL (Glass Preview of the Application) */}
       <Box
         sx={{
           display: { xs: 'none', md: 'flex' },
@@ -694,87 +652,31 @@ function SignupForm() {
           justifyContent: 'center',
           alignItems: 'center',
           p: { md: 5, lg: 7 },
-          height: '100%',
-          maxHeight: '100vh',
+          minHeight: '100dvh',
           boxSizing: 'border-box',
           overflow: 'hidden',
-          borderLeft: '1px solid var(--hairline)',
+          background: isLight
+            ? 'linear-gradient(145deg, #F0FDF4 0%, #E2E8F0 50%, #ECFDF5 100%)'
+            : 'linear-gradient(145deg, #05080E 0%, #0A111E 50%, #061916 100%)',
+          borderLeft: `1px solid ${isLight ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.08)'}`,
         }}
       >
-        <Box sx={{ width: '100%', maxWidth: 440, position: 'relative', zIndex: 1 }}>
-          <Box
-            className="glass"
-            sx={{
-              p: 3,
-              borderRadius: 'var(--r-xl)',
-              border: '1px solid var(--hairline)',
-              boxShadow: 'var(--shadow-2)',
-            }}
-          >
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-              <Typography variant="caption" sx={{ color: 'var(--ink-2)', textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600 }}>
-                Sample Preview
-              </Typography>
-              <Chip label="Live Demo" size="small" sx={{ height: 20, fontSize: '0.65rem', bgcolor: 'rgba(52, 211, 153, 0.12)', color: 'var(--accent)', border: '1px solid rgba(52, 211, 153, 0.25)' }} />
-            </Box>
+        {/* Subtle Ambient Vignette */}
+        <Box
+          sx={{
+            position: 'absolute',
+            width: 450,
+            height: 450,
+            borderRadius: '50%',
+            background: 'radial-gradient(circle, rgba(16, 185, 129, 0.14) 0%, transparent 70%)',
+            top: '-5%',
+            right: '-5%',
+            filter: 'blur(70px)',
+            pointerEvents: 'none',
+          }}
+        />
 
-            <Box sx={{ mb: 3 }}>
-              <Typography variant="caption" sx={{ color: 'var(--ink-2)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                Group Spending
-              </Typography>
-              <Typography sx={{ fontSize: '28px', fontWeight: 600, color: 'var(--ink-0)', fontVariantNumeric: 'tabular-nums', mt: 0.5 }}>
-                ₹8,640
-              </Typography>
-              <Typography variant="caption" sx={{ color: 'var(--ink-1)' }}>
-                4 friends • All balances reconciled
-              </Typography>
-            </Box>
-
-            <Typography variant="caption" sx={{ color: 'var(--ink-2)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.06em', display: 'block', mb: 1 }}>
-              Optimized Settlements
-            </Typography>
-
-            <Stack spacing={1}>
-              {[
-                { title: 'Settle with Sumeet', payer: 'Direct UPI transfer', amount: '₹1,450', isPos: true },
-                { title: 'Settle with Prince', payer: 'Direct UPI transfer', amount: '₹820', isPos: true },
-              ].map((row, i) => (
-                <Box
-                  key={i}
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    p: 1.25,
-                    borderRadius: 'var(--r-sm)',
-                    bgcolor: 'rgba(255, 255, 255, 0.04)',
-                    border: '1px solid var(--hairline)',
-                  }}
-                >
-                  <Box>
-                    <Typography variant="body2" fontWeight={600} sx={{ color: 'var(--ink-0)', fontSize: '0.85rem' }}>
-                      {row.title}
-                    </Typography>
-                    <Typography variant="caption" sx={{ color: 'var(--ink-2)', fontSize: '0.75rem' }}>
-                      {row.payer}
-                    </Typography>
-                  </Box>
-                  <Typography
-                    variant="body2"
-                    fontWeight={600}
-                    sx={{
-                      color: 'var(--accent)',
-                      fontVariantNumeric: 'tabular-nums',
-                      fontSize: '0.85rem',
-                    }}
-                  >
-                    {row.amount}
-                  </Typography>
-                </Box>
-              ))}
-            </Stack>
-          </Box>
-        </Box>
+        <AuthPreviewCard />
       </Box>
     </Box>
   );

@@ -1,0 +1,123 @@
+/* Owino Motion System Keyframes & Utilities */
+:root {
+  --dur-instant: 80ms;
+  --dur-fast: 150ms;
+  --dur-base: 240ms;
+  --dur-slow: 400ms;
+  --dur-hero: 700ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes ripple {
+  0% { transform: scale(0.9); opacity: 0.35; }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(2px); }
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes flash {
+  from { background-color: rgba(52, 211, 153, 0.20); }
+  to { background-color: transparent; }
+}
+
+@keyframes sheet-in {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+
+@keyframes shimmer {
+  from { background-position: -200% 0; }
+  to { background-position: 200% 0; }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes sweep {
+  from { transform: translateX(-120%); }
+  to { transform: translateX(220%); }
+}
+
+/* Result Mark Choreography */
+.mark-ring,
+.mark-check,
+.mark-cross {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  stroke: var(--mark-color, #10B981);
+}
+
+.mark-ring {
+  animation: draw 450ms var(--ease-out) 80ms forwards;
+}
+
+.mark-check {
+  animation: draw 280ms var(--ease-out) 320ms forwards;
+}
+
+.mark-cross {
+  animation: draw 220ms var(--ease-out) 320ms forwards;
+}
+
+.mark-fill {
+  fill: var(--mark-color, #10B981);
+  opacity: 0;
+  animation: fade-up 300ms ease-out 300ms forwards;
+  fill-opacity: 0.18;
+}
+
+[data-status="error"] {
+  --mark-color: #EF4444;
+}
+
+[data-status="pending"],
+[data-status="neutral"] {
+  --mark-color: #94A3B8;
+}
+
+[data-status="error"] .mark-wrap {
+  animation: shake 360ms 700ms;
+}
+
+/* Reduced Motion Fallback */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+  }
+  .mark-ring,
+  .mark-check,
+  .mark-cross {
+    stroke-dashoffset: 0 !important;
+  }
+}
+

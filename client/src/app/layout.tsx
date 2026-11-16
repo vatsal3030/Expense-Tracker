@@ -6,6 +6,7 @@ import { SocketProvider } from '@/providers/SocketProvider';
 import { OnboardingProvider } from '@/providers/OnboardingProvider';
 import GuidedTourOverlay from '@/components/onboarding/GuidedTourOverlay';
 import CookieConsentBanner from '@/components/common/CookieConsentBanner';
+import { MobileMotionProvider } from '@/providers/MobileMotionProvider';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://16.192.15.202.sslip.io'),
@@ -64,10 +65,9 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#0f172a' },
-    { media: '(prefers-color-scheme: dark)', color: '#0f172a' },
-  ],
+  viewportFit: 'cover',
+  themeColor: '#070b0d',
+  colorScheme: 'dark',
 };
 
 export default function RootLayout({
@@ -76,12 +76,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark" suppressHydrationWarning data-scroll-behavior="smooth">
+    <html lang="en" className="dark" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap"
           rel="stylesheet"
         />
         <script
@@ -158,18 +158,20 @@ export default function RootLayout({
         />
       </head>
       <body>
-        <div className="ambient" aria-hidden="true" />
         <ThemeProvider>
           <AuthProvider>
             <SocketProvider>
               <OnboardingProvider>
-                {children}
-                <GuidedTourOverlay />
-                <CookieConsentBanner />
+                <MobileMotionProvider>
+                  {children}
+                  <GuidedTourOverlay />
+                  <CookieConsentBanner />
+                </MobileMotionProvider>
               </OnboardingProvider>
             </SocketProvider>
           </AuthProvider>
         </ThemeProvider>
+        <div id="overlay-root"></div>
       </body>
     </html>
   );

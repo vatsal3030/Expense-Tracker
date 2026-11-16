@@ -20,14 +20,14 @@ import {
 import AppLayout from '@/components/layout/AppLayout';
 import { useAuth } from '@/providers/AuthProvider';
 import { groupApi, settlementApi, expenseApi } from '@/lib/api';
-import { formatShortName } from '@/lib/utils';
+import { formatShortName, shortName } from '@/lib/utils';
 import { useRouter, useParams } from 'next/navigation';
 import UpiPaymentModal from '@/components/settlement/UpiPaymentModal';
 import QrCodeModal from '@/components/common/QrCodeModal';
 import SplitwiseExpenseItem from '@/components/expense/SplitwiseExpenseItem';
-import SmartQuickAddBar from '@/components/expense/SmartQuickAddBar';
 import { useSocket } from '@/providers/SocketProvider';
 import { useDataRefresh, triggerDataRefresh } from '@/lib/events';
+import { routes } from '@/lib/routes';
 
 function GroupDetailSkeleton() {
   const theme = useTheme();
@@ -109,12 +109,6 @@ function GroupDetailSkeleton() {
 }
 
 const GROUP_TYPES = ['HOME', 'TRIP', 'COUPLE', 'OFFICE', 'FRIENDS', 'FAMILY', 'PROJECT', 'OTHER'];
-
-const CATEGORY_EMOJI: Record<string, string> = {
-  FOOD: '🍔', TRANSPORT: '🚗', ENTERTAINMENT: '🎬', SHOPPING: '🛍️',
-  UTILITIES: '💡', RENT: '🏠', HEALTH: '💊', EDUCATION: '📚',
-  TRAVEL: '✈️', GROCERIES: '🛒', SUBSCRIPTIONS: '📱', GENERAL: '📋', OTHER: '📌',
-};
 
 function GroupDetailContent() {
   const theme = useTheme();
@@ -445,12 +439,12 @@ function GroupDetailContent() {
       if (!aInvolved && bInvolved) return 1;
       return (b.amount || 0) - (a.amount || 0);
     });
-  }, [balances, isCurrentUser]);
+  }, [balances?.simplifiedDebts, isCurrentUser]);
 
   const userSimplifiedDebtsCount = useMemo(() => {
     if (!balances?.simplifiedDebts || !Array.isArray(balances.simplifiedDebts)) return 0;
     return balances.simplifiedDebts.filter((d: any) => isCurrentUser(d.from) || isCurrentUser(d.to)).length;
-  }, [balances, isCurrentUser]);
+  }, [balances?.simplifiedDebts, isCurrentUser]);
 
   const [memberMenuAnchorEl, setMemberMenuAnchorEl] = useState<null | HTMLElement>(null);
   const [selectedMember, setSelectedMember] = useState<any>(null);
@@ -586,7 +580,7 @@ function GroupDetailContent() {
       });
     }
 
-    setToastMessage(`Settlement of ${formatCurrency(amount)} recorded! ⚡`);
+    setToastMessage(`Settlement of ${formatCurrency(amount)} recorded.`);
 
     try {
       const idempotencyKey = `settle_${group.id}_${toUserId}_${Date.now()}`;
@@ -939,7 +933,7 @@ function GroupDetailContent() {
                 },
               }}
             >
-              <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>Group </Box>QR
+              {isMobile ? 'QR' : 'Group QR'}
             </Button>
             {(!group?.onlyAdminInvite || isGroupAdmin) ? (
               <Button
@@ -962,7 +956,7 @@ function GroupDetailContent() {
                   },
                 }}
               >
-                Invite<Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}> People</Box>
+                {isMobile ? 'Invite' : 'Invite people'}
               </Button>
             ) : (
               <Tooltip title="Only group administrators can invite new members">
@@ -1008,7 +1002,7 @@ function GroupDetailContent() {
                 '&:hover': { bgcolor: isLight ? '#047857' : '#059669' },
               }}
             >
-              <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>Add </Box>Expense
+              {isMobile ? 'Add' : 'Add expense'}
             </Button>
           </Box>
         </Box>
@@ -1134,7 +1128,7 @@ function GroupDetailContent() {
                   {balances?.simplifiedDebts?.length || 0} Pending
                 </Typography>
                 <Typography variant="caption" color="text.secondary" sx={{ display: { xs: 'none', md: 'block' }, mt: 0.25, fontSize: '0.72rem' }}>
-                  Greedy cash-flow active
+                  Simplified debts
                 </Typography>
               </Box>
               <Button
@@ -1210,9 +1204,9 @@ function GroupDetailContent() {
                 },
               }}
             >
-              <Tab label={`Expenses (${group?.expenses?.length || 0})`} />
-              <Tab label={isMobile ? `Balances (${balances?.balances?.length || 0})` : `Balances & Settle Up (${balances?.balances?.length || 0})`} />
-              <Tab label={`Members (${group?.members?.length || 0})`} />
+              <Tab label="Expenses" />
+              <Tab label="Balances" />
+              <Tab label="Members" />
               <Tab label="Settings" />
             </Tabs>
           </Box>
@@ -1221,15 +1215,8 @@ function GroupDetailContent() {
         {/* TAB 0: EXPENSES & COMMAND HUB */}
         {activeTab === 0 && (
           <Grid container spacing={3}>
-            {/* Main Stream: Quick Add & Expenses List */}
+            {/* Main Stream: Expenses List */}
             <Grid size={{ xs: 12, lg: 7.5, xl: 8 }}>
-              {/* Smart Quick-Add Bar scoped to this group */}
-              <SmartQuickAddBar
-                initialGroupId={group?.id}
-                onExpenseCreated={fetchGroup}
-                placeholder={`e.g. "Dinner 1200" or "Taxi 350" in ${group?.name || 'group'}`}
-              />
-
               {/* Expense Stream Card */}
               <Card
                 className="glass-secondary glass-specular-top"
@@ -1288,7 +1275,7 @@ function GroupDetailContent() {
                                   showGroupTag={false}
                                   canEdit={canEdit}
                                   canDelete={canDelete}
-                                  onClick={() => router.push(`/expenses?id=${exp.id}`)}
+                                  onClick={() => router.push(routes.expenseDetail(exp.id))}
                                   onEdit={() => router.push(`/expenses/new?edit=${exp.id}&groupId=${group.id}`)}
                                   onDelete={() => handleDeleteGroupExpense(exp.id)}
                                   onClone={() => router.push(`/expenses/new?clone=${exp.id}&groupId=${group.id}`)}
@@ -1548,49 +1535,37 @@ function GroupDetailContent() {
                     />
                   </Box>
 
-                  {(() => {
-                    const relevantDebts = sortedSimplifiedDebts.filter((d: any) =>
-                      isCurrentUser(d.from) || isCurrentUser(d.to) ||
-                      d.from?.name?.toLowerCase() === 'you' || d.to?.name?.toLowerCase() === 'you'
-                    );
-                    const debtsToShow = relevantDebts.length > 0 ? relevantDebts.slice(0, 4) : sortedSimplifiedDebts.slice(0, 3);
-
-                    if (debtsToShow.length === 0) {
-                      return (
-                        <Typography variant="caption" color="text.secondary">
-                          No outstanding debts. Everyone is fully squared away!
-                        </Typography>
-                      );
-                    }
-
-                    return (
-                      <List disablePadding>
-                        {debtsToShow.map((d: any, idx: number) => {
-                          const fromMe = isCurrentUser(d.from);
-                          const toMe = isCurrentUser(d.to);
-                          const fromShort = formatShortName(d.from?.name);
-                          const toShort = formatShortName(d.to?.name);
-                          const isFromMe = fromMe || fromShort?.toLowerCase() === 'you' || d.from?.name?.toLowerCase() === 'you';
-                          const isToMe = toMe || toShort?.toLowerCase() === 'you' || d.to?.name?.toLowerCase() === 'you';
-                          return (
-                            <ListItem key={idx} disablePadding sx={{ py: 0.85, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
-                                <Avatar sx={{ width: 24, height: 24, fontSize: '0.72rem', bgcolor: alpha(theme.palette.primary.main, 0.15), color: theme.palette.primary.main }}>
-                                  {(d.from?.name?.charAt(0) || '?').toUpperCase()}
-                                </Avatar>
-                                <Typography variant="body2" sx={{ fontSize: '0.8rem' }} noWrap>
-                                  <strong>{isFromMe ? 'You' : fromShort}</strong> {isFromMe ? 'owe' : 'owes'} <strong>{isToMe ? 'you' : toShort}</strong>
-                                </Typography>
-                              </Box>
-                              <Typography variant="body2" fontWeight={800} sx={{ color: isFromMe ? '#EF4444' : isToMe ? '#10B981' : 'text.primary', ml: 1, flexShrink: 0, fontSize: '0.825rem' }}>
-                                {formatCurrency(d.amount)}
+                  {sortedSimplifiedDebts.length > 0 ? (
+                    <List disablePadding>
+                      {sortedSimplifiedDebts.slice(0, 4).map((d: any, idx: number) => {
+                        const fromMe = isCurrentUser(d.from);
+                        const toMe = isCurrentUser(d.to);
+                        const fromShort = shortName(d.from?.name);
+                        const toShort = shortName(d.to?.name);
+                        const isFromMe = fromMe || fromShort?.toLowerCase() === 'you' || d.from?.name?.toLowerCase() === 'you';
+                        const isToMe = toMe || toShort?.toLowerCase() === 'you' || d.to?.name?.toLowerCase() === 'you';
+                        return (
+                          <ListItem key={idx} disablePadding sx={{ py: 0.85, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+                              <Avatar sx={{ width: 24, height: 24, fontSize: '0.72rem', bgcolor: alpha(theme.palette.primary.main, 0.15), color: theme.palette.primary.main }}>
+                                {(d.from?.name?.charAt(0) || '?').toUpperCase()}
+                              </Avatar>
+                              <Typography variant="body2" sx={{ fontSize: '0.8rem' }} noWrap>
+                                <strong>{isFromMe ? 'You' : fromShort}</strong> {isFromMe ? 'owe' : 'owes'} <strong>{isToMe ? 'You' : toShort}</strong>
                               </Typography>
-                            </ListItem>
-                          );
-                        })}
-                      </List>
-                    );
-                  })()}
+                            </Box>
+                            <Typography variant="body2" fontWeight={800} sx={{ color: isFromMe ? '#EF4444' : isToMe ? '#10B981' : 'text.primary', ml: 1, flexShrink: 0, fontSize: '0.825rem' }}>
+                              {formatCurrency(d.amount)}
+                            </Typography>
+                          </ListItem>
+                        );
+                      })}
+                    </List>
+                  ) : (
+                    <Typography variant="caption" color="text.secondary">
+                      No outstanding debts. Everyone is fully squared away!
+                    </Typography>
+                  )}
                 </Card>
 
                 {/* 3. Members Quick View & WhatsApp Admin Controls */}
@@ -1976,7 +1951,7 @@ function GroupDetailContent() {
                                   <>
                                     <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
                                       <Typography variant="body2" fontWeight={700} noWrap>
-                                        {memberName} {isSelf && '(You)'}
+                                        {shortName(memberName)} {isSelf && '(You)'}
                                       </Typography>
                                       {displayHandle && (
                                         <Chip

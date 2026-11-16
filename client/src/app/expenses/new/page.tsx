@@ -13,6 +13,7 @@ import {
   AttachMoney, Person, CalendarToday, Notes, PieChart,
   Percent, Functions, Balance, Refresh,
   DeleteSweep, Calculate, ErrorOutlined, FlashOn, ContentCopy,
+  Search, CheckBox, CheckBoxOutlineBlank,
 } from '@mui/icons-material';
 import AppLayout from '@/components/layout/AppLayout';
 import { useAuth } from '@/providers/AuthProvider';
@@ -21,6 +22,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { triggerDataRefresh } from '@/lib/events';
 import ItemizedBillSplitModal from '@/components/expense/ItemizedBillSplitModal';
 import { UtensilsCrossed } from 'lucide-react';
+import CategoryIcon from '@/components/common/CategoryIcon';
+import Sheet from '@/components/ui/Sheet';
+import { shortName, sortGroups } from '@/lib/utils';
 
 function NewExpenseSkeleton() {
   return (
@@ -127,13 +131,6 @@ const CATEGORIES = [
   'GIFTS', 'GENERAL', 'OTHER',
 ];
 
-const CATEGORY_EMOJI: Record<string, string> = {
-  FOOD: '🍔', TRANSPORT: '🚗', ENTERTAINMENT: '🎬', SHOPPING: '🛍️',
-  UTILITIES: '💡', RENT: '🏠', HEALTH: '💊', EDUCATION: '📚',
-  TRAVEL: '✈️', GROCERIES: '🛒', SUBSCRIPTIONS: '📱', INSURANCE: '🛡️',
-  GIFTS: '🎁', GENERAL: '📋', OTHER: '📌',
-};
-
 const DRAFT_KEY = 'owino_expense_new_draft';
 
 type SplitType = 'EQUAL' | 'EXACT' | 'PERCENTAGE' | 'SHARES' | 'ADJUSTMENT';
@@ -179,6 +176,8 @@ function NewExpenseContent() {
   const [draftRestored, setDraftRestored] = useState(false);
   const [availableDraft, setAvailableDraft] = useState<any | null>(null);
   const [itemizedModalOpen, setItemizedModalOpen] = useState(false);
+  const [participantPickerOpen, setParticipantPickerOpen] = useState(false);
+  const [participantSearch, setParticipantSearch] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [loadingInitial, setLoadingInitial] = useState(true);
@@ -541,6 +540,8 @@ function NewExpenseContent() {
     return isNaN(parsed) || parsed <= 0 ? 0 : parsed;
   }, [amount]);
 
+  const sortedGroups = useMemo(() => sortGroups(groups), [groups]);
+
   const activeMembers = useMemo(() => {
     return selectedGroupMembers.filter((m) => {
       const uid = m.user?.id || m.userId;
@@ -552,11 +553,24 @@ function NewExpenseContent() {
     const count = activeMembers.length || 1;
     const round2 = (num: number) => Math.round(num * 100) / 100;
 
+    // Pristine or empty amount: calm neutral status, never red error
+    if (numericTotal <= 0) {
+      return {
+        isValid: true,
+        isPristine: true,
+        perPerson: 0,
+        remainder: 0,
+        totalAllocated: 0,
+        diff: 0,
+        message: `${activeMembers.length} ${activeMembers.length === 1 ? 'member' : 'members'} included in split`,
+      };
+    }
+
     if (splitType === 'EQUAL') {
       const perPerson = Math.floor((numericTotal / count) * 100) / 100;
       const remainder = round2(numericTotal - perPerson * count);
       return {
-        isValid: numericTotal > 0 && count > 0,
+        isValid: count > 0,
         perPerson,
         remainder,
         totalAllocated: numericTotal,
@@ -579,7 +593,7 @@ function NewExpenseContent() {
         totalAllocated: roundedSum,
         diff,
         message: isValid
-          ? 'Exact amounts match total bill perfectly (100% balanced) ✓'
+          ? 'Exact amounts match total bill perfectly (100% balanced)'
           : diff > 0
           ? `Remaining to allocate: ₹${diff.toFixed(2)}`
           : `Over allocated by ₹${Math.abs(diff).toFixed(2)}`,
@@ -600,7 +614,7 @@ function NewExpenseContent() {
         totalAllocated: (numericTotal * roundedPercent) / 100,
         diff: diffPercent,
         message: isValid
-          ? '100% of the total amount allocated ✓'
+          ? '100% of the total amount allocated'
           : diffPercent > 0
           ? `${diffPercent.toFixed(1)}% remaining to assign`
           : `${Math.abs(diffPercent).toFixed(1)}% over 100%`,
@@ -1009,11 +1023,11 @@ function NewExpenseContent() {
                 <ArrowBack fontSize="small" />
               </IconButton>
               <Box>
-                <Typography variant="h4" fontWeight={800} sx={{ letterSpacing: '-0.02em', color: 'var(--ink-0)', fontSize: { xs: '1.2rem', sm: '1.5rem', md: '1.85rem' } }}>
+                <Typography variant="h4" fontWeight={800} sx={{ letterSpacing: '-0.02em', color: 'text.primary', fontSize: { xs: '1.2rem', sm: '1.5rem', md: '1.85rem' } }}>
                   {isEditMode ? 'Edit Expense' : 'Add New Expense'}
                 </Typography>
-                <Typography variant="body2" sx={{ color: 'var(--ink-1)', fontSize: { xs: '0.75rem', sm: '0.85rem' } }}>
-                  {isEditMode ? 'Update bill details and participant shares' : 'Split expenses fairly across group members'}
+                <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.85rem' } }}>
+                  {isEditMode ? 'Update bill details, adjust shares, or add newly joined group members' : 'Exact mathematical splits with zero calculation errors'}
                 </Typography>
               </Box>
             </Box>
@@ -1124,26 +1138,50 @@ function NewExpenseContent() {
                       <Typography variant="subtitle2" fontWeight={750} sx={{ color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '0.05em', fontSize: '0.68rem' }}>
                         1. Expense Details
                       </Typography>
-                      <Button
-                        type="button"
-                        size="small"
-                        startIcon={<UtensilsCrossed size={13} />}
-                        onClick={() => router.push(groupId ? `/expenses/split-bill?groupId=${groupId}` : '/expenses/split-bill')}
-                        sx={{
-                          textTransform: 'none',
-                          fontWeight: 700,
-                          fontSize: '0.72rem',
-                          color: emeraldColor,
-                          bgcolor: emeraldBg,
-                          border: `1px solid ${emeraldBorder}`,
-                          borderRadius: 2,
-                          py: 0.25,
-                          px: 1,
-                          '&:hover': { bgcolor: isLight ? 'rgba(5, 150, 105, 0.15)' : 'rgba(16, 185, 129, 0.22)' },
-                        }}
-                      >
-                        Itemized Bill Splitter
-                      </Button>
+                      {/* Mode switch: Simple | Itemized */}
+                      <Box sx={{ display: 'inline-flex', p: 0.5, borderRadius: 2, bgcolor: isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.05)', border: `1px solid ${theme.palette.divider}` }}>
+                        <Button
+                          type="button"
+                          size="small"
+                          sx={{
+                            textTransform: 'none',
+                            fontWeight: 700,
+                            fontSize: '0.72rem',
+                            color: '#FFFFFF',
+                            bgcolor: isLight ? '#059669' : '#10B981',
+                            borderRadius: 1.5,
+                            py: 0.25,
+                            px: 1.25,
+                            minWidth: 0,
+                            '&:hover': { bgcolor: isLight ? '#047857' : '#059669' },
+                          }}
+                        >
+                          Simple
+                        </Button>
+                        <Button
+                          type="button"
+                          size="small"
+                          onClick={() => {
+                            try {
+                              sessionStorage.setItem('owino_draft_expense', JSON.stringify({ description, amount, category, groupId }));
+                            } catch {}
+                            router.push(groupId ? `/expenses/split-bill?groupId=${groupId}` : '/expenses/split-bill');
+                          }}
+                          sx={{
+                            textTransform: 'none',
+                            fontWeight: 600,
+                            fontSize: '0.72rem',
+                            color: 'text.secondary',
+                            borderRadius: 1.5,
+                            py: 0.25,
+                            px: 1.25,
+                            minWidth: 0,
+                            '&:hover': { color: 'text.primary', bgcolor: isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.04)' },
+                          }}
+                        >
+                          Itemized
+                        </Button>
+                      </Box>
                     </Box>
                     <Grid container spacing={{ xs: 1.5, sm: 2 }}>
                       <Grid size={{ xs: 12, sm: 8 }}>
@@ -1201,7 +1239,7 @@ function NewExpenseContent() {
                           {CATEGORIES.map((cat) => (
                             <MenuItem key={cat} value={cat}>
                               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-                                <span style={{ fontSize: '1rem' }}>{CATEGORY_EMOJI[cat]}</span>
+                                <CategoryIcon category={cat} size={15} />
                                 <Typography variant="body2" fontWeight={500} sx={{ fontSize: '0.825rem' }}>
                                   {cat.charAt(0) + cat.slice(1).toLowerCase()}
                                 </Typography>
@@ -1249,15 +1287,14 @@ function NewExpenseContent() {
                           disabled={Boolean(preselectedGroupId || isEditMode)}
                           helperText={
                             preselectedGroupId
-                              ? '🔒 Locked to this group'
+                              ? 'Locked to this group'
                               : isEditMode
-                              ? '🔒 Locked for edit'
+                              ? 'Locked for edit'
                               : undefined
                           }
                           slotProps={{ inputLabel: { shrink: true } }}
                         >
-                          <MenuItem value="">👤 Direct with Friends (No group)</MenuItem>
-                          {groups.map((g) => (
+                          {sortedGroups.map((g) => (
                             <MenuItem key={g.id} value={g.id}>
                               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                                 <GroupIcon fontSize="small" sx={{ color: emeraldColor }} />
@@ -1265,6 +1302,13 @@ function NewExpenseContent() {
                               </Box>
                             </MenuItem>
                           ))}
+                          <Divider sx={{ my: 0.5 }} />
+                          <MenuItem value="">
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                              <Person sx={{ fontSize: 18, color: 'text.secondary' }} />
+                              <Typography variant="body2" sx={{ fontSize: '0.825rem', color: 'text.secondary' }}>Personal (no group)</Typography>
+                            </Box>
+                          </MenuItem>
                         </TextField>
                       </Grid>
 
@@ -1281,14 +1325,15 @@ function NewExpenseContent() {
                           {selectedGroupMembers.map((m: any) => {
                             const uid = m.user?.id || m.userId;
                             const isYou = uid === user?.id || uid === profile?.id;
+                            const memberName = shortName(m.user?.name || (isYou ? 'You' : 'Member'));
                             return (
                               <MenuItem key={uid} value={uid}>
                                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                                   <Avatar src={m.user?.avatarUrl} sx={{ width: 20, height: 20, fontSize: '0.65rem', bgcolor: emeraldColor, color: '#FFFFFF' }}>
-                                    {m.user?.name?.charAt(0) || '?'}
+                                    {memberName.charAt(0) || '?'}
                                   </Avatar>
                                   <Typography variant="body2" fontWeight={isYou ? 700 : 500} sx={{ fontSize: '0.825rem' }}>
-                                    {m.user?.name} {isYou ? '(You)' : m.user?.username ? `(@${m.user.username})` : m.user?.email ? `(${m.user.email.split('@')[0]})` : ''}
+                                    {memberName} {isYou ? '(You)' : ''}
                                   </Typography>
                                 </Box>
                               </MenuItem>
@@ -1298,17 +1343,44 @@ function NewExpenseContent() {
                       </Grid>
                     </Grid>
 
-                    {/* Member selection chips */}
+                    {/* Member selection chips: Selected participants only */}
                     <Box sx={{ mt: 2 }}>
-                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1, fontWeight: 600, fontSize: '0.72rem' }}>
-                        Select members included ({selectedMemberIds.length} of {selectedGroupMembers.length} selected):
-                      </Typography>
-                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
-                        {selectedGroupMembers.map((m: any) => {
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+                        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, fontSize: '0.72rem' }}>
+                          With participants:
+                        </Typography>
+                        <Button
+                          type="button"
+                          size="small"
+                          variant="text"
+                          onClick={() => setParticipantPickerOpen(true)}
+                          sx={{ textTransform: 'none', fontSize: '0.75rem', fontWeight: 650, color: emeraldColor, p: 0, minWidth: 0 }}
+                        >
+                          Edit ({selectedMemberIds.length})
+                        </Button>
+                      </Box>
+                      <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 0.75 }}>
+                        {selectedMemberIds.length === selectedGroupMembers.length && selectedGroupMembers.length > 0 ? (
+                          <Chip
+                            size="small"
+                            label={`Everyone (${selectedGroupMembers.length})`}
+                            onClick={() => setParticipantPickerOpen(true)}
+                            sx={{
+                              bgcolor: emeraldBg,
+                              color: emeraldText,
+                              borderColor: emeraldBorder,
+                              fontWeight: 650,
+                              fontSize: '0.75rem',
+                              height: 28,
+                              cursor: 'pointer',
+                            }}
+                          />
+                        ) : null}
+
+                        {activeMembers.slice(0, 6).map((m: any) => {
                           const uid = m.user?.id || m.userId;
-                          const isSelected = selectedMemberIds.includes(uid);
                           const isCurrentUser = uid === user?.id || uid === profile?.id;
-                          const handleTag = m.user?.username ? `@${m.user.username}` : m.user?.email ? m.user.email.split('@')[0] : '';
+                          const displayName = shortName(m.user?.name || (isCurrentUser ? 'You' : 'Member'));
 
                           return (
                             <Chip
@@ -1320,34 +1392,43 @@ function NewExpenseContent() {
                                   sx={{
                                     width: 20,
                                     height: 20,
-                                    bgcolor: isSelected ? emeraldColor : theme.palette.divider,
+                                    bgcolor: emeraldColor,
                                     color: '#FFFFFF',
                                     fontSize: '0.65rem',
                                   }}
                                 >
-                                  {m.user?.name?.charAt(0) || '?'}
+                                  {displayName.charAt(0)}
                                 </Avatar>
                               }
-                              label={isCurrentUser ? `${m.user?.name} (You)` : handleTag ? `${m.user?.name} (${handleTag})` : m.user?.name}
-                              onClick={() => toggleMemberSelection(uid)}
-                              variant={isSelected ? 'filled' : 'outlined'}
+                              label={isCurrentUser ? `${displayName} (You)` : displayName}
+                              onClick={() => setParticipantPickerOpen(true)}
                               sx={{
-                                fontWeight: isSelected ? 700 : 500,
+                                fontWeight: 600,
                                 fontSize: '0.75rem',
                                 height: 28,
-                                bgcolor: isSelected ? emeraldBg : 'transparent',
-                                borderColor: isSelected ? emeraldBorder : theme.palette.divider,
-                                color: isSelected ? emeraldText : 'text.secondary',
+                                bgcolor: 'rgba(255,255,255,0.04)',
+                                borderColor: 'rgba(255,255,255,0.1)',
                                 cursor: 'pointer',
-                                transition: 'all 0.18s ease',
-                                '&:hover': {
-                                  bgcolor: isSelected ? alpha(emeraldColor, 0.22) : alpha(theme.palette.text.primary, 0.05),
-                                  borderColor: emeraldColor,
-                                },
                               }}
                             />
                           );
                         })}
+
+                        {activeMembers.length > 6 && (
+                          <Chip
+                            size="small"
+                            label={`+${activeMembers.length - 6} more`}
+                            onClick={() => setParticipantPickerOpen(true)}
+                            sx={{
+                              fontWeight: 600,
+                              fontSize: '0.75rem',
+                              height: 28,
+                              bgcolor: 'rgba(255,255,255,0.04)',
+                              borderColor: 'rgba(255,255,255,0.1)',
+                              cursor: 'pointer',
+                            }}
+                          />
+                        )}
                       </Box>
                     </Box>
                   </Card>
@@ -1471,304 +1552,344 @@ function NewExpenseContent() {
                     </Box>
 
                     {/* Calculation Status Banner */}
-                    <Box
-                      sx={{
-                        p: 2,
-                        borderRadius: 2.5,
-                        bgcolor: splitMetrics.isValid
-                          ? emeraldBg
-                          : alpha(theme.palette.error.main, 0.08),
-                        border: `1px solid ${
-                          splitMetrics.isValid
-                            ? emeraldBorder
-                            : alpha(theme.palette.error.main, 0.3)
-                        }`,
-                        mb: 2.5,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        flexWrap: 'wrap',
-                        gap: 1.5,
-                      }}
-                    >
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-                        {splitMetrics.isValid ? (
-                          <Check sx={{ color: emeraldColor, fontSize: '1.25rem' }} />
-                        ) : (
-                          <ErrorOutlined sx={{ color: theme.palette.error.main, fontSize: '1.25rem' }} />
-                        )}
-                        <Box>
-                          <Typography
-                            variant="body2"
-                            fontWeight={700}
-                            sx={{ color: splitMetrics.isValid ? emeraldText : theme.palette.error.main }}
-                          >
-                            {splitMetrics.message}
-                          </Typography>
-                          {numericTotal > 0 && (
-                            <Typography variant="caption" color="text.secondary">
-                              Total bill: ₹{numericTotal.toFixed(2)} • Allocated: ₹{splitMetrics.totalAllocated.toFixed(2)}
-                            </Typography>
+                    {(() => {
+                      const isPristine = (splitMetrics as any).isPristine || numericTotal <= 0;
+                      const bannerBg = isPristine
+                        ? 'rgba(255, 255, 255, 0.03)'
+                        : splitMetrics.isValid
+                        ? emeraldBg
+                        : alpha(theme.palette.error.main, 0.08);
+                      const bannerBorder = isPristine
+                        ? theme.palette.divider
+                        : splitMetrics.isValid
+                        ? emeraldBorder
+                        : alpha(theme.palette.error.main, 0.3);
+                      const textColor = isPristine
+                        ? 'text.primary'
+                        : splitMetrics.isValid
+                        ? emeraldText
+                        : theme.palette.error.main;
+
+                      return (
+                        <Box
+                          sx={{
+                            p: 2,
+                            borderRadius: 2.5,
+                            bgcolor: bannerBg,
+                            border: `1px solid ${bannerBorder}`,
+                            mb: 2.5,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            flexWrap: 'wrap',
+                            gap: 1.5,
+                          }}
+                        >
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+                            {isPristine ? (
+                              <Balance sx={{ color: 'text.secondary', fontSize: '1.25rem' }} />
+                            ) : splitMetrics.isValid ? (
+                              <Check sx={{ color: emeraldColor, fontSize: '1.25rem' }} />
+                            ) : (
+                              <ErrorOutlined sx={{ color: theme.palette.error.main, fontSize: '1.25rem' }} />
+                            )}
+                            <Box>
+                              <Typography
+                                variant="body2"
+                                fontWeight={700}
+                                sx={{ color: textColor }}
+                              >
+                                {splitMetrics.message}
+                              </Typography>
+                              {numericTotal > 0 && (
+                                <Typography variant="caption" color="text.secondary">
+                                  Total bill: ₹{numericTotal.toFixed(2)} • Allocated: ₹{splitMetrics.totalAllocated.toFixed(2)}
+                                </Typography>
+                              )}
+                            </Box>
+                          </Box>
+
+                          {/* Contextual Action Buttons */}
+                          {splitType === 'EXACT' && (
+                            <Button
+                              type="button"
+                              size="small"
+                              variant="outlined"
+                              onClick={handleAutoDistributeExact}
+                              startIcon={<Calculate fontSize="small" />}
+                              sx={{
+                                textTransform: 'none',
+                                fontSize: '0.75rem',
+                                fontWeight: 600,
+                                borderRadius: 2,
+                                borderColor: emeraldBorder,
+                                color: emeraldText,
+                                '&:hover': { borderColor: emeraldColor, bgcolor: emeraldBg },
+                              }}
+                            >
+                              Distribute Remaining
+                            </Button>
+                          )}
+                          {splitType === 'PERCENTAGE' && (
+                            <Button
+                              type="button"
+                              size="small"
+                              variant="outlined"
+                              onClick={handleAutoDistributePercentages}
+                              startIcon={<Refresh fontSize="small" />}
+                              sx={{
+                                textTransform: 'none',
+                                fontSize: '0.75rem',
+                                fontWeight: 600,
+                                borderRadius: 2,
+                                borderColor: emeraldBorder,
+                                color: emeraldText,
+                                '&:hover': { borderColor: emeraldColor, bgcolor: emeraldBg },
+                              }}
+                            >
+                              Split % Equally
+                            </Button>
+                          )}
+                          {splitType === 'SHARES' && (
+                            <Button
+                              type="button"
+                              size="small"
+                              variant="outlined"
+                              onClick={handleResetShares}
+                              startIcon={<Refresh fontSize="small" />}
+                              sx={{
+                                textTransform: 'none',
+                                fontSize: '0.75rem',
+                                fontWeight: 600,
+                                borderRadius: 2,
+                                borderColor: emeraldBorder,
+                                color: emeraldText,
+                                '&:hover': { borderColor: emeraldColor, bgcolor: emeraldBg },
+                              }}
+                            >
+                              Reset 1 Share Each
+                            </Button>
+                          )}
+                          {splitType === 'ADJUSTMENT' && (
+                            <Button
+                              type="button"
+                              size="small"
+                              variant="outlined"
+                              onClick={handleResetAdjustments}
+                              startIcon={<Refresh fontSize="small" />}
+                              sx={{
+                                textTransform: 'none',
+                                fontSize: '0.75rem',
+                                fontWeight: 600,
+                                borderRadius: 2,
+                                borderColor: emeraldBorder,
+                                color: emeraldText,
+                                '&:hover': { borderColor: emeraldColor, bgcolor: emeraldBg },
+                              }}
+                            >
+                              Clear Adjustments
+                            </Button>
                           )}
                         </Box>
-                      </Box>
-
-                      {/* Contextual Action Buttons */}
-                      {splitType === 'EXACT' && (
-                        <Button
-                          type="button"
-                          size="small"
-                          variant="outlined"
-                          onClick={handleAutoDistributeExact}
-                          startIcon={<Calculate fontSize="small" />}
-                          sx={{
-                            textTransform: 'none',
-                            fontSize: '0.75rem',
-                            fontWeight: 600,
-                            borderRadius: 2,
-                            borderColor: emeraldBorder,
-                            color: emeraldText,
-                            '&:hover': { borderColor: emeraldColor, bgcolor: emeraldBg },
-                          }}
-                        >
-                          Distribute Remaining
-                        </Button>
-                      )}
-                      {splitType === 'PERCENTAGE' && (
-                        <Button
-                          type="button"
-                          size="small"
-                          variant="outlined"
-                          onClick={handleAutoDistributePercentages}
-                          startIcon={<Refresh fontSize="small" />}
-                          sx={{
-                            textTransform: 'none',
-                            fontSize: '0.75rem',
-                            fontWeight: 600,
-                            borderRadius: 2,
-                            borderColor: emeraldBorder,
-                            color: emeraldText,
-                            '&:hover': { borderColor: emeraldColor, bgcolor: emeraldBg },
-                          }}
-                        >
-                          Split % Equally
-                        </Button>
-                      )}
-                      {splitType === 'SHARES' && (
-                        <Button
-                          type="button"
-                          size="small"
-                          variant="outlined"
-                          onClick={handleResetShares}
-                          startIcon={<Refresh fontSize="small" />}
-                          sx={{
-                            textTransform: 'none',
-                            fontSize: '0.75rem',
-                            fontWeight: 600,
-                            borderRadius: 2,
-                            borderColor: emeraldBorder,
-                            color: emeraldText,
-                            '&:hover': { borderColor: emeraldColor, bgcolor: emeraldBg },
-                          }}
-                        >
-                          Reset 1 Share Each
-                        </Button>
-                      )}
-                      {splitType === 'ADJUSTMENT' && (
-                        <Button
-                          type="button"
-                          size="small"
-                          variant="outlined"
-                          onClick={handleResetAdjustments}
-                          startIcon={<Refresh fontSize="small" />}
-                          sx={{
-                            textTransform: 'none',
-                            fontSize: '0.75rem',
-                            fontWeight: 600,
-                            borderRadius: 2,
-                            borderColor: emeraldBorder,
-                            color: emeraldText,
-                            '&:hover': { borderColor: emeraldColor, bgcolor: emeraldBg },
-                          }}
-                        >
-                          Clear Adjustments
-                        </Button>
-                      )}
-                    </Box>
+                      );
+                    })()}
 
                     {/* Member Input Rows */}
-                    <Stack spacing={1.5}>
-                      {activeMembers.map((m: any, index: number) => {
-                        const uid = m.user?.id || m.userId;
-                        const isPayer = uid === paidById;
-                        const isCurrentUser = uid === user?.id || uid === profile?.id;
-                        const memberShareAmt = getMemberComputedShare(uid, index);
-                        const displayShare = `₹${memberShareAmt.toFixed(2)}`;
+                    {splitType === 'EQUAL' ? (
+                      <Box
+                        sx={{
+                          p: 2.5,
+                          borderRadius: 2.5,
+                          bgcolor: alpha(emeraldColor, 0.06),
+                          border: `1px solid ${alpha(emeraldColor, 0.2)}`,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          flexWrap: 'wrap',
+                          gap: 2,
+                        }}
+                      >
+                        <Box>
+                          <Typography variant="body1" fontWeight={700} sx={{ color: 'text.primary', mb: 0.5 }}>
+                            <Box component="span" className="num" sx={{ color: emeraldText, fontSize: '1.25rem', fontWeight: 800 }}>
+                              ₹{(splitMetrics.perPerson ?? 0).toFixed(2)}
+                            </Box>{' '}
+                            each · {activeMembers.length} {activeMembers.length === 1 ? 'person' : 'people'}
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            Total amount split equally among all {activeMembers.length} selected participants
+                          </Typography>
+                        </Box>
+                        <Chip
+                          size="small"
+                          label="Equal Split"
+                          sx={{ bgcolor: emeraldBg, color: emeraldText, fontWeight: 700, fontSize: '0.75rem' }}
+                        />
+                      </Box>
+                    ) : (
+                      <Stack spacing={1.5}>
+                        {activeMembers.map((m: any, index: number) => {
+                          const uid = m.user?.id || m.userId;
+                          const isPayer = uid === paidById;
+                          const isCurrentUser = uid === user?.id || uid === profile?.id;
+                          const memberShareAmt = getMemberComputedShare(uid, index);
+                          const displayShare = `₹${memberShareAmt.toFixed(2)}`;
+                          const memberDisplayName = shortName(m.user?.name || (isCurrentUser ? 'You' : 'Member'));
 
-                        return (
-                          <Box
-                            key={uid}
-                            sx={{
-                              p: 1.75,
-                              borderRadius: 2.5,
-                              bgcolor: alpha(theme.palette.action.hover, 0.03),
-                              border: `1px solid ${theme.palette.divider}`,
-                              display: 'flex',
-                              alignItems: { xs: 'flex-start', sm: 'center' },
-                              justifyContent: 'space-between',
-                              flexDirection: { xs: 'column', sm: 'row' },
-                              gap: 1.5,
-                              transition: 'all 0.18s ease',
-                              '&:hover': { borderColor: alpha(emeraldColor, 0.3) },
-                            }}
-                          >
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: { xs: 'auto', sm: 160 } }}>
-                              <Avatar
-                                src={m.user?.avatarUrl}
-                                sx={{ width: 34, height: 34, fontSize: '0.8rem', bgcolor: emeraldColor, color: '#FFFFFF' }}
-                              >
-                                {m.user?.name?.charAt(0) || '?'}
-                              </Avatar>
-                              <Box>
-                                <Typography variant="body2" fontWeight={650}>
-                                  {m.user?.name} {isCurrentUser ? '(You)' : ''}
-                                </Typography>
-                                {(m.user?.username || m.user?.email) && (
-                                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontSize: '0.7rem' }}>
-                                    @{m.user?.username || m.user?.email?.split('@')[0]}
+                          return (
+                            <Box
+                              key={uid}
+                              sx={{
+                                p: 1.75,
+                                borderRadius: 2.5,
+                                bgcolor: alpha(theme.palette.action.hover, 0.03),
+                                border: `1px solid ${theme.palette.divider}`,
+                                display: 'flex',
+                                alignItems: { xs: 'flex-start', sm: 'center' },
+                                justifyContent: 'space-between',
+                                flexDirection: { xs: 'column', sm: 'row' },
+                                gap: 1.5,
+                                transition: 'all 0.18s ease',
+                                '&:hover': { borderColor: alpha(emeraldColor, 0.3) },
+                              }}
+                            >
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: { xs: 'auto', sm: 160 } }}>
+                                <Avatar
+                                  src={m.user?.avatarUrl}
+                                  sx={{ width: 34, height: 34, fontSize: '0.8rem', bgcolor: emeraldColor, color: '#FFFFFF' }}
+                                >
+                                  {memberDisplayName.charAt(0) || '?'}
+                                </Avatar>
+                                <Box>
+                                  <Typography variant="body2" fontWeight={650}>
+                                    {memberDisplayName} {isCurrentUser ? '(You)' : ''}
                                   </Typography>
-                                )}
-                                {isPayer && (
-                                  <Typography variant="caption" sx={{ color: emeraldText, fontWeight: 700, display: 'block' }}>
-                                    Paid for this bill
-                                  </Typography>
-                                )}
+                                  {isPayer && (
+                                    <Typography variant="caption" sx={{ color: emeraldText, fontWeight: 700, display: 'block' }}>
+                                      Paid for this bill
+                                    </Typography>
+                                  )}
+                                </Box>
                               </Box>
-                            </Box>
 
-                            {/* Interactive input depending on Split Type */}
-                            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: { xs: 'space-between', sm: 'flex-end' }, width: { xs: '100%', sm: 'auto' }, gap: 2 }}>
-                              {splitType === 'EQUAL' && (
-                                <Typography variant="body2" fontWeight={750} sx={{ color: emeraldText }}>
-                                  {displayShare}
-                                </Typography>
-                              )}
-
-                              {splitType === 'EXACT' && (
-                                <TextField
-                                  size="small"
-                                  type="number"
-                                  placeholder="0.00"
-                                  value={exactAmounts[uid] || ''}
-                                  onChange={(e) =>
-                                    setExactAmounts({ ...exactAmounts, [uid]: e.target.value })
-                                  }
-                                  slotProps={{
-                                    input: {
-                                      startAdornment: (
-                                        <InputAdornment position="start">
-                                          <Typography fontWeight={700} fontSize="0.85rem">
-                                            ₹
-                                          </Typography>
-                                        </InputAdornment>
-                                      ),
-                                    },
-                                  }}
-                                  sx={{ width: 140 }}
-                                />
-                              )}
-
-                              {splitType === 'PERCENTAGE' && (
-                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                              {/* Interactive input depending on Split Type */}
+                              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: { xs: 'space-between', sm: 'flex-end' }, width: { xs: '100%', sm: 'auto' }, gap: 2 }}>
+                                {splitType === 'EXACT' && (
                                   <TextField
                                     size="small"
                                     type="number"
-                                    placeholder="0"
-                                    value={percentages[uid] || ''}
+                                    placeholder="0.00"
+                                    value={exactAmounts[uid] || ''}
                                     onChange={(e) =>
-                                      setPercentages({ ...percentages, [uid]: e.target.value })
-                                    }
-                                    slotProps={{
-                                      input: {
-                                        endAdornment: (
-                                          <InputAdornment position="end">
-                                            <Typography fontWeight={700} fontSize="0.85rem">
-                                              %
-                                            </Typography>
-                                          </InputAdornment>
-                                        ),
-                                      },
-                                    }}
-                                    sx={{ width: 110 }}
-                                  />
-                                  <Typography variant="body2" fontWeight={700} color="text.secondary" sx={{ minWidth: 70, textAlign: 'right' }}>
-                                    = {displayShare}
-                                  </Typography>
-                                </Box>
-                              )}
-
-                              {splitType === 'SHARES' && (
-                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                                  <TextField
-                                    size="small"
-                                    type="number"
-                                    placeholder="1"
-                                    value={shares[uid] || '1'}
-                                    onChange={(e) =>
-                                      setShares({ ...shares, [uid]: e.target.value })
-                                    }
-                                    slotProps={{
-                                      input: {
-                                        endAdornment: (
-                                          <InputAdornment position="end">
-                                            <Typography variant="caption" fontWeight={600}>
-                                              share(s)
-                                            </Typography>
-                                          </InputAdornment>
-                                        ),
-                                      },
-                                    }}
-                                    sx={{ width: 130 }}
-                                  />
-                                  <Typography variant="body2" fontWeight={700} color="text.secondary" sx={{ minWidth: 70, textAlign: 'right' }}>
-                                    = {displayShare}
-                                  </Typography>
-                                </Box>
-                              )}
-
-                              {splitType === 'ADJUSTMENT' && (
-                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                                  <TextField
-                                    size="small"
-                                    type="number"
-                                    placeholder="±0.00"
-                                    value={adjustments[uid] || ''}
-                                    onChange={(e) =>
-                                      setAdjustments({ ...adjustments, [uid]: e.target.value })
+                                      setExactAmounts({ ...exactAmounts, [uid]: e.target.value })
                                     }
                                     slotProps={{
                                       input: {
                                         startAdornment: (
                                           <InputAdornment position="start">
                                             <Typography fontWeight={700} fontSize="0.85rem">
-                                              ±₹
+                                              ₹
                                             </Typography>
                                           </InputAdornment>
                                         ),
                                       },
                                     }}
-                                    sx={{ width: 130 }}
+                                    sx={{ width: 140 }}
                                   />
-                                  <Typography variant="body2" fontWeight={700} color="text.secondary" sx={{ minWidth: 75, textAlign: 'right' }}>
-                                    = {displayShare}
-                                  </Typography>
-                                </Box>
-                              )}
+                                )}
+
+                                {splitType === 'PERCENTAGE' && (
+                                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                                    <TextField
+                                      size="small"
+                                      type="number"
+                                      placeholder="0"
+                                      value={percentages[uid] || ''}
+                                      onChange={(e) =>
+                                        setPercentages({ ...percentages, [uid]: e.target.value })
+                                      }
+                                      slotProps={{
+                                        input: {
+                                          endAdornment: (
+                                            <InputAdornment position="end">
+                                              <Typography fontWeight={700} fontSize="0.85rem">
+                                                %
+                                              </Typography>
+                                            </InputAdornment>
+                                          ),
+                                        },
+                                      }}
+                                      sx={{ width: 110 }}
+                                    />
+                                    <Typography variant="body2" fontWeight={700} color="text.secondary" sx={{ minWidth: 70, textAlign: 'right' }}>
+                                      = {displayShare}
+                                    </Typography>
+                                  </Box>
+                                )}
+
+                                {splitType === 'SHARES' && (
+                                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                                    <TextField
+                                      size="small"
+                                      type="number"
+                                      placeholder="1"
+                                      value={shares[uid] || '1'}
+                                      onChange={(e) =>
+                                        setShares({ ...shares, [uid]: e.target.value })
+                                      }
+                                      slotProps={{
+                                        input: {
+                                          endAdornment: (
+                                            <InputAdornment position="end">
+                                              <Typography variant="caption" fontWeight={600}>
+                                                share(s)
+                                              </Typography>
+                                            </InputAdornment>
+                                          ),
+                                        },
+                                      }}
+                                      sx={{ width: 130 }}
+                                    />
+                                    <Typography variant="body2" fontWeight={700} color="text.secondary" sx={{ minWidth: 70, textAlign: 'right' }}>
+                                      = {displayShare}
+                                    </Typography>
+                                  </Box>
+                                )}
+
+                                {splitType === 'ADJUSTMENT' && (
+                                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                                    <TextField
+                                      size="small"
+                                      type="number"
+                                      placeholder="±0.00"
+                                      value={adjustments[uid] || ''}
+                                      onChange={(e) =>
+                                        setAdjustments({ ...adjustments, [uid]: e.target.value })
+                                      }
+                                      slotProps={{
+                                        input: {
+                                          startAdornment: (
+                                            <InputAdornment position="start">
+                                              <Typography fontWeight={700} fontSize="0.85rem">
+                                                ±₹
+                                              </Typography>
+                                            </InputAdornment>
+                                          ),
+                                        },
+                                      }}
+                                      sx={{ width: 130 }}
+                                    />
+                                    <Typography variant="body2" fontWeight={700} color="text.secondary" sx={{ minWidth: 75, textAlign: 'right' }}>
+                                      = {displayShare}
+                                    </Typography>
+                                  </Box>
+                                )}
+                              </Box>
                             </Box>
-                          </Box>
-                        );
-                      })}
-                    </Stack>
+                          );
+                        })}
+                      </Stack>
+                    )}
                   </Card>
 
                   {/* Card 4: Notes & Memo */}
@@ -1892,7 +2013,8 @@ function NewExpenseContent() {
                           ₹{numericTotal.toFixed(2)}
                         </Typography>
                         <Chip
-                          label={`${CATEGORY_EMOJI[category] || '📋'} ${category}`}
+                          icon={<CategoryIcon category={category} size={13} />}
+                          label={category}
                           size="small"
                           sx={{
                             height: 22,
@@ -1954,7 +2076,7 @@ function NewExpenseContent() {
                         fontWeight={700}
                         sx={{ color: splitMetrics.isValid ? emeraldText : theme.palette.error.main }}
                       >
-                        {splitMetrics.isValid ? 'Math Balanced (100% split match) ✓' : splitMetrics.message}
+                        {splitMetrics.isValid ? 'Math Balanced (100% split match)' : splitMetrics.message}
                       </Typography>
                     </Box>
 
@@ -2078,6 +2200,134 @@ function NewExpenseContent() {
         currentUserId={currentUserId}
         onApplySplit={handleApplyItemized}
       />
+
+      {/* Participant Picker Dialog / Sheet */}
+      <Sheet
+        open={participantPickerOpen}
+        onClose={() => setParticipantPickerOpen(false)}
+        title="Select Participants"
+        subtitle={`${selectedMemberIds.length} of ${selectedGroupMembers.length} selected`}
+        maxWidth={480}
+        footer={
+          <Button
+            fullWidth
+            variant="contained"
+            onClick={() => setParticipantPickerOpen(false)}
+            sx={{
+              bgcolor: isLight ? '#059669' : '#10B981',
+              color: '#FFFFFF',
+              fontWeight: 700,
+              textTransform: 'none',
+              borderRadius: 2,
+              py: 1,
+              '&:hover': { bgcolor: isLight ? '#047857' : '#059669' },
+            }}
+          >
+            Done ({selectedMemberIds.length} selected)
+          </Button>
+        }
+      >
+        <Box sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
+          {/* Search */}
+          <TextField
+            fullWidth
+            size="small"
+            placeholder="Search members..."
+            value={participantSearch}
+            onChange={(e) => setParticipantSearch(e.target.value)}
+            slotProps={{
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <Search sx={{ fontSize: 18, color: 'text.secondary' }} />
+                  </InputAdornment>
+                ),
+              },
+            }}
+          />
+
+          {/* Quick selection actions */}
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Button
+              size="small"
+              variant="text"
+              onClick={() => {
+                setSelectedMemberIds(selectedGroupMembers.map((m: any) => m.userId || m.user?.id));
+              }}
+              sx={{ textTransform: 'none', fontSize: '0.78rem', fontWeight: 600, color: emeraldColor, p: 0, minWidth: 0 }}
+            >
+              Select All ({selectedGroupMembers.length})
+            </Button>
+            <Button
+              size="small"
+              variant="text"
+              onClick={() => {
+                const selfId = user?.id || profile?.id;
+                setSelectedMemberIds(selfId ? [selfId] : []);
+              }}
+              sx={{ textTransform: 'none', fontSize: '0.78rem', fontWeight: 600, color: 'text.secondary', p: 0, minWidth: 0 }}
+            >
+              Clear All
+            </Button>
+          </Box>
+
+          {/* Members List */}
+          <Stack spacing={1} sx={{ maxHeight: 360, overflowY: 'auto' }}>
+            {selectedGroupMembers
+              .filter((m: any) => {
+                if (!participantSearch.trim()) return true;
+                const name = (m.user?.name || '').toLowerCase();
+                const handle = (m.user?.username || m.user?.email || '').toLowerCase();
+                const q = participantSearch.toLowerCase();
+                return name.includes(q) || handle.includes(q);
+              })
+              .map((m: any) => {
+                const uid = m.user?.id || m.userId;
+                const isSelected = selectedMemberIds.includes(uid);
+                const isCurrentUser = uid === user?.id || uid === profile?.id;
+                const displayName = shortName(m.user?.name || (isCurrentUser ? 'You' : 'Member'));
+
+                return (
+                  <Box
+                    key={uid}
+                    onClick={() => toggleMemberSelection(uid)}
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      p: 1.25,
+                      borderRadius: 2,
+                      bgcolor: isSelected ? alpha(emeraldColor, 0.08) : 'transparent',
+                      border: `1px solid ${isSelected ? alpha(emeraldColor, 0.25) : theme.palette.divider}`,
+                      cursor: 'pointer',
+                      transition: 'all 0.15s ease',
+                      '&:hover': {
+                        bgcolor: alpha(emeraldColor, 0.12),
+                      },
+                    }}
+                  >
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                      <Avatar
+                        src={m.user?.avatarUrl}
+                        sx={{ width: 32, height: 32, fontSize: '0.75rem', bgcolor: emeraldColor, color: '#fff' }}
+                      >
+                        {displayName.charAt(0) || '?'}
+                      </Avatar>
+                      <Box>
+                        <Typography variant="body2" fontWeight={isSelected ? 700 : 500}>
+                          {displayName} {isCurrentUser ? '(You)' : ''}
+                        </Typography>
+                      </Box>
+                    </Box>
+                    <IconButton size="small" sx={{ color: isSelected ? emeraldColor : 'text.disabled' }}>
+                      {isSelected ? <CheckBox fontSize="small" /> : <CheckBoxOutlineBlank fontSize="small" />}
+                    </IconButton>
+                  </Box>
+                );
+              })}
+          </Stack>
+        </Box>
+      </Sheet>
     </AppLayout>
   );
 }

@@ -287,21 +287,19 @@ export default function NotificationsPage() {
               Mark all read
             </Button>
             <Button
-              variant="outlined"
-              color="error"
-              startIcon={<Delete fontSize="small" />}
+              variant="text"
               onClick={() => setClearDialogOpen(true)}
               disabled={notifications.length === 0}
               sx={{
                 flex: { xs: 1, sm: 'none' },
                 borderRadius: 2.5,
-                px: 2,
+                px: 1.5,
                 py: 0.8,
-                fontWeight: 650,
+                fontWeight: 600,
                 fontSize: '0.8rem',
                 textTransform: 'none',
-                borderColor: 'rgba(239, 68, 68, 0.3)',
-                '&:hover': { bgcolor: 'rgba(239, 68, 68, 0.08)' },
+                color: 'text.secondary',
+                '&:hover': { color: '#FB7185', bgcolor: 'rgba(251, 113, 133, 0.08)' },
               }}
             >
               Clear all
@@ -359,27 +357,26 @@ export default function NotificationsPage() {
                 },
               }}
             >
-              <Tab label={`All (${notifications.length})`} />
+              <Tab label="All" />
               <Tab
                 label={
-                  <Badge
-                    badgeContent={unreadCount}
-                    color="error"
-                    sx={{ '& .MuiBadge-badge': { fontSize: '0.65rem', height: 18, minWidth: 18 } }}
-                  >
-                    <Box sx={{ pr: unreadCount > 0 ? 1.5 : 0 }}>Unread</Box>
-                  </Badge>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                    <span>Unread</span>
+                    {unreadCount > 0 && (
+                      <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: '#34D399' }} />
+                    )}
+                  </Box>
                 }
               />
-              <Tab label="Friend Requests" />
+              <Tab label="Requests" />
               <Tab label="Settlements" />
-              <Tab label="Groups & Expenses" />
+              <Tab label="Groups" />
             </Tabs>
           </Box>
         </Box>
 
         {/* Notification List Container */}
-        <Card className="glass-secondary glass-specular-top" sx={{ borderRadius: 3.5, overflow: 'hidden' }}>
+        <Card className="glass-secondary glass-specular-top" sx={{ borderRadius: 3.5, overflow: 'hidden', maxWidth: 960, mx: 'auto' }}>
           <CardContent sx={{ p: 0 }}>
             {loading ? (
               <Box sx={{ p: 3 }}>
@@ -412,13 +409,14 @@ export default function NotificationsPage() {
                     <Box
                       onClick={() => handleActionClick(item)}
                       sx={{
-                        p: { xs: 2, sm: 2.5 },
+                        p: { xs: 1.25, sm: 1.6 },
                         display: 'flex',
-                        alignItems: { xs: 'flex-start', sm: 'center' },
-                        gap: 2,
+                        alignItems: 'center',
+                        gap: { xs: 1.25, sm: 1.75 },
                         cursor: 'pointer',
                         bgcolor: item.isRead ? 'transparent' : isLight ? 'rgba(16, 185, 129, 0.04)' : 'rgba(52, 211, 153, 0.05)',
                         transition: 'all 0.15s ease',
+                        borderBottom: `1px solid ${theme.palette.divider}`,
                         '&:hover': {
                           bgcolor: isLight ? 'rgba(0, 0, 0, 0.03)' : 'rgba(255, 255, 255, 0.04)',
                         },
@@ -427,8 +425,9 @@ export default function NotificationsPage() {
                       {/* Category Icon */}
                       <Avatar
                         sx={{
-                          width: 40,
-                          height: 40,
+                          width: 34,
+                          height: 34,
+                          flexShrink: 0,
                           bgcolor: isLight ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.06)',
                           border: `1px solid ${isLight ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.1)'}`,
                         }}
@@ -438,18 +437,18 @@ export default function NotificationsPage() {
 
                       {/* Content */}
                       <Box sx={{ flex: 1, minWidth: 0 }}>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.25 }}>
-                          <Typography variant="body2" fontWeight={item.isRead ? 650 : 800} sx={{ color: 'text.primary' }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.15 }}>
+                          <Typography variant="body2" fontWeight={item.isRead ? 650 : 800} sx={{ color: 'text.primary', fontSize: { xs: '0.825rem', sm: '0.875rem' } }}>
                             {item.title || 'Notification'}
                           </Typography>
                           {!item.isRead && (
-                            <Box sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: '#10B981', flexShrink: 0 }} />
+                            <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: '#10B981', flexShrink: 0 }} />
                           )}
                         </Box>
-                        <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.825rem', lineHeight: 1.4 }}>
+                        <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.78rem', sm: '0.825rem' }, lineHeight: 1.35 }} noWrap>
                           {item.message}
                         </Typography>
-                        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5, fontSize: '0.725rem' }}>
+                        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.25, fontSize: '0.7rem' }}>
                           {new Date(item.createdAt).toLocaleString(undefined, {
                             dateStyle: 'medium',
                             timeStyle: 'short',

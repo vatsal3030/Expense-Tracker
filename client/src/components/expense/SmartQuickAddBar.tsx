@@ -36,6 +36,7 @@ import { useRouter } from 'next/navigation';
 import { groupApi, friendApi, expenseApi } from '@/lib/api';
 import { useAuth } from '@/providers/AuthProvider';
 import { triggerDataRefresh } from '@/lib/events';
+import CategoryIconView from '@/components/common/CategoryIcon';
 
 export const CATEGORY_LEXICON: Record<string, string> = {
   // Food & Dining
@@ -65,16 +66,17 @@ export const CATEGORY_LEXICON: Record<string, string> = {
   doctor: 'HEALTH', medicine: 'HEALTH', pharmacy: 'HEALTH', hospital: 'HEALTH',
 };
 
-export const CATEGORIES = [
-  'FOOD', 'TRANSPORT', 'GROCERIES', 'UTILITIES', 'RENT', 'ENTERTAINMENT',
-  'SUBSCRIPTIONS', 'SHOPPING', 'HEALTH', 'TRAVEL', 'GENERAL', 'OTHER',
-];
+export const CATEGORY_EMOJI: Record<string, string> = {
+  FOOD: '🍔', TRANSPORT: '🚗', GROCERIES: '🛒', UTILITIES: '💡',
+  RENT: '🏠', ENTERTAINMENT: '🎬', SUBSCRIPTIONS: '📱', SHOPPING: '🛍️',
+  HEALTH: '💊', TRAVEL: '✈️', GENERAL: '📋', OTHER: '📌',
+};
 
 const FREQUENT_TEMPLATES = [
-  { label: 'Chai', price: '₹40', text: 'Chai 40' },
-  { label: 'Cab', price: '₹250', text: 'Cab 250' },
-  { label: 'Dinner', price: '₹650', text: 'Dinner 650' },
-  { label: 'Groceries', price: '₹850', text: 'Groceries 850' },
+  { label: 'Chai / Coffee', amount: '₹120', text: 'Chai 120', category: 'FOOD' },
+  { label: 'Cab / Auto', amount: '₹250', text: 'Cab 250', category: 'TRANSPORT' },
+  { label: 'Dinner / Food', amount: '₹650', text: 'Dinner 650', category: 'FOOD' },
+  { label: 'Groceries', amount: '₹850', text: 'Groceries 850', category: 'GROCERIES' },
 ];
 
 interface SmartQuickAddBarProps {
@@ -163,7 +165,7 @@ export default function SmartQuickAddBar({
       recog.onstart = () => {
         setIsListening(true);
         setToastSeverity('info');
-        setToastMessage('Listening... Speak naturally (e.g. "Pizza 1200 Goa Trip" or "Chai 40")');
+        setToastMessage('🎙️ Listening... Speak naturally (e.g. "Pizza 1200 Goa Trip" or "Chai 40")');
       };
 
       recog.onresult = (e: any) => {
@@ -667,7 +669,7 @@ export default function SmartQuickAddBar({
 
               {/* Category selector badge */}
               <Chip
-                icon={<CategoryIcon sx={{ fontSize: '14px !important' }} />}
+                icon={<CategoryIconView category={parsed.category} size={14} />}
                 label={parsed.category}
                 size="small"
                 onClick={(e) => setCategoryMenuAnchor(e.currentTarget)}
@@ -730,36 +732,56 @@ export default function SmartQuickAddBar({
           </Box>
         )}
 
-        {/* Quick Re-log Frequency Chips (When input is empty) */}
+        {/* Quick Re-log Frequency Chips & Syntax Guide (When input is empty) */}
         {!input && (
           <Box sx={{ mt: 1.5, display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+            <Chip
+              label="💡 Syntax: item amount [group]"
+              size="small"
+              sx={{
+                fontSize: '0.68rem',
+                fontWeight: 700,
+                borderRadius: 1,
+                bgcolor: alpha('#10B981', 0.1),
+                color: '#10B981',
+                border: '1px dashed rgba(16, 185, 129, 0.35)',
+              }}
+            />
+            <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.725rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 0.5 }}>
+              <History sx={{ fontSize: 14 }} /> Fast Presets:
+            </Typography>
             {FREQUENT_TEMPLATES.map((tpl) => (
               <Box
                 key={tpl.label}
+                component="button"
+                type="button"
                 onClick={() => setInput(tpl.text)}
                 sx={{
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 0.75,
-                  px: 1.5,
-                  py: 0.45,
-                  fontSize: '0.75rem',
-                  fontWeight: 500,
+                  fontSize: '0.7rem',
+                  fontWeight: 600,
                   cursor: 'pointer',
-                  borderRadius: 'var(--r-sm, 10px)',
-                  bgcolor: 'rgba(255, 255, 255, 0.04)',
-                  border: '1px solid rgba(255, 255, 255, 0.08)',
-                  color: 'var(--ink-1, rgba(244,247,246,0.74))',
+                  borderRadius: 1,
+                  px: 1.25,
+                  py: 0.45,
+                  bgcolor: isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.04)',
+                  border: `1px solid ${theme.palette.divider}`,
+                  color: 'text.primary',
                   transition: 'all 0.15s ease',
                   '&:hover': {
-                    bgcolor: 'rgba(255, 255, 255, 0.08)',
-                    borderColor: 'rgba(255, 255, 255, 0.16)',
-                    color: 'var(--ink-0, #f4f7f6)',
+                    bgcolor: alpha('#10B981', 0.1),
+                    borderColor: '#10B981',
+                    color: '#10B981',
                   },
                 }}
               >
+                <CategoryIconView category={tpl.category} size={13} />
                 <span>{tpl.label}</span>
-                <span style={{ opacity: 0.5, fontSize: '0.7rem' }}>{tpl.price}</span>
+                <Typography component="span" sx={{ fontSize: '0.68rem', color: 'text.secondary', fontWeight: 500 }}>
+                  {tpl.amount}
+                </Typography>
               </Box>
             ))}
           </Box>
@@ -778,7 +800,7 @@ export default function SmartQuickAddBar({
           },
         }}
       >
-        {CATEGORIES.map((cat) => (
+        {Object.keys(CATEGORY_EMOJI).map((cat) => (
           <MenuItem
             key={cat}
             selected={parsed.category === cat}
@@ -786,9 +808,10 @@ export default function SmartQuickAddBar({
               setManualCategory(cat);
               setCategoryMenuAnchor(null);
             }}
-            sx={{ fontSize: '0.825rem', fontWeight: 600 }}
+            sx={{ fontSize: '0.825rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}
           >
-            {cat.charAt(0) + cat.slice(1).toLowerCase()}
+            <CategoryIconView category={cat} size={15} />
+            <span>{cat}</span>
           </MenuItem>
         ))}
       </Menu>
@@ -813,7 +836,7 @@ export default function SmartQuickAddBar({
           }}
           sx={{ fontSize: '0.825rem', fontWeight: 600 }}
         >
-          Personal Expense (No Group)
+          👤 Personal Expense (No Group)
         </MenuItem>
         {groups.map((g: any) => (
           <MenuItem
@@ -825,7 +848,7 @@ export default function SmartQuickAddBar({
             }}
             sx={{ fontSize: '0.825rem', fontWeight: 600 }}
           >
-            {g.name}
+            👥 {g.name}
           </MenuItem>
         ))}
       </Menu>

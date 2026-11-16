@@ -6,33 +6,18 @@ import {
   DialogContent, DialogActions, TextField, MenuItem, IconButton, Stack,
   LinearProgress, useTheme, alpha, Skeleton, Chip, Tooltip,
 } from '@mui/material';
-import { Add, Close, Delete, Edit, Savings, TrendingDown, Speed, CalendarMonth } from '@mui/icons-material';
+import { Add, Close, Delete, Edit, Savings, TrendingDown, Speed, CalendarMonth, WarningAmber } from '@mui/icons-material';
 import AppLayout from '@/components/layout/AppLayout';
-import PageHeader from '@/components/layout/PageHeader';
 import { useAuth } from '@/providers/AuthProvider';
 import { budgetApi } from '@/lib/api';
 import { formatINR } from '@/lib/utils';
+import CategoryIcon from '@/components/common/CategoryIcon';
 import { useRouter } from 'next/navigation';
 
 const CATEGORIES = [
   'FOOD', 'TRANSPORT', 'ENTERTAINMENT', 'SHOPPING', 'UTILITIES', 'RENT',
   'HEALTH', 'EDUCATION', 'TRAVEL', 'GROCERIES', 'SUBSCRIPTIONS', 'GENERAL',
 ];
-
-const CATEGORY_EMOJI: Record<string, string> = {
-  FOOD: 'Food',
-  TRANSPORT: 'Transport',
-  ENTERTAINMENT: 'Entertainment',
-  SHOPPING: 'Shopping',
-  UTILITIES: 'Utilities',
-  RENT: 'Rent',
-  HEALTH: 'Health',
-  EDUCATION: 'Education',
-  TRAVEL: 'Travel',
-  GROCERIES: 'Groceries',
-  SUBSCRIPTIONS: 'Subscriptions',
-  GENERAL: 'General',
-};
 
 
 export default function BudgetsPage() {
@@ -263,47 +248,50 @@ export default function BudgetsPage() {
   };
 
   const formatCurrency = (amount: number | null | undefined) => {
-    return formatINR(amount ?? 0);
+    return formatINR(Number(amount) || 0);
   };
 
   const getProgressColor = (percentage: number) => {
-    if (percentage >= 100) return 'var(--neg)';
-    if (percentage >= 80) return 'var(--warn)';
-    return 'var(--pos)';
+    if (percentage >= 100) return theme.palette.error.main;
+    if (percentage >= 80) return theme.palette.warning.main;
+    return theme.palette.success.main;
   };
 
   return (
     <AppLayout>
-      <Box sx={{ pb: { xs: 4, sm: 4 }, width: '100%', maxWidth: '100%', minWidth: 0, overflowX: 'hidden' }}>
-        <PageHeader
-          title="Budgets"
-          subtitle="Set and track category spending limits with threshold alerts"
-          actions={
-            <Button
-              variant="contained"
-              startIcon={<Add />}
-              onClick={() => setDialogOpen(true)}
-              size="small"
-              sx={{
-                width: 'auto',
-                borderRadius: 'var(--r-md)',
-                px: 2.5,
-                py: 0.8,
-                fontSize: '0.875rem',
-                fontWeight: 600,
-                bgcolor: 'var(--accent)',
-                color: 'var(--on-accent)',
-                boxShadow: '0 6px 16px -6px rgba(16, 185, 129, 0.5)',
-                textTransform: 'none',
-                '&:hover': {
-                  bgcolor: 'var(--accent-strong)',
-                },
-              }}
-            >
-              Set Budget
-            </Button>
-          }
-        />
+      <Box sx={{ pb: { xs: 4, sm: 4 }, width: '100%', maxWidth: '100%', minWidth: 0, overflowX: 'clip' }}>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: { xs: 1.25, sm: 1.75 }, flexWrap: 'wrap', gap: 1 }}>
+          <Box>
+            <Typography fontWeight={700} sx={{ letterSpacing: '-0.02em', color: 'text.primary', fontSize: { xs: '1.2rem', sm: '1.45rem', md: '1.65rem' } }}>
+              Budgets & Spending Limits
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, fontSize: { xs: '0.78rem', sm: '0.85rem' }, display: { xs: 'none', sm: 'block' } }}>Set and track category spending limits with proactive alerts</Typography>
+          </Box>
+          <Button
+            variant="contained"
+            startIcon={<Add />}
+            onClick={() => setDialogOpen(true)}
+            size="small"
+            sx={{
+              width: 'auto',
+              borderRadius: 2.5,
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.6, sm: 0.85 },
+              fontSize: { xs: '0.8rem', sm: '0.875rem' },
+              fontWeight: 700,
+              bgcolor: isLight ? '#059669' : '#10B981',
+              color: '#ffffff',
+              boxShadow: '0 4px 14px rgba(16,185,129,0.3)',
+              textTransform: 'none',
+              '&:hover': {
+                bgcolor: isLight ? '#047857' : '#059669',
+                boxShadow: '0 6px 20px rgba(16,185,129,0.4)',
+              },
+            }}
+          >
+            Set Budget
+          </Button>
+        </Box>
 
         {/* Burn Rate Insights */}
         {!loading && burnRates.length > 0 && showBurnRate && (
@@ -335,6 +323,7 @@ export default function BudgetsPage() {
                       }}>
                         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <CategoryIcon category={br.category} size={16} />
                             <Typography variant="body2" fontWeight={700} sx={{ textTransform: 'capitalize' }}>
                               {br.category.toLowerCase()}
                             </Typography>
@@ -366,8 +355,9 @@ export default function BudgetsPage() {
                           </Box>
                         </Box>
                         {br.alertMessage && (
-                          <Typography variant="caption" sx={{ mt: 1, display: 'block', color: '#EF4444', fontWeight: 600, fontSize: '0.7rem' }}>
-                            ⚠️ {br.alertMessage}
+                          <Typography variant="caption" sx={{ mt: 1, display: 'flex', alignItems: 'center', gap: 0.5, color: '#EF4444', fontWeight: 600, fontSize: '0.7rem' }}>
+                            <WarningAmber sx={{ fontSize: 13 }} />
+                            <span>{br.alertMessage}</span>
                           </Typography>
                         )}
                       </Box>
@@ -471,14 +461,12 @@ export default function BudgetsPage() {
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              fontSize: { xs: '1rem', sm: '1.1rem' },
-                              fontWeight: 700,
-                              color: 'var(--accent)',
+                              color: '#10B981',
                               flexShrink: 0,
                               boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
                             }}
                           >
-                            {budget.category.charAt(0)}
+                            <CategoryIcon category={budget.category} size={20} />
                           </Box>
                           <Box>
                             <Typography variant="body1" fontWeight={750} sx={{ textTransform: 'capitalize', color: 'text.primary' }}>
@@ -592,12 +580,18 @@ export default function BudgetsPage() {
           <DialogContent sx={{ px: { xs: 2, sm: 3 } }}>
             <Stack spacing={2.5} sx={{ mt: 1 }}>
               {formError && (
-                <Typography variant="caption" sx={{ color: 'var(--neg)', fontWeight: 600 }}>
-                  {formError}
+                <Typography variant="caption" sx={{ color: '#EF4444', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                  <WarningAmber sx={{ fontSize: 13 }} />
+                  <span>{formError}</span>
                 </Typography>
               )}
               <TextField fullWidth select label="Category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
-                {CATEGORIES.map(cat => <MenuItem key={cat} value={cat}>{cat.charAt(0) + cat.slice(1).toLowerCase()}</MenuItem>)}
+                {CATEGORIES.map(cat => (
+                  <MenuItem key={cat} value={cat} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <CategoryIcon category={cat} size={16} />
+                    <span>{cat.charAt(0) + cat.slice(1).toLowerCase()}</span>
+                  </MenuItem>
+                ))}
               </TextField>
               <TextField
                 fullWidth
@@ -683,6 +677,7 @@ export default function BudgetsPage() {
             }}
           >
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              {editBudget && <CategoryIcon category={editBudget.category} size={20} />}
               <Typography variant="h6" component="span" fontWeight={800} sx={{ color: 'text.primary' }}>
                 Edit Budget — {editBudget?.category?.toLowerCase()}
               </Typography>
@@ -694,8 +689,9 @@ export default function BudgetsPage() {
           <DialogContent sx={{ px: { xs: 2, sm: 3 } }}>
             <Stack spacing={2.5} sx={{ mt: 1 }}>
               {editError && (
-                <Typography variant="caption" sx={{ color: '#EF4444', fontWeight: 600 }}>
-                  ⚠️ {editError}
+                <Typography variant="caption" sx={{ color: '#EF4444', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                  <WarningAmber sx={{ fontSize: 13 }} />
+                  <span>{editError}</span>
                 </Typography>
               )}
               <TextField

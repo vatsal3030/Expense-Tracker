@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Box, Typography, keyframes, useTheme, alpha } from '@mui/material';
+import BrandLoader from './BrandLoader';
 
 const spinClockwise = keyframes`
   0% { transform: rotate(0deg); }
@@ -30,6 +31,10 @@ export default function CoinSplitLoader({
   message = 'Calculating fair splits...',
   size = 'md',
 }: CoinSplitLoaderProps) {
+  if (fullPage) {
+    return <BrandLoader statusText={message !== 'Calculating fair splits...' ? message : undefined} />;
+  }
+
   const theme = useTheme();
 
   const dimensions = {

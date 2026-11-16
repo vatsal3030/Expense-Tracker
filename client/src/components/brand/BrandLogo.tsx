@@ -113,11 +113,9 @@ export default function BrandLogo({
     <div className={cn("inline-flex items-center gap-2.5 group select-none cursor-pointer", className)}>
       {logoMark}
       {showText && (
-        <div className="flex items-center leading-none">
-          <span className={cn("font-heading font-bold tracking-tight text-[var(--ink-0)]", textStyles, textColor)}>
-            Owino
-          </span>
-        </div>
+        <span className={cn("font-heading font-extrabold tracking-tight", textStyles, textColor || "text-slate-900 dark:text-slate-100")}>
+          Owino
+        </span>
       )}
     </div>
   );
@@ -126,7 +124,12 @@ export default function BrandLogo({
     return (
       <Link
         href={targetHref}
+        onClick={(e) => {
+          // Direct navigation guarantees redirect even if event bubbling is delayed
+          router.push(targetHref);
+        }}
         className="inline-flex items-center no-underline outline-none cursor-pointer"
+        prefetch={true}
       >
         {content}
       </Link>

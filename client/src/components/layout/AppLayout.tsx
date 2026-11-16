@@ -7,7 +7,7 @@ import Sidebar, { DRAWER_WIDTH, DRAWER_COLLAPSED_WIDTH } from './Sidebar';
 import Header from './Header';
 import MobileBottomNav from './MobileBottomNav';
 import { useAuth } from '@/providers/AuthProvider';
-import CategoryCycleLoader from '@/components/common/CategoryCycleLoader';
+import BrandLoader from '@/components/common/BrandLoader';
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -41,14 +41,14 @@ export default function AppLayout({ children }: AppLayoutProps) {
     return () => window.removeEventListener('wheel', handleWheel);
   }, []);
 
-  // While auth session is restoring from Supabase, show the animated category loader
+  // While auth session is restoring from Supabase, show the centered professional Owino brand loader
   if (loading) {
-    return <CategoryCycleLoader fullPage={true} />;
+    return <BrandLoader phase="session" statusText="Verifying cryptographic session..." />;
   }
 
-  // If unauthenticated, keep showing loader while redirect finishes
+  // If unauthenticated, keep showing branded loader while redirect finishes
   if (!user) {
-    return <CategoryCycleLoader fullPage={true} message="Authenticating session..." />;
+    return <BrandLoader phase="session" statusText="Redirecting to secure login..." />;
   }
 
   const drawerWidth = collapsed && !isMobile ? DRAWER_COLLAPSED_WIDTH : DRAWER_WIDTH;
@@ -56,7 +56,33 @@ export default function AppLayout({ children }: AppLayoutProps) {
   const isLight = theme.palette.mode === 'light';
 
   return (
-    <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: 'transparent', position: 'relative', overflowX: 'hidden' }}>
+    <Box sx={{ display: 'flex', minHeight: '100dvh', bgcolor: 'background.default', position: 'relative', overflowX: 'clip' }}>
+      {/* Sophisticated Ambient v2 Atmospheric Canvas (4 Orbs: Emerald, Indigo, Teal, Violet) */}
+      <Box
+        role="presentation"
+        className="ambient"
+        sx={{
+          position: 'fixed',
+          inset: 0,
+          pointerEvents: 'none',
+          zIndex: 0,
+          overflow: 'hidden',
+          background: isLight
+            ? `
+                radial-gradient(ellipse 800px 550px at 10% 10%, rgba(16, 185, 129, 0.05) 0%, transparent 70%),
+                radial-gradient(ellipse 750px 500px at 90% 15%, rgba(139, 147, 255, 0.04) 0%, transparent 65%),
+                radial-gradient(ellipse 700px 480px at 85% 85%, rgba(20, 184, 166, 0.04) 0%, transparent 65%),
+                radial-gradient(ellipse 750px 520px at 15% 90%, rgba(168, 85, 247, 0.03) 0%, transparent 70%)
+              `
+            : `
+                radial-gradient(ellipse 800px 550px at 10% 10%, rgba(52, 211, 153, 0.07) 0%, transparent 70%),
+                radial-gradient(ellipse 750px 500px at 90% 15%, rgba(139, 147, 255, 0.05) 0%, transparent 65%),
+                radial-gradient(ellipse 700px 480px at 85% 85%, rgba(20, 184, 166, 0.04) 0%, transparent 65%),
+                radial-gradient(ellipse 750px 520px at 15% 90%, rgba(168, 85, 247, 0.035) 0%, transparent 70%)
+              `,
+        }}
+      />
+
       <Sidebar
         open={mobileOpen}
         onClose={() => setMobileOpen(false)}
@@ -84,12 +110,12 @@ export default function AppLayout({ children }: AppLayoutProps) {
           px: { xs: 1.5, sm: 2.25, md: 2.75 },
           pb: { xs: '100px', sm: '80px', md: 3 },
           boxSizing: 'border-box',
-          overflowX: 'hidden',
+          overflowX: 'clip',
           transition: theme.transitions.create(['width', 'margin'], {
             easing: theme.transitions.easing.sharp,
             duration: theme.transitions.duration.leavingScreen,
           }),
-          minHeight: { xs: 'calc(100vh - 64px)', sm: 'calc(100vh - 74px)', md: 'calc(100vh - 80px)' },
+          minHeight: { xs: 'calc(100dvh - 64px)', sm: 'calc(100dvh - 74px)', md: 'calc(100dvh - 80px)' },
         }}
       >
         {children}

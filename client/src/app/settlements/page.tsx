@@ -156,7 +156,7 @@ export default function SettlementsPage() {
       if (myName && (d.from.name?.toLowerCase() === myName || d.to.name?.toLowerCase() === myName)) return true;
       return false;
     });
-  }, [allSimplifiedDebts, profile, user]);
+  }, [allSimplifiedDebts, profile?.id, profile?.name, user?.id, (user?.user_metadata as any)?.name]);
   const activeDebts = debtFilter === 'me' ? userSimplifiedDebts : allSimplifiedDebts;
 
   // Fast optimistic confirmation (0ms UI lag)
@@ -200,7 +200,7 @@ export default function SettlementsPage() {
 
   return (
     <AppLayout>
-      <Box sx={{ pb: { xs: 4, sm: 4 }, width: '100%', maxWidth: '100%', minWidth: 0, overflowX: 'hidden' }}>
+      <Box sx={{ pb: { xs: 4, sm: 4 }, width: '100%', maxWidth: '100%', minWidth: 0, overflowX: 'clip' }}>
         {/* Page Header */}
         <Box sx={{ mb: { xs: 1.25, sm: 1.75 } }}>
           <Typography fontWeight={700} sx={{ letterSpacing: '-0.02em', color: 'text.primary', fontSize: { xs: '1.2rem', sm: '1.45rem', md: '1.65rem' } }}>
@@ -257,7 +257,7 @@ export default function SettlementsPage() {
             {/* Filter Toggle: Only User Debts (Default) vs All Group Debts */}
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.6 }}>
               <Chip
-                label={`Your Debts (${userSimplifiedDebts.length})`}
+                label="Your Debts"
                 size="small"
                 onClick={() => setDebtFilter('me')}
                 sx={{
@@ -273,7 +273,7 @@ export default function SettlementsPage() {
                 }}
               />
               <Chip
-                label={`All (${allSimplifiedDebts.length})`}
+                label="All"
                 size="small"
                 onClick={() => setDebtFilter('all')}
                 sx={{
@@ -639,11 +639,11 @@ export default function SettlementsPage() {
                             primary={
                               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'nowrap', overflow: 'hidden' }}>
                                 <Typography noWrap variant="body2" fontWeight={650} sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' }, color: 'text.primary' }}>
-                                  {isPayer
-                                    ? `Paid ${formatShortName(s.payee?.name)}`
-                                    : isPayee
-                                    ? `Received from ${formatShortName(s.payer?.name)}`
-                                    : `${formatShortName(s.payer?.name)} → ${formatShortName(s.payee?.name)}`}
+                                  {formatShortName(s.payer?.name)} {isPayer && '(You)'}
+                                </Typography>
+                                <ArrowForward sx={{ fontSize: 13, color: 'text.secondary', flexShrink: 0 }} />
+                                <Typography noWrap variant="body2" fontWeight={650} sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' }, color: 'text.primary' }}>
+                                  {formatShortName(s.payee?.name)} {isPayee && '(You)'}
                                 </Typography>
                                 <Chip
                                   label={cfg.label}
@@ -655,23 +655,16 @@ export default function SettlementsPage() {
                                     flexShrink: 0,
                                     bgcolor:
                                       s.status === 'CONFIRMED'
-                                        ? 'rgba(52, 211, 153, 0.15)'
+                                        ? isLight ? alpha('#059669', 0.12) : alpha('#10B981', 0.15)
                                         : s.status === 'PENDING'
-                                        ? 'rgba(251, 191, 36, 0.12)'
-                                        : 'rgba(251, 113, 133, 0.12)',
+                                        ? alpha('#F59E0B', 0.1)
+                                        : alpha('#EF4444', 0.1),
                                     color:
                                       s.status === 'CONFIRMED'
-                                        ? 'var(--pos, #34d399)'
+                                        ? isLight ? '#059669' : '#34D399'
                                         : s.status === 'PENDING'
-                                        ? 'var(--warn, #fbbf24)'
-                                        : 'var(--neg, #fb7185)',
-                                    border: '1px solid',
-                                    borderColor:
-                                      s.status === 'CONFIRMED'
-                                        ? 'rgba(52, 211, 153, 0.3)'
-                                        : s.status === 'PENDING'
-                                        ? 'rgba(251, 191, 36, 0.25)'
-                                        : 'rgba(251, 113, 133, 0.25)',
+                                        ? '#D97706'
+                                        : '#EF4444',
                                   }}
                                 />
                               </Box>
@@ -695,13 +688,13 @@ export default function SettlementsPage() {
                             variant="body2"
                             fontWeight={750}
                             sx={{
-                              color: isPayer ? 'var(--neg, #fb7185)' : isPayee ? 'var(--pos, #34d399)' : 'text.primary',
+                              color: isPayer ? '#EF4444' : isPayee ? '#10B981' : 'text.primary',
                               fontSize: { xs: '0.86rem', sm: '0.96rem' },
                               fontVariantNumeric: 'tabular-nums',
                               whiteSpace: 'nowrap',
                             }}
                           >
-                            {isPayer ? formatINR(-Number(s.amount)) : isPayee ? formatINR(Number(s.amount), { signed: true }) : formatINR(Number(s.amount))}
+                            {isPayer ? `-${formatCurrency(Number(s.amount))}` : isPayee ? `+${formatCurrency(Number(s.amount))}` : formatCurrency(Number(s.amount))}
                           </Typography>
 
                           {s.status === 'PENDING' && isPayer && (
