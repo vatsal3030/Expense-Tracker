@@ -192,8 +192,8 @@ export const darkTheme = responsiveFontSizes(
         contrastText: '#ffffff',
       },
       background: {
-        default: '#080A0D', // Deep optical obsidian spatial canvas
-        paper: 'rgba(15, 22, 34, 0.40)', // High-translucency liquid glass base
+        default: '#070A12', // Obsidian Void Canvas (OWINO_DESIGN_SYSTEM)
+        paper: '#0D1321', // Surface-1 Slabs
       },
       text: {
         primary: '#F8FAFC',

@@ -1220,7 +1220,7 @@ function ExpensesContent() {
                   payeeId: settleTarget.payeeId,
                   amount: settleTarget.amount,
                   groupId: settleTarget.groupId || null,
-                  notes: `Settled for expense: ${selectedExpense?.description || ''}`,
+                  notes: `Settled with ${settleTarget.name || ''}`,
                 });
               } catch (e) {
                 console.error('Failed to create settlement:', e);

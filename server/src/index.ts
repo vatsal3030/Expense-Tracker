@@ -22,6 +22,8 @@ import { adminRouter } from './routes/admin.routes';
 import { recurringRouter } from './routes/recurring.routes';
 import { fxRouter } from './routes/fx.routes';
 import { exportRouter } from './routes/export.routes';
+import { financeRouter } from './routes/finance.routes';
+import { importRouter } from './routes/import.routes';
 
 dotenv.config();
 
@@ -103,6 +105,8 @@ app.use('/api/admin', adminRouter);
 app.use('/api/recurring', recurringRouter);
 app.use('/api/fx', fxRouter);
 app.use('/api/export', exportRouter);
+app.use('/api/finance', financeRouter);
+app.use('/api/import', importRouter);
 
 // =============================================================================
 // ERROR HANDLING
@@ -116,11 +120,13 @@ app.use(errorHandler);
 // =============================================================================
 import http from 'http';
 import { initSocket } from './lib/socket';
+import { startDailyPulseScheduler } from './lib/scheduler';
 
 const httpServer = http.createServer(app);
 initSocket(httpServer);
 
 httpServer.listen(PORT, () => {
+  startDailyPulseScheduler();
   console.log(`
   ╔═══════════════════════════════════════════════╗
   ║                                               ║

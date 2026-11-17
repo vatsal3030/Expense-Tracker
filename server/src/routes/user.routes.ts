@@ -3,6 +3,8 @@ import { authenticate, AuthenticatedRequest } from '../middleware/auth';
 import { validate } from '../middleware/validate';
 import { z } from 'zod';
 import prisma from '../lib/prisma';
+import supabaseAdmin from '../lib/supabase';
+import appCache from '../lib/cache';
 
 export const userRouter = Router();
 
@@ -445,6 +447,80 @@ userRouter.get('/:id/public-profile', async (req: AuthenticatedRequest, res: Res
   } catch (error: any) {
     console.error('Get public profile error:', error);
     res.status(500).json({ success: false, error: 'Failed to fetch public profile.' });
+  }
+});
+
+// DELETE /api/users/me — DPDP Act 2023 Compliant Permanent Account Deletion
+userRouter.delete('/me', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const userId = req.user!.id;
+
+    // Check if user has unsettled debts
+    const outstandingDebt = await prisma.expenseShare.aggregate({
+      where: {
+        userId,
+        isPaid: false,
+        expense: {
+          isDeleted: false,
+          paidById: { not: userId },
+        },
+      },
+      _sum: { amount: true },
+    });
+
+    const debtAmount = Number(outstandingDebt._sum.amount || 0);
+    if (debtAmount > 0.05) {
+      res.status(400).json({
+        success: false,
+        error: `Cannot delete account while you owe ₹${debtAmount.toFixed(2)} to group members. Please settle all balances first.`,
+      });
+      return;
+    }
+
+    const dbUser = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { supabaseId: true },
+    });
+
+    // Cascade delete private records in transaction
+    await prisma.$transaction(async (tx) => {
+      await tx.userFinancialProfile.deleteMany({ where: { userId } });
+      await tx.fixedBill.deleteMany({ where: { userId } });
+      await tx.merchantRule.deleteMany({ where: { userId } });
+      await tx.dailyPulseSnapshot.deleteMany({ where: { userId } });
+      await tx.pushSubscription.deleteMany({ where: { userId } });
+      await tx.budget.deleteMany({ where: { userId } });
+      await tx.activity.deleteMany({ where: { userId } });
+      await tx.notification.deleteMany({ where: { userId } });
+      await tx.groupMember.deleteMany({ where: { userId } });
+      await tx.friendship.deleteMany({
+        where: {
+          OR: [{ userId }, { friendId: userId }],
+        },
+      });
+      await tx.user.delete({ where: { id: userId } });
+    });
+
+    // Delete Supabase Auth record if admin client is configured
+    if (dbUser?.supabaseId) {
+      try {
+        await supabaseAdmin.auth.admin.deleteUser(dbUser.supabaseId);
+      } catch (authErr) {
+        console.warn('Supabase auth user deletion warning:', authErr);
+      }
+    }
+
+    // Invalidate caches
+    appCache.delete(`dashboard:summary:${userId}`);
+    appCache.delete(`user:${userId}`);
+
+    res.json({
+      success: true,
+      message: 'Your account and personal financial records have been permanently erased in compliance with DPDP Act 2023.',
+    });
+  } catch (error: any) {
+    console.error('Account deletion error:', error);
+    res.status(500).json({ success: false, error: 'Failed to erase account.' });
   }
 });
 

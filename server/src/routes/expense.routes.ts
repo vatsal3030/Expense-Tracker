@@ -14,7 +14,8 @@ expenseRouter.use(authenticate);
 // POST /api/expenses — Create a new expense
 const createExpenseSchema = z.object({
   groupId: z.string().nullish().transform((val) => (val && val.trim() !== '' ? val : null)),
-  description: z.string().trim().min(1, 'Description is required').max(150, 'Description cannot exceed 150 characters'),
+  description: z.string().trim().max(150, 'Description cannot exceed 150 characters').optional(),
+  title: z.string().trim().max(150, 'Title cannot exceed 150 characters').optional(),
   amount: z.number().positive('Amount must be positive').min(0.01, 'Minimum amount is ₹0.01').max(10000000, 'Amount cannot exceed ₹10,000,000'),
   currency: z.string().trim().length(3).default('INR'),
   category: z.enum([
@@ -26,13 +27,20 @@ const createExpenseSchema = z.object({
   date: z.any().optional(),
   notes: z.string().trim().max(500, 'Notes cannot exceed 500 characters').nullish(),
   paidById: z.string().nullish(),
+  source: z.enum(['MANUAL', 'STATEMENT_IMPORT', 'SETTLEMENT_AUTO', 'RECURRING_CRON']).default('MANUAL'),
+  merchant: z.string().nullish(),
+  externalRef: z.string().nullish(),
+  fixedBillId: z.string().nullish(),
   splits: z.array(z.object({
     userId: z.string().trim().min(1, 'User ID is required'),
     amount: z.number().min(0, 'Split amount cannot be negative').max(10000000).optional(),
     percentage: z.number().min(0, 'Percentage cannot be negative').max(100, 'Percentage cannot exceed 100%').optional(),
     shares: z.number().positive('Shares must be positive').max(1000, 'Shares cannot exceed 1000').optional(),
     adjustment: z.number().min(-10000000).max(10000000).optional(),
-  })).min(1, 'At least one split is required'),
+  })).optional(),
+}).refine((data) => Boolean(data.description || data.title), {
+  message: 'Description or title is required',
+  path: ['description'],
 });
 
 expenseRouter.post(
@@ -40,10 +48,11 @@ expenseRouter.post(
   validate({ body: createExpenseSchema }),
   async (req: AuthenticatedRequest, res: Response): Promise<void> => {
     try {
-      const { groupId, description, amount, currency, category, splitType, date, notes, paidById, splits } = req.body;
+      const { groupId, description, title, amount, currency, category, splitType, date, notes, paidById, splits, source, merchant, externalRef, fixedBillId } = req.body;
+      const effectiveDescription = (description || title)!.trim();
 
       // Idempotency guard: prevent duplicate submission within 8 seconds
-      const idempotencyKey = (req.headers['idempotency-key'] as string) || `expense:${req.user!.id}:${description}:${amount}:${groupId || 'none'}`;
+      const idempotencyKey = (req.headers['idempotency-key'] as string) || `expense:${req.user!.id}:${effectiveDescription}:${amount}:${groupId || 'none'}`;
       const cachedExpense = appCache.getSync(`idempotent:${idempotencyKey}`);
       if (cachedExpense) {
         res.status(200).json({ success: true, data: cachedExpense, idempotent: true });
@@ -51,9 +60,10 @@ expenseRouter.post(
       }
 
       const actualPaidBy = paidById && paidById.trim() !== '' ? paidById : req.user!.id;
+      const rawSplits = (splits && splits.length > 0) ? splits : [{ userId: actualPaidBy, amount }];
 
       // Resolve user IDs in splits (map Supabase ID to internal Postgres ID if needed)
-      const inputUserIds = Array.from(new Set([actualPaidBy, ...splits.map((s: any) => s.userId)]));
+      const inputUserIds = Array.from(new Set([actualPaidBy, ...rawSplits.map((s: any) => s.userId)]));
       const dbUsers = await prisma.user.findMany({
         where: {
           OR: [
@@ -72,7 +82,7 @@ expenseRouter.post(
 
       const resolvedPaidById = idMap.get(actualPaidBy) || req.user!.id;
 
-      const resolvedSplits = splits.map((s: any) => ({
+      const resolvedSplits = rawSplits.map((s: any) => ({
         ...s,
         userId: idMap.get(s.userId) || s.userId,
       }));
@@ -122,10 +132,17 @@ expenseRouter.post(
           groupId: groupId || null,
           paidById: resolvedPaidById,
           createdById: req.user!.id,
-          description,
+          description: effectiveDescription,
           amount: new Prisma.Decimal(amount),
           currency,
           category,
+          isShared: req.body.isShared !== undefined
+            ? Boolean(req.body.isShared)
+            : Boolean(groupId || calculatedShares.length > 1 || calculatedShares.some((s) => s.userId !== resolvedPaidById)),
+          source: (source as any) || 'MANUAL',
+          merchant: merchant || null,
+          externalRef: externalRef || null,
+          fixedBillId: fixedBillId || null,
           splitType: splitType === 'ADJUSTMENT' ? 'EXACT' : splitType,
           date: isNaN(expenseDate.getTime()) ? new Date() : expenseDate,
           notes: notes || null,
@@ -150,7 +167,7 @@ expenseRouter.post(
           groupId: groupId || null,
           expenseId: expense.id,
           type: 'EXPENSE_CREATED',
-          message: `added "${description}" — ₹${amount.toFixed(2)}`,
+          message: `added "${effectiveDescription}" — ₹${amount.toFixed(2)}`,
         },
       });
 

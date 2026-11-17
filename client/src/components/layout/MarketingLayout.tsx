@@ -174,10 +174,9 @@ export default function MarketingLayout({ children }: MarketingLayoutProps) {
                 Owino (FairShare) is a cloud-native, privacy-first group expense ledger and debt minimization SaaS.
                 Built to eliminate multi-party payment chaos with greedy DAG graph algorithms and dynamic UPI 2.0 settlements.
               </p>
-              <div className="text-[11px] space-y-1 font-mono text-slate-500">
-                <p><strong>Entity:</strong> Owino FairShare Technologies Pvt. Ltd.</p>
-                <p><strong>Address:</strong> FinTech Innovation Hub, 4th Block Koramangala, Bengaluru 560034, India</p>
-                <p><strong>Contact:</strong> <a href="mailto:support@fairshare.io" className="text-emerald-500 hover:underline">support@fairshare.io</a></p>
+              <div className="text-[11px] space-y-1 text-slate-500">
+                <p><strong>Entity:</strong> Owino Technologies</p>
+                <p><strong>Contact:</strong> <a href="mailto:support@owino.app" className="text-emerald-500 hover:underline">support@owino.app</a></p>
               </div>
             </div>
 
@@ -219,16 +218,22 @@ export default function MarketingLayout({ children }: MarketingLayoutProps) {
             </div>
           </div>
 
-          {/* Bottom Trust & Compliance Bar */}
-          <div className="pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-500">
+          {/* Statutory Non-Custodial UPI Payment Disclaimer (Ticket OW-106) */}
+          <div className="pt-4 pb-2 text-[11px] text-slate-500 border-t border-slate-800/60 leading-relaxed">
             <p>
-              © 2026 Owino FairShare Technologies Pvt. Ltd. All rights reserved. Mathematical invariance conserved.
+              <strong>Payment Disclaimer:</strong> Owino is an expense management and accounting tool. Owino does not hold funds, process banking transactions, or operate as a payment system or custodian. All payments occur directly peer-to-peer within your authorized UPI banking application via NPCI standards.
             </p>
-            <div className="flex flex-wrap items-center gap-4 font-mono text-[10px]">
+          </div>
+
+          {/* Bottom Trust & Compliance Bar */}
+          <div className="pt-4 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-500">
+            <p>
+              © 2026 Owino. All rights reserved. No ads. Splitting is free forever.
+            </p>
+            <div className="flex flex-wrap items-center gap-4 text-[10px]">
               <span className="flex items-center gap-1"><Shield sx={{ fontSize: 12 }} /> 256-Bit TLS</span>
-              <span className="flex items-center gap-1"><Bolt sx={{ fontSize: 12 }} /> Greedy DAG Engine</span>
-              <span className="flex items-center gap-1"><QrCode sx={{ fontSize: 12 }} /> Dynamic UPI 2.0</span>
-              <span className="flex items-center gap-1"><CheckCircle sx={{ fontSize: 12 }} /> Zero Daily Limits</span>
+              <span className="flex items-center gap-1"><QrCode sx={{ fontSize: 12 }} /> Dynamic NPCI UPI</span>
+              <span className="flex items-center gap-1"><CheckCircle sx={{ fontSize: 12 }} /> DPDP Act 2023 Compliant</span>
             </div>
           </div>
         </div>

@@ -156,6 +156,22 @@ function SettingsContent() {
 
   // Danger Zone confirmation dialog
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
+  const [deleteAccountDialogOpen, setDeleteAccountDialogOpen] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+
+  const handleDeleteAccount = async () => {
+    try {
+      setDeletingAccount(true);
+      setDeleteError('');
+      await userApi.deleteAccount();
+      await signOut();
+      router.push('/auth/login');
+    } catch (err: any) {
+      setDeleteError(err?.response?.data?.error || 'Failed to delete account. Ensure all debts are settled.');
+      setDeletingAccount(false);
+    }
+  };
 
   // Change Password State
   const [newPassword, setNewPassword] = useState('');
@@ -1804,6 +1820,23 @@ function SettingsContent() {
                       Clear Local Drafts & Cache
                     </Button>
                     <Button
+                      variant="outlined"
+                      color="error"
+                      onClick={() => setDeleteAccountDialogOpen(true)}
+                      startIcon={<DeleteForever />}
+                      sx={{
+                        borderRadius: 2.5,
+                        textTransform: 'none',
+                        fontWeight: 600,
+                        border: '1px solid rgba(239, 68, 68, 0.4)',
+                        color: '#EF4444',
+                        bgcolor: 'rgba(239, 68, 68, 0.06)',
+                        '&:hover': { bgcolor: 'rgba(239, 68, 68, 0.14)', borderColor: '#EF4444' },
+                      }}
+                    >
+                      Delete Account (DPDP Act)
+                    </Button>
+                    <Button
                       variant="contained"
                       color="error"
                       onClick={handleLogout}
@@ -2346,6 +2379,69 @@ function SettingsContent() {
               sx={{ textTransform: 'none', fontWeight: 700, borderRadius: 2, bgcolor: '#EF4444' }}
             >
               Confirm Clear
+            </Button>
+          </DialogActions>
+        </Dialog>
+
+        {/* DPDP Account Deletion Dialog (Ticket OW-106) */}
+        <Dialog
+          open={deleteAccountDialogOpen}
+          onClose={() => !deletingAccount && setDeleteAccountDialogOpen(false)}
+          PaperProps={{
+            sx: {
+              borderRadius: { xs: 3, sm: 4 },
+              p: 1,
+              bgcolor: '#0E1420',
+              border: '1px solid rgba(239, 68, 68, 0.3)',
+              boxShadow: '0 24px 64px rgba(0, 0, 0, 0.85)',
+            },
+          }}
+        >
+          <DialogTitle component="div" sx={{ fontWeight: 800, color: '#EF4444', px: { xs: 2, sm: 3 } }}>
+            Permanently Delete Account & Personal Data?
+          </DialogTitle>
+          <DialogContent sx={{ px: { xs: 2, sm: 3 } }}>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+              Under the <strong>Digital Personal Data Protection (DPDP) Act, 2023</strong>, this action permanently and irreversibly erases:
+            </Typography>
+            <Box component="ul" sx={{ pl: 2.5, color: 'text.secondary', fontSize: '0.825rem', mb: 2, '& > li': { mb: 0.5 } }}>
+              <li>Your personal profile and identity credentials</li>
+              <li>Your financial profile, income and fixed commitment records</li>
+              <li>Your learned merchant classification rules</li>
+              <li>Your daily pulse snapshot history and web push registrations</li>
+              <li>Your individual budgets, notification preferences, and activity logs</li>
+            </Box>
+            <Typography variant="caption" color="error.light" sx={{ display: 'block' }}>
+              Note: You cannot delete your account if you have outstanding unsettled debts with group members.
+            </Typography>
+            {deleteError && (
+              <Alert severity="error" sx={{ mt: 2, borderRadius: 2 }}>
+                {deleteError}
+              </Alert>
+            )}
+          </DialogContent>
+          <DialogActions sx={{ px: { xs: 2, sm: 3 }, pb: 2.5 }}>
+            <Button
+              disabled={deletingAccount}
+              onClick={() => setDeleteAccountDialogOpen(false)}
+              className="glass-tertiary"
+              sx={{ textTransform: 'none', fontWeight: 600, color: 'text.secondary', borderRadius: 2 }}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="contained"
+              disabled={deletingAccount}
+              onClick={handleDeleteAccount}
+              sx={{
+                textTransform: 'none',
+                fontWeight: 700,
+                borderRadius: 2,
+                bgcolor: '#DC2626',
+                '&:hover': { bgcolor: '#B91C1C' },
+              }}
+            >
+              {deletingAccount ? 'Erasing Records…' : 'Confirm Permanent Deletion'}
             </Button>
           </DialogActions>
         </Dialog>

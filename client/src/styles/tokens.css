@@ -1,0 +1,173 @@
+/**
+ * Owino Design System v2 — Canonical Design Tokens
+ * Source of Truth: extracted_files/OWINO_DESIGN_SYSTEM.md
+ */
+
+:root {
+  /* -------------------------------------------------------------------------
+     1. Canvas & Surface Neutrals (Dark Default)
+     ------------------------------------------------------------------------- */
+  --canvas: #070A12;           /* Deep obsidian void background */
+  --surface-1: #0D1321;         /* Primary slabs, cards, structural containers */
+  --surface-2: #141C2E;         /* Nested controls, inputs, hover states */
+  --surface-3: #1B2540;         /* Selected states, pressed rows, active pills */
+
+  --line-subtle: rgba(255, 255, 255, 0.06); /* Subtle dividers between rows */
+  --line: rgba(255, 255, 255, 0.10);        /* Borders, container perimeters */
+  --line-hover: rgba(255, 255, 255, 0.18);  /* Interactive border hover */
+
+  /* High-Contrast Accessible Text (WCAG AA Compliant) */
+  --text-1: #E6EAF2;            /* Primary content (>= 12:1 contrast) */
+  --text-2: #A3ADC2;            /* Secondary metadata, subtitles (>= 7:1) */
+  --text-3: #7A859C;            /* Captions, placeholders, disabled (>= 4.8:1) */
+
+  /* -------------------------------------------------------------------------
+     2. Semantic Money & Status Ramps
+     ------------------------------------------------------------------------- */
+  /* Positive / Receivable / Primary Action: Emerald */
+  --positive-300: #6EE7B7;      /* Text on dark */
+  --positive-500: #10B981;      /* Fill / CTA */
+  --positive-600: #059669;      /* Pressed */
+  --positive-bg: rgba(16, 185, 129, 0.12);
+  --positive-border: rgba(16, 185, 129, 0.30);
+  --positive-glow: rgba(16, 185, 129, 0.25);
+
+  /* Negative / You Owe / Alert: Rose */
+  --negative-300: #FB7185;      /* Text on dark */
+  --negative-500: #F43F5E;      /* Fill */
+  --negative-600: #E11D48;      /* Pressed */
+  --negative-bg: rgba(244, 63, 94, 0.12);
+  --negative-border: rgba(244, 63, 94, 0.30);
+  --negative-glow: rgba(244, 63, 94, 0.20);
+
+  /* Pending / Warning / In-Flight: Amber */
+  --warning-300: #FCD34D;       /* Text on dark */
+  --warning-500: #F59E0B;       /* Fill */
+  --warning-600: #D97706;       /* Pressed */
+  --warning-bg: rgba(245, 158, 11, 0.12);
+  --warning-border: rgba(245, 158, 11, 0.30);
+
+  /* Accent / Refraction Dispersion (Never money state): Indigo */
+  --accent-300: #B4BAFF;
+  --accent-500: #8B93FF;
+  --accent-600: #6C74F0;
+  --accent-bg: rgba(139, 147, 255, 0.12);
+
+  /* -------------------------------------------------------------------------
+     3. Glass Physical Engine Parameters (Glassy UI preset)
+     Index: 1.50 · Thickness: 36px · Bevel: 28px · Dispersion: 0.25 · Frost: 1.0x · Merge: 40px
+     ------------------------------------------------------------------------- */
+  --glass-fill: rgba(13, 19, 33, 0.55);
+  --glass-bevel-top: inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.20);
+  --glass-bevel-bottom: inset 0 -1.5px 2px 0 rgba(0, 0, 0, 0.45);
+  --glass-rim: linear-gradient(135deg, rgba(52, 211, 153, 0.55), rgba(255, 255, 255, 0.18) 45%, rgba(139, 147, 255, 0.45));
+
+  /* -------------------------------------------------------------------------
+     4. Radii Scale
+     ------------------------------------------------------------------------- */
+  --radius-xs: 8px;             /* Chips, mini tags */
+  --radius-sm: 12px;            /* Form inputs, buttons */
+  --radius-md: 16px;            /* Nested cards, rows */
+  --radius-lg: 20px;            /* Floating sheets, cards */
+  --radius-slab: 28px;          /* Bevel outer containers */
+  --radius-pill: 9999px;        /* Segmented pills, badges */
+
+  /* -------------------------------------------------------------------------
+     5. Elevation Shadows & Z-Index
+     ------------------------------------------------------------------------- */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.40);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 24px 48px -12px rgba(0, 0, 0, 0.55);
+
+  --z-base: 0;
+  --z-sticky: 1100;
+  --z-dropdown: 1200;
+  --z-scrim: 1300;
+  --z-modal: 1400;
+  --z-toast: 1500;
+  --z-tooltip: 1600;
+
+  /* -------------------------------------------------------------------------
+     6. Motion Tokens
+     ------------------------------------------------------------------------- */
+  --dur-instant: 80ms;          /* Press feedback */
+  --dur-fast: 150ms;            /* Hover, toggle, chips */
+  --dur-base: 240ms;            /* Tab indicator, expansions */
+  --dur-slow: 360ms;            /* Modals, bottom sheets */
+  --dur-hero: 600ms;            /* Success celebrations */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(0, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 1, 1);
+}
+
+/* ---------------------------------------------------------------------------
+   Light Mode Theme Parity
+   --------------------------------------------------------------------------- */
+[data-theme='light'] {
+  --canvas: #F4F6FB;
+  --surface-1: #FFFFFF;
+  --surface-2: #F1F4FA;
+  --surface-3: #E6EBF5;
+  --line-subtle: rgba(15, 23, 42, 0.06);
+  --line: rgba(15, 23, 42, 0.10);
+  --line-hover: rgba(15, 23, 42, 0.20);
+  --text-1: #0F172A;
+  --text-2: #475569;
+  --text-3: #64748B;
+
+  --positive-300: #047857;
+  --negative-300: #BE123C;
+  --warning-300: #B45309;
+
+  --glass-fill: rgba(255, 255, 255, 0.65);
+  --glass-bevel-top: inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.90);
+  --glass-bevel-bottom: inset 0 -1.5px 2px 0 rgba(15, 23, 42, 0.10);
+}
+
+/* ---------------------------------------------------------------------------
+   The 3 Glass Physical Tiers
+   --------------------------------------------------------------------------- */
+/* Tier 1: Flat Solid for list rows, tables, high-density forms (0 blur, 60fps) */
+.glass-t1 {
+  background-color: var(--surface-1);
+  border: 1px solid var(--line-subtle);
+  transition: background-color var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard);
+}
+.glass-t1:hover {
+  background-color: var(--surface-2);
+  border-color: var(--line);
+}
+
+/* Tier 2: Frosted Glass for cards, floating headers, bottom dock */
+.glass-t2 {
+  background: var(--glass-fill);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid var(--line);
+  box-shadow: var(--glass-bevel-top), var(--glass-bevel-bottom), var(--shadow-sm);
+  transition: border-color var(--dur-fast) var(--ease-standard), box-shadow var(--dur-fast) var(--ease-standard);
+}
+@media (max-width: 640px) {
+  .glass-t2 {
+    backdrop-filter: blur(8px) saturate(130%);
+    -webkit-backdrop-filter: blur(8px) saturate(130%);
+  }
+}
+
+/* Tier 3: Optical Refractive Glass for Hero KPIs & Modal Panels (Max 2 per view) */
+.glass-t3 {
+  background: var(--glass-fill);
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  border: 1px solid var(--line);
+  box-shadow: var(--glass-bevel-top), var(--glass-bevel-bottom), var(--shadow-lg);
+}
+
+/* Fallback for users preferring reduced transparency */
+@media (prefers-reduced-transparency: reduce) {
+  .glass-t2, .glass-t3 {
+    background-color: var(--surface-1);
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}

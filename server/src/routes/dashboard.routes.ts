@@ -2,6 +2,9 @@ import { Router, Response } from 'express';
 import { authenticate, AuthenticatedRequest } from '../middleware/auth';
 import prisma from '../lib/prisma';
 import appCache from '../lib/cache';
+import { calculateTrueSpend } from '../lib/trueSpend';
+import { calculateSafeToSpend } from '../lib/safeToSpend';
+import { generateNightlyVerdict } from '../lib/toneEngine';
 
 export const dashboardRouter = Router();
 dashboardRouter.use(authenticate);
@@ -840,5 +843,207 @@ dashboardRouter.get('/gamification', async (req: AuthenticatedRequest, res: Resp
         leaderboard: [],
       },
     });
+  }
+});
+
+// GET /api/dashboard/true-spend — Real personal economic consumption breakdown
+dashboardRouter.get('/true-spend', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const userId = req.user!.id;
+    const { startDate, endDate } = req.query;
+
+    const start = startDate ? new Date(startDate as string) : new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+    const end = endDate ? new Date(endDate as string) : new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0, 23, 59, 59, 999);
+
+    const result = await calculateTrueSpend(userId, start, end);
+
+    res.json({
+      success: true,
+      data: {
+        totalBankOutflow: result.totalBankOutflow.toString(),
+        receivableFronted: result.receivableFronted.toString(),
+        incurredFromFriends: result.incurredFromFriends.toString(),
+        trueSpend: result.trueSpend.toString(),
+        variableSpend: result.variableSpend.toString(),
+        startDate: start.toISOString(),
+        endDate: end.toISOString(),
+        summaryHeadline: `True spend: ₹${result.trueSpend.toFixed(2)} (₹${result.totalBankOutflow.toFixed(2)} debited; ₹${result.receivableFronted.toFixed(2)} fronted for friends; ₹${result.incurredFromFriends.toFixed(2)} incurred).`,
+      },
+    });
+  } catch (error: any) {
+    console.error('True spend calculation error:', error);
+    res.status(500).json({ success: false, error: 'Failed to calculate true spend.' });
+  }
+});
+
+// GET /api/dashboard/safe-to-spend — Dynamic daily allowance and pacing
+dashboardRouter.get('/safe-to-spend', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const userId = req.user!.id;
+    const result = await calculateSafeToSpend(userId);
+
+    res.json({
+      success: true,
+      data: {
+        hasProfile: result.hasProfile,
+        monthlyIncome: result.monthlyIncome.toString(),
+        totalFixedBills: result.totalFixedBills.toString(),
+        savingsGoalAmount: result.savingsGoalAmount.toString(),
+        cycleDiscretionaryPool: result.cycleDiscretionaryPool.toString(),
+        poolStartOfDay: result.poolStartOfDay.toString(),
+        dailyAllowance: result.dailyAllowance.toString(),
+        spentToday: result.spentToday.toString(),
+        remainingToday: result.remainingToday.toString(),
+        overBudgetBy: result.overBudgetBy.toString(),
+        daysRemainingInCycle: result.daysRemainingInCycle,
+        paceStatus: result.paceStatus,
+        cycleStartDate: result.cycleStartDate.toISOString(),
+        cycleEndDate: result.cycleEndDate.toISOString(),
+        todayStartDate: result.todayStartDate.toISOString(),
+        summaryText: result.summaryText,
+      },
+    });
+  } catch (error: any) {
+    console.error('Safe-to-spend calculation error:', error);
+    res.status(500).json({ success: false, error: 'Failed to calculate safe to spend.' });
+  }
+});
+
+// GET /api/dashboard/daily-pulse/today — Daily Pulse live meter and nightly verdict data
+dashboardRouter.get('/daily-pulse/today', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const userId = req.user!.id;
+    const [safeToSpend, profile, topExpense] = await Promise.all([
+      calculateSafeToSpend(userId),
+      prisma.userFinancialProfile.findUnique({ where: { userId } }),
+      prisma.expense.findFirst({
+        where: {
+          paidById: userId,
+          isDeleted: false,
+        },
+        orderBy: { amount: 'desc' },
+        select: { category: true },
+      }),
+    ]);
+
+    const verdict = generateNightlyVerdict({
+      dailyAllowance: safeToSpend.dailyAllowance,
+      spentToday: safeToSpend.spentToday,
+      remainingToday: safeToSpend.remainingToday,
+      overBudgetBy: safeToSpend.overBudgetBy,
+      topCategory: topExpense?.category,
+      budgetTone: profile?.budgetTone || 'GENTLE',
+      tonePausedUntil: profile?.tonePausedUntil,
+    });
+
+    const snapshot = await prisma.dailyPulseSnapshot.findUnique({
+      where: {
+        userId_date: {
+          userId,
+          date: safeToSpend.todayStartDate,
+        },
+      },
+    });
+
+    res.json({
+      success: true,
+      data: {
+        safeToSpend: {
+          hasProfile: safeToSpend.hasProfile,
+          monthlyIncome: safeToSpend.monthlyIncome.toString(),
+          dailyAllowance: safeToSpend.dailyAllowance.toString(),
+          spentToday: safeToSpend.spentToday.toString(),
+          remainingToday: safeToSpend.remainingToday.toString(),
+          overBudgetBy: safeToSpend.overBudgetBy.toString(),
+          daysRemainingInCycle: safeToSpend.daysRemainingInCycle,
+          paceStatus: safeToSpend.paceStatus,
+          poolStartOfDay: safeToSpend.poolStartOfDay.toString(),
+          cycleStartDate: safeToSpend.cycleStartDate.toISOString(),
+          cycleEndDate: safeToSpend.cycleEndDate.toISOString(),
+          todayStartDate: safeToSpend.todayStartDate.toISOString(),
+        },
+        verdict: {
+          headline: verdict.headline,
+          verdictCopy: verdict.verdictCopy,
+          grade: verdict.grade,
+          effectiveTone: verdict.effectiveTone,
+          isProtectedCategory: verdict.isProtectedCategory,
+          topCategory: topExpense?.category || 'GENERAL',
+        },
+        snapshotTaken: Boolean(snapshot),
+      },
+    });
+  } catch (error: any) {
+    console.error('Fetch daily pulse error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch daily pulse data.' });
+  }
+});
+
+// POST /api/dashboard/daily-pulse/snapshot — Save nightly snapshot record
+dashboardRouter.post('/daily-pulse/snapshot', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const userId = req.user!.id;
+    const safeToSpend = await calculateSafeToSpend(userId);
+    const profile = await prisma.userFinancialProfile.findUnique({ where: { userId } });
+    const topExpense = await prisma.expense.findFirst({
+      where: {
+        paidById: userId,
+        isDeleted: false,
+      },
+      orderBy: { amount: 'desc' },
+      select: { category: true },
+    });
+
+    const verdict = generateNightlyVerdict({
+      dailyAllowance: safeToSpend.dailyAllowance,
+      spentToday: safeToSpend.spentToday,
+      remainingToday: safeToSpend.remainingToday,
+      overBudgetBy: safeToSpend.overBudgetBy,
+      topCategory: topExpense?.category,
+      budgetTone: profile?.budgetTone || 'GENTLE',
+      tonePausedUntil: profile?.tonePausedUntil,
+    });
+
+    const snapshot = await prisma.dailyPulseSnapshot.upsert({
+      where: {
+        userId_date: {
+          userId,
+          date: safeToSpend.todayStartDate,
+        },
+      },
+      create: {
+        userId,
+        date: safeToSpend.todayStartDate,
+        allowance: safeToSpend.dailyAllowance,
+        spentToday: safeToSpend.spentToday,
+        remainingToday: safeToSpend.remainingToday,
+        poolRemaining: safeToSpend.poolStartOfDay.minus(safeToSpend.spentToday),
+        topCategory: topExpense?.category || null,
+        verdictCopy: verdict.verdictCopy,
+      },
+      update: {
+        allowance: safeToSpend.dailyAllowance,
+        spentToday: safeToSpend.spentToday,
+        remainingToday: safeToSpend.remainingToday,
+        poolRemaining: safeToSpend.poolStartOfDay.minus(safeToSpend.spentToday),
+        topCategory: topExpense?.category || null,
+        verdictCopy: verdict.verdictCopy,
+      },
+    });
+
+    res.json({
+      success: true,
+      data: {
+        id: snapshot.id,
+        date: snapshot.date,
+        allowance: snapshot.allowance.toString(),
+        spentToday: snapshot.spentToday.toString(),
+        remainingToday: snapshot.remainingToday.toString(),
+        verdictCopy: snapshot.verdictCopy,
+      },
+    });
+  } catch (error: any) {
+    console.error('Save daily snapshot error:', error);
+    res.status(500).json({ success: false, error: 'Failed to record daily pulse snapshot.' });
   }
 });

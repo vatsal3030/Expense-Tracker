@@ -473,6 +473,13 @@ export default function UpiPaySheet({
                 </div>
               </div>
             )}
+
+            {/* Non-custodial Disclaimer (Ticket OW-106) */}
+            <div className="col-span-1 md:col-span-12 pt-2 border-t border-white/[0.06] text-center">
+              <p className="text-[10px] text-[#7A859C]">
+                Non-custodial peer-to-peer settlement. Owino does not hold funds or intermediate banking rails. Payments execute directly within your banking app.
+              </p>
+            </div>
           </div>
         )}
       </div>

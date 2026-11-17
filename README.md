@@ -21,7 +21,9 @@
 
 ## 📚 Project Documentation
 - **[📑 Official Product Requirements Document (PRD)](docs/PRODUCT_REQUIREMENTS_DOCUMENT.md)**: Comprehensive business requirements, Greedy DAG debt minimization math, full feature specifications, and data models.
-- **[🛠️ DevOps & Architecture Guide](docs/DEVOPS_ARCHITECTURE_AND_VIVA_GUIDE.md)**: Production Kubernetes manifests, NGINX gateway, Terraform IaC, and microservices decoupling.
+- **[🎯 Product Strategy & Positioning](docs/OWINO_PRODUCT_STRATEGY.md)**: The "Two-Front War" strategy, True Spend thesis, and the viral Daily Pulse habit loop.
+- **[🛠️ Feature Implementation Plan](docs/OWINO_IMPLEMENTATION_PLAN.md)**: Step-by-step engineering roadmap, schema migrations, and work breakdown tickets.
+- **[🏗️ DevOps & Architecture Guide](docs/DEVOPS_ARCHITECTURE_AND_VIVA_GUIDE.md)**: Production Kubernetes manifests, NGINX gateway, Terraform IaC, and microservices decoupling.
 - **[🚀 Deployment Guide](docs/DEPLOYMENT_GUIDE.md)**: Step-by-step setup and local deployment walkthrough.
 
 ---

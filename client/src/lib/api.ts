@@ -105,6 +105,54 @@ export const authApi = {
 export const dashboardApi = {
   getSummary: () => api.get('/dashboard/summary'),
   getSpendingTrend: () => api.get('/dashboard/spending-trend'),
+  getTrueSpend: (params?: { startDate?: string; endDate?: string }) =>
+    api.get('/dashboard/true-spend', { params }),
+  getSafeToSpend: () => api.get('/dashboard/safe-to-spend'),
+  getDailyPulseToday: () => api.get('/dashboard/daily-pulse/today'),
+  saveDailyPulseSnapshot: () => api.post('/dashboard/daily-pulse/snapshot'),
+};
+
+// Financial Profile, Fixed Commitments & Safe-to-Spend Setup
+export const financeApi = {
+  getProfile: () => api.get('/finance/profile'),
+  updateProfile: (data: {
+    monthlyIncome: number;
+    savingsGoalRate?: number;
+    budgetCycleDay?: number;
+    budgetTone?: 'GENTLE' | 'STRAIGHT' | 'ROAST';
+    morningBriefTime?: string;
+    nightlyVerdictTime?: string;
+    pushEnabled?: boolean;
+    emailEnabled?: boolean;
+  }) => api.put('/finance/profile', data),
+  createFixedBill: (data: {
+    name: string;
+    amount: number;
+    dueDay: number;
+    category?: string;
+    isAutoPaid?: boolean;
+  }) => api.post('/finance/fixed-bills', data),
+  updateFixedBill: (id: string, data: Partial<{
+    name: string;
+    amount: number;
+    dueDay: number;
+    category: string;
+    isAutoPaid: boolean;
+  }>) => api.put(`/finance/fixed-bills/${id}`, data),
+  deleteFixedBill: (id: string) => api.delete(`/finance/fixed-bills/${id}`),
+  pauseTone: () => api.post('/finance/tone/pause'),
+  resumeTone: () => api.post('/finance/tone/resume'),
+};
+
+// Statement Import, Deduplication & Leak Finder
+export const importApi = {
+  parse: (rows: Array<{ date: string; amount: number; description: string; merchant?: string; type?: 'DEBIT' | 'CREDIT' }>) =>
+    api.post('/import/parse', { rows }),
+  commit: (items: Array<any>, learnRules = true) =>
+    api.post('/import/commit', { items, learnRules }),
+  getLeaks: () => api.get('/import/leaks'),
+  getRules: () => api.get('/import/rules'),
+  deleteRule: (id: string) => api.delete(`/import/rules/${id}`),
 };
 
 // Expenses
@@ -183,6 +231,7 @@ export const userApi = {
   checkUsername: (username: string) => api.get('/users/check-username', { params: { username } }),
   search: (query: string) => api.get('/users/search', { params: { q: query } }),
   getPublicProfile: (id: string) => api.get(`/users/${id}/public-profile`),
+  deleteAccount: () => api.delete('/users/me'),
 };
 
 // Notifications

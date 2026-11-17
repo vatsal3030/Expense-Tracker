@@ -24,10 +24,10 @@ export default function MobileBottomNav() {
 
   const navItems = [
     { label: 'Home', icon: LayoutDashboard, path: routes.dashboard },
-    { label: 'Expenses', icon: Receipt, path: routes.expenses },
-    { label: 'Add', isAction: true },
     { label: 'Groups', icon: Users, path: routes.groups },
-    { label: 'More', icon: MoreHorizontal, isMore: true },
+    { label: 'Add', isAction: true },
+    { label: 'Spending', icon: Receipt, path: routes.expenses },
+    { label: 'Hub', icon: MoreHorizontal, isMore: true },
   ];
 
   const handleTabClick = (item: (typeof navItems)[0]) => {
@@ -60,7 +60,7 @@ export default function MobileBottomNav() {
         aria-label="Mobile Navigation"
         className="mobile-bottom-nav fixed bottom-0 left-0 right-0 z-[var(--z-sticky)] md:hidden px-3 pb-[calc(env(safe-area-inset-bottom,0px)+6px)]"
       >
-        <div className="h-16 mx-auto max-w-md rounded-[28px] bg-gradient-to-b from-[#141C2B]/95 to-[#0B0F17]/96 backdrop-blur-2xl border border-white/12 border-t-white/35 shadow-[0_20px_50px_-8px_rgba(0,0,0,0.85),inset_0_1.5px_1px_0_rgba(255,255,255,0.30)] flex items-center justify-around px-1.5 relative">
+        <div className="h-16 mx-auto max-w-md rounded-[28px] bg-[#0C0C0D]/95 backdrop-blur-2xl border border-white/10 shadow-[0_20px_50px_-8px_rgba(0,0,0,0.9),inset_0_1px_1px_0_rgba(255,255,255,0.12)] flex items-center justify-around px-1.5 relative">
           {navItems.map((item, index) => {
             if (item.isAction) {
               return (
@@ -68,12 +68,12 @@ export default function MobileBottomNav() {
                   <button
                     type="button"
                     onClick={() => handleTabClick(item)}
-                    className="w-13 h-13 rounded-full bg-gradient-to-tr from-emerald-600 via-emerald-500 to-emerald-400 text-white flex items-center justify-center shadow-[0_6px_20px_rgba(16,185,129,0.5),inset_0_1px_0_rgba(255,255,255,0.5)] border-2 border-[#0B0F17] active:scale-92 transition-transform cursor-pointer"
+                    className="w-13 h-13 rounded-full bg-white text-[#0A0A0A] flex items-center justify-center shadow-[0_4px_20px_rgba(255,255,255,0.25)] border-2 border-[#050505] active:scale-92 transition-transform cursor-pointer"
                     aria-label="Add expense"
                   >
-                    <Plus className="w-6 h-6 stroke-[2.5]" />
+                    <Plus className="w-6 h-6 stroke-[2.75]" />
                   </button>
-                  <span className="text-[10px] font-bold text-slate-400 mt-1 select-none">
+                  <span className="text-[10px] font-semibold text-[#8A8A93] mt-1 select-none">
                     Add
                   </span>
                 </div>
@@ -89,10 +89,10 @@ export default function MobileBottomNav() {
                   key={item.label}
                   type="button"
                   onClick={() => handleTabClick(item)}
-                  className="flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all cursor-pointer active:scale-95 text-slate-400 hover:text-slate-200"
+                  className="flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all cursor-pointer active:scale-95 text-[#8A8A93] hover:text-[#F5F5F5]"
                 >
                   <Icon className="w-5 h-5" />
-                  <span className="text-[10px] font-semibold mt-0.5 select-none">
+                  <span className="text-[10px] font-medium mt-0.5 select-none">
                     {item.label}
                   </span>
                 </button>
@@ -107,13 +107,13 @@ export default function MobileBottomNav() {
                 onClick={() => handleTabClick(item)}
                 className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all active:scale-95 ${
                   active
-                    ? 'text-emerald-400 font-bold'
-                    : 'text-slate-400 hover:text-slate-200 font-medium'
+                    ? 'text-white font-semibold'
+                    : 'text-[#8A8A93] hover:text-[#F5F5F5] font-medium'
                 }`}
               >
                 <div
                   className={`p-1 rounded-lg transition-all ${
-                    active ? 'bg-emerald-500/15' : 'bg-transparent'
+                    active ? 'text-white' : 'text-[#8A8A93]'
                   }`}
                 >
                   <Icon className="w-5 h-5" />
@@ -121,6 +121,7 @@ export default function MobileBottomNav() {
                 <span className="text-[10px] tracking-tight mt-0.5 select-none">
                   {item.label}
                 </span>
+                {active && <span className="w-1 h-1 rounded-full bg-white mt-0.5" />}
               </Link>
             );
           })}

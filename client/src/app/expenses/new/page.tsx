@@ -917,6 +917,7 @@ function NewExpenseContent() {
       notes: notes.trim() || null,
       date: date ? new Date(date).toISOString() : new Date().toISOString(),
       splits: splitsPayload,
+      isShared: Boolean(groupId || (splitsPayload && splitsPayload.length > 1)),
     };
 
     try {

@@ -49,6 +49,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import CoinSplitLoader from '@/components/common/CoinSplitLoader';
 import Link from 'next/link';
 import SmartQuickAddBar from '@/components/expense/SmartQuickAddBar';
+import DailyPulseMeter from '@/components/dashboard/DailyPulseMeter';
+import LeakFinderCard from '@/components/dashboard/LeakFinderCard';
 import { useDataRefresh } from '@/lib/events';
 import { useGamification } from '@/lib/useGamification';
 import { formatINR } from '@/lib/utils';
@@ -87,6 +89,15 @@ interface DashboardData {
   recentActivities: Array<any>;
 }
 
+interface TrueSpendData {
+  totalBankOutflow: string;
+  receivableFronted: string;
+  incurredFromFriends: string;
+  trueSpend: string;
+  variableSpend: string;
+  summaryHeadline?: string;
+}
+
 function DashboardContent() {
   const theme = useTheme();
   const router = useRouter();
@@ -94,6 +105,7 @@ function DashboardContent() {
   const { user, profile, loading: authLoading } = useAuth();
   const { fairScore, streakDays, tier } = useGamification();
   const [data, setData] = useState<DashboardData | null>(null);
+  const [trueSpend, setTrueSpend] = useState<TrueSpendData | null>(null);
   const [trendData, setTrendData] = useState<Array<{ month: string; amount: number }>>([]);
   const [loading, setLoading] = useState(true);
 
@@ -160,9 +172,10 @@ function DashboardContent() {
 
   const fetchDashboard = async (retry = true) => {
     try {
-      const [summaryRes, trendRes] = await Promise.allSettled([
+      const [summaryRes, trendRes, trueSpendRes] = await Promise.allSettled([
         dashboardApi.getSummary(),
         dashboardApi.getSpendingTrend(),
+        dashboardApi.getTrueSpend(),
       ]);
 
       if (summaryRes.status === 'fulfilled' && summaryRes.value.data?.data) {
@@ -180,6 +193,9 @@ function DashboardContent() {
             localStorage.setItem('fairshare_cached_trend', JSON.stringify(trendRes.value.data.data));
           } catch {}
         }
+      }
+      if (trueSpendRes.status === 'fulfilled' && trueSpendRes.value.data?.data) {
+        setTrueSpend(trueSpendRes.value.data.data);
       }
 
       if (retry && (summaryRes.status === 'rejected' || trendRes.status === 'rejected')) {
@@ -287,6 +303,11 @@ function DashboardContent() {
 
         {/* Smart Natural Language Quick-Add Bar (Time-Saving Fast Mode) */}
         <SmartQuickAddBar onExpenseCreated={fetchDashboard} />
+
+        {/* Live Subtractive Daily Pulse Meter */}
+        <Box sx={{ mb: { xs: 2, sm: 2.5 } }}>
+          <DailyPulseMeter />
+        </Box>
 
         {/* Segmented Control Pills (Floating Control Capsule - Layer 2: Z2 - Centered) */}
         <Box sx={{ display: 'flex', justifyContent: 'center', mb: { xs: 1.5, sm: 2 } }}>
@@ -431,7 +452,7 @@ function DashboardContent() {
             </Card>
           </Grid>
 
-          {/* Card 2: You Owe (Subtle Crimson Liquid Glass Reflection) */}
+          {/* Card 2: True Personal Spend (Real Economic Consumption Hero Metric) */}
           <Grid size={{ xs: 6, sm: 6, md: 3 }}>
             <Card
               className="glass-secondary glass-specular-top"
@@ -446,22 +467,22 @@ function DashboardContent() {
             >
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: { xs: 0.5, sm: 1 } }}>
                 <Typography variant="caption" sx={{ fontWeight: 600, letterSpacing: '0.04em', color: 'text.secondary', textTransform: 'uppercase', fontSize: { xs: '0.62rem', sm: '0.72rem' } }}>
-                  You Owe
+                  True Spend (MTD)
                 </Typography>
                 <Box
                   sx={{
                     width: { xs: 24, sm: 30 },
                     height: { xs: 24, sm: 30 },
                     borderRadius: 2,
-                    bgcolor: 'rgba(239, 68, 68, 0.10)',
-                    color: '#EF4444',
-                    border: '1px solid rgba(239, 68, 68, 0.20)',
+                    bgcolor: isLight ? 'rgba(99, 102, 241, 0.08)' : 'rgba(99, 102, 241, 0.14)',
+                    color: isLight ? '#6366F1' : '#818CF8',
+                    border: `1px solid ${isLight ? 'rgba(99, 102, 241, 0.2)' : 'rgba(99, 102, 241, 0.3)'}`,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
                 >
-                  <CallMade sx={{ fontSize: { xs: 14, sm: 17 } }} />
+                  <Insights sx={{ fontSize: { xs: 14, sm: 17 } }} />
                 </Box>
               </Box>
 
@@ -476,26 +497,33 @@ function DashboardContent() {
                     fontVariantNumeric: 'tabular-nums',
                     fontFeatureSettings: '"tnum"',
                     fontSize: { xs: '1.1rem', sm: '1.3rem', md: '1.45rem' },
-                    color: '#F87171',
+                    color: isLight ? '#0F172A' : '#E6EAF2',
                     mb: 0.25,
                   }}
                 >
-                  <CountUp value={data?.youOwe ?? 0} formatter={formatCurrency} />
+                  <CountUp
+                    value={trueSpend ? parseFloat(trueSpend.trueSpend) : (data?.thisMonth?.total ?? 0)}
+                    formatter={formatCurrency}
+                  />
                 </Typography>
               )}
 
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: { xs: 0.5, sm: 1 } }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: { xs: 0.5, sm: 1 }, flexWrap: 'wrap' }}>
                 <Chip
                   size="small"
-                  label={(data?.youOwe ?? 0) > 0 ? 'To pay' : 'Settled'}
+                  label={
+                    trueSpend && parseFloat(trueSpend.receivableFronted) > 0
+                      ? `₹${Math.round(parseFloat(trueSpend.receivableFronted))} fronted`
+                      : 'Net outflow'
+                  }
                   sx={{
                     height: { xs: 18, sm: 22 },
                     fontSize: { xs: '0.62rem', sm: '0.7rem' },
                     px: { xs: 0.5, sm: 1 },
                     fontWeight: 700,
-                    bgcolor: (data?.youOwe ?? 0) > 0 ? 'rgba(239, 68, 68, 0.10)' : (isLight ? 'rgba(5, 150, 105, 0.10)' : 'rgba(16, 185, 129, 0.14)'),
-                    color: (data?.youOwe ?? 0) > 0 ? '#EF4444' : (isLight ? '#059669' : '#34D399'),
-                    border: `1px solid ${(data?.youOwe ?? 0) > 0 ? 'rgba(239, 68, 68, 0.22)' : (isLight ? 'rgba(5, 150, 105, 0.2)' : 'rgba(16, 185, 129, 0.28)')}`,
+                    bgcolor: isLight ? 'rgba(99, 102, 241, 0.10)' : 'rgba(99, 102, 241, 0.15)',
+                    color: isLight ? '#6366F1' : '#A5B4FC',
+                    border: `1px solid ${isLight ? 'rgba(99, 102, 241, 0.25)' : 'rgba(99, 102, 241, 0.35)'}`,
                   }}
                 />
               </Box>
@@ -573,7 +601,7 @@ function DashboardContent() {
             </Card>
           </Grid>
 
-          {/* Card 4: This Month */}
+          {/* Card 4: You Owe (Debts Pending Settlement) */}
           <Grid size={{ xs: 6, sm: 6, md: 3 }}>
             <Card
               className="glass-secondary glass-specular-top"
@@ -588,26 +616,22 @@ function DashboardContent() {
             >
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: { xs: 0.5, sm: 1 } }}>
                 <Typography variant="caption" sx={{ fontWeight: 600, letterSpacing: '0.04em', color: 'text.secondary', textTransform: 'uppercase', fontSize: { xs: '0.62rem', sm: '0.72rem' } }}>
-                  This Month
+                  You Owe
                 </Typography>
                 <Box
                   sx={{
                     width: { xs: 24, sm: 30 },
                     height: { xs: 24, sm: 30 },
                     borderRadius: 2,
-                    bgcolor: isLight ? 'rgba(0, 0, 0, 0.04)' : 'rgba(255, 255, 255, 0.06)',
-                    color: 'text.secondary',
-                    border: `1px solid ${isLight ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.09)'}`,
+                    bgcolor: 'rgba(239, 68, 68, 0.10)',
+                    color: '#EF4444',
+                    border: '1px solid rgba(239, 68, 68, 0.20)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
                 >
-                  {data?.thisMonth?.change && data.thisMonth.change > 0 ? (
-                    <TrendingUp sx={{ fontSize: { xs: 14, sm: 17 }, color: '#EF4444' }} />
-                  ) : (
-                    <TrendingDown sx={{ fontSize: { xs: 14, sm: 17 }, color: isLight ? '#059669' : '#34D399' }} />
-                  )}
+                  <CallMade sx={{ fontSize: { xs: 14, sm: 17 } }} />
                 </Box>
               </Box>
 
@@ -622,38 +646,28 @@ function DashboardContent() {
                     fontVariantNumeric: 'tabular-nums',
                     fontFeatureSettings: '"tnum"',
                     fontSize: { xs: '1.1rem', sm: '1.3rem', md: '1.45rem' },
-                    color: 'text.primary',
+                    color: '#F87171',
                     mb: 0.25,
                   }}
                 >
-                  <CountUp value={data?.thisMonth?.total ?? 0} formatter={formatCurrency} />
+                  <CountUp value={data?.youOwe ?? 0} formatter={formatCurrency} />
                 </Typography>
               )}
 
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: { xs: 0.5, sm: 1 } }}>
-                {data?.thisMonth?.total === 0 ? (
-                  <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>
-                    — No spend
-                  </Typography>
-                ) : data?.thisMonth?.change !== undefined && Math.abs(data.thisMonth.change) < 100 ? (
-                  <Chip
-                    size="small"
-                    label={`${data.thisMonth.change > 0 ? '+' : ''}${data.thisMonth.change}%`}
-                    sx={{
-                      height: { xs: 18, sm: 22 },
-                      fontSize: { xs: '0.62rem', sm: '0.7rem' },
-                      px: { xs: 0.5, sm: 1 },
-                      fontWeight: 700,
-                      bgcolor: data.thisMonth.change > 0 ? 'rgba(239, 68, 68, 0.10)' : (isLight ? 'rgba(5, 150, 105, 0.10)' : 'rgba(16, 185, 129, 0.14)'),
-                      color: data.thisMonth.change > 0 ? '#EF4444' : (isLight ? '#059669' : '#34D399'),
-                      border: `1px solid ${data.thisMonth.change > 0 ? 'rgba(239, 68, 68, 0.22)' : (isLight ? 'rgba(5, 150, 105, 0.2)' : 'rgba(16, 185, 129, 0.28)')}`,
-                    }}
-                  />
-                ) : (
-                  <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>
-                    {data?.thisMonth?.count ?? 0} txns
-                  </Typography>
-                )}
+                <Chip
+                  size="small"
+                  label={(data?.youOwe ?? 0) > 0 ? 'To pay' : 'Settled'}
+                  sx={{
+                    height: { xs: 18, sm: 22 },
+                    fontSize: { xs: '0.62rem', sm: '0.7rem' },
+                    px: { xs: 0.5, sm: 1 },
+                    fontWeight: 700,
+                    bgcolor: (data?.youOwe ?? 0) > 0 ? 'rgba(239, 68, 68, 0.10)' : (isLight ? 'rgba(5, 150, 105, 0.10)' : 'rgba(16, 185, 129, 0.14)'),
+                    color: (data?.youOwe ?? 0) > 0 ? '#EF4444' : (isLight ? '#059669' : '#34D399'),
+                    border: `1px solid ${(data?.youOwe ?? 0) > 0 ? 'rgba(239, 68, 68, 0.22)' : (isLight ? 'rgba(5, 150, 105, 0.2)' : 'rgba(16, 185, 129, 0.28)')}`,
+                  }}
+                />
               </Box>
             </Card>
           </Grid>
@@ -725,6 +739,13 @@ function DashboardContent() {
               </Button>
             </Box>
           </Card>
+        )}
+
+        {/* Leak Finder Aggregator Card */}
+        {activeTab === 'overview' && (
+          <Box sx={{ mb: { xs: 2, sm: 2.5 } }}>
+            <LeakFinderCard />
+          </Box>
         )}
 
         {/* Karma & Telemetry Spotlight */}
