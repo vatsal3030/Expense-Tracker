@@ -69,7 +69,7 @@ export default function MoreSheet({ open, onClose }: MoreSheetProps) {
     >
       <div className="flex flex-col gap-4 pb-2">
         {/* Profile Card */}
-        <div className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/8 flex items-center justify-between">
+        <div className="p-3.5 rounded-2xl bg-white/[0.05] border border-white/10 border-t-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.20),0_4px_16px_rgba(0,0,0,0.3)] backdrop-blur-md flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Avatar
               src={profile?.avatarUrl || user?.user_metadata?.avatar_url || undefined}
@@ -78,7 +78,7 @@ export default function MoreSheet({ open, onClose }: MoreSheetProps) {
                 height: 44,
                 bgcolor: 'rgba(16, 185, 129, 0.2)',
                 color: '#34D399',
-                border: '1px solid rgba(52, 211, 153, 0.4)',
+                border: '1.5px solid rgba(52, 211, 153, 0.45)',
                 fontWeight: 700,
                 fontSize: '1rem',
               }}
@@ -99,8 +99,8 @@ export default function MoreSheet({ open, onClose }: MoreSheetProps) {
           </Link>
         </div>
 
-        {/* 3-Column Navigation Grid */}
-        <div className="grid grid-cols-3 gap-2 py-1">
+        {/* 3-Column Navigation Grid (GlassyUI Controls) */}
+        <div className="grid grid-cols-3 gap-2.5 py-1">
           {MORE_LINKS.map((item) => {
             const Icon = item.icon;
             return (
@@ -109,13 +109,13 @@ export default function MoreSheet({ open, onClose }: MoreSheetProps) {
                 href={item.path}
                 prefetch={true}
                 onClick={onClose}
-                className="flex flex-col items-center justify-center p-3 rounded-2xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/6 active:scale-95 transition-all text-center group"
+                className="flex flex-col items-center justify-center p-3 rounded-2xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 border-t-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_8px_rgba(0,0,0,0.25)] backdrop-blur-md active:scale-95 transition-all text-center group"
               >
                 <div
                   className="w-10 h-10 rounded-xl flex items-center justify-center mb-1.5 transition-transform group-hover:scale-105"
                   style={{
-                    backgroundColor: `${item.color}15`,
-                    border: `1px solid ${item.color}30`,
+                    backgroundColor: `${item.color}18`,
+                    border: `1px solid ${item.color}35`,
                     color: item.color,
                   }}
                 >

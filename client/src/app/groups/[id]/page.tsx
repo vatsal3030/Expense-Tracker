@@ -1153,15 +1153,15 @@ function GroupDetailContent() {
           </Grid>
         </Grid>
 
-        {/* Tab Controls Capsule Centered */}
+        {/* Tab Controls Capsule Centered (GlassyUI Frosted Glass Capsule) */}
         <Box sx={{ width: '100%', mb: 3, display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
           <Box
             className="glass-control-surface"
             sx={{
               display: 'inline-flex',
               mx: 'auto',
-              p: 0.4,
-              borderRadius: { xs: 1.5, sm: 2 },
+              p: 0.5,
+              borderRadius: 9999,
               width: { xs: '100%', sm: 'auto' },
               maxWidth: { xs: '100%', sm: 'auto' },
               justifyContent: 'center',
@@ -1179,23 +1179,24 @@ function GroupDetailContent() {
                 width: { xs: '100%', sm: 'auto' },
                 '& .MuiTabs-flexContainer': {
                   justifyContent: 'center',
+                  gap: 0.5,
                 },
                 '& .MuiTabs-indicator': {
                   height: '100%',
-                  borderRadius: 1.5,
-                  bgcolor: theme.palette.mode === 'dark' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(14, 98, 69, 0.1)',
-                  border: '1px solid rgba(16, 185, 129, 0.35)',
+                  borderRadius: 9999,
+                  bgcolor: theme.palette.mode === 'dark' ? 'rgba(16, 185, 129, 0.22)' : 'rgba(14, 98, 69, 0.12)',
+                  border: '1px solid rgba(16, 185, 129, 0.42)',
                   zIndex: 0,
                 },
                 '& .MuiTab-root': {
                   textTransform: 'none',
-                  fontWeight: 650,
-                  fontSize: { xs: '0.78rem', sm: '0.85rem' },
-                  minWidth: { xs: 'auto', sm: 110 },
-                  px: { xs: 1.5, sm: 2.25 },
+                  fontWeight: 700,
+                  fontSize: { xs: '0.8rem', sm: '0.85rem' },
+                  minWidth: { xs: 'auto', sm: 100 },
+                  px: { xs: 2, sm: 2.75 },
                   minHeight: 36,
                   zIndex: 1,
-                  borderRadius: 1.5,
+                  borderRadius: 9999,
                   transition: 'all 0.2s ease',
                   color: 'text.secondary',
                   '&.Mui-selected': {

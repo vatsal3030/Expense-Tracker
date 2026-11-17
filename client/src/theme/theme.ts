@@ -26,42 +26,60 @@ const baseTheme = {
     button: { fontFamily: headingFontFamily, fontSize: '0.8125rem', fontWeight: 600, textTransform: 'none' as const, letterSpacing: '-0.005em' },
   },
   shape: {
-    borderRadius: 8,
+    borderRadius: 12,
   },
   components: {
     MuiButton: {
       styleOverrides: {
         root: {
-          borderRadius: 10,
+          borderRadius: 9999, // GlassyUI pill style (alexburlis/glassyui)
           padding: '8px 20px',
           fontSize: '0.875rem',
+          fontWeight: 600,
+          textTransform: 'none' as const,
           boxShadow: 'none',
           transition: 'all 0.18s cubic-bezier(0.16, 1, 0.3, 1)',
+          '&:active': {
+            transform: 'scale(0.97)',
+          },
           '&:hover': {
             boxShadow: 'none',
           },
         },
         containedPrimary: {
-          backgroundColor: '#059669',
+          background: 'linear-gradient(180deg, #10b981 0%, #059669 100%)',
           color: '#ffffff',
-          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.20)',
+          boxShadow: '0 2px 10px rgba(16, 185, 129, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.40)',
+          border: '1px solid rgba(255, 255, 255, 0.15)',
+          borderTopColor: 'rgba(255, 255, 255, 0.40)',
           '&:hover': {
-            backgroundColor: '#047857',
-            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.24)',
+            background: 'linear-gradient(180deg, #34d399 0%, #059669 100%)',
+            boxShadow: '0 4px 16px rgba(16, 185, 129, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.50)',
           },
         },
         containedSecondary: {
-          backgroundColor: '#334155',
+          background: 'linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 100%)',
           color: '#f8fafc',
+          border: '1px solid rgba(255, 255, 255, 0.12)',
+          borderTopColor: 'rgba(255, 255, 255, 0.28)',
+          boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 2px 6px rgba(0, 0, 0, 0.25)',
+          backdropFilter: 'blur(12px)',
           '&:hover': {
-            backgroundColor: '#475569',
+            background: 'rgba(255, 255, 255, 0.12)',
+            borderColor: 'rgba(255, 255, 255, 0.20)',
           },
         },
         outlined: {
-          borderColor: '#1e293b',
+          borderRadius: 9999,
+          borderColor: 'rgba(255, 255, 255, 0.14)',
+          borderTopColor: 'rgba(255, 255, 255, 0.28)',
+          backgroundColor: 'rgba(255, 255, 255, 0.04)',
+          backdropFilter: 'blur(12px)',
+          boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 2px 6px rgba(0, 0, 0, 0.20)',
           '&:hover': {
-            borderColor: '#334155',
-            backgroundColor: 'rgba(51, 65, 85, 0.2)',
+            borderColor: 'rgba(255, 255, 255, 0.25)',
+            borderTopColor: 'rgba(255, 255, 255, 0.40)',
+            backgroundColor: 'rgba(255, 255, 255, 0.08)',
           },
         },
       },
@@ -69,18 +87,32 @@ const baseTheme = {
     MuiCard: {
       styleOverrides: {
         root: {
-          borderRadius: 14,
-          transition: 'border-color 0.2s ease, box-shadow 0.2s ease',
+          borderRadius: 24, // 28px bevel scale
+          transition: 'border-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s cubic-bezier(0.16, 1, 0.3, 1)',
         },
       },
     },
     MuiChip: {
       styleOverrides: {
         root: {
-          borderRadius: 6,
+          borderRadius: 9999,
           fontWeight: 600,
           fontSize: '0.75rem',
           letterSpacing: '0.01em',
+          backdropFilter: 'blur(10px)',
+        },
+      },
+    },
+    MuiSkeleton: {
+      styleOverrides: {
+        root: {
+          backgroundColor: 'rgba(255, 255, 255, 0.05)',
+          borderRadius: 12,
+          position: 'relative',
+          overflow: 'hidden',
+          '&::after': {
+            background: 'linear-gradient(90deg, transparent, rgba(52, 211, 153, 0.06), rgba(255, 255, 255, 0.12), transparent)',
+          },
         },
       },
     },
@@ -88,10 +120,13 @@ const baseTheme = {
       styleOverrides: {
         root: {
           '& .MuiOutlinedInput-root': {
-            borderRadius: 8,
-            transition: 'border-color 0.15s ease',
+            borderRadius: 12,
+            transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
+            '& fieldset': {
+              borderColor: 'rgba(255, 255, 255, 0.10)',
+            },
             '&:hover fieldset': {
-              borderColor: '#334155',
+              borderColor: 'rgba(255, 255, 255, 0.22)',
             },
             '&.Mui-focused fieldset': {
               borderColor: '#10b981',
@@ -104,13 +139,13 @@ const baseTheme = {
     MuiDialog: {
       styleOverrides: {
         paper: {
-          borderRadius: 16,
+          borderRadius: 28,
           '@media (max-width: 600px)': {
             margin: '12px !important',
             width: 'calc(100% - 24px) !important',
             maxWidth: 'calc(100% - 24px) !important',
             maxHeight: 'calc(100% - 32px) !important',
-            borderRadius: '14px !important',
+            borderRadius: '20px !important',
           },
         },
       },
@@ -202,21 +237,22 @@ export const darkTheme = responsiveFontSizes(
           root: {
             ...baseTheme.components?.MuiCard?.styleOverrides?.root,
             position: 'relative',
-            background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.015) 22%, rgba(15, 22, 34, 0.40) 55%, rgba(10, 14, 22, 0.50) 100%)',
-            backdropFilter: 'blur(20px) saturate(180%) contrast(102%)',
-            WebkitBackdropFilter: 'blur(20px) saturate(180%) contrast(102%)',
+            borderRadius: 24,
+            background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.018) 22%, rgba(16, 24, 38, 0.46) 55%, rgba(10, 14, 22, 0.58) 100%)',
+            backdropFilter: 'blur(22px) saturate(185%) contrast(104%) brightness(1.04)',
+            WebkitBackdropFilter: 'blur(22px) saturate(185%) contrast(104%) brightness(1.04)',
             border: '1px solid rgba(255, 255, 255, 0.10)',
-            borderTopColor: 'rgba(255, 255, 255, 0.24)',
-            borderLeftColor: 'rgba(255, 255, 255, 0.14)',
+            borderTopColor: 'rgba(255, 255, 255, 0.32)',
+            borderLeftColor: 'rgba(255, 255, 255, 0.18)',
             borderRightColor: 'rgba(255, 255, 255, 0.06)',
-            borderBottomColor: 'rgba(255, 255, 255, 0.03)',
-            boxShadow: 'inset 0 1px 0 0 rgba(255, 255, 255, 0.24), inset 1px 0 0 0 rgba(255, 255, 255, 0.07), inset 0 -1px 0 0 rgba(0, 0, 0, 0.45), 0 16px 38px -8px rgba(0, 0, 0, 0.52), 0 2px 8px -1px rgba(0, 0, 0, 0.35)',
+            borderBottomColor: 'rgba(0, 0, 0, 0.45)',
+            boxShadow: 'inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.30), inset 1px 0 0 0 rgba(255, 255, 255, 0.12), inset 0 -1.5px 2px 0 rgba(0, 0, 0, 0.48), inset 0 16px 28px -12px rgba(255, 255, 255, 0.04), inset 0 -16px 28px -12px rgba(0, 0, 0, 0.42), 0 22px 52px -10px rgba(0, 0, 0, 0.65), 0 4px 16px -2px rgba(0, 0, 0, 0.40)',
             transition: 'border-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s cubic-bezier(0.16, 1, 0.3, 1)',
             '&:hover': {
               borderColor: 'rgba(255, 255, 255, 0.18)',
-              borderTopColor: 'rgba(255, 255, 255, 0.38)',
-              borderLeftColor: 'rgba(255, 255, 255, 0.22)',
-              boxShadow: 'inset 0 1.5px 0 0 rgba(255, 255, 255, 0.32), inset 1px 0 0 0 rgba(255, 255, 255, 0.10), inset 0 -1px 0 0 rgba(0, 0, 0, 0.50), 0 22px 50px -10px rgba(0, 0, 0, 0.65), 0 4px 14px -2px rgba(0, 0, 0, 0.40)',
+              borderTopColor: 'rgba(255, 255, 255, 0.42)',
+              borderLeftColor: 'rgba(255, 255, 255, 0.24)',
+              boxShadow: 'inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.38), inset 1px 0 0 0 rgba(255, 255, 255, 0.16), inset 0 -1.5px 2px 0 rgba(0, 0, 0, 0.52), inset 0 16px 28px -12px rgba(255, 255, 255, 0.06), inset 0 -16px 28px -12px rgba(0, 0, 0, 0.45), 0 24px 58px -10px rgba(0, 0, 0, 0.70), 0 6px 18px -2px rgba(0, 0, 0, 0.45)',
             },
           },
         },
@@ -224,7 +260,7 @@ export const darkTheme = responsiveFontSizes(
       MuiPaper: {
         styleOverrides: {
           root: {
-            background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.018) 22%, rgba(15, 22, 34, 0.38) 55%, rgba(10, 14, 22, 0.48) 100%)',
+            background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.018) 22%, rgba(15, 22, 34, 0.42) 55%, rgba(10, 14, 22, 0.52) 100%)',
             backdropFilter: 'blur(20px) saturate(190%) contrast(106%)',
             WebkitBackdropFilter: 'blur(20px) saturate(190%) contrast(106%)',
             backgroundImage: 'none',
@@ -234,7 +270,7 @@ export const darkTheme = responsiveFontSizes(
       MuiDrawer: {
         styleOverrides: {
           paper: {
-            background: 'linear-gradient(180deg, rgba(14, 20, 30, 0.75) 0%, rgba(9, 13, 20, 0.68) 100%)',
+            background: 'linear-gradient(180deg, rgba(14, 20, 30, 0.82) 0%, rgba(9, 13, 20, 0.75) 100%)',
             backdropFilter: 'blur(28px) saturate(200%) contrast(106%)',
             WebkitBackdropFilter: 'blur(28px) saturate(200%) contrast(106%)',
             borderRight: '1px solid rgba(255, 255, 255, 0.12)',
@@ -262,14 +298,14 @@ export const darkTheme = responsiveFontSizes(
       MuiDialog: {
         styleOverrides: {
           paper: {
-            borderRadius: 16,
-            background: 'linear-gradient(160deg, rgba(16, 22, 34, 0.88) 0%, rgba(10, 14, 22, 0.84) 100%)',
-            backdropFilter: 'blur(28px) saturate(190%)',
-            WebkitBackdropFilter: 'blur(28px) saturate(190%)',
+            borderRadius: 28,
+            background: 'linear-gradient(160deg, rgba(16, 24, 38, 0.88) 0%, rgba(10, 14, 22, 0.86) 100%)',
+            backdropFilter: 'blur(32px) saturate(190%) contrast(104%)',
+            WebkitBackdropFilter: 'blur(32px) saturate(190%) contrast(104%)',
             border: '1px solid rgba(255, 255, 255, 0.12)',
-            borderTopColor: 'rgba(255, 255, 255, 0.32)',
-            borderLeftColor: 'rgba(255, 255, 255, 0.20)',
-            boxShadow: 'inset 0 1.5px 0 0 rgba(255, 255, 255, 0.30), inset 0 -1px 0 0 rgba(0, 0, 0, 0.50), 0 32px 80px -16px rgba(0, 0, 0, 0.85), 0 10px 28px -4px rgba(0, 0, 0, 0.50)',
+            borderTopColor: 'rgba(255, 255, 255, 0.35)',
+            borderLeftColor: 'rgba(255, 255, 255, 0.22)',
+            boxShadow: 'inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.32), inset 0 -1.5px 2px 0 rgba(0, 0, 0, 0.55), inset 0 18px 32px -12px rgba(255, 255, 255, 0.05), 0 32px 84px -12px rgba(0, 0, 0, 0.85), 0 8px 24px -2px rgba(0, 0, 0, 0.50)',
           },
         },
       },
@@ -380,21 +416,21 @@ export const lightTheme = responsiveFontSizes(
           root: {
             ...baseTheme.components?.MuiCard?.styleOverrides?.root,
             position: 'relative',
-            background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.46) 35%, rgba(244, 247, 252, 0.38) 100%)',
-            backdropFilter: 'blur(20px) saturate(180%) contrast(102%)',
-            WebkitBackdropFilter: 'blur(20px) saturate(180%) contrast(102%)',
-            border: '1px solid rgba(255, 255, 255, 0.85)',
-            borderTopColor: 'rgba(255, 255, 255, 0.98)',
-            borderLeftColor: 'rgba(255, 255, 255, 0.90)',
-            borderRightColor: 'rgba(255, 255, 255, 0.70)',
-            borderBottomColor: 'rgba(226, 232, 240, 0.55)',
-            borderRadius: 18,
-            boxShadow: 'inset 0 1px 0 0 rgba(255, 255, 255, 0.98), inset 1px 0 0 0 rgba(255, 255, 255, 0.65), inset 0 -1px 0 0 rgba(0, 0, 0, 0.03), 0 12px 32px -8px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.03)',
+            borderRadius: 24,
+            background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.58) 35%, rgba(244, 247, 252, 0.44) 100%)',
+            backdropFilter: 'blur(22px) saturate(180%) contrast(102%) brightness(1.04)',
+            WebkitBackdropFilter: 'blur(22px) saturate(180%) contrast(102%) brightness(1.04)',
+            border: '1px solid rgba(255, 255, 255, 0.90)',
+            borderTopColor: '#ffffff',
+            borderLeftColor: 'rgba(255, 255, 255, 0.95)',
+            borderRightColor: 'rgba(255, 255, 255, 0.75)',
+            borderBottomColor: 'rgba(226, 232, 240, 0.50)',
+            boxShadow: 'inset 0 1.5px 1px 0 rgba(255, 255, 255, 1), inset 1px 0 0 0 rgba(255, 255, 255, 0.80), inset 0 -1.5px 2px 0 rgba(0, 0, 0, 0.04), inset 0 16px 28px -12px rgba(255, 255, 255, 0.45), 0 20px 48px -10px rgba(15, 23, 42, 0.08), 0 4px 14px -2px rgba(15, 23, 42, 0.03)',
             transition: 'border-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s cubic-bezier(0.16, 1, 0.3, 1)',
             '&:hover': {
               borderColor: 'rgba(0, 0, 0, 0.14)',
               borderTopColor: 'rgba(0, 0, 0, 0.20)',
-              boxShadow: 'inset 0 1.5px 0 0 rgba(255, 255, 255, 1), 0 18px 42px -8px rgba(15, 23, 42, 0.09), 0 2px 8px -1px rgba(15, 23, 42, 0.04)',
+              boxShadow: 'inset 0 1.5px 0 0 rgba(255, 255, 255, 1), 0 24px 52px -10px rgba(15, 23, 42, 0.12), 0 4px 14px -1px rgba(15, 23, 42, 0.05)',
             },
           },
         },
@@ -402,7 +438,7 @@ export const lightTheme = responsiveFontSizes(
       MuiPaper: {
         styleOverrides: {
           root: {
-            background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.46) 35%, rgba(244, 247, 252, 0.38) 100%)',
+            background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.58) 35%, rgba(244, 247, 252, 0.44) 100%)',
             backdropFilter: 'blur(20px) saturate(180%) contrast(102%)',
             WebkitBackdropFilter: 'blur(20px) saturate(180%) contrast(102%)',
             backgroundImage: 'none',
@@ -412,7 +448,7 @@ export const lightTheme = responsiveFontSizes(
       MuiDrawer: {
         styleOverrides: {
           paper: {
-            background: 'linear-gradient(180deg, rgba(255, 255, 255, 0.86) 0%, rgba(248, 250, 254, 0.78) 100%)',
+            background: 'linear-gradient(180deg, rgba(255, 255, 255, 0.90) 0%, rgba(248, 250, 254, 0.82) 100%)',
             backdropFilter: 'blur(24px) saturate(190%)',
             WebkitBackdropFilter: 'blur(24px) saturate(190%)',
             borderRight: '1px solid rgba(226, 232, 240, 0.85)',
@@ -440,10 +476,10 @@ export const lightTheme = responsiveFontSizes(
       MuiDialog: {
         styleOverrides: {
           paper: {
-            borderRadius: 22,
+            borderRadius: 28,
             background: 'linear-gradient(160deg, rgba(255, 255, 255, 0.96) 0%, rgba(246, 248, 252, 0.90) 100%)',
-            backdropFilter: 'blur(28px) saturate(190%)',
-            WebkitBackdropFilter: 'blur(28px) saturate(190%)',
+            backdropFilter: 'blur(32px) saturate(190%) contrast(104%)',
+            WebkitBackdropFilter: 'blur(32px) saturate(190%) contrast(104%)',
             border: '1px solid rgba(255, 255, 255, 0.98)',
             borderTopColor: '#ffffff',
             boxShadow: 'inset 0 1.5px 0 0 rgba(255, 255, 255, 1), 0 32px 75px -12px rgba(15, 23, 42, 0.18), 0 8px 24px -2px rgba(15, 23, 42, 0.08)',

@@ -5,7 +5,7 @@ import {
   Box, Typography, Card, CardContent, Grid, TextField, MenuItem,
   useTheme, alpha, Skeleton, Chip, IconButton, Tooltip, Button,
   Table, TableBody, TableCell, TableContainer, TableHead, TableRow,
-  InputAdornment,
+  InputAdornment, CircularProgress,
 } from '@mui/material';
 import {
   CurrencyExchange, SwapHoriz, TrendingUp, Public, Refresh,
@@ -181,6 +181,51 @@ export default function CurrencyPage() {
       })
       .sort((a, b) => a.code.localeCompare(b.code));
   }, [rates, fromCurrency, symbols, searchQuery]);
+
+  if (loading && !rates) {
+    return (
+      <AppLayout>
+        <Box sx={{ display: 'grid', placeItems: 'center', minHeight: '65vh', px: 2 }}>
+          <Box
+            className="glass-slab glass-specular-top"
+            sx={{
+              p: { xs: 3.5, sm: 4.5 },
+              borderRadius: { xs: 3.5, sm: 4 },
+              textAlign: 'center',
+              maxWidth: 380,
+              width: '100%',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+            }}
+          >
+            <Box
+              sx={{
+                width: 56,
+                height: 56,
+                borderRadius: '50%',
+                bgcolor: 'rgba(16, 185, 129, 0.12)',
+                border: '1.5px solid rgba(52, 211, 153, 0.35)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                mb: 2,
+                boxShadow: '0 8px 24px rgba(16, 185, 129, 0.25)',
+              }}
+            >
+              <CircularProgress size={28} sx={{ color: '#10B981' }} thickness={4.5} />
+            </Box>
+            <Typography variant="h6" fontWeight={800} sx={{ letterSpacing: '-0.02em', fontSize: '1.1rem' }}>
+              Loading Currency Board
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75, fontSize: '0.825rem', lineHeight: 1.5 }}>
+              Connecting to European Central Bank FX feed & calculating real-time cross rates…
+            </Typography>
+          </Box>
+        </Box>
+      </AppLayout>
+    );
+  }
 
   return (
     <AppLayout>

@@ -239,6 +239,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const origin = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
         ? window.location.origin
         : getCanonicalOrigin();
+      
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('fairshare_oauth_origin', origin);
+      }
+
       const redirectUrl = `${origin}/auth/callback`;
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
@@ -270,6 +275,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const origin = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
         ? window.location.origin
         : getCanonicalOrigin();
+
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('fairshare_oauth_origin', origin);
+      }
+
       const redirectUrl = `${origin}/auth/callback`;
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'github',

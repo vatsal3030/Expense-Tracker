@@ -288,8 +288,8 @@ export default function GroupsPage() {
               onClick={() => setSplitwiseModalOpen(true)}
               sx={{
                 flex: { xs: 1, sm: 'none' },
-                borderRadius: 1.25,
-                px: { xs: 1.25, sm: 2.5 },
+                borderRadius: 9999,
+                px: { xs: 1.5, sm: 2.5 },
                 py: { xs: 0.65, sm: 0.9 },
                 fontSize: { xs: '0.76rem', sm: '0.85rem' },
                 fontWeight: 700,
@@ -314,8 +314,8 @@ export default function GroupsPage() {
               onClick={() => setDialogOpen(true)}
               sx={{
                 flex: { xs: 1, sm: 'none' },
-                borderRadius: 1.25,
-                px: { xs: 1.5, sm: 3 },
+                borderRadius: 9999,
+                px: { xs: 1.75, sm: 3 },
                 py: { xs: 0.65, sm: 0.9 },
                 fontSize: { xs: '0.76rem', sm: '0.85rem' },
                 fontWeight: 700,

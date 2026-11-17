@@ -11,9 +11,23 @@ export default function AuthCallbackPage() {
   useEffect(() => {
     const handleCallback = async () => {
       try {
-        if (typeof window !== 'undefined' && window.location.hostname === '16.192.15.202') {
-          window.location.replace(`https://16.192.15.202.sslip.io${window.location.pathname}${window.location.search}${window.location.hash}`);
-          return;
+        if (typeof window !== 'undefined') {
+          const oauthOrigin = localStorage.getItem('fairshare_oauth_origin');
+          if (
+            oauthOrigin &&
+            (oauthOrigin.includes('localhost') || oauthOrigin.includes('127.0.0.1')) &&
+            !window.location.origin.includes('localhost') &&
+            !window.location.origin.includes('127.0.0.1')
+          ) {
+            localStorage.removeItem('fairshare_oauth_origin');
+            window.location.replace(`${oauthOrigin}${window.location.pathname}${window.location.search}${window.location.hash}`);
+            return;
+          }
+
+          if (window.location.hostname === '16.192.15.202') {
+            window.location.replace(`https://16.192.15.202.sslip.io${window.location.pathname}${window.location.search}${window.location.hash}`);
+            return;
+          }
         }
 
         let isRecovery = false;

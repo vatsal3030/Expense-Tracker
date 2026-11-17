@@ -157,10 +157,10 @@ export default function Sheet({
         }}
       />
 
-      {/* Sheet / Dialog Container */}
+      {/* Sheet / Dialog Container (GlassyUI Deep Glass Slab 28px Bevel) */}
       <div
         ref={sheetRef}
-        className={`relative w-full mx-auto rounded-t-[28px] md:rounded-[24px] bg-[#0E1420]/95 backdrop-blur-2xl border-t border-x md:border-b border-white/12 shadow-2xl flex flex-col overflow-hidden text-slate-100 ${className}`}
+        className={`relative w-full mx-auto rounded-t-[28px] md:rounded-[28px] bg-gradient-to-b from-[#121A2A]/96 to-[#0A0E17]/96 backdrop-blur-3xl border-t border-x md:border-b border-white/12 border-t-white/35 shadow-[0_32px_84px_-12px_rgba(0,0,0,0.85),inset_0_1.5px_1px_0_rgba(255,255,255,0.32)] flex flex-col overflow-hidden text-slate-100 ${className}`}
         style={{
           maxWidth,
           maxHeight: maxHeightStyle,
@@ -176,7 +176,7 @@ export default function Sheet({
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
           >
-            <div className="w-9 h-1 rounded-full bg-white/30" />
+            <div className="w-10 h-1 rounded-full bg-white/35 shadow-[0_1px_2px_rgba(0,0,0,0.4)]" />
           </div>
         )}
 

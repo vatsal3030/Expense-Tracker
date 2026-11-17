@@ -124,12 +124,13 @@ export default function ExpenseDetailPage() {
   if (loading) {
     return (
       <AppLayout>
-        <div className="max-w-5xl mx-auto py-6 space-y-4 animate-pulse">
-          <div className="h-6 w-32 bg-white/10 rounded-lg" />
-          <div className="h-44 bg-white/5 rounded-3xl border border-white/10" />
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <div className="lg:col-span-8 h-64 bg-white/5 rounded-3xl border border-white/10" />
-            <div className="lg:col-span-4 h-64 bg-white/5 rounded-3xl border border-white/10" />
+        <div className="min-h-[60vh] grid place-items-center px-4">
+          <div className="glass-slab glass-specular-top p-8 rounded-[28px] text-center max-w-sm w-full flex flex-col items-center">
+            <div className="w-12 h-12 rounded-full bg-emerald-500/15 border border-emerald-500/30 grid place-items-center mb-3 shadow-[0_4px_16px_rgba(16,185,129,0.25)]">
+              <Receipt className="w-6 h-6 text-emerald-400 animate-pulse" />
+            </div>
+            <h3 className="text-base font-bold text-white tracking-tight">Loading Expense</h3>
+            <p className="text-xs text-slate-400 mt-1">Retrieving bill shares & cryptographic audit trail…</p>
           </div>
         </div>
       </AppLayout>
@@ -189,7 +190,7 @@ export default function ExpenseDetailPage() {
           <div className="flex items-center gap-2">
             <button
               onClick={handleCopyBreakdown}
-              className="p-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-slate-300 border border-white/10 transition-colors"
+              className="glassy-pill-btn !p-2 !rounded-full"
               title="Copy breakdown"
             >
               <Copy className="w-4 h-4" />
@@ -197,7 +198,7 @@ export default function ExpenseDetailPage() {
 
             <Link
               href={routes.expenseEdit(expense.id, expense.groupId)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/[0.06] hover:bg-white/[0.12] text-slate-200 border border-white/10 transition-colors"
+              className="glassy-pill-btn !px-3.5 !py-1.5 !text-xs !gap-1.5"
             >
               <Edit2 className="w-3.5 h-3.5 text-emerald-400" />
               <span>Edit</span>
@@ -205,7 +206,7 @@ export default function ExpenseDetailPage() {
 
             <button
               onClick={() => setDeleteConfirmOpen(true)}
-              className="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/20 transition-colors"
+              className="p-2 rounded-full bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/20 transition-all active:scale-95"
               title="Delete expense"
             >
               <Trash2 className="w-4 h-4" />
@@ -213,10 +214,10 @@ export default function ExpenseDetailPage() {
           </div>
         </div>
 
-        {/* HERO CARD (Liquid Glass Raised Panel) */}
-        <div className="p-6 rounded-3xl bg-white/[0.04] border border-white/12 backdrop-blur-2xl shadow-[0_16px_40px_rgba(0,0,0,0.4)] flex flex-col md:flex-row md:items-center justify-between gap-5">
+        {/* HERO CARD (GlassyUI 1.50 IOR Slab 28px Bevel) */}
+        <div className="p-6 rounded-[28px] glass-slab glass-specular-top flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="flex items-start gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-white/[0.06] border border-white/15 grid place-items-center shrink-0">
+            <div className="w-14 h-14 rounded-2xl bg-white/[0.06] border border-white/15 grid place-items-center shrink-0 shadow-[0_4px_16px_rgba(0,0,0,0.3)]">
               <CategoryIcon category={expense.category} size={28} />
             </div>
             <div className="space-y-1">
@@ -258,7 +259,7 @@ export default function ExpenseDetailPage() {
           {/* Main Column (8 cols): Participants & Details */}
           <div className="lg:col-span-8 space-y-4">
             {/* Split List Card */}
-            <div className="p-5 rounded-3xl bg-white/[0.03] border border-white/8 backdrop-blur-xl space-y-3">
+            <div className="p-5 rounded-[28px] glass-slab glass-specular-top space-y-3">
               <div className="flex items-center justify-between pb-2 border-b border-white/6">
                 <span className="text-sm font-bold text-slate-200">
                   Split Details · {involvedShares.length} {involvedShares.length === 1 ? 'person' : 'people'}
@@ -274,7 +275,7 @@ export default function ExpenseDetailPage() {
                   return (
                     <div
                       key={share.id || share.userId}
-                      className="p-3 rounded-xl bg-white/[0.02] border border-white/5 flex items-center justify-between gap-3 hover:bg-white/[0.04] transition-colors"
+                      className="p-3 rounded-2xl bg-white/[0.03] border border-white/6 flex items-center justify-between gap-3 hover:bg-white/[0.06] transition-colors"
                     >
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded-full bg-emerald-600/25 border border-emerald-500/30 text-emerald-300 font-bold text-xs grid place-items-center">
@@ -286,7 +287,7 @@ export default function ExpenseDetailPage() {
                               {shortName(share.user?.name || 'Member')}
                             </span>
                             {isMe && (
-                              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-bold">
+                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-bold border border-emerald-500/25">
                                 You
                               </span>
                             )}
@@ -307,7 +308,7 @@ export default function ExpenseDetailPage() {
                               setSelectedPayee(expense.paidBy);
                               setPayModalOpen(true);
                             }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 transition-colors"
+                            className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 transition-all active:scale-95"
                           >
                             <CreditCard className="w-3 h-3" />
                             <span>Settle</span>
@@ -322,7 +323,7 @@ export default function ExpenseDetailPage() {
 
             {/* Notes / Receipt Card */}
             {(expense.notes || expense.receiptUrl) && (
-              <div className="p-5 rounded-3xl bg-white/[0.03] border border-white/8 backdrop-blur-xl space-y-3">
+              <div className="p-5 rounded-[28px] glass-slab glass-specular-top space-y-3">
                 <span className="text-sm font-bold text-slate-200 flex items-center gap-2">
                   <FileText className="w-4 h-4 text-emerald-400" />
                   <span>Notes & Receipt</span>
@@ -334,7 +335,7 @@ export default function ExpenseDetailPage() {
                       href={expense.receiptUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 text-slate-200 transition-colors"
+                      className="glassy-pill-btn !px-4 !py-2 !text-xs !gap-2"
                     >
                       <Receipt className="w-3.5 h-3.5" />
                       <span>View Receipt Attachment</span>
@@ -346,7 +347,7 @@ export default function ExpenseDetailPage() {
 
             {/* Audit History (if available) */}
             {history.length > 0 && (
-              <div className="p-5 rounded-3xl bg-white/[0.03] border border-white/8 backdrop-blur-xl space-y-3">
+              <div className="p-5 rounded-[28px] glass-slab glass-specular-top space-y-3">
                 <span className="text-sm font-bold text-slate-200 flex items-center gap-2">
                   <Clock className="w-4 h-4 text-indigo-400" />
                   <span>Activity History</span>
@@ -366,11 +367,11 @@ export default function ExpenseDetailPage() {
           {/* Right Rail (4 cols, sticky on desktop) */}
           <div className="lg:col-span-4 space-y-4 lg:sticky lg:top-24">
             {/* Impact Summary Card */}
-            <div className="p-5 rounded-3xl bg-white/[0.03] border border-white/8 backdrop-blur-xl space-y-3">
+            <div className="p-5 rounded-[28px] glass-slab glass-specular-top space-y-3">
               <span className="text-xs uppercase tracking-wider font-bold text-slate-400">
                 Your Financial Standing
               </span>
-              <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 space-y-2">
+              <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/6 space-y-2">
                 <div className="flex justify-between text-xs text-slate-400">
                   <span>Your Net Impact</span>
                   <span className={`font-bold num ${isPayer ? 'text-emerald-400' : 'text-rose-400'}`}>
@@ -391,20 +392,20 @@ export default function ExpenseDetailPage() {
             </div>
 
             {/* Quick Actions Card */}
-            <div className="p-5 rounded-3xl bg-white/[0.03] border border-white/8 backdrop-blur-xl space-y-2.5">
+            <div className="p-5 rounded-[28px] glass-slab glass-specular-top space-y-2.5">
               <span className="text-xs uppercase tracking-wider font-bold text-slate-400">
                 Manage Expense
               </span>
               <Link
                 href={routes.expenseEdit(expense.id, expense.groupId)}
-                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/15 text-slate-200 transition-colors"
+                className="w-full glassy-pill-btn !py-2.5 !gap-2 !w-full"
               >
                 <Edit2 className="w-3.5 h-3.5 text-emerald-400" />
                 <span>Edit Details</span>
               </Link>
               <button
                 onClick={() => setDeleteConfirmOpen(true)}
-                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/20 transition-colors"
+                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-full text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/20 transition-all active:scale-95"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Delete Expense</span>

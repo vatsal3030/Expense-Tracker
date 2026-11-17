@@ -447,7 +447,7 @@ export default function FriendsPage() {
               onClick={() => setQrModalOpen(true)}
               sx={{
                 flex: { xs: 1, sm: 'none' },
-                borderRadius: 2.5,
+                borderRadius: 9999,
                 px: { xs: 1.5, sm: 2.5 },
                 py: { xs: 0.6, sm: 1 },
                 fontSize: { xs: '0.8rem', sm: '0.875rem' },
@@ -476,7 +476,7 @@ export default function FriendsPage() {
               }}
               sx={{
                 flex: { xs: 1, sm: 'none' },
-                borderRadius: 2.5,
+                borderRadius: 9999,
                 px: { xs: 1.75, sm: 3 },
                 py: { xs: 0.6, sm: 1 },
                 fontSize: { xs: '0.8rem', sm: '0.875rem' },

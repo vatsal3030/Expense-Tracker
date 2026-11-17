@@ -19,6 +19,13 @@
 
 ---
 
+## 📚 Project Documentation
+- **[📑 Official Product Requirements Document (PRD)](docs/PRODUCT_REQUIREMENTS_DOCUMENT.md)**: Comprehensive business requirements, Greedy DAG debt minimization math, full feature specifications, and data models.
+- **[🛠️ DevOps & Architecture Guide](docs/DEVOPS_ARCHITECTURE_AND_VIVA_GUIDE.md)**: Production Kubernetes manifests, NGINX gateway, Terraform IaC, and microservices decoupling.
+- **[🚀 Deployment Guide](docs/DEPLOYMENT_GUIDE.md)**: Step-by-step setup and local deployment walkthrough.
+
+---
+
 ## ✨ Features
 
 | Feature | Description |

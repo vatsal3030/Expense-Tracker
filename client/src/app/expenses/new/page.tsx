@@ -1356,14 +1356,23 @@ function NewExpenseContent() {
                           onClick={() => setParticipantPickerOpen(true)}
                           sx={{ textTransform: 'none', fontSize: '0.75rem', fontWeight: 650, color: emeraldColor, p: 0, minWidth: 0 }}
                         >
-                          Edit ({selectedMemberIds.length})
+                          {selectedMemberIds.length === 0 ? 'Select members' : `Edit (${selectedMemberIds.length})`}
                         </Button>
                       </Box>
                       <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 0.75 }}>
-                        {selectedMemberIds.length === selectedGroupMembers.length && selectedGroupMembers.length > 0 ? (
+                        {selectedMemberIds.length === 0 ? (
                           <Chip
                             size="small"
-                            label={`Everyone (${selectedGroupMembers.length})`}
+                            color="error"
+                            variant="outlined"
+                            label="None selected (tap to select)"
+                            onClick={() => setParticipantPickerOpen(true)}
+                            sx={{ fontWeight: 600, fontSize: '0.75rem', height: 28, cursor: 'pointer' }}
+                          />
+                        ) : selectedMemberIds.length === selectedGroupMembers.length && selectedGroupMembers.length > 3 ? (
+                          <Chip
+                            size="small"
+                            label={`All Members (${selectedGroupMembers.length})`}
                             onClick={() => setParticipantPickerOpen(true)}
                             sx={{
                               bgcolor: emeraldBg,
@@ -1375,59 +1384,61 @@ function NewExpenseContent() {
                               cursor: 'pointer',
                             }}
                           />
-                        ) : null}
+                        ) : (
+                          <>
+                            {activeMembers.slice(0, 5).map((m: any) => {
+                              const uid = m.user?.id || m.userId;
+                              const isCurrentUser = uid === user?.id || uid === profile?.id;
+                              const displayName = shortName(m.user?.name || (isCurrentUser ? 'You' : 'Member'));
 
-                        {activeMembers.slice(0, 6).map((m: any) => {
-                          const uid = m.user?.id || m.userId;
-                          const isCurrentUser = uid === user?.id || uid === profile?.id;
-                          const displayName = shortName(m.user?.name || (isCurrentUser ? 'You' : 'Member'));
-
-                          return (
-                            <Chip
-                              key={uid}
-                              size="small"
-                              avatar={
-                                <Avatar
-                                  src={m.user?.avatarUrl}
+                              return (
+                                <Chip
+                                  key={uid}
+                                  size="small"
+                                  avatar={
+                                    <Avatar
+                                      src={m.user?.avatarUrl}
+                                      sx={{
+                                        width: 20,
+                                        height: 20,
+                                        bgcolor: emeraldColor,
+                                        color: '#FFFFFF',
+                                        fontSize: '0.65rem',
+                                      }}
+                                    >
+                                      {displayName.charAt(0)}
+                                    </Avatar>
+                                  }
+                                  label={isCurrentUser ? `${displayName} (You)` : displayName}
+                                  onClick={() => setParticipantPickerOpen(true)}
                                   sx={{
-                                    width: 20,
-                                    height: 20,
-                                    bgcolor: emeraldColor,
-                                    color: '#FFFFFF',
-                                    fontSize: '0.65rem',
+                                    fontWeight: 600,
+                                    fontSize: '0.75rem',
+                                    height: 28,
+                                    bgcolor: 'rgba(255,255,255,0.04)',
+                                    borderColor: 'rgba(255,255,255,0.1)',
+                                    cursor: 'pointer',
                                   }}
-                                >
-                                  {displayName.charAt(0)}
-                                </Avatar>
-                              }
-                              label={isCurrentUser ? `${displayName} (You)` : displayName}
-                              onClick={() => setParticipantPickerOpen(true)}
-                              sx={{
-                                fontWeight: 600,
-                                fontSize: '0.75rem',
-                                height: 28,
-                                bgcolor: 'rgba(255,255,255,0.04)',
-                                borderColor: 'rgba(255,255,255,0.1)',
-                                cursor: 'pointer',
-                              }}
-                            />
-                          );
-                        })}
+                                />
+                              );
+                            })}
 
-                        {activeMembers.length > 6 && (
-                          <Chip
-                            size="small"
-                            label={`+${activeMembers.length - 6} more`}
-                            onClick={() => setParticipantPickerOpen(true)}
-                            sx={{
-                              fontWeight: 600,
-                              fontSize: '0.75rem',
-                              height: 28,
-                              bgcolor: 'rgba(255,255,255,0.04)',
-                              borderColor: 'rgba(255,255,255,0.1)',
-                              cursor: 'pointer',
-                            }}
-                          />
+                            {activeMembers.length > 5 && (
+                              <Chip
+                                size="small"
+                                label={`+${activeMembers.length - 5} more`}
+                                onClick={() => setParticipantPickerOpen(true)}
+                                sx={{
+                                  fontWeight: 600,
+                                  fontSize: '0.75rem',
+                                  height: 28,
+                                  bgcolor: 'rgba(255,255,255,0.04)',
+                                  borderColor: 'rgba(255,255,255,0.1)',
+                                  cursor: 'pointer',
+                                }}
+                              />
+                            )}
+                          </>
                         )}
                       </Box>
                     </Box>
@@ -2112,7 +2123,7 @@ function NewExpenseContent() {
                                   {m.user?.name?.charAt(0) || '?'}
                                 </Avatar>
                                 <Typography variant="body2" fontWeight={isYou ? 700 : 500} sx={{ fontSize: '0.825rem' }}>
-                                  {m.user?.name} {isYou ? '(You)' : ''}
+                                  {isYou ? 'You' : shortName(m.user?.name || 'Member')}
                                 </Typography>
                               </Box>
                               <Box sx={{ textAlign: 'right' }}>

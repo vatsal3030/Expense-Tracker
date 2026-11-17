@@ -58,9 +58,9 @@ export default function MobileBottomNav() {
     <>
       <nav
         aria-label="Mobile Navigation"
-        className="mobile-bottom-nav fixed bottom-0 left-0 right-0 z-[var(--z-sticky)] md:hidden px-2 pb-[env(safe-area-inset-bottom,0px)]"
+        className="mobile-bottom-nav fixed bottom-0 left-0 right-0 z-[var(--z-sticky)] md:hidden px-3 pb-[calc(env(safe-area-inset-bottom,0px)+6px)]"
       >
-        <div className="h-16 mx-auto max-w-md rounded-2xl bg-[#0B0F17]/90 backdrop-blur-2xl border border-white/10 shadow-2xl flex items-center justify-around px-1 relative">
+        <div className="h-16 mx-auto max-w-md rounded-[28px] bg-gradient-to-b from-[#141C2B]/95 to-[#0B0F17]/96 backdrop-blur-2xl border border-white/12 border-t-white/35 shadow-[0_20px_50px_-8px_rgba(0,0,0,0.85),inset_0_1.5px_1px_0_rgba(255,255,255,0.30)] flex items-center justify-around px-1.5 relative">
           {navItems.map((item, index) => {
             if (item.isAction) {
               return (
@@ -68,7 +68,7 @@ export default function MobileBottomNav() {
                   <button
                     type="button"
                     onClick={() => handleTabClick(item)}
-                    className="w-13 h-13 rounded-full bg-gradient-to-tr from-emerald-600 to-emerald-400 text-white flex items-center justify-center shadow-lg shadow-emerald-950/60 border-2 border-[#0B0F17] active:scale-92 transition-transform cursor-pointer"
+                    className="w-13 h-13 rounded-full bg-gradient-to-tr from-emerald-600 via-emerald-500 to-emerald-400 text-white flex items-center justify-center shadow-[0_6px_20px_rgba(16,185,129,0.5),inset_0_1px_0_rgba(255,255,255,0.5)] border-2 border-[#0B0F17] active:scale-92 transition-transform cursor-pointer"
                     aria-label="Add expense"
                   >
                     <Plus className="w-6 h-6 stroke-[2.5]" />

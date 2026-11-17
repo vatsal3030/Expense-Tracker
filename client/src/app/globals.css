@@ -31,15 +31,15 @@
   --tabbar-h: 64px;
   --topbar-h-m: 56px;
 
-  /* Z-Index Scale Tokens */
+  /* Z-Index Scale Tokens (Calibrated with MUI v9 & Glassy Stacking Hierarchy) */
   --z-base: 0;
-  --z-sticky: 20;
-  --z-dropdown: 40;
-  --z-scrim: 60;
-  --z-modal: 61;
-  --z-popover: 70;
-  --z-toast: 80;
-  --z-tooltip: 90;
+  --z-sticky: 1100;
+  --z-dropdown: 1200;
+  --z-scrim: 1300;
+  --z-modal: 1400;
+  --z-popover: 1500;
+  --z-toast: 1600;
+  --z-tooltip: 1700;
   --z-loader: 9999;
 
   /* Color Roles (Emerald + Indigo Third Color + Amber + Rose) */
@@ -48,6 +48,17 @@
   --accent-2-soft: rgba(139, 147, 255, 0.16);
   --warn: #fbbf24;
   --neg: #fb7185;
+
+  /* ============================================================================
+     GLASSY UI OPTICAL PHYSICAL ENGINE (alexburlis/glassyui)
+     Parameters: Index 1.50, Thickness 36px, Bevel 28px, Dispersion 0.25, Frost 1.0x, Merge 40px
+     ============================================================================ */
+  --glassy-ior: 1.50;
+  --glassy-thickness: 36px;
+  --glassy-bevel: 28px;
+  --glassy-dispersion: 0.25;
+  --glassy-frost: 1.0;
+  --glassy-merge: 40px;
 
   /* Glass v2 Core Tokens */
   --glass-underlay: rgba(8, 12, 14, 0.30);
@@ -63,30 +74,74 @@
   --thickness: inset 0 14px 22px -16px rgba(255, 255, 255, 0.16), inset 0 -14px 22px -18px rgba(0, 0, 0, 0.35);
 
   /* Liquid Glass Core Tokens (Light Mode Defaults) */
-  --glass-primary-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.52) 40%, rgba(244, 247, 252, 0.44) 100%);
-  --glass-secondary-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.46) 35%, rgba(244, 247, 252, 0.38) 100%);
-  --glass-tertiary-bg: rgba(255, 255, 255, 0.65);
-  --glass-deep-bg: linear-gradient(160deg, rgba(255, 255, 255, 0.94) 0%, rgba(246, 248, 252, 0.88) 100%);
+  --glass-primary-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.58) 35%, rgba(244, 247, 252, 0.44) 100%);
+  --glass-secondary-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.50) 35%, rgba(244, 247, 252, 0.40) 100%);
+  --glass-tertiary-bg: rgba(255, 255, 255, 0.72);
+  --glass-deep-bg: linear-gradient(160deg, rgba(255, 255, 255, 0.96) 0%, rgba(246, 248, 252, 0.90) 100%);
   --glass-primary-blur: 24px;
   --glass-secondary-blur: 20px;
   --glass-tertiary-blur: 16px;
   --glass-deep-blur: 32px;
-  --glass-border-mid: rgba(255, 255, 255, 0.88);
-  --glass-border-light: rgba(255, 255, 255, 0.80);
+  --glass-border-mid: rgba(255, 255, 255, 0.92);
+  --glass-border-light: rgba(255, 255, 255, 0.85);
+
+  /* GlassyUI Tokens (Light Mode) */
+  --glassy-slab-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.58) 35%, rgba(244, 247, 252, 0.44) 100%);
+  --glassy-slab-border: rgba(255, 255, 255, 0.92);
+  --glassy-slab-border-top: #ffffff;
+  --glassy-slab-shadow:
+    inset 0 1.5px 1px 0 rgba(255, 255, 255, 1),
+    inset 1px 0 0 0 rgba(255, 255, 255, 0.80),
+    inset 0 -1.5px 2px 0 rgba(0, 0, 0, 0.04),
+    inset 0 16px 28px -12px rgba(255, 255, 255, 0.45),
+    0 20px 48px -10px rgba(15, 23, 42, 0.08),
+    0 4px 14px -2px rgba(15, 23, 42, 0.03);
+
+  --glassy-pill-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.90) 0%, rgba(246, 248, 252, 0.70) 100%);
+  --glassy-pill-border: rgba(0, 0, 0, 0.08);
+  --glassy-pill-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 1), 0 2px 6px rgba(0, 0, 0, 0.05);
+
+  --glassy-input-bg: rgba(255, 255, 255, 0.70);
+  --glassy-input-border: rgba(0, 0, 0, 0.08);
+  --glassy-input-shadow: inset 0 1.5px 3px rgba(0, 0, 0, 0.06);
 }
 
 .dark {
   /* Liquid Glass Core Tokens (Dark Mode) */
-  --glass-primary-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.02) 20%, rgba(16, 22, 34, 0.42) 55%, rgba(10, 14, 22, 0.54) 100%);
-  --glass-secondary-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.018) 22%, rgba(15, 22, 34, 0.38) 55%, rgba(10, 14, 22, 0.48) 100%);
-  --glass-tertiary-bg: rgba(22, 30, 44, 0.38);
-  --glass-deep-bg: linear-gradient(160deg, rgba(16, 22, 34, 0.82) 0%, rgba(10, 14, 22, 0.80) 100%);
+  --glass-primary-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.018) 22%, rgba(16, 24, 38, 0.46) 55%, rgba(10, 14, 22, 0.58) 100%);
+  --glass-secondary-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.016) 22%, rgba(15, 22, 34, 0.42) 55%, rgba(10, 14, 22, 0.52) 100%);
+  --glass-tertiary-bg: rgba(22, 30, 44, 0.42);
+  --glass-deep-bg: linear-gradient(160deg, rgba(16, 22, 34, 0.86) 0%, rgba(10, 14, 22, 0.84) 100%);
   --glass-primary-blur: 24px;
   --glass-secondary-blur: 20px;
   --glass-tertiary-blur: 16px;
   --glass-deep-blur: 32px;
   --glass-border-mid: rgba(255, 255, 255, 0.12);
   --glass-border-light: rgba(255, 255, 255, 0.10);
+
+  /* GlassyUI Tokens (Dark Mode — Crown Glass on Obsidian Canvas) */
+  --glassy-slab-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.018) 22%, rgba(16, 24, 38, 0.46) 55%, rgba(10, 14, 22, 0.58) 100%);
+  --glassy-slab-border: rgba(255, 255, 255, 0.10);
+  --glassy-slab-border-top: rgba(255, 255, 255, 0.32);
+  --glassy-slab-shadow:
+    inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.30),
+    inset 1px 0 0 0 rgba(255, 255, 255, 0.12),
+    inset 0 -1.5px 2px 0 rgba(0, 0, 0, 0.48),
+    inset 0 16px 28px -12px rgba(255, 255, 255, 0.04),
+    inset 0 -16px 28px -12px rgba(0, 0, 0, 0.42),
+    0 22px 52px -10px rgba(0, 0, 0, 0.65),
+    0 4px 16px -2px rgba(0, 0, 0, 0.40);
+
+  --glassy-pill-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 100%);
+  --glassy-pill-border: rgba(255, 255, 255, 0.14);
+  --glassy-pill-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.28),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.35),
+    0 2px 8px rgba(0, 0, 0, 0.30);
+
+  --glassy-input-bg: rgba(12, 17, 26, 0.65);
+  --glassy-input-border: rgba(255, 255, 255, 0.10);
+  --glassy-input-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
 }
 
 @theme {
@@ -357,238 +412,284 @@ html.theme-transitioning::view-transition-new(root) {
 }
 
 /* ============================================================================
-   OWINO 4-TIER LIQUID GLASSMATERIAL SYSTEM (Apple visionOS & macOS Sequoia Physics)
-   Photorealistic translucent surfaces, directional specular bevels, layered highlights,
-   optical refraction, and ambient light interaction without excessive glow.
+   OWINO GLASSY UI OPTICAL PHYSICAL SYSTEM (alexburlis/glassyui)
+   Index: 1.50 (Crown Glass), Thickness: 36px (Depth Insets), Bevel: 28px (Corner Curvature),
+   Dispersion: 0.25 (Chromatic Edge Splitting), Frost: 1.0x, Merge: 40px (Organic Blends)
    ============================================================================ */
 
-/* 1. PRIMARY GLASS: Floating topbar, sidebar drawer, sticky navigation toolbars */
+/* 1. PRIMARY GLASS SLAB: Floating topbar, sidebar drawer, sticky navigation toolbars */
 .glass-primary {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.52) 40%, rgba(244, 247, 252, 0.44) 100%);
-  backdrop-filter: blur(24px) saturate(190%) contrast(104%);
-  -webkit-backdrop-filter: blur(24px) saturate(190%) contrast(104%);
-  border: 1px solid rgba(255, 255, 255, 0.88);
-  border-top-color: rgba(255, 255, 255, 1);
-  border-left-color: rgba(255, 255, 255, 0.92);
-  border-right-color: rgba(255, 255, 255, 0.75);
-  border-bottom-color: rgba(226, 232, 240, 0.60);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 1),
-    inset 1px 0 0 0 rgba(255, 255, 255, 0.70),
-    inset 0 -1px 0 0 rgba(0, 0, 0, 0.03),
-    0 12px 32px -6px rgba(15, 23, 42, 0.06);
+  background: var(--glassy-slab-bg);
+  backdrop-filter: blur(24px) saturate(185%) contrast(104%) brightness(1.04);
+  -webkit-backdrop-filter: blur(24px) saturate(185%) contrast(104%) brightness(1.04);
+  border: 1px solid var(--glassy-slab-border);
+  border-top-color: var(--glassy-slab-border-top);
+  border-left-color: rgba(255, 255, 255, 0.20);
+  border-right-color: rgba(255, 255, 255, 0.08);
+  border-bottom-color: rgba(0, 0, 0, 0.35);
+  box-shadow: var(--glassy-slab-shadow);
 }
 
 .dark .glass-primary {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.015) 20%, rgba(16, 22, 34, 0.45) 55%, rgba(10, 14, 22, 0.55) 100%);
-  backdrop-filter: blur(24px) saturate(190%) contrast(104%);
-  -webkit-backdrop-filter: blur(24px) saturate(190%) contrast(104%);
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  border-top-color: rgba(255, 255, 255, 0.28);
-  border-left-color: rgba(255, 255, 255, 0.16);
+  background: var(--glassy-slab-bg);
+  backdrop-filter: blur(24px) saturate(185%) contrast(104%) brightness(1.04);
+  -webkit-backdrop-filter: blur(24px) saturate(185%) contrast(104%) brightness(1.04);
+  border: 1px solid var(--glassy-slab-border);
+  border-top-color: var(--glassy-slab-border-top);
+  border-left-color: rgba(255, 255, 255, 0.18);
   border-right-color: rgba(255, 255, 255, 0.06);
-  border-bottom-color: rgba(255, 255, 255, 0.03);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.25),
-    inset 1px 0 0 0 rgba(255, 255, 255, 0.08),
-    inset 0 -1px 0 0 rgba(0, 0, 0, 0.45),
-    0 16px 40px -8px rgba(0, 0, 0, 0.55),
-    0 2px 8px -1px rgba(0, 0, 0, 0.35);
+  border-bottom-color: rgba(0, 0, 0, 0.45);
+  box-shadow: var(--glassy-slab-shadow);
 }
 
 /* 2. SECONDARY GLASS: Dashboard cards, financial metrics, chart containers, modules */
-.glass-secondary {
+.glass-secondary,
+.glass-slab {
   position: relative;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.46) 35%, rgba(244, 247, 252, 0.38) 100%);
-  backdrop-filter: blur(20px) saturate(180%) contrast(102%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%) contrast(102%);
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  border-top-color: rgba(255, 255, 255, 0.98);
-  border-left-color: rgba(255, 255, 255, 0.90);
-  border-right-color: rgba(255, 255, 255, 0.70);
-  border-bottom-color: rgba(226, 232, 240, 0.55);
-  border-radius: 18px;
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.98),
-    inset 1px 0 0 0 rgba(255, 255, 255, 0.65),
-    inset 0 -1px 0 0 rgba(0, 0, 0, 0.03),
-    0 12px 32px -8px rgba(15, 23, 42, 0.06),
-    0 2px 6px -1px rgba(15, 23, 42, 0.03);
+  background: var(--glassy-slab-bg);
+  backdrop-filter: blur(22px) saturate(185%) contrast(104%) brightness(1.04);
+  -webkit-backdrop-filter: blur(22px) saturate(185%) contrast(104%) brightness(1.04);
+  border: 1px solid var(--glassy-slab-border);
+  border-top-color: var(--glassy-slab-border-top);
+  border-left-color: rgba(255, 255, 255, 0.18);
+  border-right-color: rgba(255, 255, 255, 0.06);
+  border-bottom-color: rgba(0, 0, 0, 0.45);
+  border-radius: var(--glassy-bevel, 28px);
+  box-shadow: var(--glassy-slab-shadow);
   transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.glass-secondary:hover,
+.glass-slab:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+  border-top-color: rgba(255, 255, 255, 0.42);
+  border-left-color: rgba(255, 255, 255, 0.24);
+  box-shadow:
+    inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.38),
+    inset 1px 0 0 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1.5px 2px 0 rgba(0, 0, 0, 0.52),
+    inset 0 16px 28px -12px rgba(255, 255, 255, 0.06),
+    inset 0 -16px 28px -12px rgba(0, 0, 0, 0.45),
+    0 24px 58px -10px rgba(0, 0, 0, 0.70),
+    0 6px 18px -2px rgba(0, 0, 0, 0.45);
 }
 
 /* FLOATING TOPBAR ISLAND (Spatial Layer 3: Z3) */
 .glass-nav-island {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.88) 0%, rgba(246, 248, 252, 0.65) 100%) !important;
+  background: var(--glassy-slab-bg) !important;
   backdrop-filter: blur(24px) saturate(190%) contrast(104%) !important;
   -webkit-backdrop-filter: blur(24px) saturate(190%) contrast(104%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.95) !important;
-  border-top-color: #ffffff !important;
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 1),
-    0 14px 36px -8px rgba(15, 23, 42, 0.08),
-    0 3px 8px -1px rgba(15, 23, 42, 0.04) !important;
+  border: 1px solid var(--glassy-slab-border) !important;
+  border-top-color: var(--glassy-slab-border-top) !important;
+  border-left-color: rgba(255, 255, 255, 0.22) !important;
+  box-shadow: var(--glassy-slab-shadow) !important;
+  border-radius: 20px !important;
 }
 
 .dark .glass-nav-island {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.015) 20%, rgba(16, 22, 34, 0.65) 55%, rgba(10, 14, 22, 0.72) 100%) !important;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.018) 20%, rgba(16, 24, 38, 0.70) 55%, rgba(10, 14, 22, 0.78) 100%) !important;
   backdrop-filter: blur(24px) saturate(190%) contrast(104%) !important;
   -webkit-backdrop-filter: blur(24px) saturate(190%) contrast(104%) !important;
   border: 1px solid rgba(255, 255, 255, 0.12) !important;
-  border-top-color: rgba(255, 255, 255, 0.30) !important;
-  border-left-color: rgba(255, 255, 255, 0.18) !important;
+  border-top-color: rgba(255, 255, 255, 0.35) !important;
+  border-left-color: rgba(255, 255, 255, 0.20) !important;
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.30),
-    inset 0 -1px 0 0 rgba(0, 0, 0, 0.45),
-    0 20px 48px -10px rgba(0, 0, 0, 0.65),
-    0 4px 14px -2px rgba(0, 0, 0, 0.40) !important;
+    inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.50),
+    0 22px 52px -10px rgba(0, 0, 0, 0.70),
+    0 4px 16px -2px rgba(0, 0, 0, 0.45) !important;
 }
 
 /* FLOATING CONTROLS & FILTER PANELS (Spatial Layer 2: Z2) */
 .glass-filter-surface,
 .glass-control-surface {
   position: relative;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.58) 40%, rgba(246, 248, 252, 0.48) 100%) !important;
+  background: var(--glassy-slab-bg) !important;
   backdrop-filter: blur(20px) saturate(180%) contrast(102%) !important;
   -webkit-backdrop-filter: blur(20px) saturate(180%) contrast(102%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.92) !important;
-  border-top-color: #ffffff !important;
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 1),
-    0 10px 26px -6px rgba(15, 23, 42, 0.07),
-    0 2px 6px -1px rgba(15, 23, 42, 0.03) !important;
+  border: 1px solid var(--glassy-slab-border) !important;
+  border-top-color: var(--glassy-slab-border-top) !important;
+  box-shadow: var(--glassy-slab-shadow) !important;
+  border-radius: 16px !important;
 }
 
 .dark .glass-filter-surface,
 .dark .glass-control-surface {
   position: relative;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.018) 25%, rgba(18, 25, 38, 0.48) 60%, rgba(12, 17, 26, 0.58) 100%) !important;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.018) 25%, rgba(18, 25, 38, 0.52) 60%, rgba(12, 17, 26, 0.62) 100%) !important;
   backdrop-filter: blur(20px) saturate(180%) contrast(102%) !important;
   -webkit-backdrop-filter: blur(20px) saturate(180%) contrast(102%) !important;
   border: 1px solid rgba(255, 255, 255, 0.12) !important;
-  border-top-color: rgba(255, 255, 255, 0.30) !important;
+  border-top-color: rgba(255, 255, 255, 0.32) !important;
   border-left-color: rgba(255, 255, 255, 0.18) !important;
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.28),
-    inset 0 -1px 0 0 rgba(0, 0, 0, 0.40),
-    0 12px 30px -6px rgba(0, 0, 0, 0.52),
-    0 3px 10px -1px rgba(0, 0, 0, 0.35) !important;
-}
-
-.dark .glass-secondary {
-  position: relative;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.015) 22%, rgba(15, 22, 34, 0.40) 55%, rgba(10, 14, 22, 0.50) 100%);
-  backdrop-filter: blur(20px) saturate(180%) contrast(102%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%) contrast(102%);
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  border-top-color: rgba(255, 255, 255, 0.24);
-  border-left-color: rgba(255, 255, 255, 0.14);
-  border-right-color: rgba(255, 255, 255, 0.06);
-  border-bottom-color: rgba(255, 255, 255, 0.03);
-  border-radius: 18px;
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.24),
-    inset 1px 0 0 0 rgba(255, 255, 255, 0.07),
+    inset 0 1.5px 0.5px 0 rgba(255, 255, 255, 0.30),
     inset 0 -1px 0 0 rgba(0, 0, 0, 0.45),
-    0 16px 38px -8px rgba(0, 0, 0, 0.52),
-    0 2px 8px -1px rgba(0, 0, 0, 0.35);
-  transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.glass-secondary:hover {
-  border-color: rgba(255, 255, 255, 0.95);
-  border-top-color: #ffffff;
-  box-shadow:
-    inset 0 1.5px 0 0 rgba(255, 255, 255, 1),
-    0 18px 42px -8px rgba(15, 23, 42, 0.09),
-    0 2px 8px -1px rgba(15, 23, 42, 0.04);
-}
-
-.dark .glass-secondary:hover {
-  border-color: rgba(255, 255, 255, 0.18);
-  border-top-color: rgba(255, 255, 255, 0.38);
-  border-left-color: rgba(255, 255, 255, 0.22);
-  box-shadow:
-    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.32),
-    inset 1px 0 0 0 rgba(255, 255, 255, 0.10),
-    inset 0 -1px 0 0 rgba(0, 0, 0, 0.50),
-    0 22px 50px -10px rgba(0, 0, 0, 0.65),
-    0 4px 14px -2px rgba(0, 0, 0, 0.40);
+    0 14px 34px -6px rgba(0, 0, 0, 0.58),
+    0 3px 10px -1px rgba(0, 0, 0, 0.38) !important;
 }
 
 /* 3. TERTIARY GLASS: Interactive pills, action buttons, search bar, badges */
 .glass-tertiary {
-  background: rgba(255, 255, 255, 0.65);
+  background: var(--glassy-pill-bg);
   backdrop-filter: blur(14px) saturate(160%);
   -webkit-backdrop-filter: blur(14px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  border-top-color: rgba(255, 255, 255, 1);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.9),
-    0 4px 14px rgba(0, 0, 0, 0.04);
+  border: 1px solid var(--glassy-pill-border);
+  border-top-color: rgba(255, 255, 255, 0.32);
+  box-shadow: var(--glassy-pill-shadow);
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .dark .glass-tertiary {
-  background: rgba(22, 30, 44, 0.38);
+  background: var(--glassy-pill-bg);
   backdrop-filter: blur(14px) saturate(160%);
   -webkit-backdrop-filter: blur(14px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  border-top-color: rgba(255, 255, 255, 0.24);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.20),
-    inset 0 -1px 0 0 rgba(0, 0, 0, 0.35),
-    0 4px 14px rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--glassy-pill-border);
+  border-top-color: rgba(255, 255, 255, 0.28);
+  box-shadow: var(--glassy-pill-shadow);
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .glass-tertiary:hover {
-  background: rgba(255, 255, 255, 0.82);
-  border-color: rgba(0, 0, 0, 0.15);
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.25);
+  border-top-color: rgba(255, 255, 255, 0.45);
+  transform: translateY(-1px);
 }
 
 .dark .glass-tertiary:hover {
-  background: rgba(28, 38, 56, 0.50);
-  border-color: rgba(255, 255, 255, 0.18);
-  border-top-color: rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.22);
+  border-top-color: rgba(255, 255, 255, 0.42);
+  transform: translateY(-1px);
 }
 
 /* 4. DEEP GLASS: Dialogs, dropdown menus, command search palettes, modals */
 .glass-deep {
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.94) 0%, rgba(246, 248, 252, 0.88) 100%);
-  backdrop-filter: blur(28px) saturate(190%);
-  -webkit-backdrop-filter: blur(28px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.95);
+  background: var(--glass-deep-bg);
+  backdrop-filter: blur(32px) saturate(190%) contrast(104%);
+  -webkit-backdrop-filter: blur(32px) saturate(190%) contrast(104%);
+  border: 1px solid var(--glass-border-mid);
   border-top-color: #ffffff;
-  border-radius: 22px;
-  box-shadow:
-    inset 0 1.5px 0 0 rgba(255, 255, 255, 1),
-    0 24px 64px -8px rgba(16, 24, 40, 0.14);
+  border-radius: var(--glassy-bevel, 28px);
+  box-shadow: var(--glassy-slab-shadow);
 }
 
 .dark .glass-deep {
-  background: linear-gradient(160deg, rgba(16, 22, 34, 0.85) 0%, rgba(10, 14, 22, 0.82) 100%);
-  backdrop-filter: blur(28px) saturate(190%);
-  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  background: linear-gradient(160deg, rgba(16, 24, 38, 0.88) 0%, rgba(10, 14, 22, 0.86) 100%);
+  backdrop-filter: blur(32px) saturate(190%) contrast(104%);
+  -webkit-backdrop-filter: blur(32px) saturate(190%) contrast(104%);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-top-color: rgba(255, 255, 255, 0.30);
-  border-left-color: rgba(255, 255, 255, 0.18);
-  border-radius: 22px;
+  border-top-color: rgba(255, 255, 255, 0.35);
+  border-left-color: rgba(255, 255, 255, 0.22);
+  border-radius: var(--glassy-bevel, 28px);
   box-shadow:
-    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.28),
-    inset 0 -1px 0 0 rgba(0, 0, 0, 0.5),
-    0 28px 72px -10px rgba(0, 0, 0, 0.80);
+    inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 -1.5px 2px 0 rgba(0, 0, 0, 0.55),
+    inset 0 18px 32px -12px rgba(255, 255, 255, 0.05),
+    0 32px 84px -12px rgba(0, 0, 0, 0.85),
+    0 8px 24px -2px rgba(0, 0, 0, 0.50);
 }
 
 /* ============================================================================
-   LAYERED SPECULAR HIGHLIGHTS & CORNER SHEEN (Neutral Refined Light)
+   GLASSY UI STANDARDIZED ATOMIC CONTROLS (alexburlis/glassyui)
    ============================================================================ */
-.glass-specular-top {
+
+/* Glassy UI Pill Button (Matching "Scatter" & "Reset" in GlassyUI) */
+.glassy-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  padding: 6px 18px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  background: var(--glassy-pill-bg);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid var(--glassy-pill-border);
+  border-top-color: rgba(255, 255, 255, 0.35);
+  color: #F8FAFC;
+  box-shadow: var(--glassy-pill-shadow);
+  cursor: pointer;
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  user-select: none;
+}
+
+.glassy-pill-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.25);
+  border-top-color: rgba(255, 255, 255, 0.45);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.40),
+    0 4px 14px rgba(0, 0, 0, 0.40);
+}
+
+.glassy-pill-btn:active {
+  transform: scale(0.97);
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 1.5px 3px rgba(0, 0, 0, 0.4);
+}
+
+.light .glassy-pill-btn,
+:root:not(.dark) .glassy-pill-btn {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.90) 0%, rgba(246, 248, 252, 0.70) 100%);
+  border-color: rgba(0, 0, 0, 0.08);
+  border-top-color: #ffffff;
+  color: #0F172A;
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 1),
+    0 2px 6px rgba(0, 0, 0, 0.05);
+}
+
+/* Glassy UI Recessed Input Fields */
+.glassy-input {
+  background: var(--glassy-input-bg) !important;
+  backdrop-filter: blur(12px) !important;
+  border: 1px solid var(--glassy-input-border) !important;
+  border-radius: 14px !important;
+  box-shadow: var(--glassy-input-shadow) !important;
+  color: #F8FAFC !important;
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.glassy-input:focus,
+.glassy-input:focus-within {
+  border-color: #10B981 !important;
+  box-shadow:
+    inset 0 1.5px 3px rgba(0, 0, 0, 0.35),
+    0 0 0 3px rgba(16, 185, 129, 0.20) !important;
+}
+
+/* Glassy UI Sliders */
+.glassy-slider-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.glassy-slider-thumb {
+  width: 32px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.8);
+}
+
+/* ============================================================================
+   LAYERED SPECULAR HIGHLIGHTS & CORNER SHEEN (0.25 Dispersion & 28px Bevel)
+   ============================================================================ */
+.glass-specular-top,
+.glass-slab {
   position: relative;
 }
 
-/* Crisp 1px Top-Edge Specular Razor Light Catch */
-.glass-specular-top::before {
+/* Crisp 1px Top-Edge Specular Razor Light Catch with 0.25 Chromatic Dispersion */
+.glass-specular-top::before,
+.glass-slab::before {
   content: '';
   position: absolute;
   top: 0;
@@ -597,38 +698,43 @@ html.theme-transitioning::view-transition-new(root) {
   height: 1px;
   background: linear-gradient(90deg,
       transparent 0%,
-      rgba(255, 255, 255, 0.18) 20%,
-      rgba(255, 255, 255, 0.35) 50%,
-      rgba(255, 255, 255, 0.18) 80%,
+      rgba(52, 211, 153, 0.22) 15%,
+      rgba(255, 255, 255, 0.45) 50%,
+      rgba(139, 147, 255, 0.18) 85%,
       transparent 100%);
   pointer-events: none;
   z-index: 2;
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
 }
 
-/* Subtle Rounded Corner Radial Sheen */
-.glass-specular-top::after {
+/* 28px Bevel Curve Radial Corner Sheen */
+.glass-specular-top::after,
+.glass-slab::after {
   content: '';
   position: absolute;
   top: 0;
   left: 0;
-  width: 120px;
-  height: 120px;
+  width: 140px;
+  height: 140px;
   background: radial-gradient(circle at 0% 0%,
-      rgba(255, 255, 255, 0.07) 0%,
-      rgba(255, 255, 255, 0.015) 35%,
-      transparent 70%);
+      rgba(255, 255, 255, 0.12) 0%,
+      rgba(255, 255, 255, 0.02) 40%,
+      transparent 75%);
   pointer-events: none;
   border-top-left-radius: inherit;
   z-index: 2;
 }
 
 .light .glass-specular-top::before,
-:root:not(.dark) .glass-specular-top::before {
+.light .glass-slab::before,
+:root:not(.dark) .glass-specular-top::before,
+:root:not(.dark) .glass-slab::before {
   background: linear-gradient(90deg,
       transparent 0%,
-      rgba(255, 255, 255, 0.95) 20%,
+      rgba(5, 150, 105, 0.20) 15%,
       rgba(255, 255, 255, 1) 50%,
-      rgba(255, 255, 255, 0.95) 80%,
+      rgba(139, 147, 255, 0.15) 85%,
       transparent 100%);
 }
 

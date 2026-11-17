@@ -139,7 +139,7 @@ function ExpensesContent() {
   // Modals & Drawers
   const [dialogOpen, setDialogOpen] = useState(false);
   const [itemizedModalOpen, setItemizedModalOpen] = useState(false);
-  const [selectedExpense, setSelectedExpense] = useState<any | null>(null);
+
   const [settleModalOpen, setSettleModalOpen] = useState(false);
   const [settleTarget, setSettleTarget] = useState<{ name: string; amount: number; upiId?: string; payeeId?: string; groupId?: string }>({
     name: '',
@@ -148,29 +148,6 @@ function ExpensesContent() {
 
   const [groups, setGroups] = useState<any[]>([]);
   const [exportAnchorEl, setExportAnchorEl] = useState<null | HTMLElement>(null);
-
-  // Transaction Accountability & Audit Trail state
-  const [auditTrail, setAuditTrail] = useState<any[]>([]);
-  const [auditLoading, setAuditLoading] = useState(false);
-
-  useEffect(() => {
-    if (selectedExpense?.id) {
-      setAuditLoading(true);
-      expenseApi.getAuditTrail(selectedExpense.id)
-        .then((res) => {
-          setAuditTrail(res.data?.data || []);
-        })
-        .catch((err) => {
-          console.error('Failed to load audit trail:', err);
-          setAuditTrail([]);
-        })
-        .finally(() => {
-          setAuditLoading(false);
-        });
-    } else {
-      setAuditTrail([]);
-    }
-  }, [selectedExpense?.id]);
 
   // Add Expense Form state
   const [form, setForm] = useState({
@@ -449,7 +426,6 @@ function ExpensesContent() {
     const previousSnapshot = [...expenses];
     const expItem = expenses.find((e) => e.id === id);
     setExpenses((prev) => prev.filter((exp) => exp.id !== id));
-    if (selectedExpense?.id === id) setSelectedExpense(null);
 
     showToast({
       message: expItem?.description ? `Deleted "${expItem.description}"` : 'Expense deleted',
@@ -692,13 +668,13 @@ function ExpensesContent() {
               onClick={() => router.push('/expenses/split-bill')}
               className="glass-tertiary"
               sx={{
-                borderRadius: 2.5,
-                borderColor: isLight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.12)',
+                borderRadius: 9999,
+                borderColor: isLight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.14)',
                 color: 'text.primary',
-                fontWeight: 600,
+                fontWeight: 650,
                 textTransform: 'none',
                 py: { xs: 0.6, sm: 0.85 },
-                px: { xs: 1.25, sm: 2 },
+                px: { xs: 1.5, sm: 2.25 },
                 fontSize: { xs: '0.8rem', sm: '0.875rem' },
                 '&:hover': {
                   borderColor: isLight ? '#059669' : '#10b981',
@@ -714,11 +690,11 @@ function ExpensesContent() {
               startIcon={<Add />}
               onClick={() => setDialogOpen(true)}
               sx={{
-                borderRadius: 2.5,
-                px: { xs: 2, sm: 2.75 },
+                borderRadius: 9999,
+                px: { xs: 2.25, sm: 3 },
                 py: { xs: 0.6, sm: 0.85 },
                 fontSize: { xs: '0.8rem', sm: '0.875rem' },
-                fontWeight: 600,
+                fontWeight: 700,
                 textTransform: 'none',
                 bgcolor: isLight ? '#059669' : '#10B981',
                 color: '#ffffff',
@@ -1077,331 +1053,7 @@ function ExpensesContent() {
           </CardContent>
         </Card>
 
-        {/* Detailed Expense Drawer / Bottom Sheet */}
-        <Drawer
-          anchor={isMobile ? 'bottom' : 'right'}
-          open={Boolean(selectedExpense)}
-          onClose={() => setSelectedExpense(null)}
-          sx={{ zIndex: 1400 }}
-          slotProps={{
-            backdrop: { sx: { zIndex: 1400, bgcolor: 'rgba(0,0,0,0.65)', backdropFilter: 'none !important' } },
-            paper: {
-              className: 'glass-deep glass-specular-top',
-              sx: {
-                zIndex: 1401,
-                width: { xs: '100%', sm: 480 },
-                maxHeight: { xs: '88vh', sm: '100%' },
-                borderRadius: { xs: '20px 20px 0 0', sm: 0 },
-                p: { xs: 2.25, sm: 3 },
-                borderLeft: (th) => isMobile ? 'none' : `1px solid ${th.palette.mode === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)'}`,
-                borderTop: (th) => isMobile ? `1px solid ${th.palette.mode === 'dark' ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.08)'}` : 'none',
-                boxShadow: isMobile ? '0 -10px 40px rgba(0,0,0,0.5)' : '-10px 0 40px rgba(0,0,0,0.4)',
-                overflowY: 'auto',
-              },
-            },
-          }}
-        >
-          {selectedExpense && (
-            <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-              {isMobile && (
-                <Box sx={{ width: 36, height: 4, borderRadius: 2, bgcolor: 'rgba(255,255,255,0.2)', mx: 'auto', mb: 1.5, flexShrink: 0 }} />
-              )}
-              {/* Header */}
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                  <Avatar className="glass-tertiary" sx={{ bgcolor: alpha('#10B981', 0.12), border: '1px solid rgba(16,185,129,0.3)', width: 44, height: 44, color: '#10B981' }}>
-                    <CategoryIcon category={selectedExpense.category} size={22} />
-                  </Avatar>
-                  <Box>
-                    <Typography variant="caption" sx={{ color: '#10B981', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                      {selectedExpense.category}
-                    </Typography>
-                    <Typography variant="h6" fontWeight={700} sx={{ lineHeight: 1.2 }}>
-                      {selectedExpense.description}
-                    </Typography>
-                  </Box>
-                </Box>
-                <IconButton onClick={() => setSelectedExpense(null)} size="small" className="glass-tertiary">
-                  <Close fontSize="small" />
-                </IconButton>
-              </Box>
 
-              <Divider sx={{ my: 1.5, borderColor: theme.palette.divider }} />
-
-              {/* Total Amount Card with Liquid Emerald Glow */}
-              <Card
-                className="glass-emerald-ambient glass-specular-top"
-                sx={{
-                  p: 2.5,
-                  borderRadius: 3,
-                  mb: 3,
-                  boxShadow: '0 8px 30px rgba(16,185,129,0.12)',
-                }}
-              >
-                <Typography variant="caption" sx={{ color: theme.palette.mode === 'dark' ? '#34D399' : '#059669', fontWeight: 700, letterSpacing: '0.04em' }}>
-                  TOTAL EXPENSE AMOUNT
-                </Typography>
-                <Typography variant="h3" fontWeight={800} sx={{ color: theme.palette.mode === 'dark' ? '#10B981' : '#059669', my: 0.5 }}>
-                  {formatCurrency(Number(selectedExpense.amount))}
-                </Typography>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1 }}>
-                  <Chip
-                    size="small"
-                    label={selectedExpense.group?.name || 'Personal Expense'}
-                    sx={{ bgcolor: 'background.paper', fontWeight: 600, height: 22, fontSize: '0.7rem' }}
-                  />
-                  <Typography variant="caption" color="text.secondary">
-                    {new Date(selectedExpense.date).toLocaleDateString('en-IN', {
-                      weekday: 'short',
-                      day: 'numeric',
-                      month: 'long',
-                      year: 'numeric',
-                    })}
-                  </Typography>
-                </Box>
-              </Card>
-
-              {/* Paid By info */}
-              <Box sx={{ mb: 3 }}>
-                <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1 }}>
-                  Paid By
-                </Typography>
-                <Box
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 1.5,
-                    p: 1.5,
-                    borderRadius: 2.5,
-                    border: `1px solid ${theme.palette.divider}`,
-                    bgcolor: 'background.paper',
-                  }}
-                >
-                  <Avatar src={selectedExpense.paidBy?.avatarUrl} sx={{ width: 36, height: 36, bgcolor: isLight ? alpha('#059669', 0.12) : alpha('#10B981', 0.15), color: isLight ? '#059669' : '#34D399' }}>
-                    {selectedExpense.paidBy?.name?.charAt(0) || 'P'}
-                  </Avatar>
-                  <Box sx={{ flex: 1 }}>
-                    <Typography variant="body2" fontWeight={600}>
-                      {selectedExpense.paidBy?.name || 'Unknown'}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      {selectedExpense.paidBy?.email || 'Group member'}
-                    </Typography>
-                  </Box>
-                </Box>
-              </Box>
-
-              {/* Itemized Split Breakdown */}
-              <Box sx={{ flex: 1, overflowY: 'auto', mb: 3 }}>
-                <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1 }}>
-                  Split Breakdown ({selectedExpense.shares?.length || 0} participants)
-                </Typography>
-                <Card sx={{ border: `1px solid ${theme.palette.divider}`, borderRadius: 2.5, overflow: 'hidden' }}>
-                  <Table size="small">
-                    <TableHead sx={{ bgcolor: theme.palette.mode === 'light' ? '#F9FAFB' : 'rgba(255,255,255,0.02)' }}>
-                      <TableRow>
-                        <TableCell sx={{ fontSize: '0.75rem', fontWeight: 700 }}>MEMBER</TableCell>
-                        <TableCell align="right" sx={{ fontSize: '0.75rem', fontWeight: 700 }}>SHARE</TableCell>
-                        <TableCell align="right" sx={{ fontSize: '0.75rem', fontWeight: 700 }}>STATUS</TableCell>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {(selectedExpense.shares || []).map((share: any, idx: number) => {
-                        const isPayer = share.userId === selectedExpense.paidById;
-                        return (
-                          <TableRow key={idx}>
-                            <TableCell>
-                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                <Avatar sx={{ width: 26, height: 26, fontSize: '0.75rem', bgcolor: isLight ? alpha('#059669', 0.1) : alpha('#10B981', 0.15), color: isLight ? '#059669' : '#34D399' }}>
-                                  {share.user?.name?.charAt(0) || '?'}
-                                </Avatar>
-                                <Typography variant="body2" fontSize="0.8rem" fontWeight={500}>
-                                  {share.user?.name || 'Participant'} {isPayer && '(Paid)'}
-                                </Typography>
-                              </Box>
-                            </TableCell>
-                            <TableCell align="right">
-                              <Typography variant="body2" fontSize="0.8rem" fontWeight={700}>
-                                {formatCurrency(Number(share.amount))}
-                              </Typography>
-                            </TableCell>
-                            <TableCell align="right">
-                              {isPayer ? (
-                                <Chip label="Paid" size="small" sx={{ bgcolor: isLight ? alpha('#059669', 0.12) : alpha('#10B981', 0.15), color: isLight ? '#059669' : '#34D399', height: 20, fontSize: '0.65rem', fontWeight: 700 }} />
-                              ) : (
-                                <Chip label="Owes" size="small" sx={{ bgcolor: alpha('#F59E0B', 0.1), color: '#D97706', height: 20, fontSize: '0.65rem', fontWeight: 700 }} />
-                              )}
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
-                </Card>
-              </Box>
-
-              {/* Transaction Accountability & Change History Audit Trail */}
-              <Box sx={{ mb: 3 }}>
-                <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span>Audit History &amp; Accountability</span>
-                  {auditTrail.length > 0 && (
-                    <Chip size="small" label={`${auditTrail.length} ${auditTrail.length === 1 ? 'event' : 'events'}`} sx={{ height: 20, fontSize: '0.65rem', fontWeight: 700 }} />
-                  )}
-                </Typography>
-
-                {auditLoading ? (
-                  <Box sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    <Skeleton width="60%" height={16} />
-                    <Skeleton width="90%" height={24} />
-                    <Skeleton width="40%" height={14} />
-                  </Box>
-                ) : auditTrail.length === 0 ? (
-                  <Box sx={{ p: 2, borderRadius: 2.5, border: `1px dashed ${theme.palette.divider}`, textAlign: 'center' }}>
-                    <Typography variant="caption" color="text.secondary">
-                      No modifications recorded for this transaction yet.
-                    </Typography>
-                  </Box>
-                ) : (
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25, maxHeight: 220, overflowY: 'auto', pr: 0.5 }}>
-                    {auditTrail.map((item, i) => {
-                      const isCreated = item.type === 'EXPENSE_CREATED';
-                      const isUpdated = item.type === 'EXPENSE_UPDATED';
-                      const isDeleted = item.type === 'EXPENSE_DELETED';
-                      const changes = item.metadata?.changes;
-
-                      return (
-                        <Box
-                          key={item.id || i}
-                          sx={{
-                            p: 1.25,
-                            borderRadius: 2.5,
-                            border: `1px solid ${theme.palette.divider}`,
-                            bgcolor: isLight ? 'rgba(0, 0, 0, 0.02)' : 'rgba(255, 255, 255, 0.03)',
-                          }}
-                        >
-                          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                              <Chip
-                                size="small"
-                                label={isCreated ? 'Created' : isUpdated ? 'Edited' : 'Deleted'}
-                                sx={{
-                                  height: 18,
-                                  fontSize: '0.65rem',
-                                  fontWeight: 700,
-                                  bgcolor: isCreated
-                                    ? (isLight ? alpha('#059669', 0.12) : alpha('#10B981', 0.18))
-                                    : isUpdated
-                                    ? alpha('#38BDF8', 0.15)
-                                    : alpha('#EF4444', 0.15),
-                                  color: isCreated ? (isLight ? '#059669' : '#34D399') : isUpdated ? '#0284C7' : '#EF4444',
-                                }}
-                              />
-                              <Typography variant="body2" fontWeight={650} fontSize="0.78rem">
-                                {item.actor?.name || 'User'}
-                              </Typography>
-                            </Box>
-                            <Typography variant="caption" color="text.secondary" fontSize="0.68rem">
-                              {new Date(item.timestamp).toLocaleDateString('en-IN', {
-                                day: 'numeric',
-                                month: 'short',
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              })}
-                            </Typography>
-                          </Box>
-
-                          <Typography variant="body2" color="text.secondary" fontSize="0.75rem">
-                            {item.message}
-                          </Typography>
-
-                          {/* Field Diff Badges */}
-                          {changes && Object.keys(changes).length > 0 && (
-                            <Box sx={{ mt: 1, pt: 0.75, borderTop: `1px dashed ${theme.palette.divider}`, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                              {Object.entries(changes).map(([field, diff]: [string, any]) => (
-                                <Box key={field} sx={{ display: 'flex', alignItems: 'center', gap: 0.75, fontSize: '0.7rem' }}>
-                                  <span style={{ textTransform: 'capitalize', fontWeight: 600, color: isLight ? '#475569' : '#94A3B8' }}>
-                                    {field}:
-                                  </span>
-                                  <span style={{ textDecoration: 'line-through', color: '#EF4444', opacity: 0.85 }}>
-                                    {field === 'amount' ? `₹${Number(diff.from).toFixed(2)}` : String(diff.from ?? 'none')}
-                                  </span>
-                                  <span>→</span>
-                                  <span style={{ fontWeight: 700, color: '#10B981' }}>
-                                    {field === 'amount' ? `₹${Number(diff.to).toFixed(2)}` : String(diff.to ?? 'none')}
-                                  </span>
-                                </Box>
-                              ))}
-                            </Box>
-                          )}
-                        </Box>
-                      );
-                    })}
-                  </Box>
-                )}
-              </Box>
-
-              {/* Action Buttons */}
-              <Box sx={{ display: 'flex', gap: 1.5, pt: 2, borderTop: `1px solid ${theme.palette.divider}` }}>
-                <Button
-                  fullWidth
-                  variant="contained"
-                  startIcon={<QrCode2 />}
-                  onClick={() => {
-                    const myShare = selectedExpense.shares?.find((s: any) => s.userId === user?.id || s.userId === profile?.id);
-                    const amountToSettle = myShare ? Number(myShare.amount) : Number(selectedExpense.amount) / (selectedExpense.shares?.length || 1);
-                    setSettleTarget({
-                      name: selectedExpense.paidBy?.name || 'Friend',
-                      amount: amountToSettle,
-                      payeeId: selectedExpense.paidById,
-                      groupId: selectedExpense.groupId,
-                    });
-                    setSettleModalOpen(true);
-                  }}
-                  sx={{
-                    bgcolor: isLight ? '#059669' : '#10B981',
-                    color: '#ffffff',
-                    fontWeight: 600,
-                    textTransform: 'none',
-                    py: 1,
-                    borderRadius: 2.5,
-                    boxShadow: '0 4px 14px rgba(16, 185, 129, 0.3)',
-                    '&:hover': { bgcolor: isLight ? '#047857' : '#059669' },
-                  }}
-                >
-                  Settle
-                </Button>
-                <Button
-                  variant="outlined"
-                  startIcon={<Edit fontSize="small" />}
-                  onClick={() => {
-                    const editUrl = selectedExpense.groupId
-                      ? `/expenses/new?edit=${selectedExpense.id}&groupId=${selectedExpense.groupId}`
-                      : `/expenses/new?edit=${selectedExpense.id}`;
-                    router.push(editUrl);
-                  }}
-                  sx={{
-                    borderRadius: 2.5,
-                    textTransform: 'none',
-                    fontWeight: 600,
-                    color: 'text.primary',
-                    borderColor: 'rgba(255,255,255,0.2)',
-                    '&:hover': { borderColor: '#10B981', color: '#10B981' },
-                  }}
-                >
-                  Edit
-                </Button>
-                <Button
-                  variant="outlined"
-                  color="error"
-                  onClick={() => handleDelete(selectedExpense.id)}
-                  sx={{ borderRadius: 2.5, textTransform: 'none' }}
-                >
-                  Delete
-                </Button>
-              </Box>
-            </Box>
-          )}
-        </Drawer>
 
         {/* Add Expense Dialog (Fixed component="div" to eliminate h6 in h2 hydration warning) */}
         <Dialog
