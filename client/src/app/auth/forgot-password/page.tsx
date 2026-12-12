@@ -1,26 +1,15 @@
 'use client';
 
 import React, { useState } from 'react';
-import {
-  Box,
-  Button,
-  TextField,
-  Typography,
-  Container,
-  Paper,
-  Alert,
-  CircularProgress,
-  useTheme,
-  alpha,
-  Stack,
-} from '@mui/material';
-import { MarkEmailRead, ArrowBack } from '@mui/icons-material';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { AlertCircle, ArrowLeft, Mail, MailCheck } from 'lucide-react';
 import { useAuth } from '@/providers/AuthProvider';
-import BrandLogo from '@/components/brand/BrandLogo';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { AuthCenteredShell } from '@/app/auth/_components/AuthShell';
 
 export default function ForgotPasswordPage() {
-  const theme = useTheme();
   const router = useRouter();
   const { resetPasswordForEmail } = useAuth();
 
@@ -31,12 +20,12 @@ export default function ForgotPasswordPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email) return;
+    if (!email.trim()) return;
 
     setError('');
     setLoading(true);
 
-    const { error: resetErr } = await resetPasswordForEmail(email);
+    const { error: resetErr } = await resetPasswordForEmail(email.trim());
     if (resetErr) {
       setError(resetErr);
     } else {
@@ -46,175 +35,103 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <Box
-      sx={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        px: 2,
-        py: { xs: 3, sm: 2 },
-        bgcolor: 'background.default',
-        position: 'relative',
-        overflowX: 'clip',
-      }}
-    >
-      <Box
-        sx={{
-          position: 'absolute',
-          width: 450,
-          height: 450,
-          borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(16,185,129,0.08) 0%, transparent 70%)',
-          top: -150,
-          right: -80,
-          filter: 'blur(50px)',
-          pointerEvents: 'none',
-        }}
-      />
+    <AuthCenteredShell badgeText="Account Recovery">
+      <div className="mb-5">
+        <h1 className="text-xl font-extrabold tracking-tight text-[#F5F5F7]">
+          {sent ? 'Check your email' : 'Reset your password'}
+        </h1>
+        <p className="mt-1 text-xs text-[#A1A1AA] leading-relaxed">
+          {sent
+            ? 'We sent password reset instructions to your inbox.'
+            : 'Enter your registered email address and we will send a recovery link.'}
+        </p>
+      </div>
 
-      <Container maxWidth="xs" disableGutters sx={{ position: 'relative', zIndex: 1 }}>
-        <Paper
-          elevation={0}
-          sx={{
-            p: { xs: 2.5, sm: 3.5 },
-            borderRadius: 3.5,
-            border: `1px solid ${theme.palette.divider}`,
-            bgcolor: 'background.paper',
-            boxShadow: theme.palette.mode === 'dark' ? '0 12px 36px rgba(0,0,0,0.45)' : '0 12px 36px rgba(0,0,0,0.06)',
-            width: '100%',
-          }}
-        >
-          {/* Header */}
-          <Box sx={{ textAlign: 'center', mb: 2.5 }}>
-            <Box sx={{ display: 'inline-flex', mb: 1 }}>
-              <BrandLogo size="sm" asLink={false} />
-            </Box>
-            <Typography variant="h5" fontWeight={800} sx={{ letterSpacing: '-0.02em', mb: 0.5 }}>
-              {sent ? 'Check your email' : 'Reset your password'}
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
-              {sent
-                ? 'We sent instructions to your inbox'
-                : 'Enter your email address and we will send you a reset link'}
-            </Typography>
-          </Box>
+      {sent ? (
+        <div className="py-2 text-center space-y-5">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#10B981]/12 border border-[#10B981]/30 text-[#34D399]">
+            <MailCheck className="h-7 w-7" />
+          </div>
 
-          {sent ? (
-            <Box sx={{ textAlign: 'center', py: 1.5 }}>
-              <Box
-                sx={{
-                  display: 'inline-flex',
-                  p: 2,
-                  borderRadius: '50%',
-                  bgcolor: alpha(theme.palette.primary.main, 0.1),
-                  color: theme.palette.primary.main,
-                  mb: 2,
-                }}
-              >
-                <MarkEmailRead sx={{ fontSize: 44 }} />
-              </Box>
-              <Typography variant="body2" sx={{ mb: 1, color: 'text.primary' }}>
-                A password reset link was sent to <strong>{email}</strong>.
-              </Typography>
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 3, lineHeight: 1.6 }}>
-                Click the link in the email to set a new password. Make sure to check your spam folder if it doesn&apos;t arrive soon.
-              </Typography>
-              <Stack spacing={1.5}>
-                <Button
-                  fullWidth
-                  variant="contained"
-                  onClick={() => router.push('/auth/login')}
-                  sx={{
-                    py: 1,
-                    borderRadius: 2.5,
-                    fontSize: '0.875rem',
-                    fontWeight: 700,
-                    bgcolor: '#059669',
-                    color: '#ffffff',
-                    '&:hover': { bgcolor: '#047857' },
-                  }}
-                >
-                  Back to Sign In
-                </Button>
-                <Button
-                  variant="text"
-                  size="small"
-                  onClick={() => setSent(false)}
-                  sx={{ fontSize: '0.78rem', color: 'text.secondary' }}
-                >
-                  Need to try a different email?
-                </Button>
-              </Stack>
-            </Box>
-          ) : (
-            <Box component="form" onSubmit={handleSubmit} noValidate>
-              {error && (
-                <Alert severity="error" sx={{ mb: 2, py: 0.3, px: 1.5, borderRadius: 2, fontSize: '0.78rem' }}>
-                  {error}
-                </Alert>
-              )}
+          <div className="space-y-1.5">
+            <p className="text-xs sm:text-[13px] text-[#F5F5F7]">
+              A password reset link was sent to <strong>{email}</strong>.
+            </p>
+            <p className="text-xs text-[#8A8A94] leading-relaxed">
+              Click the link in the email to set a new password. Check your spam folder if it does not arrive within a minute.
+            </p>
+          </div>
 
-              <Stack spacing={2}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  id="reset-email"
-                  label="Email address"
-                  type="email"
-                  autoComplete="email"
-                  autoFocus
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  slotProps={{
-                    htmlInput: { sx: { py: 1, fontSize: '0.85rem' } },
-                    inputLabel: { sx: { fontSize: '0.85rem' } },
-                  }}
-                />
-
-                <Button
-                  fullWidth
-                  type="submit"
-                  variant="contained"
-                  disabled={loading || !email}
-                  sx={{
-                    py: 1,
-                    borderRadius: 2.5,
-                    fontSize: '0.875rem',
-                    fontWeight: 700,
-                    bgcolor: '#059669',
-                    color: '#ffffff',
-                    boxShadow: '0 4px 14px rgba(5,150,105,0.25)',
-                    '&:hover': {
-                      bgcolor: '#047857',
-                      boxShadow: '0 6px 20px rgba(5,150,105,0.35)',
-                    },
-                  }}
-                >
-                  {loading ? <CircularProgress size={20} color="inherit" /> : 'Send Reset Link'}
-                </Button>
-
-                <Button
-                  fullWidth
-                  variant="text"
-                  size="small"
-                  startIcon={<ArrowBack sx={{ fontSize: 16 }} />}
-                  onClick={() => router.push('/auth/login')}
-                  sx={{
-                    color: 'text.secondary',
-                    fontSize: '0.8rem',
-                    textTransform: 'none',
-                    '&:hover': { color: 'text.primary' },
-                  }}
-                >
-                  Back to Sign In
-                </Button>
-              </Stack>
-            </Box>
+          <div className="space-y-2.5">
+            <Button
+              type="button"
+              variant="primary"
+              size="lg"
+              onClick={() => router.push('/auth/login')}
+              className="w-full h-11 rounded-xl text-sm font-bold"
+            >
+              Back to Sign In
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="md"
+              onClick={() => setSent(false)}
+              className="w-full min-h-[44px] text-xs"
+            >
+              Try a different email address
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          {error && (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-xl bg-[#FB7185]/12 border border-[#FB7185]/35 px-3.5 py-2.5 text-xs text-[#FDA4AF]"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-[#FB7185]" />
+              <span>{error}</span>
+            </div>
           )}
-        </Paper>
-      </Container>
-    </Box>
+
+          <div className="space-y-1.5">
+            <label htmlFor="reset-email" className="block text-xs font-semibold text-[#B4B4BC]">
+              Email address
+            </label>
+            <Input
+              id="reset-email"
+              type="email"
+              autoComplete="email"
+              placeholder="name@example.com"
+              autoFocus
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              leadingIcon={<Mail className="h-4 w-4" />}
+            />
+          </div>
+
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            loading={loading}
+            disabled={loading || !email.trim()}
+            className="w-full h-11 rounded-xl text-sm font-bold"
+          >
+            Send Reset Link
+          </Button>
+
+          <Link
+            href="/auth/login"
+            className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl text-xs font-semibold text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.04] transition-colors"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Back to Sign In</span>
+          </Link>
+        </form>
+      )}
+    </AuthCenteredShell>
   );
 }

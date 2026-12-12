@@ -40,7 +40,7 @@ export default function TermsOfServicePage() {
           These Terms of Service (&ldquo;Terms&rdquo;) constitute a legally binding agreement between you (&ldquo;User&rdquo;, &ldquo;you&rdquo;) and Owino FairShare Technologies Private Limited (&ldquo;FairShare&rdquo;, &ldquo;we&rdquo;, &ldquo;our&rdquo;), governing your access to and utilization of our expense tracking website, mobile web applications, and related APIs.
         </p>
         <p>
-          By creating an account, authenticating via email or third-party providers, or using any feature of the platform, you acknowledge that you have read, understood, and agreed to be bound by these Terms and our <Link href="/privacy" className="text-emerald-400 hover:underline">Privacy Policy</Link>. If you do not agree with any provision of these Terms, you must cease all access and use of FairShare immediately.
+          By creating an account, authenticating via email or third-party providers, or using any feature of the platform, you acknowledge that you have read, understood, and agreed to be bound by these Terms and our <Link href="/privacy" className="text-white hover:underline">Privacy Policy</Link>. If you do not agree with any provision of these Terms, you must cease all access and use of Owino immediately.
         </p>
       </DocumentSection>
 
@@ -53,7 +53,7 @@ export default function TermsOfServicePage() {
           <li>You are at least eighteen (18) years of age and legally competent to enter into a binding contract under the <em>Indian Contract Act, 1872</em>.</li>
           <li>All information supplied during signup and profile management is truthful, accurate, and current.</li>
           <li>You are solely responsible for maintaining the confidentiality of your authentication credentials, session tokens, and any actions performed under your account.</li>
-          <li>You will notify us immediately at <a href="mailto:support@fairshare.io" className="text-emerald-400 hover:underline">support@fairshare.io</a> if you detect any unauthorized access or security breach involving your account.</li>
+          <li>You will notify us immediately at <a href="mailto:support@owino.app" className="text-white hover:underline">support@owino.app</a> if you detect any unauthorized access or security breach involving your account.</li>
         </ul>
       </DocumentSection>
 
@@ -74,10 +74,10 @@ export default function TermsOfServicePage() {
       {/* 4. Non-Custodial Financial Disclaimer */}
       <DocumentSection id="non-custodial" title="4. Non-Custodial Financial Disclaimer">
         <DocumentCallout type="warning" title="Important Financial & Regulatory Notice">
-          <p className="font-semibold text-white mb-1.5">
+          <p className="font-semibold text-[#F5F5F7] mb-1.5">
             FairShare is NOT a bank, payment aggregator, prepaid wallet, escrow service, or financial institution.
           </p>
-          <p className="text-slate-300">
+          <p className="text-[#D4D4D8]">
             We do not receive, hold, transmit, manage, or custody any fiat currency, escrow deposits, or customer funds. FairShare functions exclusively as an informational calculation ledger and mathematical optimization engine. All financial settlements occur directly between participants using external payment instruments (such as UPI apps, bank transfers, or cash).
           </p>
         </DocumentCallout>
@@ -189,7 +189,7 @@ export default function TermsOfServicePage() {
           <div className="space-y-1 font-mono text-xs">
             <p><strong>Legal Department:</strong> Owino FairShare Technologies Private Limited</p>
             <p><strong>Registered Office:</strong> FinTech Innovation Hub, 4th Block Koramangala, Bengaluru, Karnataka 560034, India</p>
-            <p><strong>Email:</strong> <a href="mailto:support@fairshare.io" className="text-emerald-400 underline">support@fairshare.io</a></p>
+            <p><strong>Email:</strong> <a href="mailto:support@owino.app" className="text-white underline">support@owino.app</a></p>
             <p><strong>Corporate Identity:</strong> U72900KA2026PTC001892</p>
           </div>
         </DocumentCallout>

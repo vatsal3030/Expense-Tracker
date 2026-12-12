@@ -1,31 +1,24 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Box,
-  Typography,
-  Button,
-  IconButton,
-  Chip,
-  useTheme,
-  alpha,
-  useMediaQuery,
-} from '@mui/material';
-import {
-  Close,
-  ArrowForward,
-  ArrowBack,
-  PlayArrow,
-  Pause,
-  FlashOn,
-  AccountBalanceWalletOutlined,
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
   Handshake,
-  GroupsOutlined,
-  EmojiEvents,
-  SportsEsportsOutlined,
-  CheckCircle,
-} from '@mui/icons-material';
-import { useOnboarding, TOUR_STEPS } from '@/providers/OnboardingProvider';
+  Pause,
+  Play,
+  Sparkles,
+  Trophy,
+  Users,
+  Wallet,
+  X,
+  Zap,
+} from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { TOUR_STEPS, useOnboarding } from '@/providers/OnboardingProvider';
 
 interface TargetRect {
   top: number;
@@ -37,10 +30,6 @@ interface TargetRect {
 }
 
 export default function GuidedTourOverlay() {
-  const theme = useTheme();
-  const isLight = theme.palette.mode === 'light';
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-
   const {
     isTourActive,
     tourStepIndex,
@@ -60,42 +49,48 @@ export default function GuidedTourOverlay() {
     dismissWelcomePill,
   } = useOnboarding();
 
+  const [isMobile, setIsMobile] = useState(false);
   const [rect, setRect] = useState<TargetRect | null>(null);
   const [tooltipPos, setTooltipPos] = useState<{ top: number; left: number } | null>(null);
-  const [isHovered, setIsHovered] = useState(false);
   const tooltipRef = useRef<HTMLDivElement | null>(null);
 
-  // When user hovers on HUD, gently pause auto-play so they can read or test comfortably
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(max-width: 639px)');
+    const sync = () => setIsMobile(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
   const handleMouseEnter = () => {
-    setIsHovered(true);
     if (isAutoPlay) pauseTour();
   };
 
   const handleMouseLeave = () => {
-    setIsHovered(false);
     resumeTour();
   };
 
-  // Measure and align spotlight around the real web UI target element
   const updateTargetPosition = useCallback(() => {
     if (!isTourActive || !currentTourStep) {
       setRect(null);
       return;
     }
 
-    let targetEl = document.querySelector(currentTourStep.targetSelector) as HTMLElement | null;
+    let targetEl = document.querySelector(
+      currentTourStep.targetSelector,
+    ) as HTMLElement | null;
 
-    // Mobile fallback if element is hidden or different on mobile view
     if (isMobile) {
       if (currentTourStep.id === 'sidebar-nav') {
-        targetEl = (document.querySelector('[data-tour="mobile-nav"]') as HTMLElement | null) || targetEl;
+        targetEl =
+          (document.querySelector('[data-tour="mobile-nav"]') as HTMLElement | null) ||
+          targetEl;
       } else if (currentTourStep.id === 'fairscore-badge') {
-        // On mobile, fairscore-badge is hidden in toolbar; treat as screen overview
         targetEl = null;
       }
     }
 
-    // Check if element exists, is rendered in the DOM, and has non-zero size
     if (!targetEl || targetEl.offsetParent === null) {
       setRect(null);
       if (typeof window !== 'undefined') {
@@ -115,21 +110,18 @@ export default function GuidedTourOverlay() {
       return;
     }
 
-    const targetMeasurements: TargetRect = {
+    setRect({
       top: clientRect.top,
       left: clientRect.left,
       width: clientRect.width,
       height: clientRect.height,
       bottom: clientRect.bottom,
       right: clientRect.right,
-    };
+    });
 
-    setRect(targetMeasurements);
-
-    // Calculate collision-aware tooltip coordinates
-    if (tooltipRef.current) {
+    if (tooltipRef.current && typeof window !== 'undefined') {
       const tooltipBox = tooltipRef.current.getBoundingClientRect();
-      const tooltipW = tooltipBox.width || 420;
+      const tooltipW = tooltipBox.width || 410;
       const tooltipH = tooltipBox.height || 260;
       const margin = 16;
       const placement = currentTourStep.preferredPlacement || 'bottom';
@@ -140,35 +132,29 @@ export default function GuidedTourOverlay() {
       if (placement === 'bottom') {
         calcTop = clientRect.bottom + margin;
         calcLeft = clientRect.left + clientRect.width / 2 - tooltipW / 2;
-
-        // Flip to top if overflowing screen bottom
         if (calcTop + tooltipH > window.innerHeight - 20) {
           calcTop = Math.max(20, clientRect.top - tooltipH - margin);
         }
       } else if (placement === 'top') {
         calcTop = clientRect.top - tooltipH - margin;
         calcLeft = clientRect.left + clientRect.width / 2 - tooltipW / 2;
-
         if (calcTop < 20) {
           calcTop = clientRect.bottom + margin;
         }
       } else if (placement === 'right') {
         calcLeft = clientRect.right + margin;
         calcTop = clientRect.top + clientRect.height / 2 - tooltipH / 2;
-
         if (calcLeft + tooltipW > window.innerWidth - 20) {
           calcLeft = Math.max(20, clientRect.left - tooltipW - margin);
         }
-      } else if (placement === 'left') {
+      } else {
         calcLeft = clientRect.left - tooltipW - margin;
         calcTop = clientRect.top + clientRect.height / 2 - tooltipH / 2;
-
         if (calcLeft < 20) {
           calcLeft = clientRect.right + margin;
         }
       }
 
-      // Safe viewport boundary clamps
       const minLeft = 16;
       const maxLeft = Math.max(16, window.innerWidth - tooltipW - 16);
       const minTop = 16;
@@ -179,14 +165,15 @@ export default function GuidedTourOverlay() {
         left: Math.min(Math.max(calcLeft, minLeft), maxLeft),
       });
     }
-  }, [isTourActive, currentTourStep]);
+  }, [isTourActive, currentTourStep, isMobile]);
 
-  // Scroll target element smoothly into view on step change
   useEffect(() => {
     if (!isTourActive || !currentTourStep) return;
 
     const timer = setTimeout(() => {
-      const targetEl = document.querySelector(currentTourStep.targetSelector) as HTMLElement | null;
+      const targetEl = document.querySelector(
+        currentTourStep.targetSelector,
+      ) as HTMLElement | null;
       if (targetEl) {
         targetEl.scrollIntoView({
           behavior: 'smooth',
@@ -202,7 +189,6 @@ export default function GuidedTourOverlay() {
     return () => clearTimeout(timer);
   }, [isTourActive, currentTourStep, tourStepIndex, updateTargetPosition]);
 
-  // Synchronize on resize and scroll
   useEffect(() => {
     if (!isTourActive) return;
 
@@ -219,7 +205,6 @@ export default function GuidedTourOverlay() {
     };
   }, [isTourActive, updateTargetPosition]);
 
-  // Keyboard navigation: Esc (close), Right (next), Left (prev), Space (pause/play)
   useEffect(() => {
     if (!isTourActive) return;
 
@@ -234,7 +219,6 @@ export default function GuidedTourOverlay() {
         e.preventDefault();
         prevTourStep();
       } else if (e.key === ' ') {
-        // Toggle auto-play on spacebar if not focused on an input
         const tag = (e.target as HTMLElement)?.tagName?.toLowerCase();
         if (tag !== 'input' && tag !== 'textarea') {
           e.preventDefault();
@@ -253,131 +237,94 @@ export default function GuidedTourOverlay() {
   const cutoutW = rect ? rect.width + pad * 2 : 0;
   const cutoutH = rect ? rect.height + pad * 2 : 0;
 
-  const renderIcon = (type: string) => {
+  const renderStepIcon = (type: string) => {
     switch (type) {
       case 'quickadd':
-        return <FlashOn sx={{ fontSize: 18, color: '#10B981' }} />;
+        return <Zap className="h-4 w-4 text-[#34D399]" />;
       case 'radar':
-        return <AccountBalanceWalletOutlined sx={{ fontSize: 18, color: '#3B82F6' }} />;
+        return <Wallet className="h-4 w-4 text-[#34D399]" />;
       case 'settle':
-        return <Handshake sx={{ fontSize: 18, color: '#10B981' }} />;
+        return <Handshake className="h-4 w-4 text-[#34D399]" />;
       case 'workspaces':
-        return <GroupsOutlined sx={{ fontSize: 18, color: '#8B5CF6' }} />;
+        return <Users className="h-4 w-4 text-[#A5B4FC]" />;
       case 'fairscore':
-        return <EmojiEvents sx={{ fontSize: 18, color: '#F59E0B' }} />;
+        return <Trophy className="h-4 w-4 text-[#FBBF24]" />;
       default:
-        return <SportsEsportsOutlined sx={{ fontSize: 18, color: '#10B981' }} />;
+        return <Sparkles className="h-4 w-4 text-[#34D399]" />;
     }
   };
 
+  const mobilePlacementStyle: React.CSSProperties = rect
+    ? rect.top > (typeof window !== 'undefined' ? window.innerHeight / 2 : 400)
+      ? { top: 16, left: 14, right: 14 }
+      : { bottom: 76, left: 14, right: 14 }
+    : { bottom: 84, left: 14, right: 14 };
+
+  const desktopPlacementStyle: React.CSSProperties = tooltipPos
+    ? { top: tooltipPos.top, left: tooltipPos.left, width: 410 }
+    : {
+        top: '50%',
+        left: '50%',
+        transform: 'translate(-50%, -50%)',
+        width: 410,
+      };
+
   return (
     <>
-      {/* 1. Optional, Non-Intrusive Welcome Quest Banner (Bottom-Right) */}
+      {/* 1. Non-Intrusive Welcome Tour Pill */}
       {showWelcomePill && !isTourActive && (
-        <Box
-          className="glass-nav-island animate-fade-in"
-          sx={{
-            position: 'fixed',
-            bottom: { xs: 16, sm: 24 },
-            right: { xs: 16, sm: 24 },
-            zIndex: 1200,
-            p: 1.5,
-            px: 2,
-            borderRadius: 4,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 1.5,
-            bgcolor: isLight ? 'rgba(255, 255, 255, 0.95)' : 'rgba(14, 20, 32, 0.92)',
-            border: `1px solid ${isLight ? 'rgba(14, 98, 69, 0.2)' : 'rgba(52, 211, 153, 0.25)'}`,
-            boxShadow: isLight
-              ? '0 12px 32px rgba(15, 23, 42, 0.12)'
-              : '0 20px 45px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08)',
-            backdropFilter: 'blur(20px)',
-          }}
+        <div
+          role="region"
+          aria-label="Explore FairShare tour invite"
+          className="fixed bottom-20 sm:bottom-6 right-4 sm:right-6 z-[1200] flex items-center gap-3 rounded-2xl bg-[#0D0D10]/95 backdrop-blur-xl border border-white/[0.12] shadow-[0_20px_48px_-8px_rgba(0,0,0,0.85)] px-3.5 py-2.5 max-w-[calc(100vw-32px)]"
         >
-          <Box
-            sx={{
-              width: 36,
-              height: 36,
-              borderRadius: 2.5,
-              bgcolor: isLight ? 'rgba(5, 150, 105, 0.08)' : 'rgba(16, 185, 129, 0.12)',
-              color: isLight ? '#059669' : '#34D399',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-            }}
-          >
-            <SportsEsportsOutlined sx={{ fontSize: 20 }} />
-          </Box>
-          <Box sx={{ minWidth: 0, mr: 0.5 }}>
-            <Typography variant="subtitle2" fontWeight={750} sx={{ fontSize: '0.84rem', lineHeight: 1.2 }}>
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#10B981]/15 border border-[#10B981]/35 text-[#34D399]">
+            <Sparkles className="h-4 w-4" />
+          </div>
+
+          <div className="min-w-0 pr-1">
+            <div className="text-xs font-semibold text-[#F5F5F7] truncate">
               Explore FairShare
-            </Typography>
-            <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.72rem' }}>
-              60s auto-play tour of real features
-            </Typography>
-          </Box>
+            </div>
+            <div className="text-[11px] text-[#71717A] truncate">
+              Quick 5-step feature tour
+            </div>
+          </div>
+
           <Button
-            size="small"
-            variant="contained"
+            type="button"
+            variant="primary"
+            size="xs"
             onClick={() => startTour(0, true)}
-            startIcon={<PlayArrow sx={{ fontSize: 16 }} />}
-            sx={{
-              bgcolor: isLight ? '#059669' : '#10B981',
-              color: '#FFFFFF',
-              fontWeight: 700,
-              fontSize: '0.75rem',
-              textTransform: 'none',
-              borderRadius: 2,
-              px: 1.5,
-              py: 0.6,
-              boxShadow: 'none',
-              '&:hover': { bgcolor: isLight ? '#047857' : '#059669' },
-            }}
+            className="rounded-full shrink-0"
           >
-            Start Tour
+            <Play className="h-3 w-3" />
+            <span>Start Tour</span>
           </Button>
-          <IconButton
-            size="small"
+
+          <button
+            type="button"
             onClick={dismissWelcomePill}
             aria-label="Dismiss tour prompt"
-            sx={{ color: 'text.secondary', p: 0.5 }}
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#71717A] hover:text-[#F5F5F7] hover:bg-white/[0.06] transition-colors cursor-pointer"
           >
-            <Close sx={{ fontSize: 16 }} />
-          </IconButton>
-        </Box>
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
       )}
 
       {/* 2. Interactive Spotlight Canvas & Cutout Mask */}
       {isTourActive && currentTourStep && (
-        <Box
-          sx={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 99990,
-            pointerEvents: 'none',
-          }}
-        >
-          {/* Dimmed Surrounding Mask */}
+        <div className="fixed inset-0 z-[99990] pointer-events-none">
           <svg
             width="100%"
             height="100%"
-            style={{
-              position: 'fixed',
-              top: 0,
-              left: 0,
-              width: '100vw',
-              height: '100vh',
-              pointerEvents: 'none',
-            }}
+            className="fixed inset-0 w-screen h-screen pointer-events-none"
           >
             <defs>
-              <mask id="game-tour-spotlight-mask">
-                {/* White canvas reveals dimmed backdrop */}
+              <mask id="owino-tour-spotlight-mask">
                 <rect x="0" y="0" width="100%" height="100%" fill="white" />
-                {/* Black cutout preserves the target element with clear focus */}
-                {rect && (
+                {rect ? (
                   <rect
                     x={cutoutX}
                     y={cutoutY}
@@ -387,7 +334,7 @@ export default function GuidedTourOverlay() {
                     ry="14"
                     fill="black"
                   />
-                )}
+                ) : null}
               </mask>
             </defs>
             <rect
@@ -395,325 +342,157 @@ export default function GuidedTourOverlay() {
               y="0"
               width="100%"
               height="100%"
-              fill={isLight ? 'rgba(15, 23, 42, 0.45)' : 'rgba(4, 7, 13, 0.72)'}
-              mask="url(#game-tour-spotlight-mask)"
-              style={{ pointerEvents: 'auto' }}
+              fill="rgba(4, 4, 6, 0.78)"
+              mask="url(#owino-tour-spotlight-mask)"
+              className="pointer-events-auto"
               onClick={endTour}
             />
           </svg>
 
-          {/* Glowing Game Target Frame around Real Element */}
-          {rect && (
-            <Box
-              sx={{
-                position: 'fixed',
+          {/* Emerald Highlight Frame around Target */}
+          {rect ? (
+            <div
+              style={{
                 top: cutoutY,
                 left: cutoutX,
                 width: cutoutW,
                 height: cutoutH,
-                borderRadius: '14px',
-                border: '2px solid rgba(16, 185, 129, 0.75)',
-                boxShadow: '0 0 24px rgba(16, 185, 129, 0.35), inset 0 0 12px rgba(16, 185, 129, 0.15)',
-                pointerEvents: 'none',
-                transition: 'all 0.35s cubic-bezier(0.16, 1, 0.3, 1)',
-                zIndex: 99995,
               }}
+              className="fixed rounded-[14px] border-2 border-[#10B981]/80 shadow-[0_0_24px_rgba(16,185,129,0.35),inset_0_0_12px_rgba(16,185,129,0.15)] pointer-events-none transition-all duration-300 z-[99995]"
             />
-          )}
+          ) : null}
 
-          {/* 3. The Unified Game-Style Tour HUD Card */}
-          <Box
+          {/* 3. Pure Obsidian Tour HUD Card */}
+          <div
             ref={tooltipRef}
             onMouseEnter={handleMouseEnter}
             onMouseLeave={handleMouseLeave}
-            className="glass-nav-island animate-fade-in"
-            sx={{
-              position: 'fixed',
-              ...(isMobile
-                ? {
-                    ...(rect
-                      ? rect.top > (typeof window !== 'undefined' ? window.innerHeight / 2 : 400)
-                        ? { top: 16 }
-                        : { bottom: 76 }
-                      : { bottom: 84 }),
-                    left: 14,
-                    right: 14,
-                    maxWidth: 'calc(100vw - 28px)',
-                    mx: 'auto',
-                  }
-                : {
-                    top: tooltipPos ? tooltipPos.top : '50%',
-                    left: tooltipPos ? tooltipPos.left : '50%',
-                    transform: tooltipPos ? 'none' : 'translate(-50%, -50%)',
-                    width: 410,
-                    maxWidth: 'calc(100vw - 32px)',
-                  }),
-              bgcolor: isLight ? 'rgba(255, 255, 255, 0.96)' : 'rgba(14, 20, 32, 0.95)',
-              borderRadius: 3.5,
-              border: `1px solid ${isLight ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.12)'}`,
-              boxShadow: isLight
-                ? '0 20px 48px -8px rgba(15, 23, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 1)'
-                : '0 24px 60px -10px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.20)',
-              backdropFilter: 'blur(28px) saturate(200%)',
-              p: { xs: 2, sm: 2.75 },
-              zIndex: 100000,
-              pointerEvents: 'auto',
-              overflow: 'hidden',
-            }}
-          >
-            {/* Specular Hairline Highlight at Card Top */}
-            <Box
-              role="presentation"
-              sx={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                right: 0,
-                height: '1px',
-                background: isLight
-                  ? 'linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.95), transparent)'
-                  : 'linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent)',
-                pointerEvents: 'none',
-              }}
-            />
-
-            {/* Auto-Play Countdown Scrubber Line */}
-            {isAutoPlay && (
-              <Box
-                sx={{
-                  position: 'absolute',
-                  top: 0,
-                  left: 0,
-                  height: 3,
-                  width: `${autoPlayProgress}%`,
-                  bgcolor: '#10B981',
-                  boxShadow: '0 0 8px #10B981',
-                  transition: 'width 0.05s linear',
-                }}
-              />
+            style={isMobile ? mobilePlacementStyle : desktopPlacementStyle}
+            className={cn(
+              'fixed z-[100000] pointer-events-auto overflow-hidden',
+              'rounded-2xl bg-[#0D0D10]/96 backdrop-blur-2xl border border-white/[0.12]',
+              'shadow-[0_24px_60px_-10px_rgba(0,0,0,0.9)] p-4 sm:p-5',
+              isMobile ? 'mx-auto max-w-[calc(100vw-28px)]' : 'max-w-[calc(100vw-32px)]',
             )}
+          >
+            {/* Auto-Play Countdown Bar */}
+            {isAutoPlay ? (
+              <div
+                style={{ width: `${autoPlayProgress}%` }}
+                className="absolute top-0 left-0 h-[3px] bg-[#10B981] shadow-[0_0_10px_rgba(16,185,129,0.6)] transition-[width] duration-75 ease-linear"
+              />
+            ) : null}
 
-            {/* HUD Header Bar */}
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Box
-                  sx={{
-                    width: 26,
-                    height: 26,
-                    borderRadius: 1.5,
-                    bgcolor: isLight ? 'rgba(14, 98, 69, 0.08)' : 'rgba(16, 185, 129, 0.12)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  {renderIcon(currentTourStep.iconType)}
-                </Box>
-                <Chip
-                  label={currentTourStep.badge}
-                  size="small"
-                  sx={{
-                    height: 22,
-                    fontSize: '0.675rem',
-                    fontWeight: 750,
-                    letterSpacing: '0.04em',
-                    textTransform: 'uppercase',
-                    bgcolor: isLight ? 'rgba(5, 150, 105, 0.08)' : 'rgba(16, 185, 129, 0.14)',
-                    color: isLight ? '#059669' : '#34D399',
-                    border: `1px solid ${isLight ? 'rgba(5, 150, 105, 0.15)' : 'rgba(52, 211, 153, 0.25)'}`,
-                  }}
-                />
-              </Box>
+            {/* HUD Header */}
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#141418] border border-white/[0.10]">
+                  {renderStepIcon(currentTourStep.iconType)}
+                </span>
+                <Badge variant="emerald" className="uppercase tracking-wider">
+                  {currentTourStep.badge}
+                </Badge>
+              </div>
 
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                {/* Auto-Play Pause / Resume Button */}
-                <Button
-                  size="small"
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
                   onClick={toggleAutoPlay}
-                  startIcon={isAutoPlay ? <Pause sx={{ fontSize: 13 }} /> : <PlayArrow sx={{ fontSize: 13 }} />}
-                  sx={{
-                    height: 24,
-                    fontSize: '0.68rem',
-                    fontWeight: 700,
-                    textTransform: 'none',
-                    borderRadius: 9999,
-                    px: 1.25,
-                    color: isAutoPlay ? (isLight ? '#059669' : '#34D399') : 'text.secondary',
-                    bgcolor: isAutoPlay
-                      ? isLight ? 'rgba(5, 150, 105, 0.08)' : 'rgba(16, 185, 129, 0.12)'
-                      : 'transparent',
-                    border: `1px solid ${isAutoPlay ? (isLight ? 'rgba(5, 150, 105, 0.2)' : 'rgba(52, 211, 153, 0.25)') : (isLight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.1)')}`,
-                    '&:hover': {
-                      bgcolor: isLight ? 'rgba(5, 150, 105, 0.12)' : 'rgba(16, 185, 129, 0.18)',
-                    },
-                  }}
+                  className={cn(
+                    'inline-flex items-center gap-1 h-6 px-2.5 rounded-full border text-[11px] font-semibold transition-colors cursor-pointer',
+                    isAutoPlay
+                      ? 'bg-[#10B981]/14 border-[#10B981]/35 text-[#34D399]'
+                      : 'bg-transparent border-white/[0.12] text-[#A1A1AA] hover:text-[#F5F5F7]',
+                  )}
                 >
-                  {isAutoPlay ? 'Auto-Play' : 'Paused'}
-                </Button>
+                  {isAutoPlay ? (
+                    <Pause className="h-3 w-3" />
+                  ) : (
+                    <Play className="h-3 w-3" />
+                  )}
+                  <span>{isAutoPlay ? 'Auto' : 'Paused'}</span>
+                </button>
 
-                <IconButton
-                  size="small"
+                <button
+                  type="button"
                   onClick={endTour}
                   aria-label="Exit tour"
-                  sx={{
-                    color: 'text.secondary',
-                    p: 0.5,
-                    '&:hover': { bgcolor: isLight ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.08)' },
-                  }}
+                  className="flex h-7 w-7 items-center justify-center rounded-lg text-[#71717A] hover:text-[#F5F5F7] hover:bg-white/[0.06] transition-colors cursor-pointer"
                 >
-                  <Close sx={{ fontSize: 17 }} />
-                </IconButton>
-              </Box>
-            </Box>
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
 
-            {/* Quest Title & Subtitle */}
-            <Typography
-              variant="h6"
-              fontWeight={800}
-              sx={{
-                fontSize: '1.025rem',
-                lineHeight: 1.25,
-                color: 'text.primary',
-                letterSpacing: '-0.015em',
-                mb: 0.35,
-              }}
-            >
+            <h3 className="text-base font-bold tracking-tight text-[#F5F5F7]">
               {currentTourStep.title}
-            </Typography>
-            <Typography
-              variant="caption"
-              sx={{
-                display: 'block',
-                color: isLight ? '#059669' : '#34D399',
-                fontWeight: 700,
-                fontSize: '0.725rem',
-                mb: 1.25,
-              }}
-            >
+            </h3>
+            <p className="text-xs font-medium text-[#34D399] mt-0.5 mb-2.5">
               {currentTourStep.subtitle}
-            </Typography>
-
-            {/* Quest Description */}
-            <Typography
-              variant="body2"
-              color="text.secondary"
-              sx={{
-                fontSize: '0.84rem',
-                lineHeight: 1.55,
-                mb: 2,
-              }}
-            >
+            </p>
+            <p className="text-xs sm:text-[13px] text-[#A1A1AA] leading-relaxed mb-3.5">
               {currentTourStep.description}
-            </Typography>
+            </p>
 
-            {/* Game Tip / Interactive Action Prompt */}
-            {currentTourStep.gameTip && (
-              <Box
-                sx={{
-                  p: 1.35,
-                  mb: 2.25,
-                  borderRadius: 2.5,
-                  bgcolor: isLight ? 'rgba(0, 0, 0, 0.03)' : 'rgba(255, 255, 255, 0.04)',
-                  border: `1px solid ${isLight ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.08)'}`,
-                  display: 'flex',
-                  alignItems: 'flex-start',
-                  gap: 1.1,
-                }}
-              >
-                <CheckCircle sx={{ fontSize: 16, color: '#10B981', mt: 0.15, flexShrink: 0 }} />
-                <Typography
-                  variant="caption"
-                  sx={{
-                    fontSize: '0.74rem',
-                    color: 'text.secondary',
-                    fontWeight: 600,
-                    lineHeight: 1.45,
-                  }}
-                >
+            {currentTourStep.gameTip ? (
+              <div className="rounded-xl bg-[#141418] border border-white/[0.08] p-3 flex items-start gap-2 mb-4">
+                <CheckCircle2 className="h-4 w-4 text-[#34D399] shrink-0 mt-0.5" />
+                <span className="text-[11px] font-medium text-[#A1A1AA] leading-relaxed">
                   {currentTourStep.gameTip}
-                </Typography>
-              </Box>
-            )}
+                </span>
+              </div>
+            ) : null}
 
-            {/* Bottom Actions Row & Interactive Dots */}
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 0.5 }}>
-              {/* Quest Step Scrubber Dots */}
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                {TOUR_STEPS.map((_, i) => (
-                  <Box
-                    key={i}
+            {/* Footer Dots & Navigation */}
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <div className="flex items-center gap-1.5">
+                {TOUR_STEPS.map((step, i) => (
+                  <button
+                    key={step.id}
+                    type="button"
                     onClick={() => jumpToStep(i)}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`Jump to quest ${i + 1}`}
-                    sx={{
-                      width: i === tourStepIndex ? 18 : 6,
-                      height: 6,
-                      borderRadius: 3,
-                      cursor: 'pointer',
-                      bgcolor: i === tourStepIndex
-                        ? '#10B981'
-                        : isLight ? 'rgba(0,0,0,0.15)' : 'rgba(255,255,255,0.22)',
-                      transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
-                      '&:hover': {
-                        bgcolor: '#10B981',
-                      },
-                    }}
+                    aria-label={`Jump to step ${i + 1}`}
+                    className={cn(
+                      'h-1.5 rounded-full transition-all cursor-pointer',
+                      i === tourStepIndex
+                        ? 'w-5 bg-[#10B981]'
+                        : 'w-1.5 bg-white/[0.20] hover:bg-white/[0.40]',
+                    )}
                   />
                 ))}
-              </Box>
+              </div>
 
-              {/* Navigation Controls */}
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                {tourStepIndex > 0 && (
+              <div className="flex items-center gap-2">
+                {tourStepIndex > 0 ? (
                   <Button
-                    size="small"
-                    variant="outlined"
+                    type="button"
+                    variant="secondary"
+                    size="xs"
                     onClick={prevTourStep}
-                    startIcon={<ArrowBack sx={{ fontSize: 14 }} />}
-                    sx={{
-                      borderRadius: 2,
-                      textTransform: 'none',
-                      fontSize: '0.78rem',
-                      fontWeight: 600,
-                      borderColor: isLight ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.14)',
-                      color: 'text.secondary',
-                      px: 1.4,
-                      py: 0.55,
-                      '&:hover': {
-                        borderColor: isLight ? '#059669' : '#10B981',
-                        color: isLight ? '#059669' : '#34D399',
-                      },
-                    }}
                   >
-                    Back
+                    <ArrowLeft className="h-3 w-3" />
+                    <span>Back</span>
                   </Button>
-                )}
+                ) : null}
 
                 <Button
-                  size="small"
-                  variant="contained"
+                  type="button"
+                  variant="primary"
+                  size="xs"
                   onClick={nextTourStep}
-                  endIcon={<ArrowForward sx={{ fontSize: 14 }} />}
-                  sx={{
-                    borderRadius: 2,
-                    textTransform: 'none',
-                    fontSize: '0.78rem',
-                    fontWeight: 700,
-                    bgcolor: isLight ? '#059669' : '#10B981',
-                    color: '#FFFFFF',
-                    px: 1.8,
-                    py: 0.6,
-                    boxShadow: 'none',
-                    '&:hover': { bgcolor: isLight ? '#047857' : '#059669' },
-                  }}
+                  className="rounded-full"
                 >
-                  {tourStepIndex === totalTourSteps - 1 ? 'Finish Tour' : 'Next Quest'}
+                  <span>
+                    {tourStepIndex === totalTourSteps - 1
+                      ? 'Finish Tour'
+                      : 'Next'}
+                  </span>
+                  <ArrowRight className="h-3 w-3" />
                 </Button>
-              </Box>
-            </Box>
-          </Box>
-        </Box>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </>
   );

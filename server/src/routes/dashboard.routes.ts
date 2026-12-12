@@ -1,13 +1,251 @@
 import { Router, Response } from 'express';
 import { authenticate, AuthenticatedRequest } from '../middleware/auth';
 import prisma from '../lib/prisma';
-import appCache from '../lib/cache';
+import appCache, { getUserVersion } from '../lib/cache';
 import { calculateTrueSpend } from '../lib/trueSpend';
 import { calculateSafeToSpend } from '../lib/safeToSpend';
 import { generateNightlyVerdict } from '../lib/toneEngine';
 
 export const dashboardRouter = Router();
 dashboardRouter.use(authenticate);
+
+// GET /api/dashboard/overview — Consolidated ultra-fast dashboard endpoint (Phase C5 & C3)
+dashboardRouter.get('/overview', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  const userId = req.user!.id;
+  const userVersion = getUserVersion(userId);
+  const etag = `W/"overview-${userId}-${userVersion}"`;
+
+  res.setHeader('ETag', etag);
+  res.setHeader('Cache-Control', 'private, max-age=0, must-revalidate');
+
+  // 1. Fast 304 response before querying any database or redis (Phase C3)
+  if (req.headers['if-none-match'] === etag) {
+    res.status(304).end();
+    return;
+  }
+
+  // 2. Multi-tier cache check (L1 Map + L2 Redis)
+  const cacheKey = `dashboard:overview:${userId}`;
+  const cached = await appCache.get(cacheKey);
+  if (cached) {
+    res.json({ success: true, data: cached });
+    return;
+  }
+
+  try {
+    const now = new Date();
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+    const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999);
+
+    // Month ranges for 6-month spending trend
+    const monthRanges = [];
+    for (let i = 5; i >= 0; i--) {
+      const start = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const end = new Date(now.getFullYear(), now.getMonth() - i + 1, 0, 23, 59, 59, 999);
+      monthRanges.push({
+        label: start.toLocaleString('default', { month: 'short', year: 'numeric' }),
+        start,
+        end,
+      });
+    }
+    const earliestTrendDate = monthRanges[0].start;
+
+    // Single-flight parallel execution of all overview data
+    const [
+      owedRes,
+      owingRes,
+      thisMonthShares,
+      lastMonthShareAgg,
+      activeGroupsCount,
+      recentActivities,
+      activeSettlementsCount,
+      trendShares,
+      trueSpendRes,
+      safeToSpendRes,
+      profileRes,
+      topExpenseRes,
+      unreadNotifsCount,
+    ] = await Promise.allSettled([
+      prisma.expenseShare.aggregate({
+        where: {
+          userId,
+          isPaid: false,
+          expense: { isDeleted: false, paidById: { not: userId } },
+        },
+        _sum: { amount: true },
+      }),
+      prisma.expenseShare.aggregate({
+        where: {
+          userId: { not: userId },
+          isPaid: false,
+          expense: { isDeleted: false, paidById: userId },
+        },
+        _sum: { amount: true },
+      }),
+      prisma.expenseShare.findMany({
+        where: {
+          userId,
+          expense: { isDeleted: false, date: { gte: startOfMonth, lte: endOfMonth } },
+        },
+        include: {
+          expense: { select: { category: true, amount: true } },
+        },
+      }),
+      prisma.expenseShare.aggregate({
+        where: {
+          userId,
+          expense: { isDeleted: false, date: { gte: startOfLastMonth, lte: endOfLastMonth } },
+        },
+        _sum: { amount: true },
+      }),
+      prisma.groupMember.count({ where: { userId } }),
+      prisma.activity.findMany({
+        where: {
+          OR: [
+            { userId },
+            { group: { members: { some: { userId } } } },
+          ],
+        },
+        include: {
+          user: { select: { id: true, name: true, avatarUrl: true } },
+          group: { select: { id: true, name: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 5,
+      }),
+      prisma.settlement.count({
+        where: {
+          OR: [{ payerId: userId }, { payeeId: userId }],
+          status: 'PENDING',
+        },
+      }),
+      prisma.expenseShare.findMany({
+        where: {
+          userId,
+          expense: { isDeleted: false, date: { gte: earliestTrendDate } },
+        },
+        include: {
+          expense: { select: { date: true } },
+        },
+      }),
+      calculateTrueSpend(userId, startOfMonth, endOfMonth),
+      calculateSafeToSpend(userId),
+      prisma.userFinancialProfile.findUnique({ where: { userId } }),
+      prisma.expense.findFirst({
+        where: { paidById: userId, isDeleted: false },
+        orderBy: { amount: 'desc' },
+        select: { category: true },
+      }),
+      prisma.notification.count({ where: { userId, isRead: false } }),
+    ]);
+
+    // Format Summary
+    const totalOwed = owedRes.status === 'fulfilled' ? Number(owedRes.value._sum.amount || 0) : 0;
+    const totalOwing = owingRes.status === 'fulfilled' ? Number(owingRes.value._sum.amount || 0) : 0;
+    const netBalance = totalOwing - totalOwed;
+
+    const sharesThisMonth = thisMonthShares.status === 'fulfilled' ? thisMonthShares.value : [];
+    const monthlySpending = sharesThisMonth.reduce((sum, s) => sum + Number(s.amount || 0), 0);
+    const lastMonthSpending = lastMonthShareAgg.status === 'fulfilled' ? Number(lastMonthShareAgg.value._sum.amount || 0) : 0;
+
+    const spendingChange = lastMonthSpending > 0
+      ? Math.round(((monthlySpending - lastMonthSpending) / lastMonthSpending) * 100)
+      : 0;
+
+    const summary = {
+      totalOwed: Math.round(totalOwed * 100) / 100,
+      totalOwing: Math.round(totalOwing * 100) / 100,
+      netBalance: Math.round(netBalance * 100) / 100,
+      monthlySpending: Math.round(monthlySpending * 100) / 100,
+      lastMonthSpending: Math.round(lastMonthSpending * 100) / 100,
+      spendingChange,
+      activeGroups: activeGroupsCount.status === 'fulfilled' ? activeGroupsCount.value : 0,
+      recentActivity: recentActivities.status === 'fulfilled' ? recentActivities.value : [],
+      activeSettlements: activeSettlementsCount.status === 'fulfilled' ? activeSettlementsCount.value : 0,
+    };
+
+    // Format Spending Trend
+    const allTrendShares = trendShares.status === 'fulfilled' ? trendShares.value : [];
+    const trend = monthRanges.map((m) => {
+      const totalForMonth = allTrendShares
+        .filter((s) => {
+          const d = new Date(s.expense.date);
+          return d >= m.start && d <= m.end;
+        })
+        .reduce((sum, s) => sum + Number(s.amount || 0), 0);
+      return {
+        month: m.label,
+        amount: Math.round(totalForMonth * 100) / 100,
+      };
+    });
+
+    // Format True Spend
+    const trueSpend = trueSpendRes.status === 'fulfilled' ? trueSpendRes.value : {
+      totalOutflow: 0,
+      friendsOwedBack: 0,
+      settlementsReceived: 0,
+      personalTrueSpend: 0,
+      totalGroupExpensesCreated: 0,
+      settlementsPaid: 0,
+      currency: 'INR',
+    };
+
+    // Format Daily Pulse
+    let dailyPulse = null;
+    if (safeToSpendRes.status === 'fulfilled') {
+      const safeToSpend = safeToSpendRes.value;
+      const profile = profileRes.status === 'fulfilled' ? profileRes.value : null;
+      const topExpense = topExpenseRes.status === 'fulfilled' ? topExpenseRes.value : null;
+
+      const verdict = generateNightlyVerdict({
+        dailyAllowance: safeToSpend.dailyAllowance,
+        spentToday: safeToSpend.spentToday,
+        remainingToday: safeToSpend.remainingToday,
+        overBudgetBy: safeToSpend.overBudgetBy,
+        topCategory: topExpense?.category,
+        budgetTone: profile?.budgetTone || 'GENTLE',
+        tonePausedUntil: profile?.tonePausedUntil,
+      });
+
+      dailyPulse = {
+        safeToSpend: {
+          hasProfile: safeToSpend.hasProfile,
+          monthlyIncome: safeToSpend.monthlyIncome.toString(),
+          dailyAllowance: safeToSpend.dailyAllowance.toString(),
+          spentToday: safeToSpend.spentToday.toString(),
+          remainingToday: safeToSpend.remainingToday.toString(),
+          overBudgetBy: safeToSpend.overBudgetBy.toString(),
+          daysRemainingInCycle: safeToSpend.daysRemainingInCycle,
+          paceStatus: safeToSpend.paceStatus,
+          poolStartOfDay: safeToSpend.poolStartOfDay.toString(),
+          cycleDiscretionaryPool: safeToSpend.cycleDiscretionaryPool.toString(),
+        },
+        verdict,
+        snapshotTaken: false,
+      };
+    }
+
+    const unreadCount = unreadNotifsCount.status === 'fulfilled' ? unreadNotifsCount.value : 0;
+
+    const payload = {
+      summary,
+      trend,
+      trueSpend,
+      dailyPulse,
+      unreadCount,
+    };
+
+    // Cache the whole overview for 60 seconds
+    appCache.set(cacheKey, payload, 60000);
+
+    res.json({ success: true, data: payload });
+  } catch (error: any) {
+    console.error('Dashboard overview error:', error);
+    res.status(500).json({ success: false, error: 'Failed to load dashboard overview' });
+  }
+});
 
 // GET /api/dashboard/summary — Get dashboard summary data
 dashboardRouter.get('/summary', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
@@ -855,20 +1093,31 @@ dashboardRouter.get('/true-spend', async (req: AuthenticatedRequest, res: Respon
     const start = startDate ? new Date(startDate as string) : new Date(new Date().getFullYear(), new Date().getMonth(), 1);
     const end = endDate ? new Date(endDate as string) : new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0, 23, 59, 59, 999);
 
+    const cacheKey = `dashboard:true-spend:${userId}:${start.toISOString()}:${end.toISOString()}`;
+    const cached = await appCache.get(cacheKey);
+    if (cached) {
+      res.json({ success: true, data: cached });
+      return;
+    }
+
     const result = await calculateTrueSpend(userId, start, end);
+
+    const payload = {
+      totalBankOutflow: result.totalBankOutflow.toString(),
+      receivableFronted: result.receivableFronted.toString(),
+      incurredFromFriends: result.incurredFromFriends.toString(),
+      trueSpend: result.trueSpend.toString(),
+      variableSpend: result.variableSpend.toString(),
+      startDate: start.toISOString(),
+      endDate: end.toISOString(),
+      summaryHeadline: `True spend: ₹${result.trueSpend.toFixed(2)} (₹${result.totalBankOutflow.toFixed(2)} debited; ₹${result.receivableFronted.toFixed(2)} fronted for friends; ₹${result.incurredFromFriends.toFixed(2)} incurred).`,
+    };
+
+    await appCache.set(cacheKey, payload, 30);
 
     res.json({
       success: true,
-      data: {
-        totalBankOutflow: result.totalBankOutflow.toString(),
-        receivableFronted: result.receivableFronted.toString(),
-        incurredFromFriends: result.incurredFromFriends.toString(),
-        trueSpend: result.trueSpend.toString(),
-        variableSpend: result.variableSpend.toString(),
-        startDate: start.toISOString(),
-        endDate: end.toISOString(),
-        summaryHeadline: `True spend: ₹${result.trueSpend.toFixed(2)} (₹${result.totalBankOutflow.toFixed(2)} debited; ₹${result.receivableFronted.toFixed(2)} fronted for friends; ₹${result.incurredFromFriends.toFixed(2)} incurred).`,
-      },
+      data: payload,
     });
   } catch (error: any) {
     console.error('True spend calculation error:', error);
@@ -880,28 +1129,39 @@ dashboardRouter.get('/true-spend', async (req: AuthenticatedRequest, res: Respon
 dashboardRouter.get('/safe-to-spend', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user!.id;
+    const cacheKey = `dashboard:safe-to-spend:${userId}`;
+    const cached = await appCache.get(cacheKey);
+    if (cached) {
+      res.json({ success: true, data: cached });
+      return;
+    }
+
     const result = await calculateSafeToSpend(userId);
+
+    const payload = {
+      hasProfile: result.hasProfile,
+      monthlyIncome: result.monthlyIncome.toString(),
+      totalFixedBills: result.totalFixedBills.toString(),
+      savingsGoalAmount: result.savingsGoalAmount.toString(),
+      cycleDiscretionaryPool: result.cycleDiscretionaryPool.toString(),
+      poolStartOfDay: result.poolStartOfDay.toString(),
+      dailyAllowance: result.dailyAllowance.toString(),
+      spentToday: result.spentToday.toString(),
+      remainingToday: result.remainingToday.toString(),
+      overBudgetBy: result.overBudgetBy.toString(),
+      daysRemainingInCycle: result.daysRemainingInCycle,
+      paceStatus: result.paceStatus,
+      cycleStartDate: result.cycleStartDate.toISOString(),
+      cycleEndDate: result.cycleEndDate.toISOString(),
+      todayStartDate: result.todayStartDate.toISOString(),
+      summaryText: result.summaryText,
+    };
+
+    await appCache.set(cacheKey, payload, 30);
 
     res.json({
       success: true,
-      data: {
-        hasProfile: result.hasProfile,
-        monthlyIncome: result.monthlyIncome.toString(),
-        totalFixedBills: result.totalFixedBills.toString(),
-        savingsGoalAmount: result.savingsGoalAmount.toString(),
-        cycleDiscretionaryPool: result.cycleDiscretionaryPool.toString(),
-        poolStartOfDay: result.poolStartOfDay.toString(),
-        dailyAllowance: result.dailyAllowance.toString(),
-        spentToday: result.spentToday.toString(),
-        remainingToday: result.remainingToday.toString(),
-        overBudgetBy: result.overBudgetBy.toString(),
-        daysRemainingInCycle: result.daysRemainingInCycle,
-        paceStatus: result.paceStatus,
-        cycleStartDate: result.cycleStartDate.toISOString(),
-        cycleEndDate: result.cycleEndDate.toISOString(),
-        todayStartDate: result.todayStartDate.toISOString(),
-        summaryText: result.summaryText,
-      },
+      data: payload,
     });
   } catch (error: any) {
     console.error('Safe-to-spend calculation error:', error);
@@ -913,6 +1173,13 @@ dashboardRouter.get('/safe-to-spend', async (req: AuthenticatedRequest, res: Res
 dashboardRouter.get('/daily-pulse/today', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user!.id;
+    const cacheKey = `dashboard:daily-pulse:${userId}`;
+    const cached = await appCache.get(cacheKey);
+    if (cached) {
+      res.json({ success: true, data: cached });
+      return;
+    }
+
     const [safeToSpend, profile, topExpense] = await Promise.all([
       calculateSafeToSpend(userId),
       prisma.userFinancialProfile.findUnique({ where: { userId } }),
@@ -945,33 +1212,28 @@ dashboardRouter.get('/daily-pulse/today', async (req: AuthenticatedRequest, res:
       },
     });
 
+    const payload = {
+      safeToSpend: {
+        hasProfile: safeToSpend.hasProfile,
+        monthlyIncome: safeToSpend.monthlyIncome.toString(),
+        dailyAllowance: safeToSpend.dailyAllowance.toString(),
+        spentToday: safeToSpend.spentToday.toString(),
+        remainingToday: safeToSpend.remainingToday.toString(),
+        overBudgetBy: safeToSpend.overBudgetBy.toString(),
+        daysRemainingInCycle: safeToSpend.daysRemainingInCycle,
+        paceStatus: safeToSpend.paceStatus,
+        poolStartOfDay: safeToSpend.poolStartOfDay.toString(),
+        cycleDiscretionaryPool: safeToSpend.cycleDiscretionaryPool.toString(),
+      },
+      verdict,
+      snapshotTaken: !!snapshot,
+    };
+
+    await appCache.set(cacheKey, payload, 30);
+
     res.json({
       success: true,
-      data: {
-        safeToSpend: {
-          hasProfile: safeToSpend.hasProfile,
-          monthlyIncome: safeToSpend.monthlyIncome.toString(),
-          dailyAllowance: safeToSpend.dailyAllowance.toString(),
-          spentToday: safeToSpend.spentToday.toString(),
-          remainingToday: safeToSpend.remainingToday.toString(),
-          overBudgetBy: safeToSpend.overBudgetBy.toString(),
-          daysRemainingInCycle: safeToSpend.daysRemainingInCycle,
-          paceStatus: safeToSpend.paceStatus,
-          poolStartOfDay: safeToSpend.poolStartOfDay.toString(),
-          cycleStartDate: safeToSpend.cycleStartDate.toISOString(),
-          cycleEndDate: safeToSpend.cycleEndDate.toISOString(),
-          todayStartDate: safeToSpend.todayStartDate.toISOString(),
-        },
-        verdict: {
-          headline: verdict.headline,
-          verdictCopy: verdict.verdictCopy,
-          grade: verdict.grade,
-          effectiveTone: verdict.effectiveTone,
-          isProtectedCategory: verdict.isProtectedCategory,
-          topCategory: topExpense?.category || 'GENERAL',
-        },
-        snapshotTaken: Boolean(snapshot),
-      },
+      data: payload,
     });
   } catch (error: any) {
     console.error('Fetch daily pulse error:', error);

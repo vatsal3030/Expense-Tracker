@@ -1,29 +1,78 @@
 'use client';
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Box, Typography, Card, CardContent, Button, Grid, Dialog, DialogTitle,
-  DialogContent, DialogActions, TextField, MenuItem, IconButton, Stack,
-  Chip, useTheme, alpha, Skeleton, Tooltip, Switch, FormControlLabel,
-  LinearProgress,
-} from '@mui/material';
-import {
-  Add, Close, Delete, Edit, Repeat, PlayArrow, Pause,
-  CalendarMonth, Schedule, TrendingUp, NotificationsActive,
-} from '@mui/icons-material';
+  AlertTriangle,
+  Calendar,
+  Clock,
+  Pencil,
+  Play,
+  Plus,
+  Repeat,
+  Trash2,
+  TrendingUp,
+} from 'lucide-react';
 import AppLayout from '@/components/layout/AppLayout';
-import { useAuth } from '@/providers/AuthProvider';
-import { recurringApi } from '@/lib/api';
-import { formatINR } from '@/lib/utils';
+import { PageHeader, HeaderActionButton } from '@/components/ui/PageHeader';
+import { StatStrip } from '@/components/ui/StatStrip';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorState } from '@/components/ui/ErrorState';
+import {
+  PageHeaderSkeleton,
+  StatStripSkeleton,
+  ListRowsSkeleton,
+} from '@/components/ui/Skeletons';
+import { Card } from '@/components/ui/card';
+import { Badge, type BadgeVariant } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import Sheet from '@/components/ui/Sheet';
 import CategoryIcon from '@/components/common/CategoryIcon';
-import { useRouter } from 'next/navigation';
+import { showToast } from '@/components/feedback/Toast';
+import { useAuth } from '@/providers/AuthProvider';
+import { invalidateAppQueries } from '@/providers/QueryProvider';
+import { recurringApi } from '@/lib/api';
+import { triggerDataRefresh, useDataRefresh } from '@/lib/events';
+import { cn, formatINR } from '@/lib/utils';
+
+type Frequency = 'DAILY' | 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY' | 'QUARTERLY' | 'YEARLY';
+
+interface RecurringRule {
+  id: string;
+  description: string;
+  amount: number | string;
+  currency?: string;
+  category: string;
+  frequency: Frequency;
+  startDate: string;
+  endDate?: string | null;
+  nextDueDate: string;
+  isActive: boolean;
+  daysUntilDue?: number;
+  isDueSoon?: boolean;
+  isOverdue?: boolean;
+  totalGenerated?: number;
+}
 
 const CATEGORIES = [
-  'FOOD', 'TRANSPORT', 'ENTERTAINMENT', 'SHOPPING', 'UTILITIES', 'RENT',
-  'HEALTH', 'EDUCATION', 'TRAVEL', 'GROCERIES', 'SUBSCRIPTIONS', 'GENERAL', 'OTHER',
-];
+  'SUBSCRIPTIONS',
+  'RENT',
+  'UTILITIES',
+  'FOOD',
+  'GROCERIES',
+  'TRANSPORT',
+  'ENTERTAINMENT',
+  'SHOPPING',
+  'HEALTH',
+  'EDUCATION',
+  'TRAVEL',
+  'INSURANCE',
+  'GENERAL',
+  'OTHER',
+] as const;
 
-const FREQUENCIES = [
+const FREQUENCIES: Array<{ value: Frequency; label: string }> = [
   { value: 'DAILY', label: 'Daily' },
   { value: 'WEEKLY', label: 'Weekly' },
   { value: 'BIWEEKLY', label: 'Bi-Weekly' },
@@ -32,481 +81,731 @@ const FREQUENCIES = [
   { value: 'YEARLY', label: 'Yearly' },
 ];
 
+function formatCategoryName(cat?: string | null): string {
+  const key = (cat || 'GENERAL').toUpperCase();
+  return key.charAt(0) + key.slice(1).toLowerCase();
+}
+
+function formatFrequencyName(freq?: string | null): string {
+  const found = FREQUENCIES.find((f) => f.value === freq);
+  return found ? found.label : (freq || 'Monthly');
+}
+
+function formatDatePill(dateStr?: string | null): string {
+  if (!dateStr) return '—';
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+function toInputDate(dateStr?: string | null): string {
+  if (!dateStr) return '';
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toISOString().slice(0, 10);
+}
+
+function getTodayDateString(): string {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function getRuleStatus(rule: RecurringRule): {
+  label: string;
+  variant: BadgeVariant;
+} {
+  if (!rule.isActive) return { label: 'Paused', variant: 'secondary' };
+  if (rule.isOverdue) return { label: 'Overdue', variant: 'rose' };
+  if (rule.isDueSoon) return { label: 'Due Soon', variant: 'amber' };
+  return { label: 'Active', variant: 'emerald' };
+}
+
 export default function RecurringPage() {
-  const theme = useTheme();
-  const isLight = theme.palette.mode === 'light';
-  const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
-  const [rules, setRules] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [formError, setFormError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [form, setForm] = useState({
-    description: '',
-    amount: '',
-    category: 'SUBSCRIPTIONS',
-    frequency: 'MONTHLY',
-    startDate: new Date().toISOString().slice(0, 10),
-    endDate: '',
+  const queryClient = useQueryClient();
+  const { user, profile } = useAuth();
+  const userKey = profile?.id ?? user?.id ?? null;
+
+  const [sheetMode, setSheetMode] = useState<'create' | 'edit' | null>(null);
+  const [editingRule, setEditingRule] = useState<RecurringRule | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<RecurringRule | null>(null);
+
+  const [description, setDescription] = useState('');
+  const [amount, setAmount] = useState('');
+  const [category, setCategory] = useState<string>('SUBSCRIPTIONS');
+  const [frequency, setFrequency] = useState<Frequency>('MONTHLY');
+  const [startDate, setStartDate] = useState<string>(() => getTodayDateString());
+  const [endDate, setEndDate] = useState<string>('');
+  const [formError, setFormError] = useState<string>('');
+
+  const rulesQuery = useQuery<RecurringRule[]>({
+    queryKey: ['recurring', 'list', userKey],
+    enabled: Boolean(userKey),
+    staleTime: 30_000,
+    queryFn: async () => {
+      const res = await recurringApi.list();
+      return Array.isArray(res.data?.data) ? res.data.data : [];
+    },
   });
 
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem('fairshare_cached_recurring');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setRules(parsed);
-          setLoading(false);
-        }
-      }
-    } catch {}
-  }, []);
+  useDataRefresh(
+    useCallback(() => {
+      void queryClient.invalidateQueries({ queryKey: ['recurring'] });
+    }, [queryClient]),
+  );
 
-  useEffect(() => {
-    if (!authLoading && !user) router.push('/auth/login');
-  }, [user?.id, authLoading, router]);
+  const syncAfterMutation = async () => {
+    await invalidateAppQueries([['recurring'], ['expenses'], ['dashboard'], ['spending']]);
+    triggerDataRefresh({ type: 'expense' });
+  };
 
-  const fetchRules = useCallback(async () => {
-    try {
-      const res = await recurringApi.list();
-      const data = res.data.data || [];
-      setRules(data);
-      if (typeof window !== 'undefined') {
-        try {
-          localStorage.setItem('fairshare_cached_recurring', JSON.stringify(data));
-        } catch {}
+  const createMutation = useMutation({
+    mutationFn: async (payload: {
+      description: string;
+      amount: number;
+      category: string;
+      frequency: Frequency;
+      startDate: string;
+      endDate: string | null;
+    }) => recurringApi.create(payload),
+    onSuccess: async () => {
+      setSheetMode(null);
+      resetForm();
+      await syncAfterMutation();
+      showToast('Recurring rule scheduled.', 'success');
+    },
+    onError: (err: unknown) => {
+      const msg =
+        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
+        'Failed to create recurring rule.';
+      setFormError(msg);
+      showToast(msg, 'error');
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async (payload: {
+      id: string;
+      data: {
+        description?: string;
+        amount?: number;
+        category?: string;
+        frequency?: Frequency;
+        endDate?: string | null;
+        isActive?: boolean;
+      };
+    }) => recurringApi.update(payload.id, payload.data),
+    onSuccess: async (_res, vars) => {
+      if (sheetMode === 'edit') {
+        setSheetMode(null);
+        setEditingRule(null);
+        resetForm();
       }
-    } catch (error) {
-      console.error('Fetch recurring error:', error);
-    } finally {
-      setLoading(false);
+      await syncAfterMutation();
+      if (vars.data.isActive !== undefined) {
+        showToast(
+          vars.data.isActive ? 'Recurring rule resumed.' : 'Recurring rule paused.',
+          'info',
+        );
+      } else {
+        showToast('Recurring rule updated.', 'success');
+      }
+    },
+    onError: (err: unknown) => {
+      const msg =
+        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
+        'Failed to update recurring rule.';
+      setFormError(msg);
+      showToast(msg, 'error');
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => recurringApi.delete(id),
+    onSuccess: async () => {
+      setDeleteTarget(null);
+      await syncAfterMutation();
+      showToast('Recurring rule deleted.', 'info');
+    },
+    onError: (err: unknown) => {
+      const msg =
+        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
+        'Failed to delete recurring rule.';
+      showToast(msg, 'error');
+    },
+  });
+
+  const processMutation = useMutation({
+    mutationFn: async () => recurringApi.process(),
+    onSuccess: async (res) => {
+      await syncAfterMutation();
+      showToast(
+        res.data?.message || 'Due recurring expenses processed.',
+        'success',
+      );
+    },
+    onError: (err: unknown) => {
+      const status = (err as { response?: { status?: number } })?.response?.status;
+      const msg =
+        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
+        'Unable to process due rules right now.';
+      if (status === 403) {
+        showToast(
+          'Manual batch trigger requires administrator access; scheduled rules auto-run daily.',
+          'warning',
+        );
+      } else {
+        showToast(msg, 'error');
+      }
+    },
+  });
+
+  const resetForm = () => {
+    setDescription('');
+    setAmount('');
+    setCategory('SUBSCRIPTIONS');
+    setFrequency('MONTHLY');
+    setStartDate(getTodayDateString());
+    setEndDate('');
+    setFormError('');
+  };
+
+  const openCreateSheet = () => {
+    setEditingRule(null);
+    resetForm();
+    setSheetMode('create');
+  };
+
+  const openEditSheet = (rule: RecurringRule) => {
+    setEditingRule(rule);
+    setDescription(rule.description);
+    setAmount(String(Number(rule.amount) || ''));
+    setCategory(rule.category || 'SUBSCRIPTIONS');
+    setFrequency(rule.frequency || 'MONTHLY');
+    setStartDate(toInputDate(rule.startDate) || getTodayDateString());
+    setEndDate(toInputDate(rule.endDate));
+    setFormError('');
+    setSheetMode('edit');
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!description.trim()) {
+      setFormError('Description is required.');
+      return;
     }
-  }, []);
-
-  useEffect(() => {
-    if (user?.id) fetchRules();
-  }, [user?.id, fetchRules]);
-
-  const handleCreate = async () => {
-    if (!form.description.trim()) { setFormError('Description is required.'); return; }
-    if (!form.amount || parseFloat(form.amount) <= 0) { setFormError('Amount must be positive.'); return; }
+    const parsedAmt = parseFloat(amount);
+    if (Number.isNaN(parsedAmt) || parsedAmt <= 0) {
+      setFormError('Amount must be greater than ₹0.');
+      return;
+    }
+    if (parsedAmt > 10_000_000) {
+      setFormError('Amount cannot exceed ₹10,000,000.');
+      return;
+    }
 
     setFormError('');
-    setSubmitting(true);
-    const prevRules = [...rules];
-
-    // Optimistic UI
-    const tempId = `temp-${Date.now()}`;
-    const optimisticRule = {
-      id: tempId,
-      description: form.description,
-      amount: parseFloat(form.amount),
-      category: form.category,
-      frequency: form.frequency,
-      startDate: form.startDate,
-      nextDueDate: form.startDate,
-      isActive: true,
-      daysUntilDue: 0,
-      isDueSoon: false,
-      isOverdue: false,
-      totalGenerated: 0,
-    };
-    setRules((prev) => [optimisticRule, ...prev]);
-    setDialogOpen(false);
-
-    try {
-      await recurringApi.create({
-        ...form,
-        amount: parseFloat(form.amount),
-        endDate: form.endDate || null,
+    if (sheetMode === 'edit' && editingRule) {
+      updateMutation.mutate({
+        id: editingRule.id,
+        data: {
+          description: description.trim(),
+          amount: parsedAmt,
+          category,
+          frequency,
+          endDate: endDate || null,
+        },
       });
-      fetchRules();
-    } catch (error: any) {
-      console.error('Create recurring error:', error);
-      setRules(prevRules);
-      alert(error.response?.data?.error || 'Failed to create recurring expense.');
-    } finally {
-      setSubmitting(false);
-      setForm({ description: '', amount: '', category: 'SUBSCRIPTIONS', frequency: 'MONTHLY', startDate: new Date().toISOString().slice(0, 10), endDate: '' });
+    } else {
+      createMutation.mutate({
+        description: description.trim(),
+        amount: parsedAmt,
+        category,
+        frequency,
+        startDate: startDate || getTodayDateString(),
+        endDate: endDate || null,
+      });
     }
   };
 
-  const handleToggle = async (rule: any) => {
-    const prevRules = [...rules];
-    setRules((prev) => prev.map((r) => (r.id === rule.id ? { ...r, isActive: !r.isActive } : r)));
+  const rules = useMemo(() => rulesQuery.data ?? [], [rulesQuery.data]);
 
-    try {
-      await recurringApi.update(rule.id, { isActive: !rule.isActive });
-    } catch {
-      setRules(prevRules);
-    }
-  };
+  const stats = useMemo(() => {
+    const activeRules = rules.filter((r) => r.isActive);
+    const dueSoonCount = rules.filter((r) => r.isActive && r.isDueSoon).length;
+    const overdueCount = rules.filter((r) => r.isActive && r.isOverdue).length;
 
-  const handleDelete = async (id: string) => {
-    const prevRules = [...rules];
-    setRules((prev) => prev.filter((r) => r.id !== id));
+    const totalMonthly = activeRules.reduce((acc, r) => {
+      const amt = Number(r.amount || 0);
+      switch (r.frequency) {
+        case 'DAILY':
+          return acc + amt * 30;
+        case 'WEEKLY':
+          return acc + amt * 4.33;
+        case 'BIWEEKLY':
+          return acc + amt * 2.17;
+        case 'MONTHLY':
+          return acc + amt;
+        case 'QUARTERLY':
+          return acc + amt / 3;
+        case 'YEARLY':
+          return acc + amt / 12;
+        default:
+          return acc + amt;
+      }
+    }, 0);
 
-    try {
-      await recurringApi.delete(id);
-    } catch {
-      setRules(prevRules);
-    }
-  };
+    return {
+      activeCount: activeRules.length,
+      totalCount: rules.length,
+      totalMonthly: Math.round(totalMonthly * 100) / 100,
+      dueSoonCount,
+      overdueCount,
+    };
+  }, [rules]);
 
-  const formatCurrency = (amount: number) => formatINR(amount);
+  const isFormSubmitting =
+    createMutation.isPending || (updateMutation.isPending && sheetMode === 'edit');
 
-  const getStatusColor = (rule: any) => {
-    if (!rule.isActive) return theme.palette.text.disabled;
-    if (rule.isOverdue) return '#EF4444';
-    if (rule.isDueSoon) return '#F59E0B';
-    return isLight ? '#059669' : '#10B981';
-  };
-
-  const getStatusLabel = (rule: any) => {
-    if (!rule.isActive) return 'Paused';
-    if (rule.isOverdue) return 'Overdue';
-    if (rule.isDueSoon) return 'Due Soon';
-    return 'Active';
-  };
-
-  // Stats
-  const activeRules = rules.filter((r) => r.isActive);
-  const totalMonthly = activeRules.reduce((acc, r) => {
-    const amt = Number(r.amount);
-    switch (r.frequency) {
-      case 'DAILY': return acc + amt * 30;
-      case 'WEEKLY': return acc + amt * 4.33;
-      case 'BIWEEKLY': return acc + amt * 2.17;
-      case 'MONTHLY': return acc + amt;
-      case 'QUARTERLY': return acc + amt / 3;
-      case 'YEARLY': return acc + amt / 12;
-      default: return acc + amt;
-    }
-  }, 0);
+  if (rulesQuery.isLoading && !rulesQuery.data) {
+    return (
+      <AppLayout>
+        <div className="space-y-4 sm:space-y-5">
+          <PageHeaderSkeleton />
+          <StatStripSkeleton columns={3} />
+          <ListRowsSkeleton rows={5} />
+        </div>
+      </AppLayout>
+    );
+  }
 
   return (
     <AppLayout>
-      <Box sx={{ pb: { xs: 4, sm: 4 }, width: '100%', maxWidth: '100%', minWidth: 0, overflowX: 'clip' }}>
-        {/* Header */}
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.75, flexWrap: 'wrap', gap: 1.5 }}>
-          <Box>
-            <Typography fontWeight={700} sx={{ letterSpacing: '-0.02em', color: 'text.primary', fontSize: { xs: '1.2rem', sm: '1.45rem', md: '1.65rem' } }}>
-              Recurring Expenses
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, fontSize: { xs: '0.78rem', sm: '0.85rem' }, display: { xs: 'none', sm: 'block' } }}>
-              Set and forget — auto-logged on schedule
-            </Typography>
-          </Box>
-          <Button
-            variant="contained"
-            startIcon={<Add fontSize="small" />}
-            onClick={() => setDialogOpen(true)}
-            sx={{
-              width: { xs: '100%', sm: 'auto' },
-              borderRadius: 2.5, px: { xs: 2, sm: 3 }, py: { xs: 0.6, sm: 0.85 },
-              fontSize: { xs: '0.8rem', sm: '0.875rem' },
-              fontWeight: 700,
-              bgcolor: isLight ? '#059669' : '#10B981', color: '#ffffff', textTransform: 'none',
-              boxShadow: '0 4px 14px rgba(16,185,129,0.3)',
-              '&:hover': { bgcolor: isLight ? '#047857' : '#059669' },
-            }}
-          >
-            Add Rule
-          </Button>
-        </Box>
+      <div className="space-y-4 sm:space-y-5">
+        <PageHeader
+          title="Recurring Expenses"
+          subtitle="Automated schedules for rent, subscriptions, and fixed bills"
+          actions={
+            <>
+              <HeaderActionButton
+                icon={Play}
+                label="Run Due Now"
+                variant="secondary"
+                hideLabelOnMobile
+                disabled={processMutation.isPending}
+                onClick={() => processMutation.mutate()}
+              />
+              <HeaderActionButton
+                icon={Plus}
+                label="Add Recurring"
+                variant="primary"
+                hideLabelOnMobile
+                onClick={openCreateSheet}
+              />
+            </>
+          }
+        />
 
-        {/* Summary Cards */}
-        {!loading && rules.length > 0 && (
-          <Grid container spacing={{ xs: 1, sm: 2 }} sx={{ mb: { xs: 2, sm: 3 } }}>
-            {[
-              { label: 'Active Rules', value: activeRules.length, icon: <Repeat sx={{ fontSize: { xs: 15, sm: 20 } }} />, color: isLight ? '#059669' : '#10B981' },
-              { label: 'Est. Monthly', value: formatCurrency(totalMonthly), icon: <TrendingUp sx={{ fontSize: { xs: 15, sm: 20 } }} />, color: '#3B82F6' },
-              { label: 'Due Soon', value: rules.filter((r) => r.isDueSoon).length, icon: <NotificationsActive sx={{ fontSize: { xs: 15, sm: 20 } }} />, color: '#F59E0B' },
-            ].map((stat) => (
-              <Grid size={{ xs: 4, sm: 4 }} key={stat.label}>
-                <Card
-                  className="glass-secondary"
-                  sx={{
-                    borderRadius: { xs: 2, sm: 3 }, border: `1px solid ${theme.palette.divider}`,
-                    boxShadow: isLight ? '0 2px 8px rgba(0,0,0,0.03)' : '0 4px 16px rgba(0,0,0,0.3)',
-                  }}
-                >
-                  <CardContent sx={{ p: { xs: 1, sm: 2.5 }, '&:last-child': { pb: { xs: 1, sm: 2.5 } } }}>
-                    <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'flex-start', sm: 'center' }, gap: { xs: 0.75, sm: 1.5 } }}>
-                      <Box sx={{
-                        width: { xs: 26, sm: 40 }, height: { xs: 26, sm: 40 }, borderRadius: { xs: 1.5, sm: 2.5 }, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        bgcolor: alpha(stat.color, 0.1), color: stat.color, flexShrink: 0,
-                      }}>
-                        {stat.icon}
-                      </Box>
-                      <Box sx={{ minWidth: 0 }}>
-                        <Typography variant="caption" noWrap color="text.secondary" sx={{ display: 'block', fontWeight: 600, fontSize: { xs: '0.625rem', sm: '0.7rem' } }}>
-                          {stat.label}
-                        </Typography>
-                        <Typography variant="h6" noWrap fontWeight={800} sx={{ lineHeight: 1.2, fontSize: { xs: '0.85rem', sm: '1.15rem' } }}>
-                          {stat.value}
-                        </Typography>
-                      </Box>
-                    </Box>
-                  </CardContent>
-                </Card>
-              </Grid>
-            ))}
-          </Grid>
-        )}
-
-        {/* Rules List */}
-        {loading ? (
-          <Grid container spacing={{ xs: 1.5, sm: 2.5, md: 3 }}>
-            {[1, 2, 3, 4, 5, 6].map((i) => (
-              <Grid size={{ xs: 12, sm: 6, md: 4 }} key={i}>
-                <Card
-                  className="glass-secondary glass-specular-top"
-                  sx={{ borderRadius: 3.5, p: 3 }}
-                >
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                      <Skeleton variant="rounded" width={48} height={48} sx={{ borderRadius: 2.75 }} animation="wave" />
-                      <Box>
-                        <Skeleton variant="text" width={110} height={20} animation="wave" />
-                        <Skeleton variant="text" width={80} height={14} sx={{ mt: 0.5 }} animation="wave" />
-                      </Box>
-                    </Box>
-                    <Box sx={{ display: 'flex', gap: 0.5 }}>
-                      <Skeleton variant="circular" width={28} height={28} animation="wave" />
-                      <Skeleton variant="circular" width={28} height={28} animation="wave" />
-                    </Box>
-                  </Box>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
-                    <Skeleton variant="text" width={90} height={32} animation="wave" />
-                    <Skeleton variant="rounded" width={65} height={22} sx={{ borderRadius: 1 }} animation="wave" />
-                  </Box>
-                  <Skeleton variant="text" width={140} height={16} animation="wave" />
-                </Card>
-              </Grid>
-            ))}
-          </Grid>
+        {rulesQuery.isError ? (
+          <ErrorState
+            title="Unable to load recurring schedules"
+            message="We couldn't fetch your automated billing rules right now."
+            onRetry={() => void rulesQuery.refetch()}
+            retrying={rulesQuery.isRefetching}
+          />
         ) : rules.length === 0 ? (
-          <Card
-            className="glass-secondary glass-specular-top"
-            sx={{ borderRadius: 3.5, boxShadow: isLight ? '0 4px 16px rgba(0,0,0,0.03)' : '0 12px 30px rgba(0,0,0,0.35)' }}
-          >
-            <CardContent sx={{ textAlign: 'center', py: 8 }}>
-              <Repeat sx={{ fontSize: 64, color: 'text.secondary', opacity: 0.3, mb: 2 }} />
-              <Typography variant="h6" color="text.secondary">No recurring expenses</Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-                Set up auto-logging for rent, subscriptions, and fixed bills
-              </Typography>
-              <Button
-                variant="contained"
-                startIcon={<Add />}
-                onClick={() => setDialogOpen(true)}
-                sx={{ bgcolor: isLight ? '#059669' : '#10B981', color: '#fff', textTransform: 'none', borderRadius: 2.5, fontWeight: 700, boxShadow: '0 4px 14px rgba(16,185,129,0.3)', '&:hover': { bgcolor: isLight ? '#047857' : '#059669' } }}
-              >
-                Add Recurring Rule
-              </Button>
-            </CardContent>
-          </Card>
+          <EmptyState
+            icon={Repeat}
+            title="No recurring expenses yet"
+            description="Schedule rent, streaming plans, Wi-Fi, and fixed commitments so Owino logs them automatically on due dates."
+            actionLabel="Add Recurring"
+            onAction={openCreateSheet}
+          />
         ) : (
-          <Grid container spacing={{ xs: 1.5, sm: 2.5, md: 3 }}>
-            {rules.map((rule) => {
-              const statusColor = getStatusColor(rule);
-              return (
-                <Grid size={{ xs: 12, sm: 6, md: 4 }} key={rule.id}>
+          <>
+            <StatStrip
+              columns={3}
+              items={[
+                {
+                  label: 'Active Rules',
+                  value: stats.activeCount,
+                  tone: 'emerald',
+                  highlight: stats.activeCount > 0,
+                  icon: <Repeat className="h-3.5 w-3.5 text-[#34D399]" />,
+                  hint: `${stats.totalCount} total scheduled`,
+                },
+                {
+                  label: 'Est. Monthly',
+                  value: formatINR(stats.totalMonthly),
+                  tone: 'indigo',
+                  icon: <TrendingUp className="h-3.5 w-3.5 text-[#818CF8]" />,
+                  hint: 'Normalized monthly run-rate',
+                },
+                {
+                  label: 'Due Soon',
+                  value: stats.dueSoonCount + stats.overdueCount,
+                  tone:
+                    stats.overdueCount > 0
+                      ? 'rose'
+                      : stats.dueSoonCount > 0
+                        ? 'amber'
+                        : 'default',
+                  icon: <Clock className="h-3.5 w-3.5" />,
+                  hint:
+                    stats.overdueCount > 0
+                      ? `${stats.overdueCount} overdue · ${stats.dueSoonCount} within 48h`
+                      : 'Scheduled within 48 hours',
+                },
+              ]}
+            />
+
+            {/* Pure Obsidian Recurring Rule Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              {rules.map((rule) => {
+                const status = getRuleStatus(rule);
+                const isToggling =
+                  updateMutation.isPending &&
+                  updateMutation.variables?.id === rule.id &&
+                  updateMutation.variables?.data?.isActive !== undefined;
+
+                return (
                   <Card
-                    className="glass-secondary glass-specular-top"
-                    sx={{
-                      borderRadius: 3.5, position: 'relative', overflow: 'hidden',
-                      boxShadow: isLight ? '0 4px 16px rgba(0,0,0,0.03)' : '0 12px 30px rgba(0,0,0,0.35)',
-                      opacity: rule.isActive ? 1 : 0.6,
-                      transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
-                      '&:hover': { borderColor: 'rgba(16, 185, 129, 0.5) !important' },
-                      '&::before': { content: '""', position: 'absolute', top: 0, left: 0, right: 0, height: 4, bgcolor: statusColor },
-                    }}
+                    key={rule.id}
+                    className={cn(
+                      'p-4 sm:p-5 flex flex-col justify-between gap-4 transition-opacity',
+                      !rule.isActive && 'opacity-70',
+                    )}
                   >
-                    <CardContent sx={{ p: { xs: 1.5, sm: 2.25 }, '&:last-child': { pb: { xs: 1.5, sm: 2.25 } } }}>
-                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1.5 }}>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-                          <Box sx={{
-                            width: { xs: 36, sm: 40 }, height: { xs: 36, sm: 40 }, borderRadius: { xs: 2, sm: 2.25 },
-                            bgcolor: isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.06)',
-                            border: `1.5px solid ${theme.palette.divider}`,
-                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            color: '#10B981', flexShrink: 0,
-                          }}>
-                            <CategoryIcon category={rule.category} size={20} />
-                          </Box>
-                          <Box>
-                            <Typography variant="body1" fontWeight={750} sx={{ color: 'text.primary', fontSize: { xs: '0.85rem', sm: '0.95rem' } }}>
-                              {rule.description}
-                            </Typography>
-                            <Typography variant="caption" color="text.secondary" sx={{ textTransform: 'capitalize' }}>
-                              {rule.frequency?.toLowerCase()} • {rule.category?.toLowerCase()}
-                            </Typography>
-                          </Box>
-                        </Box>
-                        <Box sx={{ display: 'flex', gap: 0.5, alignItems: 'center' }}>
-                          <Tooltip title={rule.isActive ? 'Pause' : 'Resume'}>
-                            <IconButton size="small" onClick={() => handleToggle(rule)} sx={{ color: 'text.secondary' }}>
-                              {rule.isActive ? <Pause fontSize="small" /> : <PlayArrow fontSize="small" />}
-                            </IconButton>
-                          </Tooltip>
-                          <Tooltip title="Delete">
-                            <IconButton size="small" onClick={() => handleDelete(rule.id)} sx={{ color: 'text.secondary', '&:hover': { color: 'error.main' } }}>
-                              <Delete fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
-                        </Box>
-                      </Box>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div
+                          className={cn(
+                            'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border',
+                            rule.isActive
+                              ? 'bg-[#10B981]/12 border-[#10B981]/30 text-[#34D399]'
+                              : 'bg-white/[0.05] border-white/[0.10] text-[#71717A]',
+                          )}
+                        >
+                          <CategoryIcon category={rule.category} size={18} />
+                        </div>
+                        <div className="min-w-0">
+                          <h2 className="text-sm sm:text-[15px] font-semibold text-[#F5F5F7] truncate">
+                            {rule.description}
+                          </h2>
+                          <p className="text-xs text-[#71717A] truncate">
+                            {formatFrequencyName(rule.frequency)} ·{' '}
+                            {formatCategoryName(rule.category)}
+                          </p>
+                        </div>
+                      </div>
 
-                      {/* Amount & Next Due */}
-                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
-                        <Typography variant="h5" fontWeight={800} sx={{ color: 'text.primary' }}>
-                          {formatCurrency(Number(rule.amount))}
-                        </Typography>
-                        <Chip
-                          label={getStatusLabel(rule)}
-                          size="small"
-                          sx={{
-                            height: 22, fontSize: '0.7rem', fontWeight: 700,
-                            bgcolor: alpha(statusColor, 0.12),
-                            color: statusColor,
-                            border: `1px solid ${alpha(statusColor, 0.3)}`,
-                          }}
-                        />
-                      </Box>
+                      {/* Tailwind Pure Obsidian Toggle Switch */}
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={rule.isActive}
+                          aria-label={
+                            rule.isActive
+                              ? `Pause ${rule.description}`
+                              : `Resume ${rule.description}`
+                          }
+                          disabled={isToggling}
+                          onClick={() =>
+                            updateMutation.mutate({
+                              id: rule.id,
+                              data: { isActive: !rule.isActive },
+                            })
+                          }
+                          className={cn(
+                            'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/60',
+                            rule.isActive
+                              ? 'bg-[#10B981] border-[#10B981]'
+                              : 'bg-[#1B1B21] border-white/[0.14]',
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              'inline-block h-4 w-4 rounded-full transition-transform duration-200 shadow-sm',
+                              rule.isActive
+                                ? 'translate-x-5 bg-[#04110B]'
+                                : 'translate-x-1 bg-[#A1A1AA]',
+                            )}
+                          />
+                        </button>
+                      </div>
+                    </div>
 
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.5 }}>
-                        <CalendarMonth sx={{ fontSize: 14, color: 'text.secondary' }} />
-                        <Typography variant="caption" color="text.secondary">
-                          Next: {rule.nextDueDate ? new Date(rule.nextDueDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
-                        </Typography>
-                      </Box>
-                      {rule.totalGenerated > 0 && (
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                          <Schedule sx={{ fontSize: 14, color: 'text.secondary' }} />
-                          <Typography variant="caption" color="text.secondary">
-                            {rule.totalGenerated} expense{rule.totalGenerated > 1 ? 's' : ''} auto-logged
-                          </Typography>
-                        </Box>
-                      )}
-                    </CardContent>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-xl sm:text-2xl font-bold tracking-[-0.02em] text-[#F5F5F7] tabular-nums">
+                        {formatINR(Number(rule.amount || 0))}
+                      </span>
+                      <Badge variant={status.variant}>{status.label}</Badge>
+                    </div>
+
+                    <div className="pt-3 border-t border-white/[0.07] flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2 min-w-0">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#141418] border border-white/[0.09] px-2.5 py-1 text-[11px] font-medium text-[#A1A1AA] tabular-nums">
+                          <Calendar className="h-3 w-3 text-[#34D399] shrink-0" />
+                          <span>Next: {formatDatePill(rule.nextDueDate)}</span>
+                        </span>
+                        {rule.totalGenerated && rule.totalGenerated > 0 ? (
+                          <span className="text-[11px] text-[#71717A] tabular-nums">
+                            {rule.totalGenerated} logged
+                          </span>
+                        ) : null}
+                      </div>
+
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => openEditSheet(rule)}
+                          aria-label={`Edit ${rule.description}`}
+                          className="flex h-8 w-8 items-center justify-center rounded-lg text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.06] transition-colors cursor-pointer"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(rule)}
+                          aria-label={`Delete ${rule.description}`}
+                          className="flex h-8 w-8 items-center justify-center rounded-lg text-[#A1A1AA] hover:text-[#FB7185] hover:bg-[#FB7185]/10 transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
                   </Card>
-                </Grid>
-              );
-            })}
-          </Grid>
+                );
+              })}
+            </div>
+          </>
         )}
 
-        {/* Create Dialog */}
-        <Dialog
-          open={dialogOpen}
-          onClose={() => { setDialogOpen(false); setFormError(''); }}
-          maxWidth="sm"
-          fullWidth
-          slotProps={{
-            paper: {
-              elevation: 0,
-              sx: {
-                borderRadius: { xs: 3, sm: 4 },
-                bgcolor: isLight ? '#FFFFFF' : '#0E131F',
-                border: `1px solid ${isLight ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.12)'}`,
-                boxShadow: isLight
-                  ? '0 20px 48px rgba(15, 23, 42, 0.12)'
-                  : '0 28px 72px rgba(0,0,0,0.85), 0 0 0 1px rgba(255, 255, 255, 0.05)',
-                m: { xs: 1.5, sm: 3 },
-                width: { xs: 'calc(100% - 24px)', sm: '100%' },
-                maxWidth: { xs: 'calc(100% - 24px)', sm: '500px' },
-              },
-            },
+        {/* Create / Edit Recurring Sheet */}
+        <Sheet
+          open={sheetMode !== null}
+          onClose={() => {
+            if (!isFormSubmitting) {
+              setSheetMode(null);
+              setEditingRule(null);
+              setFormError('');
+            }
           }}
+          title={sheetMode === 'edit' ? 'Edit Recurring Rule' : 'Add Recurring Rule'}
+          subtitle="Automatically log fixed commitments on your chosen cadence"
+          maxWidth={480}
         >
-          <DialogTitle component="div" sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', pb: 1, px: { xs: 2, sm: 3 }, pt: { xs: 2, sm: 2.5 } }}>
-            <Typography variant="h6" component="span" fontWeight={800} sx={{ color: 'text.primary' }}>
-              Add Recurring Rule
-            </Typography>
-            <IconButton onClick={() => { setDialogOpen(false); setFormError(''); }} size="small" className="glass-tertiary">
-              <Close />
-            </IconButton>
-          </DialogTitle>
-          <DialogContent sx={{ px: { xs: 2, sm: 3 } }}>
-            <Stack spacing={2.5} sx={{ mt: 1 }}>
-              {formError && (
-                <Typography variant="caption" sx={{ color: '#EF4444', fontWeight: 600 }}>
-                  ⚠️ {formError}
-                </Typography>
-              )}
-              <TextField
-                fullWidth label="Description" placeholder="e.g. Flat Rent, Netflix, Electricity"
-                value={form.description}
-                onChange={(e) => { setForm({ ...form, description: e.target.value }); setFormError(''); }}
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {formError ? (
+              <div className="flex items-start gap-2 rounded-xl bg-[#FB7185]/12 border border-[#FB7185]/30 px-3.5 py-2.5 text-xs text-[#FB7185]">
+                <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                <span>{formError}</span>
+              </div>
+            ) : null}
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="recurring-description"
+                className="block text-xs font-medium text-[#A1A1AA]"
+              >
+                Description
+              </label>
+              <Input
+                id="recurring-description"
+                placeholder="e.g. Flat Rent, Fiber Wi-Fi, Spotify"
+                value={description}
+                onChange={(e) => {
+                  setDescription(e.target.value);
+                  setFormError('');
+                }}
                 required
               />
-              <TextField
-                fullWidth label="Amount (₹)" type="number"
-                value={form.amount}
-                onChange={(e) => { setForm({ ...form, amount: e.target.value }); setFormError(''); }}
-                slotProps={{ htmlInput: { min: 1, step: 'any' } }}
-                required
-              />
-              <TextField fullWidth select label="Category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="recurring-amount"
+                  className="block text-xs font-medium text-[#A1A1AA]"
+                >
+                  Amount (INR)
+                </label>
+                <Input
+                  id="recurring-amount"
+                  type="number"
+                  min={1}
+                  step="any"
+                  placeholder="e.g. 1500"
+                  value={amount}
+                  onChange={(e) => {
+                    setAmount(e.target.value);
+                    setFormError('');
+                  }}
+                  required
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="recurring-frequency"
+                  className="block text-xs font-medium text-[#A1A1AA]"
+                >
+                  Frequency
+                </label>
+                <select
+                  id="recurring-frequency"
+                  value={frequency}
+                  onChange={(e) => setFrequency(e.target.value as Frequency)}
+                  className="h-11 w-full rounded-xl bg-[#141418] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3.5 text-sm text-[#F5F5F7]"
+                >
+                  {FREQUENCIES.map((f) => (
+                    <option key={f.value} value={f.value}>
+                      {f.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="recurring-category"
+                className="block text-xs font-medium text-[#A1A1AA]"
+              >
+                Category
+              </label>
+              <select
+                id="recurring-category"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="h-11 w-full rounded-xl bg-[#141418] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3.5 text-sm text-[#F5F5F7]"
+              >
                 {CATEGORIES.map((cat) => (
-                  <MenuItem key={cat} value={cat} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <CategoryIcon category={cat} size={16} />
-                    <span>{cat.charAt(0) + cat.slice(1).toLowerCase()}</span>
-                  </MenuItem>
+                  <option key={cat} value={cat}>
+                    {formatCategoryName(cat)}
+                  </option>
                 ))}
-              </TextField>
-              <TextField fullWidth select label="Frequency" value={form.frequency} onChange={(e) => setForm({ ...form, frequency: e.target.value })}>
-                {FREQUENCIES.map((f) => (
-                  <MenuItem key={f.value} value={f.value}>{f.label}</MenuItem>
-                ))}
-              </TextField>
-              <TextField
-                fullWidth label="Start Date" type="date"
-                value={form.startDate}
-                onChange={(e) => setForm({ ...form, startDate: e.target.value })}
-                slotProps={{ inputLabel: { shrink: true } }}
-                sx={{
-                  '& input[type="date"]': {
-                    colorScheme: isLight ? 'light' : 'dark',
-                  },
+              </select>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {sheetMode === 'create' ? (
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="recurring-start"
+                    className="block text-xs font-medium text-[#A1A1AA]"
+                  >
+                    Start Date
+                  </label>
+                  <input
+                    id="recurring-start"
+                    type="date"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    className="h-11 w-full rounded-xl bg-[#141418] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3.5 text-sm text-[#F5F5F7] tabular-nums"
+                  />
+                </div>
+              ) : null}
+
+              <div className={cn('space-y-1.5', sheetMode === 'edit' && 'sm:col-span-2')}>
+                <label
+                  htmlFor="recurring-end"
+                  className="block text-xs font-medium text-[#A1A1AA]"
+                >
+                  End Date (Optional)
+                </label>
+                <input
+                  id="recurring-end"
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  className="h-11 w-full rounded-xl bg-[#141418] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3.5 text-sm text-[#F5F5F7] tabular-nums"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                disabled={isFormSubmitting}
+                onClick={() => {
+                  setSheetMode(null);
+                  setEditingRule(null);
+                  setFormError('');
                 }}
-              />
-              <TextField
-                fullWidth label="End Date (optional)" type="date"
-                value={form.endDate}
-                onChange={(e) => setForm({ ...form, endDate: e.target.value })}
-                slotProps={{ inputLabel: { shrink: true } }}
-                helperText="Leave blank for indefinite"
-                sx={{
-                  '& input[type="date"]': {
-                    colorScheme: isLight ? 'light' : 'dark',
-                  },
-                }}
-              />
-            </Stack>
-          </DialogContent>
-          <DialogActions sx={{ px: { xs: 2, sm: 3 }, pb: { xs: 2, sm: 3 } }}>
-            <Button onClick={() => { setDialogOpen(false); setFormError(''); }} sx={{ borderRadius: 2.5, textTransform: 'none' }}>Cancel</Button>
-            <Button
-              variant="contained"
-              onClick={handleCreate}
-              disabled={submitting || !form.description || !form.amount}
-              sx={{
-                borderRadius: 2.5, px: 3.5, fontWeight: 700, textTransform: 'none',
-                bgcolor: isLight ? '#059669' : '#10B981', color: '#ffffff',
-                boxShadow: '0 4px 14px rgba(16,185,129,0.3)',
-                '&:hover': { bgcolor: isLight ? '#047857' : '#059669' },
-              }}
-            >
-              {submitting ? 'Creating...' : 'Add Rule'}
-            </Button>
-          </DialogActions>
-        </Dialog>
-      </Box>
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                size="md"
+                loading={isFormSubmitting}
+              >
+                {sheetMode === 'edit' ? 'Save Changes' : 'Add Recurring'}
+              </Button>
+            </div>
+          </form>
+        </Sheet>
+
+        {/* Delete Confirmation Sheet */}
+        <Sheet
+          open={Boolean(deleteTarget)}
+          onClose={() => {
+            if (!deleteMutation.isPending) setDeleteTarget(null);
+          }}
+          title="Delete recurring rule?"
+          subtitle="Previously logged expenses remain in your ledger."
+          maxWidth={420}
+        >
+          {deleteTarget ? (
+            <div className="space-y-4">
+              <div className="rounded-xl bg-[#141418] border border-white/[0.09] p-3.5 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-sm font-medium text-[#F5F5F7] truncate">
+                    {deleteTarget.description}
+                  </div>
+                  <div className="text-xs text-[#71717A]">
+                    {formatFrequencyName(deleteTarget.frequency)} · Next{' '}
+                    {formatDatePill(deleteTarget.nextDueDate)}
+                  </div>
+                </div>
+                <span className="text-sm font-semibold text-[#F5F5F7] tabular-nums shrink-0">
+                  {formatINR(Number(deleteTarget.amount || 0))}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5">
+                <Button
+                  variant="secondary"
+                  size="md"
+                  disabled={deleteMutation.isPending}
+                  onClick={() => setDeleteTarget(null)}
+                >
+                  Keep Rule
+                </Button>
+                <Button
+                  variant="destructive"
+                  size="md"
+                  loading={deleteMutation.isPending}
+                  onClick={() => deleteMutation.mutate(deleteTarget.id)}
+                >
+                  Delete Rule
+                </Button>
+              </div>
+            </div>
+          ) : null}
+        </Sheet>
+      </div>
     </AppLayout>
   );
 }

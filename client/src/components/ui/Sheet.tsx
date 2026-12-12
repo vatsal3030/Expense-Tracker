@@ -1,9 +1,8 @@
 'use client';
 
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Box, Typography, IconButton } from '@mui/material';
-import { Close } from '@mui/icons-material';
+import { X } from 'lucide-react';
 
 interface SheetProps {
   open: boolean;
@@ -46,34 +45,27 @@ export default function Sheet({
 
   // Android hardware back button handling via popstate
   useEffect(() => {
-    if (!open) return;
+    if (!open || typeof window === 'undefined') return;
+    window.history.pushState({ owinoSheetOpen: true }, '');
+    historyPushedRef.current = true;
 
-    // Push state into history so back button dismisses sheet
-    if (typeof window !== 'undefined') {
-      window.history.pushState({ owinoSheetOpen: true }, '');
-      historyPushedRef.current = true;
+    const handlePopState = () => {
+      historyPushedRef.current = false;
+      onClose();
+    };
 
-      const handlePopState = (e: PopStateEvent) => {
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      if (historyPushedRef.current) {
         historyPushedRef.current = false;
-        onClose();
-      };
-
-      window.addEventListener('popstate', handlePopState);
-
-      return () => {
-        window.removeEventListener('popstate', handlePopState);
-        if (historyPushedRef.current) {
-          historyPushedRef.current = false;
-          // Clean up pushed state if sheet closed by UI action
-          if (window.history.state?.owinoSheetOpen) {
-            window.history.back();
-          }
+        if (window.history.state?.owinoSheetOpen) {
+          window.history.back();
         }
-      };
-    }
+      }
+    };
   }, [open, onClose]);
 
-  // Esc key closes
   useEffect(() => {
     if (!open) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -83,14 +75,15 @@ export default function Sheet({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [open, onClose]);
 
-  // Pointer drag listeners for touch & mouse
   const handlePointerDown = (e: React.PointerEvent) => {
     setIsDragging(true);
     startYRef.current = e.clientY;
     lastYRef.current = e.clientY;
     lastTimeRef.current = performance.now();
     velocityRef.current = 0;
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    try {
+      (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    } catch {}
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
@@ -102,19 +95,12 @@ export default function Sheet({
     if (dt > 0) {
       velocityRef.current = (e.clientY - lastYRef.current) / dt;
     }
-
     lastYRef.current = e.clientY;
     lastTimeRef.current = now;
-
-    // Rubber-band resistance if dragging upward past sheet top
-    if (deltaY < 0) {
-      setDragY(deltaY * 0.2);
-    } else {
-      setDragY(deltaY);
-    }
+    setDragY(deltaY < 0 ? deltaY * 0.2 : deltaY);
   };
 
-  const handlePointerUp = (e: React.PointerEvent) => {
+  const handlePointerUp = () => {
     if (!isDragging) return;
     setIsDragging(false);
 
@@ -125,7 +111,6 @@ export default function Sheet({
     if (draggedPct > 0.35 || isFastFlickDown) {
       onClose();
     } else {
-      // Snap back
       setDragY(0);
     }
   };
@@ -148,78 +133,73 @@ export default function Sheet({
       className="fixed inset-0 z-[var(--z-modal)] flex flex-col justify-end md:justify-center items-center p-0 md:p-4"
       style={{ touchAction: 'none' }}
     >
-      {/* Scrim */}
+      {/* Pure Obsidian Backdrop Scrim */}
       <div
-        className="fixed inset-0 bg-[#04080a]/65 transition-opacity duration-200"
+        className="fixed inset-0 bg-[#040406]/75 transition-opacity duration-200"
         onClick={onClose}
-        style={{
-          opacity: Math.max(0, 1 - dragY / 300),
-        }}
+        style={{ opacity: Math.max(0, 1 - dragY / 300) }}
       />
 
-      {/* Sheet / Dialog Container (GlassyUI Deep Glass Slab 28px Bevel) */}
+      {/* Sheet / Dialog Panel — Pure Obsidian, Zero Blue Tint */}
       <div
         ref={sheetRef}
-        className={`relative w-full mx-auto rounded-t-[28px] md:rounded-[28px] bg-gradient-to-b from-[#121A2A]/96 to-[#0A0E17]/96 backdrop-blur-3xl border-t border-x md:border-b border-white/12 border-t-white/35 shadow-[0_32px_84px_-12px_rgba(0,0,0,0.85),inset_0_1.5px_1px_0_rgba(255,255,255,0.32)] flex flex-col overflow-hidden text-slate-100 ${className}`}
+        className={`relative w-full mx-auto rounded-t-[20px] md:rounded-[18px] bg-[#0F0F13]/98 backdrop-blur-2xl border-t border-x md:border-b border-white/14 border-t-white/25 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.16)] flex flex-col overflow-hidden text-[#F5F5F7] ${className}`}
         style={{
           maxWidth,
           maxHeight: maxHeightStyle,
           transform: `translateY(${Math.max(0, dragY)}px)`,
-          transition: isDragging ? 'none' : 'transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1)',
+          transition: isDragging ? 'none' : 'transform 220ms cubic-bezier(0.16, 1, 0.3, 1)',
         }}
       >
-        {/* Drag Handle Bar (Mobile Only) */}
         {dragHandle && (
           <div
-            className="w-full pt-3 pb-2 flex md:hidden justify-center cursor-grab active:cursor-grabbing select-none"
+            className="w-full pt-2.5 pb-1.5 flex md:hidden justify-center cursor-grab active:cursor-grabbing select-none"
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
           >
-            <div className="w-10 h-1 rounded-full bg-white/35 shadow-[0_1px_2px_rgba(0,0,0,0.4)]" />
+            <div className="w-9 h-1 rounded-full bg-white/30" />
           </div>
         )}
 
-        {/* Optional Header */}
         {(title || subtitle) && (
-          <div className="px-5 py-2.5 flex items-center justify-between border-b border-white/6 shrink-0">
-            <div>
+          <div className="px-5 py-3 flex items-center justify-between border-b border-white/[0.08] shrink-0">
+            <div className="min-w-0">
               {typeof title === 'string' ? (
-                <Typography variant="subtitle1" fontWeight={750} sx={{ letterSpacing: '-0.01em' }}>
+                <h2 className="text-[15px] font-semibold text-[#F5F5F7] tracking-tight truncate">
                   {title}
-                </Typography>
+                </h2>
               ) : (
                 title
               )}
               {subtitle && (
-                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.25 }}>
+                <p className="text-xs text-[#8A8A94] mt-0.5 truncate">
                   {subtitle}
-                </Typography>
+                </p>
               )}
             </div>
-            <IconButton size="small" onClick={onClose} sx={{ color: 'text.secondary' }}>
-              <Close fontSize="small" />
-            </IconButton>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close panel"
+              className="w-8 h-8 rounded-full flex items-center justify-center text-[#B4B4BC] hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
         )}
 
-        {/* Scrollable Content */}
         <div
           className="flex-1 overflow-y-auto px-5 py-4 scroll-y overscroll-contain"
-          style={{
-            WebkitOverflowScrolling: 'touch',
-          }}
+          style={{ WebkitOverflowScrolling: 'touch' }}
         >
           {children}
         </div>
 
-        {/* Sticky Footer */}
         {footer && (
           <div
-            className="px-5 py-3 border-t border-white/8 shrink-0 bg-[#0E1420]/80 backdrop-blur-md"
-            style={{
-              paddingBottom: 'calc(var(--safe-bottom, 0px) + 12px)',
-            }}
+            className="px-5 py-3 border-t border-white/[0.08] shrink-0 bg-[#0D0D10]"
+            style={{ paddingBottom: 'calc(var(--safe-bottom, 0px) + 12px)' }}
           >
             {footer}
           </div>
@@ -231,4 +211,3 @@ export default function Sheet({
   const target = document.getElementById('overlay-root') || document.body;
   return createPortal(content, target);
 }
-

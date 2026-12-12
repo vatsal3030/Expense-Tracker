@@ -1,827 +1,547 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  AppBar,
-  Toolbar,
-  IconButton,
-  Typography,
-  Box,
-  Avatar,
-  Menu,
-  MenuItem,
-  ListItemIcon,
-  ListItemText,
-  Divider,
-  Badge,
-  Tooltip,
-  useTheme,
-  alpha,
-  InputBase,
-} from '@mui/material';
-import {
-  Menu as MenuIcon,
-  Notifications as NotificationsIcon,
-  DarkMode as DarkModeIcon,
-  LightMode as LightModeIcon,
-  Logout as LogoutIcon,
-  Person as PersonIcon,
-  Settings as SettingsIcon,
-  Search as SearchIcon,
-  CheckCircle as CheckCircleIcon,
-  Receipt as ReceiptIcon,
-  Group as GroupIcon,
-  Warning as WarningIcon,
-  DoneAll as DoneAllIcon,
-  AdminPanelSettings as AdminIcon,
-  Assessment as AssessmentIcon,
-} from '@mui/icons-material';
-import { Chip, Button } from '@mui/material';
+  Search,
+  Bell,
+  CheckCheck,
+  CheckCircle2,
+  Receipt,
+  Users,
+  AlertTriangle,
+  Settings,
+  BarChart3,
+  Shield,
+  LogOut,
+  Plus,
+} from 'lucide-react';
 import { useAuth } from '@/providers/AuthProvider';
-import { useThemeMode } from '@/providers/ThemeProvider';
+import { notificationApi, groupApi } from '@/lib/api';
 import { useDataRefresh } from '@/lib/events';
-import { useRouter, usePathname } from 'next/navigation';
+import { routes } from '@/lib/routes';
 import BrandLogo from '@/components/brand/BrandLogo';
 import GlobalSearchModal from '@/components/search/GlobalSearchModal';
-import { routes } from '@/lib/routes';
+import { showToast } from '@/components/feedback/Toast';
+import { cn } from '@/lib/utils';
 
-interface HeaderProps {
-  onMenuToggle: () => void;
-  drawerWidth: number;
+export interface HeaderProps {
+  onMenuToggle?: () => void;
+  drawerWidth?: number;
 }
 
-export default function Header({ onMenuToggle, drawerWidth }: HeaderProps) {
-  const theme = useTheme();
-  const router = useRouter();
-  const pathname = usePathname();
+interface HeaderNotification {
+  id: string;
+  title: string;
+  message: string;
+  time: string;
+  isRead: boolean;
+  type: string;
+  data?: {
+    groupId?: string;
+    requesterId?: string;
+  };
+  actionUrl: string;
+}
+
+function formatTimeAgo(dateString: string): string {
+  const date = new Date(dateString);
+  const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
+  if (seconds < 60) return 'Just now';
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h`;
+  return `${Math.floor(hours / 24)}d`;
+}
+
+function resolveNotificationTarget(n: {
+  type?: string;
+  data?: { groupId?: string };
+}): string {
+  if (n.data?.groupId) return routes.groupDetail(n.data.groupId);
+  if (n.type?.includes('EXPENSE')) return routes.expenses;
+  if (n.type?.includes('SETTLEMENT')) return routes.settlements;
+  if (n.type?.includes('FRIEND')) return routes.friends;
+  if (n.type?.includes('BUDGET')) return routes.budgets;
+  if (n.type?.includes('GROUP')) return routes.groups;
+  return routes.notifications;
+}
+
+export default function Header({ onMenuToggle: _onMenuToggle }: HeaderProps) {
   const { user, profile, signOut } = useAuth();
-  const { mode, toggleTheme } = useThemeMode();
+  const router = useRouter();
+  const queryClient = useQueryClient();
 
-  const googleIdentity = (user as any)?.identities?.find((i: any) => i.provider === 'google')?.identity_data;
-  const displayAvatar =
-    profile?.avatarUrl ||
-    user?.user_metadata?.avatar_url ||
-    user?.user_metadata?.picture ||
-    googleIdentity?.avatar_url ||
-    googleIdentity?.picture ||
-    undefined;
-  const displayName = profile?.name || user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'User';
-  const displayHandle = profile?.username || user?.user_metadata?.user_name || user?.email?.split('@')[0] || 'member';
-  const displayEmail = profile?.email || user?.email || '';
-  const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
-  const [notifAnchorEl, setNotifAnchorEl] = React.useState<null | HTMLElement>(null);
-  const [searchOpen, setSearchOpen] = React.useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
 
-  // Global Cmd+K, /, and N keyboard shortcuts
-  React.useEffect(() => {
+  const notifRef = useRef<HTMLDivElement>(null);
+  const profileRef = useRef<HTMLDivElement>(null);
+
+  const queryKey = ['header-notifications', profile?.id] as const;
+
+  const { data: notifications = [] } = useQuery<HeaderNotification[]>({
+    queryKey,
+    enabled: Boolean(profile?.id),
+    staleTime: 30_000,
+    queryFn: async () => {
+      const res = await notificationApi.list(20);
+      const serverNotifs = res.data?.data?.notifications;
+      if (!Array.isArray(serverNotifs)) return [];
+      return serverNotifs.map((n: Record<string, unknown>) => {
+        const data = (n.data ?? undefined) as HeaderNotification['data'];
+        const type = String(n.type ?? 'GENERAL');
+        return {
+          id: String(n.id),
+          title: String(n.title ?? 'Notification'),
+          message: String(n.message ?? ''),
+          time: n.createdAt ? formatTimeAgo(String(n.createdAt)) : '',
+          isRead: Boolean(n.isRead),
+          type,
+          data,
+          actionUrl: resolveNotificationTarget({ type, data }),
+        };
+      });
+    },
+  });
+
+  useDataRefresh(() => {
+    void queryClient.invalidateQueries({ queryKey });
+  });
+
+  useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement;
-      if (['INPUT', 'TEXTAREA'].includes(target.tagName) || target.isContentEditable) return;
-
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setSearchOpen((prev) => !prev);
-      } else if (e.key === '/') {
-        e.preventDefault();
-        setSearchOpen(true);
-      } else if (e.key === 'n' || e.key === 'N') {
-        e.preventDefault();
-        router.push(routes.expenseNew);
+      } else if (e.key === 'Escape') {
+        setNotifOpen(false);
+        setProfileOpen(false);
+      } else if (
+        (e.key === 'n' || e.key === 'e') &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey
+      ) {
+        const tag = (e.target as HTMLElement)?.tagName?.toLowerCase();
+        if (
+          tag !== 'input' &&
+          tag !== 'textarea' &&
+          !(e.target as HTMLElement)?.isContentEditable
+        ) {
+          e.preventDefault();
+          router.push(routes.expenseNew);
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [router]);
 
-  const [notifications, setNotifications] = React.useState<any[]>([]);
-
-  const fetchNotifs = React.useCallback(() => {
-    if (profile) {
-      import('@/lib/api').then(({ notificationApi }) => {
-        notificationApi.list(20)
-          .then((res) => {
-            const serverNotifs = res.data?.data?.notifications;
-            if (serverNotifs) {
-              setNotifications(serverNotifs.map((n: any) => {
-                let targetUrl = '/notifications';
-                if (n.data?.groupId) {
-                  targetUrl = `/groups/${n.data.groupId}`;
-                } else if (n.type?.includes('EXPENSE')) {
-                  targetUrl = '/expenses';
-                } else if (n.type?.includes('SETTLEMENT')) {
-                  targetUrl = '/settlements';
-                } else if (n.type?.includes('FRIEND')) {
-                  targetUrl = '/friends';
-                } else if (n.type?.includes('BUDGET')) {
-                  targetUrl = '/budgets';
-                } else if (n.type?.includes('GROUP')) {
-                  targetUrl = '/groups';
-                }
-
-                return {
-                  id: n.id,
-                  title: n.title,
-                  message: n.message,
-                  isRead: n.isRead,
-                  type: n.type || 'SYSTEM',
-                  data: n.data,
-                  time: new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-                  actionUrl: targetUrl,
-                };
-              }));
-            }
-          })
-          .catch(() => {});
-      });
-    }
-  }, [profile?.id]);
-
-  React.useEffect(() => {
-    fetchNotifs();
-  }, [fetchNotifs]);
-
-  useDataRefresh(fetchNotifs);
+  useEffect(() => {
+    if (!notifOpen && !profileOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (notifOpen && notifRef.current && !notifRef.current.contains(target)) {
+        setNotifOpen(false);
+      }
+      if (profileOpen && profileRef.current && !profileRef.current.contains(target)) {
+        setProfileOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [notifOpen, profileOpen]);
 
   const unreadCount = notifications.filter((n) => !n.isRead).length;
+  const displayName =
+    profile?.name || user?.email?.split('@')[0] || 'Account';
+  const displayEmail = profile?.email || user?.email || '';
+  const initial = displayName.charAt(0).toUpperCase() || 'O';
 
-  const handleNotifOpen = (event: React.MouseEvent<HTMLElement>) => {
-    setNotifAnchorEl(event.currentTarget);
+  const updateLocalNotifications = (
+    updater: (prev: HeaderNotification[]) => HeaderNotification[],
+  ) => {
+    queryClient.setQueryData<HeaderNotification[]>(queryKey, (prev) =>
+      updater(prev ?? []),
+    );
   };
 
-  const handleNotifClose = () => setNotifAnchorEl(null);
-
   const handleMarkAllRead = async () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    updateLocalNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
     try {
-      const { notificationApi } = await import('@/lib/api');
       await notificationApi.markAllRead();
-    } catch {}
+    } catch {
+      void queryClient.invalidateQueries({ queryKey });
+    }
   };
 
   const handleClearNotifs = async () => {
-    setNotifications([]);
-    handleNotifClose();
+    updateLocalNotifications(() => []);
+    setNotifOpen(false);
     try {
-      const { notificationApi } = await import('@/lib/api');
       await notificationApi.clear();
-    } catch {}
+    } catch {
+      void queryClient.invalidateQueries({ queryKey });
+    }
   };
 
-  const handleNotifClick = async (item: any) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === item.id ? { ...n, isRead: true } : n))
+  const handleNotifClick = async (item: HeaderNotification) => {
+    updateLocalNotifications((prev) =>
+      prev.map((n) => (n.id === item.id ? { ...n, isRead: true } : n)),
     );
-    handleNotifClose();
+    setNotifOpen(false);
     try {
-      const { notificationApi } = await import('@/lib/api');
       await notificationApi.markRead(item.id);
-    } catch {}
+    } catch {
+      // Non-critical read marker failure
+    }
     if (item.actionUrl) router.push(item.actionUrl);
   };
 
-  const handleApproveJoin = async (e: React.MouseEvent, item: any) => {
+  const handleApproveJoin = async (
+    e: React.MouseEvent,
+    item: HeaderNotification,
+  ) => {
     e.stopPropagation();
     try {
-      const { groupApi, notificationApi } = await import('@/lib/api');
       if (item.data?.groupId && item.data?.requesterId) {
-        await groupApi.addMember(item.data.groupId, { userId: item.data.requesterId });
+        await groupApi.addMember(item.data.groupId, {
+          userId: item.data.requesterId,
+        });
       }
       await notificationApi.markRead(item.id);
-      setNotifications((prev) =>
+      updateLocalNotifications((prev) =>
         prev.map((n) =>
           n.id === item.id
             ? { ...n, isRead: true, message: `${n.message} (Approved)` }
-            : n
-        )
+            : n,
+        ),
       );
-    } catch (err: any) {
-      console.error('Approve join error:', err);
+      showToast('Member request approved', 'success');
+    } catch {
+      showToast('Unable to approve member request', 'error');
     }
   };
 
-  const handleRejectJoin = async (e: React.MouseEvent, item: any) => {
+  const handleRejectJoin = async (
+    e: React.MouseEvent,
+    item: HeaderNotification,
+  ) => {
     e.stopPropagation();
     try {
-      const { notificationApi } = await import('@/lib/api');
       await notificationApi.markRead(item.id);
-      setNotifications((prev) =>
+      updateLocalNotifications((prev) =>
         prev.map((n) =>
           n.id === item.id
             ? { ...n, isRead: true, message: `${n.message} (Declined)` }
-            : n
-        )
+            : n,
+        ),
       );
-    } catch (err: any) {
-      console.error('Reject join error:', err);
+    } catch {
+      showToast('Unable to update notification', 'error');
     }
   };
 
-  const handleProfileMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
-    setAnchorEl(event.currentTarget);
-  };
-
-  const handleMenuClose = () => setAnchorEl(null);
-
   const handleLogout = async () => {
-    handleMenuClose();
+    setProfileOpen(false);
     await signOut();
-    router.push('/auth/login');
+    router.replace(routes.auth.login);
   };
 
-  const isLight = mode === 'light';
+  const renderNotifIcon = (type: string) => {
+    if (type.includes('SETTLEMENT')) {
+      return (
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#10B981]/15 text-[#34D399]">
+          <CheckCircle2 className="h-4 w-4" />
+        </div>
+      );
+    }
+    if (type.includes('GROUP')) {
+      return (
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#818CF8]/15 text-[#818CF8]">
+          <Users className="h-4 w-4" />
+        </div>
+      );
+    }
+    if (type.includes('BUDGET')) {
+      return (
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FBBF24]/15 text-[#FBBF24]">
+          <AlertTriangle className="h-4 w-4" />
+        </div>
+      );
+    }
+    return (
+      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/[0.08] text-[#E4E4E7]">
+        <Receipt className="h-4 w-4" />
+      </div>
+    );
+  };
 
   return (
-    <AppBar
-      position="fixed"
-      elevation={0}
-      className="glass-nav-island"
-      sx={{
-        zIndex: 'var(--z-sticky)',
-        top: { xs: 8, md: 12 },
-        left: { xs: 8, md: `${drawerWidth + 16}px` },
-        right: { xs: 8, md: 16 },
-        width: 'auto',
-        borderRadius: { xs: '16px', sm: '20px' },
-        border: `1px solid ${isLight ? 'rgba(255, 255, 255, 0.95)' : 'rgba(255, 255, 255, 0.14)'}`,
-        borderTopColor: isLight ? '#ffffff' : 'rgba(255, 255, 255, 0.35)',
-        borderLeftColor: isLight ? '#ffffff' : 'rgba(255, 255, 255, 0.22)',
-        background: isLight
-          ? 'linear-gradient(135deg, rgba(255, 255, 255, 0.88) 0%, rgba(246, 248, 252, 0.65) 100%)'
-          : 'linear-gradient(135deg, rgba(16, 22, 34, 0.75) 0%, rgba(10, 14, 22, 0.65) 100%)',
-        backdropFilter: 'blur(28px) saturate(200%) contrast(106%)',
-        WebkitBackdropFilter: 'blur(28px) saturate(200%) contrast(106%)',
-        boxShadow: isLight
-          ? 'inset 0 1px 0 rgba(255, 255, 255, 1), 0 14px 36px -8px rgba(15, 23, 42, 0.08), 0 3px 8px -1px rgba(15, 23, 42, 0.04)'
-          : 'inset 0 1px 0 0 rgba(255, 255, 255, 0.35), inset 0 -1px 0 0 rgba(0, 0, 0, 0.45), 0 20px 48px -10px rgba(0, 0, 0, 0.65), 0 4px 14px -2px rgba(0, 0, 0, 0.40)',
-        color: theme.palette.text.primary,
-        transition: theme.transitions.create(['left', 'margin'], {
-          easing: theme.transitions.easing.sharp,
-          duration: theme.transitions.duration.leavingScreen,
-        }),
-      }}
-    >
-      {/* Hairline Specular Edge */}
-      <Box
-        role="presentation"
-        sx={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          height: '1px',
-          borderTopLeftRadius: 'inherit',
-          borderTopRightRadius: 'inherit',
-          background: isLight
-            ? 'linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.95), transparent)'
-            : 'linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent)',
-          pointerEvents: 'none',
-        }}
-      />
+    <>
+      <header className="sticky top-0 z-30 h-14 sm:h-16 bg-[#060608]/88 backdrop-blur-xl border-b border-white/[0.08]">
+        <div className="h-full max-w-[1220px] mx-auto px-3.5 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
+          {/* Mobile Brand Mark (no duplicate hamburger menu — Bottom Nav owns mobile nav) */}
+          <div className="flex items-center md:hidden">
+            <BrandLogo size="sm" showText={true} asLink={true} href={routes.dashboard} />
+          </div>
 
-      <Toolbar sx={{ gap: { xs: 0.5, sm: 1 }, minHeight: { xs: 54, sm: 62 }, px: { xs: 1, sm: 2.25 } }}>
-        {/* Mobile menu button */}
-        <IconButton
-          onClick={onMenuToggle}
-          sx={{
-            display: { md: 'none' },
-            width: 36,
-            height: 36,
-            mr: { xs: 0.5, sm: 1 },
-            color: 'text.secondary',
-            bgcolor: isLight ? 'rgba(0,0,0,0.03)' : 'rgba(255,255,255,0.04)',
-            border: `1px solid ${isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.08)'}`,
-            borderRadius: '10px',
-            p: 0.75,
-          }}
-          aria-label="Open mobile navigation menu"
-        >
-          <MenuIcon sx={{ fontSize: 20 }} />
-        </IconButton>
-
-        {/* Mobile Brand Logo — Only circular icon without long text */}
-        <Box sx={{ display: { xs: 'flex', md: 'none' }, mr: { xs: 0.5, sm: 1.5 }, flexShrink: 0, minWidth: 40, minHeight: 40, alignItems: 'center', justifyContent: 'center' }}>
-          <BrandLogo size="md" showText={false} href="/" />
-        </Box>
-
-        {/* Search Bar (Tertiary Glass Pill) — Click to open Elastic Search Modal */}
-        <Box
-          onClick={() => setSearchOpen(true)}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              setSearchOpen(true);
-            }
-          }}
-          sx={{
-            display: { xs: 'none', sm: 'flex' },
-            alignItems: 'center',
-            bgcolor: isLight ? 'rgba(255, 255, 255, 0.65)' : 'rgba(26, 34, 48, 0.45)',
-            backdropFilter: 'blur(10px)',
-            borderRadius: 2,
-            px: 2,
-            py: 0.7,
-            flexShrink: 0,
-            width: { sm: 220, md: 320, lg: 380 },
-            maxWidth: 440,
-            cursor: 'pointer',
-            userSelect: 'none',
-            border: `1px solid ${isLight ? 'rgba(255, 255, 255, 0.85)' : 'rgba(255, 255, 255, 0.10)'}`,
-            boxShadow: isLight
-              ? 'inset 0 1px 1.5px rgba(255,255,255,0.9), 0 2px 6px rgba(0,0,0,0.02)'
-              : 'inset 0 1px 1.5px rgba(255,255,255,0.14), 0 2px 8px rgba(0,0,0,0.25)',
-            transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-            '&:hover': {
-              bgcolor: isLight ? 'rgba(255, 255, 255, 0.90)' : 'rgba(32, 42, 60, 0.65)',
-              borderColor: isLight ? '#059669' : '#10B981',
-              boxShadow: `0 0 0 2px ${isLight ? 'rgba(5, 150, 105, 0.15)' : 'rgba(16, 185, 129, 0.20)'}`,
-            },
-          }}
-        >
-          <SearchIcon sx={{ color: 'text.secondary', mr: 1, fontSize: 19, flexShrink: 0 }} />
-          <Typography
-            noWrap
-            sx={{
-              flex: 1,
-              fontSize: '0.85rem',
-              color: 'text.secondary',
-              fontWeight: 500,
-              whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              mr: 1,
-            }}
-          >
-            Search expenses, groups...
-          </Typography>
-          <Typography
-            variant="caption"
-            sx={{
-              color: 'text.secondary',
-              bgcolor: isLight ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.08)',
-              border: `1px solid ${isLight ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.10)'}`,
-              px: 1,
-              py: 0.25,
-              borderRadius: 1.5,
-              fontSize: '0.7rem',
-              fontWeight: 600,
-              flexShrink: 0,
-            }}
-          >
-            ⌘K
-          </Typography>
-        </Box>
-
-        <Box sx={{ flex: 1, minWidth: 16 }} />
-
-        {/* Actions */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.5, sm: 1 } }}>
-          {/* Mobile Search Button */}
-          <Tooltip title="Search">
-            <IconButton
-              onClick={() => setSearchOpen(true)}
-              sx={{
-                display: { xs: 'flex', sm: 'none' },
-                bgcolor: isLight ? 'rgba(255, 255, 255, 0.65)' : 'rgba(255, 255, 255, 0.05)',
-                border: `1px solid ${isLight ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.08)'}`,
-                p: 1,
-              }}
-            >
-              <SearchIcon sx={{ fontSize: 20, color: 'text.secondary' }} />
-            </IconButton>
-          </Tooltip>
-
-          {/* Notifications (Glass Circle) */}
-          <Tooltip title="Notifications">
-            <IconButton
-              onClick={handleNotifOpen}
-              sx={{
-                bgcolor: isLight ? 'rgba(255, 255, 255, 0.65)' : 'rgba(255, 255, 255, 0.05)',
-                border: `1px solid ${isLight ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.08)'}`,
-                backdropFilter: 'blur(12px)',
-                transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-                '&:hover': {
-                  bgcolor: isLight ? 'rgba(255, 255, 255, 0.90)' : 'rgba(255, 255, 255, 0.10)',
-                  borderColor: isLight ? '#059669' : 'rgba(255, 255, 255, 0.20)',
-                },
-              }}
-            >
-              <Badge
-                badgeContent={unreadCount}
-                color="error"
-                sx={{
-                  '& .MuiBadge-badge': {
-                    fontSize: '0.65rem',
-                    height: 18,
-                    minWidth: 18,
-                    fontWeight: 700,
-                  },
-                }}
-              >
-                <NotificationsIcon sx={{ fontSize: 20 }} />
-              </Badge>
-            </IconButton>
-          </Tooltip>
-
-          {/* Profile */}
-          <Tooltip title="Account">
-            <IconButton
-              onClick={handleProfileMenuOpen}
-              sx={{
-                ml: 0.5,
-                p: 0.4,
-                borderRadius: 9999,
-                border: `1.5px solid ${isLight ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.12)'}`,
-                bgcolor: isLight ? 'rgba(0, 0, 0, 0.03)' : 'rgba(255, 255, 255, 0.04)',
-                transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-                '&:hover': {
-                  borderColor: isLight ? '#059669' : '#10b981',
-                  boxShadow: '0 2px 8px rgba(0, 0, 0, 0.25)',
-                },
-              }}
-            >
-              <Avatar
-                src={displayAvatar}
-                slotProps={{ img: { referrerPolicy: 'no-referrer' } }}
-                sx={{
-                  width: 32,
-                  height: 32,
-                  bgcolor: isLight ? '#059669' : theme.palette.primary.main,
-                  fontSize: '0.85rem',
-                  fontWeight: 700,
-                }}
-              >
-                {displayName.charAt(0)?.toUpperCase()}
-              </Avatar>
-            </IconButton>
-          </Tooltip>
-        </Box>
-
-        {/* Redesigned Big Tech SaaS Profile Menu */}
-        <Menu
-          anchorEl={anchorEl}
-          open={Boolean(anchorEl)}
-          onClose={handleMenuClose}
-          transformOrigin={{ horizontal: 'right', vertical: 'top' }}
-          anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
-          slotProps={{
-            paper: {
-              elevation: 0,
-              sx: {
-                mt: 1.5,
-                minWidth: 270,
-                borderRadius: 3.5,
-                p: 1,
-                bgcolor: isLight ? '#FFFFFF' : '#0E131F',
-                border: `1px solid ${isLight ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.09)'}`,
-                boxShadow: isLight
-                  ? '0 16px 36px -4px rgba(15, 23, 42, 0.12), 0 4px 12px rgba(15, 23, 42, 0.05)'
-                  : '0 24px 48px -6px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.06)',
-                overflow: 'hidden',
-              },
-            },
-          }}
-        >
-          {/* Account Profile Header */}
-          <Box sx={{ p: 1.5, pb: 1.25 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1 }}>
-              <Avatar
-                src={displayAvatar}
-                slotProps={{ img: { referrerPolicy: 'no-referrer' } }}
-                sx={{
-                  width: 40,
-                  height: 40,
-                  bgcolor: isLight ? '#059669' : theme.palette.primary.main,
-                  fontSize: '0.95rem',
-                  fontWeight: 700,
-                  border: `2px solid ${isLight ? '#059669' : '#10b981'}`,
-                  boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
-                }}
-              >
-                {displayName.charAt(0)?.toUpperCase()}
-              </Avatar>
-              <Box sx={{ minWidth: 0, flex: 1 }}>
-                <Typography variant="subtitle2" fontWeight={750} noWrap sx={{ fontSize: '0.9rem', color: 'text.primary', lineHeight: 1.2 }}>
-                  {displayName}
-                </Typography>
-                <Typography
-                  variant="caption"
-                  noWrap
-                  sx={{
-                    display: 'block',
-                    fontFamily: 'monospace',
-                    fontWeight: 700,
-                    fontSize: '0.72rem',
-                    color: isLight ? '#059669' : '#34D399',
-                    mt: 0.25,
-                  }}
-                >
-                  @{displayHandle}
-                </Typography>
-                <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block', fontSize: '0.72rem', opacity: 0.85 }}>
-                  {displayEmail}
-                </Typography>
-              </Box>
-            </Box>
-
-            {/* Plan / Workspace Status Chip */}
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                px: 1.25,
-                py: 0.6,
-                borderRadius: 2,
-                bgcolor: isLight ? 'rgba(5, 150, 105, 0.06)' : 'rgba(16, 185, 129, 0.08)',
-                border: `1px solid ${isLight ? 'rgba(5, 150, 105, 0.15)' : 'rgba(52, 211, 153, 0.2)'}`,
-              }}
-            >
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: '#10B981', boxShadow: '0 0 6px #10B981' }} />
-                <Typography variant="caption" fontWeight={700} sx={{ fontSize: '0.68rem', color: isLight ? '#059669' : '#34D399' }}>
-                  Personal Account
-                </Typography>
-              </Box>
-              <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.65rem', fontWeight: 600 }}>
-                FairShare Free
-              </Typography>
-            </Box>
-          </Box>
-
-          <Divider sx={{ my: 0.5, borderColor: isLight ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.08)' }} />
-
-          <MenuItem
-            onClick={() => { handleMenuClose(); router.push('/settings'); }}
-            sx={{
-              borderRadius: 2,
-              my: 0.35,
-              py: 0.85,
-              px: 1.5,
-              '&:hover': { bgcolor: isLight ? 'rgba(5, 150, 105, 0.08)' : 'rgba(16, 185, 129, 0.12)' },
-            }}
-          >
-            <ListItemIcon><PersonIcon fontSize="small" sx={{ color: isLight ? '#059669' : '#34D399' }} /></ListItemIcon>
-            <ListItemText
-              primary={<Typography sx={{ fontSize: '0.84rem', fontWeight: 600 }}>Profile & Identity</Typography>}
-            />
-          </MenuItem>
-
-          <MenuItem
-            onClick={() => { handleMenuClose(); router.push('/settings'); }}
-            sx={{
-              borderRadius: 2,
-              my: 0.35,
-              py: 0.85,
-              px: 1.5,
-              '&:hover': { bgcolor: isLight ? 'rgba(5, 150, 105, 0.08)' : 'rgba(16, 185, 129, 0.12)' },
-            }}
-          >
-            <ListItemIcon><SettingsIcon fontSize="small" sx={{ color: isLight ? '#059669' : '#34D399' }} /></ListItemIcon>
-            <ListItemText
-              primary={<Typography sx={{ fontSize: '0.84rem', fontWeight: 600 }}>Account Settings</Typography>}
-            />
-          </MenuItem>
-
-          <MenuItem
-            onClick={() => { handleMenuClose(); router.push('/reports'); }}
-            sx={{
-              borderRadius: 2,
-              my: 0.35,
-              py: 0.85,
-              px: 1.5,
-              '&:hover': { bgcolor: isLight ? 'rgba(5, 150, 105, 0.08)' : 'rgba(16, 185, 129, 0.12)' },
-            }}
-          >
-            <ListItemIcon><AssessmentIcon fontSize="small" sx={{ color: isLight ? '#059669' : '#34D399' }} /></ListItemIcon>
-            <ListItemText
-              primary={<Typography sx={{ fontSize: '0.84rem', fontWeight: 600 }}>Reports & Exports</Typography>}
-            />
-          </MenuItem>
-
-          {(profile as any)?.isAdmin && (
-            <MenuItem
-              onClick={() => { handleMenuClose(); router.push('/admin'); }}
-              sx={{
-                borderRadius: 2,
-                my: 0.35,
-                py: 0.85,
-                px: 1.5,
-                '&:hover': { bgcolor: isLight ? 'rgba(5, 150, 105, 0.08)' : 'rgba(16, 185, 129, 0.12)' },
-              }}
-            >
-              <ListItemIcon><AdminIcon fontSize="small" sx={{ color: isLight ? '#059669' : '#34D399' }} /></ListItemIcon>
-              <ListItemText
-                primary={<Typography sx={{ fontSize: '0.84rem', fontWeight: 600 }}>Admin Console</Typography>}
-              />
-            </MenuItem>
-          )}
-
-          <Divider sx={{ my: 0.5, borderColor: isLight ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.08)' }} />
-
-          <MenuItem
-            onClick={handleLogout}
-            sx={{
-              borderRadius: 2,
-              my: 0.35,
-              py: 0.85,
-              px: 1.5,
-              color: 'error.main',
-              '&:hover': { bgcolor: alpha(theme.palette.error.main, 0.1) },
-            }}
-          >
-            <ListItemIcon><LogoutIcon fontSize="small" sx={{ color: 'error.main' }} /></ListItemIcon>
-            <ListItemText
-              primary={<Typography sx={{ fontSize: '0.84rem', fontWeight: 700, color: 'error.main' }}>Sign Out</Typography>}
-            />
-          </MenuItem>
-        </Menu>
-
-        {/* Notifications Dropdown (Crisp Solid Surface - No Blur Distortion) */}
-        <Menu
-          anchorEl={notifAnchorEl}
-          open={Boolean(notifAnchorEl)}
-          onClose={handleNotifClose}
-          transformOrigin={{ horizontal: 'right', vertical: 'top' }}
-          anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
-          slotProps={{
-            paper: {
-              elevation: 0,
-              sx: {
-                mt: 1.5,
-                width: { xs: 320, sm: 380 },
-                maxHeight: 480,
-                borderRadius: 3.5,
-                bgcolor: isLight ? '#FFFFFF' : '#0E131F',
-                border: `1px solid ${isLight ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.09)'}`,
-                boxShadow: isLight
-                  ? '0 16px 36px -4px rgba(15, 23, 42, 0.12)'
-                  : '0 24px 48px -6px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.06)',
-                overflow: 'hidden',
-                display: 'flex',
-                flexDirection: 'column',
-              },
-            },
-          }}
-        >
-          <Box
-            sx={{
-              px: 2.5,
-              py: 1.75,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              borderBottom: `1px solid ${isLight ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.08)'}`,
-            }}
-          >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Typography variant="subtitle1" fontWeight={700}>
-                Notifications
-              </Typography>
-              {unreadCount > 0 && (
-                <Chip
-                  label={`${unreadCount} new`}
-                  size="small"
-                  color="primary"
-                  sx={{ height: 20, fontSize: '0.7rem', fontWeight: 700 }}
-                />
-              )}
-            </Box>
-            <Box sx={{ display: 'flex', gap: 0.5 }}>
-              <Tooltip title="Mark all as read">
-                <IconButton size="small" onClick={handleMarkAllRead}>
-                  <DoneAllIcon fontSize="small" />
-                </IconButton>
-              </Tooltip>
-            </Box>
-          </Box>
-
-          <Box sx={{ flex: 1, overflowY: 'auto' }}>
-            {notifications.length === 0 ? (
-              <Box sx={{ p: 4, textAlign: 'center' }}>
-                <Typography variant="body2" color="text.secondary">
-                  All caught up! No notifications.
-                </Typography>
-              </Box>
-            ) : (
-              notifications.map((item) => (
-                <MenuItem
-                  key={item.id}
-                  onClick={() => handleNotifClick(item)}
-                  sx={{
-                    py: 1.5,
-                    px: 2,
-                    display: 'flex',
-                    alignItems: 'flex-start',
-                    gap: 1.5,
-                    borderBottom: `1px solid ${alpha(theme.palette.divider, 0.4)}`,
-                    bgcolor: item.isRead ? 'transparent' : alpha(theme.palette.primary.main, 0.04),
-                    whiteSpace: 'normal',
-                  }}
-                >
-                  <Box
-                    sx={{
-                      width: 32,
-                      height: 32,
-                      borderRadius: '50%',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0,
-                      bgcolor:
-                        item.type === 'SETTLEMENT'
-                          ? alpha(theme.palette.success.main, 0.12)
-                          : item.type === 'EXPENSE'
-                          ? alpha(theme.palette.primary.main, 0.12)
-                          : item.type === 'GROUP' || item.type === 'GROUP_INVITE'
-                          ? alpha('#0ea5e9', 0.12)
-                          : alpha(theme.palette.warning.main, 0.12),
-                      color:
-                        item.type === 'SETTLEMENT'
-                          ? theme.palette.success.main
-                          : item.type === 'EXPENSE'
-                          ? theme.palette.primary.main
-                          : item.type === 'GROUP' || item.type === 'GROUP_INVITE'
-                          ? '#0ea5e9'
-                          : theme.palette.warning.main,
-                    }}
-                  >
-                    {item.type === 'SETTLEMENT' && <CheckCircleIcon sx={{ fontSize: 18 }} />}
-                    {item.type === 'EXPENSE' && <ReceiptIcon sx={{ fontSize: 18 }} />}
-                    {(item.type === 'GROUP' || item.type === 'GROUP_INVITE') && <GroupIcon sx={{ fontSize: 18 }} />}
-                    {item.type === 'BUDGET' && <WarningIcon sx={{ fontSize: 18 }} />}
-                  </Box>
-                  <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.3 }}>
-                      <Typography variant="body2" fontWeight={item.isRead ? 600 : 700} sx={{ fontSize: '0.825rem' }}>
-                        {item.title}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>
-                        {item.time}
-                      </Typography>
-                    </Box>
-                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.4 }}>
-                      {item.message}
-                    </Typography>
-                    {item.type === 'GROUP_INVITE' && !item.isRead && item.data?.groupId && (
-                      <Box sx={{ display: 'flex', gap: 1, mt: 1 }}>
-                        <Button
-                          size="small"
-                          variant="contained"
-                          color="primary"
-                          onClick={(e) => handleApproveJoin(e, item)}
-                          sx={{ fontSize: '0.7rem', py: 0.25, px: 1.25, minHeight: 24, borderRadius: 1 }}
-                        >
-                          Approve
-                        </Button>
-                        <Button
-                          size="small"
-                          variant="outlined"
-                          color="inherit"
-                          onClick={(e) => handleRejectJoin(e, item)}
-                          sx={{ fontSize: '0.7rem', py: 0.25, px: 1.25, minHeight: 24, borderRadius: 1 }}
-                        >
-                          Decline
-                        </Button>
-                      </Box>
-                    )}
-                  </Box>
-                  {!item.isRead && (
-                    <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: 'primary.main', mt: 1, flexShrink: 0 }} />
-                  )}
-                </MenuItem>
-              ))
+          {/* Desktop Command Search Trigger */}
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            className={cn(
+              'hidden md:flex items-center justify-between gap-3 h-10 w-full max-w-md px-3.5 rounded-full',
+              'bg-[#0D0D10] border border-white/[0.09] hover:border-white/[0.18] transition-colors cursor-pointer text-left',
             )}
-          </Box>
-          <Box sx={{ p: 1.25, borderTop: `1px solid ${theme.palette.divider}`, display: 'flex', flexDirection: 'column', gap: 0.75 }}>
-            <Button
-              size="small"
-              fullWidth
-              variant="contained"
-              className="glass-emerald-active"
-              onClick={() => {
-                handleNotifClose();
-                router.push('/notifications');
-              }}
-              sx={{ fontSize: '0.75rem', fontWeight: 700, color: '#FFFFFF', textTransform: 'none', py: 0.6 }}
-            >
-              View All Notifications
-            </Button>
-            <Button
-              size="small"
-              fullWidth
-              onClick={handleClearNotifs}
-              sx={{ fontSize: '0.725rem', color: 'text.secondary', textTransform: 'none', py: 0.4 }}
-            >
-              Clear all notifications
-            </Button>
-          </Box>
-        </Menu>
-      </Toolbar>
+          >
+            <span className="flex items-center gap-2.5 text-[13px] text-[#71717A] truncate">
+              <Search className="h-4 w-4 text-[#71717A] shrink-0" />
+              <span>Search expenses, groups...</span>
+            </span>
+            <kbd className="inline-flex items-center gap-0.5 rounded-md border border-white/[0.12] bg-white/[0.05] px-1.5 py-0.5 text-[10px] font-mono text-[#A1A1AA]">
+              ⌘K
+            </kbd>
+          </button>
 
-      {/* Elastic Command Palette / Global Search Modal */}
+          {/* Right Controls */}
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Mobile Search Button */}
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Search expenses, groups, friends"
+              className="flex md:hidden h-9 w-9 items-center justify-center rounded-xl bg-[#0D0D10] border border-white/[0.09] text-[#A1A1AA] hover:text-[#F5F5F7] transition-colors cursor-pointer"
+            >
+              <Search className="h-4 w-4" />
+            </button>
+
+            {/* Desktop Quick Expense Button */}
+            <Link
+              href={routes.expenseNew}
+              className="hidden sm:inline-flex md:hidden items-center gap-1.5 h-9 px-3 rounded-xl bg-[#10B981]/15 border border-[#10B981]/35 text-[#34D399] text-xs font-semibold hover:bg-[#10B981]/22 transition-colors"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Expense</span>
+            </Link>
+
+            {/* Notifications Menu */}
+            <div ref={notifRef} className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setProfileOpen(false);
+                  setNotifOpen((prev) => !prev);
+                }}
+                aria-label="Open notifications"
+                aria-expanded={notifOpen}
+                className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-[#0D0D10] border border-white/[0.09] text-[#A1A1AA] hover:text-[#F5F5F7] hover:border-white/[0.18] transition-colors cursor-pointer"
+              >
+                <Bell className="h-4 w-4" />
+                {unreadCount > 0 ? (
+                  <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#10B981] px-1 text-[10px] font-bold text-[#04110B] tabular-nums">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                ) : null}
+              </button>
+
+              {notifOpen ? (
+                <div className="absolute right-0 mt-2 w-[310px] sm:w-[376px] rounded-2xl bg-[#101014] border border-white/[0.12] shadow-[0_24px_48px_-8px_rgba(0,0,0,0.85)] overflow-hidden z-50">
+                  <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.08]">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-semibold text-[#F5F5F7]">
+                        Notifications
+                      </span>
+                      {unreadCount > 0 ? (
+                        <span className="rounded-full bg-[#10B981]/15 border border-[#10B981]/30 px-2 py-0.5 text-[10px] font-semibold text-[#34D399] tabular-nums">
+                          {unreadCount} new
+                        </span>
+                      ) : null}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleMarkAllRead}
+                      title="Mark all as read"
+                      aria-label="Mark all notifications as read"
+                      className="flex h-7 w-7 items-center justify-center rounded-lg text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.06] transition-colors cursor-pointer"
+                    >
+                      <CheckCheck className="h-4 w-4" />
+                    </button>
+                  </div>
+
+                  <div className="max-h-80 overflow-y-auto divide-y divide-white/[0.06]">
+                    {notifications.length === 0 ? (
+                      <div className="py-8 px-4 text-center text-xs text-[#71717A]">
+                        All caught up. No pending notifications.
+                      </div>
+                    ) : (
+                      notifications.map((item) => (
+                        <div
+                          key={item.id}
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => handleNotifClick(item)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') handleNotifClick(item);
+                          }}
+                          className={cn(
+                            'flex items-start gap-3 px-4 py-3 text-left transition-colors cursor-pointer hover:bg-white/[0.04]',
+                            !item.isRead && 'bg-[#10B981]/[0.05]',
+                          )}
+                        >
+                          {renderNotifIcon(item.type)}
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span
+                                className={cn(
+                                  'text-xs truncate',
+                                  item.isRead
+                                    ? 'font-medium text-[#E4E4E7]'
+                                    : 'font-semibold text-[#F5F5F7]',
+                                )}
+                              >
+                                {item.title}
+                              </span>
+                              <span className="text-[10px] text-[#71717A] tabular-nums shrink-0">
+                                {item.time}
+                              </span>
+                            </div>
+                            <p className="mt-0.5 text-[11.5px] text-[#A1A1AA] leading-snug line-clamp-2">
+                              {item.message}
+                            </p>
+                            {item.type === 'GROUP_INVITE' &&
+                            !item.isRead &&
+                            item.data?.groupId ? (
+                              <div className="mt-2 flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={(e) => handleApproveJoin(e, item)}
+                                  className="rounded-lg bg-[#10B981] px-2.5 py-1 text-[11px] font-semibold text-[#04110B] hover:bg-[#34D399] cursor-pointer"
+                                >
+                                  Approve
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={(e) => handleRejectJoin(e, item)}
+                                  className="rounded-lg border border-white/[0.14] px-2.5 py-1 text-[11px] font-medium text-[#A1A1AA] hover:text-[#F5F5F7] cursor-pointer"
+                                >
+                                  Decline
+                                </button>
+                              </div>
+                            ) : null}
+                          </div>
+                          {!item.isRead ? (
+                            <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#10B981] shrink-0" />
+                          ) : null}
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  <div className="p-2.5 border-t border-white/[0.08] space-y-1.5 bg-[#0B0B0E]">
+                    <Link
+                      href={routes.notifications}
+                      onClick={() => setNotifOpen(false)}
+                      className="flex h-8 w-full items-center justify-center rounded-full bg-[#10B981] text-[#04110B] text-xs font-semibold hover:bg-[#34D399] transition-colors"
+                    >
+                      View All Notifications
+                    </Link>
+                    {notifications.length > 0 ? (
+                      <button
+                        type="button"
+                        onClick={handleClearNotifs}
+                        className="w-full py-1 text-[11px] font-medium text-[#71717A] hover:text-[#A1A1AA] transition-colors cursor-pointer"
+                      >
+                        Clear all notifications
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+
+            {/* User Profile Menu */}
+            <div ref={profileRef} className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setNotifOpen(false);
+                  setProfileOpen((prev) => !prev);
+                }}
+                aria-label="Open account menu"
+                aria-expanded={profileOpen}
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-[#141418] border border-white/[0.14] hover:border-[#10B981]/50 text-xs font-bold text-[#F5F5F7] transition-colors cursor-pointer overflow-hidden"
+              >
+                <span>{initial}</span>
+              </button>
+
+              {profileOpen ? (
+                <div className="absolute right-0 mt-2 w-60 rounded-2xl bg-[#101014] border border-white/[0.12] shadow-[0_24px_48px_-8px_rgba(0,0,0,0.85)] overflow-hidden z-50">
+                  <div className="px-4 py-3 border-b border-white/[0.08]">
+                    <div className="text-sm font-semibold text-[#F5F5F7] truncate">
+                      {displayName}
+                    </div>
+                    {displayEmail ? (
+                      <div className="text-[11px] text-[#71717A] truncate">
+                        {displayEmail}
+                      </div>
+                    ) : null}
+                  </div>
+
+                  <div className="p-1.5 space-y-0.5">
+                    <Link
+                      href={routes.settings()}
+                      onClick={() => setProfileOpen(false)}
+                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-[#E4E4E7] hover:bg-white/[0.06] transition-colors"
+                    >
+                      <Settings className="h-4 w-4 text-[#71717A]" />
+                      <span>Settings & UPI</span>
+                    </Link>
+
+                    <Link
+                      href={routes.reports}
+                      onClick={() => setProfileOpen(false)}
+                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-[#E4E4E7] hover:bg-white/[0.06] transition-colors"
+                    >
+                      <BarChart3 className="h-4 w-4 text-[#71717A]" />
+                      <span>Reports & Exports</span>
+                    </Link>
+
+                    {profile?.isAdmin ? (
+                      <Link
+                        href="/admin"
+                        onClick={() => setProfileOpen(false)}
+                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-[#E4E4E7] hover:bg-white/[0.06] transition-colors"
+                      >
+                        <Shield className="h-4 w-4 text-[#71717A]" />
+                        <span>Admin Console</span>
+                      </Link>
+                    ) : null}
+                  </div>
+
+                  <div className="p-1.5 border-t border-white/[0.08]">
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-semibold text-[#FB7185] hover:bg-[#FB7185]/10 transition-colors cursor-pointer"
+                    >
+                      <LogOut className="h-4 w-4" />
+                      <span>Sign Out</span>
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      </header>
+
       <GlobalSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
-    </AppBar>
+    </>
   );
 }

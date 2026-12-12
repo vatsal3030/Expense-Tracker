@@ -3,23 +3,59 @@
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 
-export interface InputProps
-  extends React.InputHTMLAttributes<HTMLInputElement> {}
+export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
+  leadingIcon?: React.ReactNode;
+  trailingElement?: React.ReactNode;
+  error?: boolean;
+  containerClassName?: string;
+}
 
 const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ className, type, ...props }, ref) => {
+  ({ className, type = 'text', leadingIcon, trailingElement, error, containerClassName, ...props }, ref) => {
+    if (!leadingIcon && !trailingElement) {
+      return (
+        <input
+          ref={ref}
+          type={type}
+          className={cn(
+            'flex h-11 w-full rounded-xl bg-[#141418] px-3.5 text-sm text-[#F5F5F7] placeholder:text-[#71717A]',
+            'border transition-colors duration-150',
+            error
+              ? 'border-[#FB7185]/60 focus:border-[#FB7185] focus:ring-2 focus:ring-[#FB7185]/20'
+              : 'border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:ring-2 focus:ring-[#10B981]/20',
+            'focus:outline-none focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50',
+            className,
+          )}
+          {...props}
+        />
+      );
+    }
+
     return (
-      <input
-        type={type}
+      <div
         className={cn(
-          'flex h-10 w-full rounded-xl border border-white/10 bg-black/30 px-3.5 py-2 text-sm text-slate-100 placeholder:text-slate-500 shadow-[inset_0_2px_4px_rgba(0,0,0,0.45),inset_0_-1px_0_rgba(255,255,255,0.05)] backdrop-blur-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/35 focus-visible:border-emerald-500 disabled:cursor-not-allowed disabled:opacity-50 transition-all',
-          className
+          'flex h-11 w-full items-center gap-2 rounded-xl bg-[#141418] px-3',
+          'border transition-colors duration-150',
+          error
+            ? 'border-[#FB7185]/60 focus-within:border-[#FB7185] focus-within:ring-2 focus-within:ring-[#FB7185]/20'
+            : 'border-white/[0.10] hover:border-white/[0.18] focus-within:border-[#10B981]/60 focus-within:ring-2 focus-within:ring-[#10B981]/20',
+          containerClassName,
         )}
-        ref={ref}
-        {...props}
-      />
+      >
+        {leadingIcon ? <span className="text-[#71717A] shrink-0">{leadingIcon}</span> : null}
+        <input
+          ref={ref}
+          type={type}
+          className={cn(
+            'h-full w-full min-w-0 bg-transparent text-sm text-[#F5F5F7] placeholder:text-[#71717A] focus:outline-none focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50',
+            className,
+          )}
+          {...props}
+        />
+        {trailingElement ? <span className="shrink-0">{trailingElement}</span> : null}
+      </div>
     );
-  }
+  },
 );
 Input.displayName = 'Input';
 

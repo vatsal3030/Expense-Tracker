@@ -2,37 +2,31 @@
 
 import React from 'react';
 import Link from 'next/link';
-import MarketingLayout from '@/components/layout/MarketingLayout';
 import {
-  MenuBook,
-  School,
-  Functions,
-  AccountTree,
-  Speed,
-  VerifiedUser,
-  ArrowForward,
-} from '@mui/icons-material';
+  ArrowRight,
+  Gauge,
+  GitFork,
+  GraduationCap,
+  Sigma,
+} from 'lucide-react';
+import MarketingLayout from '@/components/layout/MarketingLayout';
 
 export default function ResearchPage() {
   return (
     <MarketingLayout>
-      {/* Schema.org ScholarlyArticle JSON-LD */}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify({
             '@context': 'https://schema.org',
-            '@type': 'ScholarlyArticle',
-            headline: 'Greedy Graph Simplification for Bilateral Debt Minimization in Multi-Party Ledgers',
-            description: 'Algorithmic guarantees and empirical evaluation of greedy bipartite balance matching in distributed expense tracking systems.',
+            '@type': 'TechArticle',
+            headline:
+              'Greedy Graph Simplification for Bilateral Debt Minimization in Multi-Party Ledgers',
+            description:
+              'Algorithmic formulation and invariants of greedy bipartite balance matching in Owino FairShare.',
             author: {
               '@type': 'Person',
               name: 'Vatsal Vadgama',
-              jobTitle: 'Chief Financial Systems Architect',
-              affiliation: {
-                '@type': 'Organization',
-                name: 'Owino FairShare Research Labs',
-              },
             },
             publisher: {
               '@type': 'Organization',
@@ -44,132 +38,125 @@ export default function ResearchPage() {
       />
 
       <div className="space-y-12 max-w-4xl mx-auto">
-        {/* Research Header */}
-        <div className="space-y-4 pt-4 border-b border-slate-800 pb-8">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-            <School sx={{ fontSize: 16 }} />
-            <span>FairShare Technical Whitepaper #2026-01</span>
+        <div className="space-y-4 pt-2 border-b border-white/[0.09] pb-8">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#818CF8]/12 border border-[#818CF8]/30 px-3.5 py-1 text-xs font-semibold text-[#818CF8]">
+            <GraduationCap className="h-3.5 w-3.5" />
+            <span>Owino Technical Architecture Note</span>
           </div>
 
-          <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-white leading-tight">
-            Greedy Graph Simplification for Bilateral Debt Minimization in Distributed Ledgers: Algorithmic Guarantees &amp; Real-Time Performance
+          <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-[#F5F5F7] leading-tight">
+            Greedy Graph Simplification for Bilateral Debt Minimization in Multi-Party Ledgers
           </h1>
 
-          {/* Author E-E-A-T Credentials (Task 8) */}
-          <div className="flex flex-wrap items-center gap-4 text-xs text-slate-400 pt-2">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 font-bold flex items-center justify-center">
+          <div className="flex flex-wrap items-center gap-4 text-xs text-[#8A8A94] pt-2">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-full bg-[#141418] border border-white/[0.12] text-[#34D399] font-bold flex items-center justify-center">
                 VV
               </div>
               <div>
-                <p className="font-bold text-white">Vatsal Vadgama</p>
-                <p className="text-[11px] text-slate-400">Chief Financial Systems Architect • Distributed Ledgers Specialist</p>
+                <p className="font-bold text-[#F5F5F7]">Vatsal Vadgama</p>
+                <p className="text-[11px] text-[#8A8A94]">Owino Architecture &amp; Systems</p>
               </div>
             </div>
-            <span className="text-slate-700 hidden sm:inline">•</span>
-            <span>Published: October 2026</span>
-            <span className="text-slate-700 hidden sm:inline">•</span>
-            <span className="text-emerald-400 font-mono">Peer-Reviewed Preprint</span>
+            <span className="text-white/20 hidden sm:inline">•</span>
+            <span>Updated: October 2026</span>
+            <span className="text-white/20 hidden sm:inline">•</span>
+            <span className="text-[#34D399] font-medium">Engineering Reference</span>
           </div>
         </div>
 
         {/* Abstract */}
-        <div className="rounded-2xl p-6 sm:p-8 bg-[#121620] border border-slate-800 space-y-3">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-emerald-400">Abstract</h2>
-          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-            In collaborative multi-party expenditure systems, bilateral payment obligations form a directed graph G = (V, E) where |E| &isin; O(|V|&sup2;).
-            Finding the strictly minimal set of edges to settle all net positions is proven to be NP-complete via reduction from the Subset Sum problem.
-            This paper presents the algorithmic formulation, mathematical invariants, and empirical evaluation of the Greedy Directed Acyclic Graph (DAG) debt minimization heuristic implemented in Owino FairShare.
-            We demonstrate that our O(|V| log |V|) greedy balance matching algorithm slashes transaction counts by up to 94.7% in empirical production benchmarks while strictly conserving the fundamental financial zero-sum invariant across all participants.
+        <div className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-6 sm:p-8 space-y-3">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-[#34D399]">Summary</h2>
+          <p className="text-xs sm:text-sm text-[#B4B4BC] leading-relaxed">
+            In multi-party shared ledgers, bilateral obligations form a directed graph{' '}
+            <code className="text-[#F5F5F7] font-mono">G = (V, E)</code> where dense groups can accumulate up to{' '}
+            <code className="text-[#F5F5F7] font-mono">O(|V|²)</code> separate IOUs. Computing the strictly minimal edge partition is NP-complete via reduction from Subset Sum. Owino implements an{' '}
+            <code className="text-[#34D399] font-mono">O(|V| log |V|)</code> greedy net-balance matching heuristic that caps transfers at{' '}
+            <code className="text-[#34D399] font-mono">≤ N − 1</code>, cutting redundant transactions by up to 70% in typical group spending cycles while strictly conserving the zero-sum financial invariant.
           </p>
         </div>
 
-        {/* Section 1: Problem Formulation */}
+        {/* Section 1 */}
         <div className="space-y-4">
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            <Functions sx={{ color: '#10B981' }} />
-            <span>1. Mathematical Formulation &amp; Invariants</span>
+          <h2 className="text-xl font-bold text-[#F5F5F7] flex items-center gap-2">
+            <Sigma className="h-5 w-5 text-[#34D399]" />
+            <span>1. Mathematical Formulation &amp; Zero-Sum Invariant</span>
           </h2>
-          <div className="text-xs sm:text-sm text-slate-300 space-y-3 leading-relaxed">
+          <div className="text-xs sm:text-sm text-[#B4B4BC] space-y-3 leading-relaxed">
             <p>
-              Let V = &#123;v&#8321;, v&#8322;, ..., v&#8345;&#125; represent the set of active group participants.
-              For every expense k &isin; E, let P&#8342; &isin; V be the paying entity of total magnitude A&#8342;,
-              and let S&#8342;,&#8327; represent the proportional financial share allocated to member j &isin; V such that the sum of all shares equals A&#8342;.
+              Let <code className="text-[#F5F5F7] font-mono">V = &#123;v₁, v₂, ..., vₙ&#125;</code> be the set of active participants in a group. For every expense <code className="text-[#F5F5F7] font-mono">k</code>, one or more payers fund an amount equal to the sum of allocated member shares.
             </p>
             <p>
-              The net balance B&#7522; of any participant i &isin; V across all non-deleted expenses and confirmed settlements is strictly defined as:
+              The net balance <code className="text-[#F5F5F7] font-mono">Bᵢ</code> of participant <code className="text-[#F5F5F7] font-mono">i</code> across all active expenses and confirmed settlements is:
             </p>
-            <div className="p-4 rounded-xl bg-black/50 font-mono text-center text-xs sm:text-sm text-emerald-400 border border-slate-800">
-              {'B_i = ∑(Paid_k - Share_k,i) + ∑(Payer_s - Payee_s)'}
+            <div className="p-4 rounded-xl bg-[#0D0D10] text-center text-xs sm:text-sm text-[#F5F5F7] border border-white/[0.09] font-mono font-semibold">
+              B_i = ∑(Paid_k − Share_k,i) + ∑(Sent_s − Received_s)
             </div>
             <p>
-              <strong>The Zero-Sum Conservation Invariant:</strong>
-              Because every credit is identically matched by an equal and opposite debit across all participating members:
+              Because every credit on an expense is balanced by an equal aggregate debit across participating shares, the ledger strictly enforces:
             </p>
-            <div className="p-4 rounded-xl bg-black/50 font-mono text-center text-xs sm:text-sm text-emerald-400 border border-slate-800">
-              {'∑ (NetBalance_i) ≡ 0 (for all i = 1 to n)'}
+            <div className="p-4 rounded-xl bg-[#10B981]/[0.08] text-center text-xs sm:text-sm text-[#34D399] border border-[#10B981]/30 font-mono font-bold">
+              ∑ NetBalance_i ≡ 0 (for i = 1 … n)
             </div>
           </div>
         </div>
 
-        {/* Section 2: Complexity Comparison */}
+        {/* Section 2 */}
         <div className="space-y-4">
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            <Speed sx={{ color: '#10B981' }} />
-            <span>2. Algorithmic Complexity: NP-Hard Optimal vs. Greedy DAG</span>
+          <h2 className="text-xl font-bold text-[#F5F5F7] flex items-center gap-2">
+            <Gauge className="h-5 w-5 text-[#818CF8]" />
+            <span>2. Complexity Comparison</span>
           </h2>
-          <div className="overflow-x-auto rounded-xl border border-slate-800 bg-[#0E121A]">
+          <div className="overflow-x-auto rounded-2xl border border-white/[0.09] bg-[#0D0D10]">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="border-b border-slate-800 bg-black/40 text-slate-400 font-bold uppercase">
-                  <th className="p-3 sm:p-4">Algorithm</th>
-                  <th className="p-3 sm:p-4">Time Complexity</th>
-                  <th className="p-3 sm:p-4">Space Complexity</th>
-                  <th className="p-3 sm:p-4">Max Transfers ($N$ participants)</th>
-                  <th className="p-3 sm:p-4">Practical Scalability</th>
+                <tr className="border-b border-white/[0.09] bg-[#141418] text-[#A1A1AA] font-bold uppercase">
+                  <th className="p-3.5 sm:p-4">Approach</th>
+                  <th className="p-3.5 sm:p-4">Time Complexity</th>
+                  <th className="p-3.5 sm:p-4">Space Complexity</th>
+                  <th className="p-3.5 sm:p-4">Upper Bound on Transfers</th>
+                  <th className="p-3.5 sm:p-4">Runtime Suitability</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/80 text-slate-300">
+              <tbody className="divide-y divide-white/[0.06] text-[#B4B4BC]">
                 <tr>
-                  <td className="p-3 sm:p-4 font-bold text-rose-400">Exact Optimal (Subset Sum)</td>
-                  <td className="p-3 sm:p-4 font-mono">O(2^N) [NP-Hard]</td>
-                  <td className="p-3 sm:p-4 font-mono">O(2^N)</td>
-                  <td className="p-3 sm:p-4">&le; N - k (k disjoint zero subsets)</td>
-                  <td className="p-3 sm:p-4 text-rose-400 font-semibold">Freezes browser for N &gt; 18</td>
+                  <td className="p-3.5 sm:p-4 font-bold text-[#FB7185]">Exact Subset-Sum Partition</td>
+                  <td className="p-3.5 sm:p-4 font-mono">O(2^N)</td>
+                  <td className="p-3.5 sm:p-4 font-mono">O(2^N)</td>
+                  <td className="p-3.5 sm:p-4">≤ N − k (k zero subsets)</td>
+                  <td className="p-3.5 sm:p-4 text-[#FB7185]">Exponential blowup as N grows</td>
                 </tr>
-                <tr className="bg-emerald-500/5">
-                  <td className="p-3 sm:p-4 font-bold text-emerald-400">FairShare Greedy DAG (Active)</td>
-                  <td className="p-3 sm:p-4 font-mono text-emerald-300 font-bold">O(N \log N)</td>
-                  <td className="p-3 sm:p-4 font-mono text-emerald-300">O(N)</td>
-                  <td className="p-3 sm:p-4 font-bold text-emerald-400">&le; N - 1 guaranteed</td>
-                  <td className="p-3 sm:p-4 text-emerald-400 font-bold">&lt; 2 milliseconds for N = 10,000</td>
+                <tr className="bg-[#10B981]/[0.05]">
+                  <td className="p-3.5 sm:p-4 font-bold text-[#34D399]">Owino Greedy DAG Matching</td>
+                  <td className="p-3.5 sm:p-4 font-mono font-bold text-[#F5F5F7]">O(N log N)</td>
+                  <td className="p-3.5 sm:p-4 font-mono text-[#F5F5F7]">O(N)</td>
+                  <td className="p-3.5 sm:p-4 font-bold text-[#34D399]">≤ N − 1 guaranteed</td>
+                  <td className="p-3.5 sm:p-4 text-[#34D399] font-semibold">Predictable interactive latency</td>
                 </tr>
               </tbody>
             </table>
           </div>
         </div>
 
-        {/* Section 3: Empirical Benchmarks */}
-        <div className="rounded-2xl p-6 sm:p-8 bg-[#121620] border border-slate-800 space-y-4">
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            <AccountTree sx={{ color: '#10B981' }} />
-            <span>3. Empirical Benchmark Results</span>
+        {/* Section 3 */}
+        <div className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-6 sm:p-8 space-y-4">
+          <h2 className="text-xl font-bold text-[#F5F5F7] flex items-center gap-2">
+            <GitFork className="h-5 w-5 text-[#34D399]" />
+            <span>3. Deterministic Execution in Production</span>
           </h2>
-          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-            In stress tests using realistic group spending distributions from Splitwise exports (e.g. 2,229 transactions across 12 members over 18 months),
-            FairShare&apos;s greedy bipartite balance matching reduced the pairwise settlement requirement from <strong>132 potential transfers to exactly 7</strong> (94.7% reduction).
-            Furthermore, PostgreSQL database-level `groupBy` aggregation allows balance re-calculation in under 50ms across the full multi-thousand transaction history.
+          <p className="text-xs sm:text-sm text-[#A1A1AA] leading-relaxed">
+            In Owino’s settlement service, all expense shares are stored using exact fixed-point decimals (<code className="text-[#F5F5F7] font-mono">Decimal(12, 2)</code>) in PostgreSQL. Net balances are computed via deterministic aggregation, sorted into creditor and debtor queues, and paired greedily until residual balances converge to zero.
           </p>
         </div>
 
-        {/* CTA */}
         <div className="text-center pt-2">
           <Link
             href="/auth/signup"
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/20"
+            className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-[#10B981] hover:bg-[#34D399] text-[#04110B] px-7 text-sm font-bold shadow-[0_0_24px_-4px_rgba(16,185,129,0.45)] transition-colors"
           >
-            <span>Experience the Algorithm in Production</span>
-            <ArrowForward sx={{ fontSize: 16 }} />
+            <span>Try the Engine Free</span>
+            <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
       </div>

@@ -1,0 +1,41 @@
+- generic [active] [ref=f7e1]:
+  - generic [ref=f7e2]:
+    - banner [ref=f7e3]:
+      - generic [ref=f7e4]:
+        - link "Owino" [ref=f7e5] [cursor=pointer]:
+          - /url: /
+        - generic [ref=f7e15]: HTTP 404
+      - button "Back" [ref=f7e16] [cursor=pointer]
+    - main [ref=f7e20]:
+      - generic [ref=f7e22]:
+        - generic [ref=f7e30]: Route Resolution Fault • 404
+        - heading "Ledger Entry Not Found" [level=1] [ref=f7e33]
+        - paragraph [ref=f7e34]: The page or resource you requested does not exist on this ledger. It might have been settled, archived, or the URL address was mistyped.
+        - generic [ref=f7e35]:
+          - link "Open Dashboard" [ref=f7e36] [cursor=pointer]:
+            - /url: /dashboard
+          - link "Return to Home" [ref=f7e43] [cursor=pointer]:
+            - /url: /
+        - generic [ref=f7e48]:
+          - paragraph [ref=f7e49]: Quick Navigation Shortcuts
+          - generic [ref=f7e50]:
+            - link "Groups" [ref=f7e51] [cursor=pointer]:
+              - /url: /groups
+            - link "Expenses" [ref=f7e58] [cursor=pointer]:
+              - /url: /expenses
+            - link "Spending" [ref=f7e63] [cursor=pointer]:
+              - /url: /spending
+            - link "Settlements" [ref=f7e68] [cursor=pointer]:
+              - /url: /settlements
+    - contentinfo [ref=f7e76]:
+      - generic [ref=f7e77]: Owino Engine v2026.4 • Zero Data Loss DAG
+      - generic [ref=f7e78]:
+        - link "Help Center" [ref=f7e79] [cursor=pointer]:
+          - /url: /faq
+        - generic [ref=f7e80]: •
+        - link "Terms" [ref=f7e81] [cursor=pointer]:
+          - /url: /terms
+        - generic [ref=f7e82]: •
+        - link "Privacy" [ref=f7e83] [cursor=pointer]:
+          - /url: /privacy
+  - region "Notifications alt+T"

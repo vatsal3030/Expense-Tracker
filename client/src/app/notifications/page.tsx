@@ -1,547 +1,621 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
-import {
-  Box,
-  Typography,
-  Card,
-  CardContent,
-  Button,
-  IconButton,
-  Chip,
-  Tabs,
-  Tab,
-  Avatar,
-  Badge,
-  Skeleton,
-  Tooltip,
-  Snackbar,
-  Alert,
-  Divider,
-  useTheme,
-  useMediaQuery,
-  alpha,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-} from '@mui/material';
-import {
-  Notifications as NotificationsIcon,
-  DoneAll,
-  Delete,
-  CheckCircle,
-  AccountBalanceWallet,
-  PersonAdd,
-  Group as GroupIcon,
-  ReceiptLong,
-  Info,
-  Close,
-  ArrowForward,
-  FilterList,
-} from '@mui/icons-material';
-import AppLayout from '@/components/layout/AppLayout';
-import { useAuth } from '@/providers/AuthProvider';
-import { notificationApi } from '@/lib/api';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  AlertTriangle,
+  Bell,
+  Check,
+  CheckCheck,
+  CheckCircle2,
+  Handshake,
+  Receipt,
+  Trash2,
+  UserPlus,
+  Users,
+  X,
+} from 'lucide-react';
+import AppLayout from '@/components/layout/AppLayout';
+import { PageHeader, HeaderActionButton } from '@/components/ui/PageHeader';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorState } from '@/components/ui/ErrorState';
+import { ListRowsSkeleton } from '@/components/ui/Skeletons';
+import Sheet from '@/components/ui/Sheet';
+import { showToast } from '@/components/feedback/Toast';
+import { useAuth } from '@/providers/AuthProvider';
+import { invalidateAppQueries } from '@/providers/QueryProvider';
+import { groupApi, notificationApi } from '@/lib/api';
+import { triggerDataRefresh, useDataRefresh } from '@/lib/events';
+import { routes } from '@/lib/routes';
+import { cn } from '@/lib/utils';
+
+type NotificationFilter = 'all' | 'unread';
+
+interface NotificationRecord {
+  id: string;
+  type: string;
+  title?: string | null;
+  message: string;
+  isRead: boolean;
+  createdAt: string;
+  data?: {
+    groupId?: string;
+    requesterId?: string;
+    friendshipId?: string;
+    settlementId?: string;
+    expenseId?: string;
+  } | null;
+}
+
+interface NotificationsPayload {
+  notifications: NotificationRecord[];
+  unreadCount: number;
+}
+
+function formatNotifTimestamp(dateStr: string): string {
+  const date = new Date(dateStr);
+  if (Number.isNaN(date.getTime())) return '';
+  const diffSecs = Math.floor((Date.now() - date.getTime()) / 1000);
+  if (diffSecs < 60) return 'Just now';
+  const mins = Math.floor(diffSecs / 60);
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return date.toLocaleString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+}
+
+function resolveNotificationTarget(item: NotificationRecord): string | null {
+  if (item.data?.groupId) return routes.groupDetail(item.data.groupId);
+  if (item.data?.expenseId) return routes.expenseDetail(item.data.expenseId);
+  if (item.type === 'FRIEND_REQUEST') return `${routes.friends}?tab=incoming`;
+  if (item.type?.includes('FRIEND')) return routes.friends;
+  if (item.type?.includes('SETTLEMENT')) return routes.settlements;
+  if (item.type?.includes('EXPENSE')) return routes.expenses;
+  if (item.type?.includes('BUDGET')) return routes.budgets;
+  if (item.type?.includes('RECURRING')) return routes.recurring;
+  if (item.type?.includes('GROUP')) return routes.groups;
+  return null;
+}
+
+function renderNotifBadge(type: string) {
+  if (type === 'FRIEND_REQUEST') {
+    return (
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#10B981]/12 border border-[#10B981]/30 text-[#34D399]">
+        <UserPlus className="h-4 w-4" />
+      </span>
+    );
+  }
+  if (type === 'SETTLEMENT_CONFIRMED') {
+    return (
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#10B981]/12 border border-[#10B981]/30 text-[#34D399]">
+        <CheckCircle2 className="h-4 w-4" />
+      </span>
+    );
+  }
+  if (type.includes('SETTLEMENT')) {
+    return (
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FBBF24]/12 border border-[#FBBF24]/30 text-[#FBBF24]">
+        <Handshake className="h-4 w-4" />
+      </span>
+    );
+  }
+  if (type.includes('GROUP')) {
+    return (
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#818CF8]/12 border border-[#818CF8]/30 text-[#818CF8]">
+        <Users className="h-4 w-4" />
+      </span>
+    );
+  }
+  if (type.includes('BUDGET')) {
+    return (
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FB7185]/12 border border-[#FB7185]/30 text-[#FB7185]">
+        <AlertTriangle className="h-4 w-4" />
+      </span>
+    );
+  }
+  if (type.includes('EXPENSE') || type.includes('RECURRING')) {
+    return (
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FBBF24]/12 border border-[#FBBF24]/30 text-[#FBBF24]">
+        <Receipt className="h-4 w-4" />
+      </span>
+    );
+  }
+  return (
+    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] border border-white/[0.10] text-[#A1A1AA]">
+      <Bell className="h-4 w-4" />
+    </span>
+  );
+}
 
 export default function NotificationsPage() {
-  const theme = useTheme();
-  const isLight = theme.palette.mode === 'light';
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { user, profile, loading: authLoading } = useAuth();
 
-  const [notifications, setNotifications] = useState<any[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const [filter, setFilter] = useState<NotificationFilter>('all');
+  const [clearSheetOpen, setClearSheetOpen] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [clearingAll, setClearingAll] = useState(false);
+  const [markingAll, setMarkingAll] = useState(false);
 
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem('fairshare_cached_notifications');
-      if (saved) setNotifications(JSON.parse(saved));
-    } catch {}
-  }, []);
-  const [tab, setTab] = useState(0); // 0 = All, 1 = Unread, 2 = Friends, 3 = Settlements, 4 = Groups/Expenses
-  const [clearDialogOpen, setClearDialogOpen] = useState(false);
-  const [toastMessage, setToastMessage] = useState('');
-  const [toastSeverity, setToastSeverity] = useState<'success' | 'info' | 'error'>('success');
+  const profileId = profile?.id;
+  const queryKey = useMemo(
+    () => ['notifications', profileId] as const,
+    [profileId],
+  );
 
-  const hasLoadedRef = useRef(false);
-  const isFetchingRef = useRef(false);
-
-  useEffect(() => {
-    if (!authLoading && !user) {
-      router.push('/auth/login');
-    }
-  }, [user?.id, authLoading, router]);
-
-  useEffect(() => {
-    if (user?.id && !hasLoadedRef.current) {
-      hasLoadedRef.current = true;
-      fetchNotifications();
-    }
-  }, [user?.id]);
-
-  const fetchNotifications = async () => {
-    if (isFetchingRef.current) return;
-    isFetchingRef.current = true;
-    try {
+  const notificationsQuery = useQuery<NotificationsPayload>({
+    queryKey,
+    enabled: Boolean(profileId),
+    queryFn: async () => {
       const res = await notificationApi.list(100);
       const data = res.data?.data;
-      setNotifications(data?.notifications || []);
-      setUnreadCount(data?.unreadCount || 0);
-    } catch (err) {
-      console.error('Failed to load notifications:', err);
-    } finally {
-      isFetchingRef.current = false;
-      setLoading(false);
+      const list = Array.isArray(data?.notifications)
+        ? (data.notifications as NotificationRecord[])
+        : [];
+      const unreadCount =
+        typeof data?.unreadCount === 'number'
+          ? data.unreadCount
+          : list.filter((n) => !n.isRead).length;
+      return { notifications: list, unreadCount };
+    },
+  });
+
+  useDataRefresh(
+    useCallback(() => {
+      void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    }, [queryClient]),
+  );
+
+  const notifications = useMemo(
+    () => notificationsQuery.data?.notifications ?? [],
+    [notificationsQuery.data?.notifications],
+  );
+  const unreadCount = useMemo(
+    () =>
+      notificationsQuery.data?.unreadCount ??
+      notifications.filter((n) => !n.isRead).length,
+    [notificationsQuery.data?.unreadCount, notifications],
+  );
+
+  const filteredNotifications = useMemo(() => {
+    if (filter === 'unread') {
+      return notifications.filter((n) => !n.isRead);
     }
+    return notifications;
+  }, [notifications, filter]);
+
+  const updateCache = (
+    updater: (prev: NotificationsPayload) => NotificationsPayload,
+  ) => {
+    queryClient.setQueryData<NotificationsPayload>(queryKey, (prev) =>
+      updater(prev ?? { notifications: [], unreadCount: 0 }),
+    );
   };
 
-  const handleMarkAsRead = async (id: string) => {
-    const prevNotifications = [...notifications];
-    const prevCount = unreadCount;
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
-    );
-    setUnreadCount((prev) => Math.max(0, prev - 1));
+  const handleMarkAsRead = async (item: NotificationRecord) => {
+    if (item.isRead) return;
+    const prev = queryClient.getQueryData<NotificationsPayload>(queryKey);
+    updateCache((cur) => ({
+      notifications: cur.notifications.map((n) =>
+        n.id === item.id ? { ...n, isRead: true } : n,
+      ),
+      unreadCount: Math.max(0, cur.unreadCount - 1),
+    }));
 
     try {
-      await notificationApi.markRead(id);
-    } catch (err) {
-      console.error('Failed to mark as read:', err);
-      setNotifications(prevNotifications);
-      setUnreadCount(prevCount);
+      await notificationApi.markRead(item.id);
+      await invalidateAppQueries([['header-notifications']]);
+    } catch {
+      if (prev) queryClient.setQueryData(queryKey, prev);
     }
   };
 
   const handleMarkAllRead = async () => {
-    const prevNotifications = [...notifications];
-    const prevCount = unreadCount;
-    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
-    setUnreadCount(0);
-    setToastSeverity('success');
-    setToastMessage('All notifications marked as read.');
+    const prev = queryClient.getQueryData<NotificationsPayload>(queryKey);
+    setMarkingAll(true);
+    updateCache((cur) => ({
+      notifications: cur.notifications.map((n) => ({ ...n, isRead: true })),
+      unreadCount: 0,
+    }));
 
     try {
       await notificationApi.markAllRead();
-    } catch (err) {
-      console.error('Failed to mark all read:', err);
-      setNotifications(prevNotifications);
-      setUnreadCount(prevCount);
+      showToast('All notifications marked as read.', 'success');
+      triggerDataRefresh({ type: 'notification' });
+      await invalidateAppQueries([['notifications'], ['header-notifications']]);
+    } catch {
+      if (prev) queryClient.setQueryData(queryKey, prev);
+      showToast('Could not mark notifications as read.', 'error');
+    } finally {
+      setMarkingAll(false);
     }
   };
 
-  const handleDeleteItem = async (id: string, wasUnread: boolean) => {
-    const prevNotifications = [...notifications];
-    const prevCount = unreadCount;
-    setNotifications((prev) => prev.filter((n) => n.id !== id));
-    if (wasUnread) setUnreadCount((prev) => Math.max(0, prev - 1));
-    setToastSeverity('info');
-    setToastMessage('Notification removed.');
+  const handleDelete = async (
+    e: React.MouseEvent,
+    item: NotificationRecord,
+  ) => {
+    e.stopPropagation();
+    const prev = queryClient.getQueryData<NotificationsPayload>(queryKey);
+    setBusyId(item.id);
+    updateCache((cur) => ({
+      notifications: cur.notifications.filter((n) => n.id !== item.id),
+      unreadCount: !item.isRead
+        ? Math.max(0, cur.unreadCount - 1)
+        : cur.unreadCount,
+    }));
 
     try {
-      await notificationApi.delete(id);
-    } catch (err) {
-      console.error('Failed to delete notification:', err);
-      setNotifications(prevNotifications);
-      setUnreadCount(prevCount);
+      await notificationApi.delete(item.id);
+      showToast('Notification removed.', 'info');
+      triggerDataRefresh({ type: 'notification' });
+      await invalidateAppQueries([['notifications'], ['header-notifications']]);
+    } catch {
+      if (prev) queryClient.setQueryData(queryKey, prev);
+      showToast('Failed to remove notification.', 'error');
+    } finally {
+      setBusyId(null);
     }
   };
 
   const handleClearAll = async () => {
-    const prevNotifications = [...notifications];
-    const prevCount = unreadCount;
-    setNotifications([]);
-    setUnreadCount(0);
-    setClearDialogOpen(false);
-    setToastSeverity('info');
-    setToastMessage('All notifications cleared.');
+    const prev = queryClient.getQueryData<NotificationsPayload>(queryKey);
+    setClearingAll(true);
+    updateCache(() => ({ notifications: [], unreadCount: 0 }));
 
     try {
       await notificationApi.clear();
-    } catch (err) {
-      console.error('Failed to clear notifications:', err);
-      setNotifications(prevNotifications);
-      setUnreadCount(prevCount);
+      setClearSheetOpen(false);
+      showToast('All notifications cleared.', 'info');
+      triggerDataRefresh({ type: 'notification' });
+      await invalidateAppQueries([['notifications'], ['header-notifications']]);
+    } catch {
+      if (prev) queryClient.setQueryData(queryKey, prev);
+      showToast('Failed to clear notifications.', 'error');
+    } finally {
+      setClearingAll(false);
     }
   };
 
-  const filteredNotifications = useMemo(() => {
-    if (tab === 1) return notifications.filter((n) => !n.isRead);
-    if (tab === 2) return notifications.filter((n) => n.type === 'FRIEND_REQUEST');
-    if (tab === 3)
-      return notifications.filter(
-        (n) =>
-          n.type === 'SETTLEMENT_REQUEST' ||
-          n.type === 'SETTLEMENT_CONFIRMED' ||
-          n.type === 'SETTLEMENT_REJECTED'
-      );
-    if (tab === 4)
-      return notifications.filter(
-        (n) => n.type === 'EXPENSE_ADDED' || n.type === 'GROUP_INVITE'
-      );
-    return notifications;
-  }, [notifications, tab]);
+  const handleApproveJoin = async (
+    e: React.MouseEvent,
+    item: NotificationRecord,
+  ) => {
+    e.stopPropagation();
+    if (!item.data?.groupId || !item.data?.requesterId) return;
 
-  const getNotificationIcon = (type: string) => {
-    switch (type) {
-      case 'FRIEND_REQUEST':
-        return <PersonAdd sx={{ fontSize: 20, color: '#34D399' }} />;
-      case 'SETTLEMENT_REQUEST':
-      case 'SETTLEMENT_CONFIRMED':
-        return <AccountBalanceWallet sx={{ fontSize: 20, color: '#F59E0B' }} />;
-      case 'GROUP_INVITE':
-        return <GroupIcon sx={{ fontSize: 20, color: '#60A5FA' }} />;
-      case 'EXPENSE_ADDED':
-        return <ReceiptLong sx={{ fontSize: 20, color: '#A855F7' }} />;
-      default:
-        return <Info sx={{ fontSize: 20, color: '#9CA3AF' }} />;
+    setBusyId(item.id);
+    try {
+      await groupApi.addMember(item.data.groupId, {
+        userId: item.data.requesterId,
+      });
+      await notificationApi.markRead(item.id);
+      updateCache((cur) => ({
+        notifications: cur.notifications.map((n) =>
+          n.id === item.id
+            ? {
+                ...n,
+                isRead: true,
+                message: n.message.includes('(Approved)')
+                  ? n.message
+                  : `${n.message} (Approved)`,
+              }
+            : n,
+        ),
+        unreadCount: !item.isRead
+          ? Math.max(0, cur.unreadCount - 1)
+          : cur.unreadCount,
+      }));
+      showToast('Member request approved.', 'success');
+      triggerDataRefresh({ type: 'group' });
+      await invalidateAppQueries([
+        ['notifications'],
+        ['header-notifications'],
+        ['groups'],
+        ['group', item.data.groupId],
+      ]);
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { error?: string } } })?.response?.data
+          ?.error || 'Unable to approve member request.';
+      showToast(msg, 'error');
+    } finally {
+      setBusyId(null);
     }
   };
 
-  const handleActionClick = (n: any) => {
-    if (!n.isRead) handleMarkAsRead(n.id);
-    if (n.data?.groupId) {
-      router.push(`/groups/${n.data.groupId}`);
-      return;
-    }
-    switch (n.type) {
-      case 'FRIEND_REQUEST':
-      case 'FRIEND_ACCEPTED':
-        router.push('/friends');
-        break;
-      case 'SETTLEMENT_REQUEST':
-      case 'SETTLEMENT_CONFIRMED':
-        router.push('/settlements');
-        break;
-      case 'GROUP_INVITE':
-      case 'GROUP_JOINED':
-        if (n.data?.groupId) router.push(`/groups/${n.data.groupId}`);
-        else router.push('/groups');
-        break;
-      case 'EXPENSE_ADDED':
-      case 'EXPENSE_UPDATED':
-      case 'EXPENSE_DELETED':
-        router.push('/expenses');
-        break;
-      case 'BUDGET_WARNING':
-      case 'BUDGET_EXCEEDED':
-        router.push('/budgets');
-        break;
-      default:
-        if (n.type?.includes('GROUP')) router.push('/groups');
-        else if (n.type?.includes('EXPENSE')) router.push('/expenses');
-        else if (n.type?.includes('SETTLEMENT')) router.push('/settlements');
-        break;
+  const handleDeclineJoin = async (
+    e: React.MouseEvent,
+    item: NotificationRecord,
+  ) => {
+    e.stopPropagation();
+    setBusyId(item.id);
+    try {
+      await notificationApi.markRead(item.id);
+      updateCache((cur) => ({
+        notifications: cur.notifications.map((n) =>
+          n.id === item.id
+            ? {
+                ...n,
+                isRead: true,
+                message: n.message.includes('(Declined)')
+                  ? n.message
+                  : `${n.message} (Declined)`,
+              }
+            : n,
+        ),
+        unreadCount: !item.isRead
+          ? Math.max(0, cur.unreadCount - 1)
+          : cur.unreadCount,
+      }));
+      showToast('Join request declined.', 'info');
+      triggerDataRefresh({ type: 'notification' });
+      await invalidateAppQueries([['notifications'], ['header-notifications']]);
+    } catch {
+      showToast('Unable to update notification.', 'error');
+    } finally {
+      setBusyId(null);
     }
   };
 
+  const handleActionClick = async (item: NotificationRecord) => {
+    await handleMarkAsRead(item);
+    const target = resolveNotificationTarget(item);
+    if (target) router.push(target);
+  };
+
+  const filterOptions = useMemo(
+    () => [
+      { value: 'all' as const, label: 'All' },
+      {
+        value: 'unread' as const,
+        label: unreadCount > 0 ? `Unread (${unreadCount})` : 'Unread',
+      },
+    ],
+    [unreadCount],
+  );
+
+  const isBooting = authLoading || (Boolean(user) && !profileId);
+  const isLoading = isBooting || notificationsQuery.isLoading;
 
   return (
     <AppLayout>
-      <Box className="animate-fade-in" sx={{ pb: { xs: 8, sm: 6 }, width: '100%', maxWidth: '100%', minWidth: 0 }}>
-        {/* Header Row */}
-        <Box
-          sx={{
-            display: 'flex',
-            flexDirection: { xs: 'column', sm: 'row' },
-            justifyContent: 'space-between',
-            alignItems: { xs: 'flex-start', sm: 'center' },
-            mb: 3,
-            gap: 2,
-          }}
-        >
-          <Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 0.5 }}>
-              <NotificationsIcon sx={{ color: '#34D399', fontSize: { xs: 20, sm: 24 } }} />
-              <Typography fontWeight={700} sx={{ letterSpacing: '-0.025em', color: 'text.primary', fontSize: { xs: '1.2rem', sm: '1.45rem', md: '1.65rem' } }}>
-                Notification Center
-              </Typography>
-            </Box>
-            <Typography variant="body2" color="text.secondary" sx={{ letterSpacing: '-0.01em', fontSize: { xs: '0.8rem', sm: '0.875rem' } }}>
-              Real-time alerts for friend requests, settlement confirmations, and group bill splits
-            </Typography>
-          </Box>
-
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, width: { xs: '100%', sm: 'auto' } }}>
-            <Button
-              variant="outlined"
-              className="glass-tertiary"
-              startIcon={<DoneAll fontSize="small" />}
-              onClick={handleMarkAllRead}
-              disabled={unreadCount === 0}
-              sx={{
-                flex: { xs: 1, sm: 'none' },
-                borderRadius: 2.5,
-                px: 2,
-                py: 0.8,
-                fontWeight: 650,
-                fontSize: '0.8rem',
-                textTransform: 'none',
-                color: 'text.primary',
-                border: '1px solid rgba(255, 255, 255, 0.12)',
-              }}
-            >
-              Mark all read
-            </Button>
-            <Button
-              variant="text"
-              onClick={() => setClearDialogOpen(true)}
-              disabled={notifications.length === 0}
-              sx={{
-                flex: { xs: 1, sm: 'none' },
-                borderRadius: 2.5,
-                px: 1.5,
-                py: 0.8,
-                fontWeight: 600,
-                fontSize: '0.8rem',
-                textTransform: 'none',
-                color: 'text.secondary',
-                '&:hover': { color: '#FB7185', bgcolor: 'rgba(251, 113, 133, 0.08)' },
-              }}
-            >
-              Clear all
-            </Button>
-          </Box>
-        </Box>
-
-        {/* Tab Controls Capsule (Proper width on desktop) */}
-        <Box sx={{ mb: 3, display: 'flex', justifyContent: 'center' }}>
-          <Box
-            className="glass-control-surface"
-            sx={{
-              display: { xs: 'flex', sm: 'inline-flex' },
-              p: 0.5,
-              borderRadius: 3,
-              width: { xs: '100%', sm: 'auto' },
-              maxWidth: '100%',
-              overflowX: 'auto',
-              justifyContent: 'center',
-            }}
-          >
-            <Tabs
-              value={tab}
-              onChange={(_, v) => setTab(v)}
-              variant={isMobile ? 'scrollable' : 'standard'}
-              centered={!isMobile}
-              scrollButtons={false}
-              allowScrollButtonsMobile={isMobile}
-              sx={{
-                minHeight: 40,
-                width: { xs: '100%', sm: 'auto' },
-                '& .MuiTabs-flexContainer': {
-                  justifyContent: 'center',
-                },
-                '& .MuiTabs-indicator': {
-                  height: '100%',
-                  borderRadius: 2.5,
-                  bgcolor: 'rgba(16, 185, 129, 0.2)',
-                  border: '1px solid rgba(52, 211, 153, 0.4)',
-                  zIndex: 0,
-                },
-                '& .MuiTab-root': {
-                  zIndex: 1,
-                  textTransform: 'none',
-                  fontWeight: 650,
-                  fontSize: '0.825rem',
-                  minHeight: 38,
-                  px: 2,
-                  borderRadius: 2.5,
-                  color: 'text.secondary',
-                  transition: 'all 0.2s ease',
-                  '&.Mui-selected': {
-                    color: '#34D399',
-                  },
-                },
-              }}
-            >
-              <Tab label="All" />
-              <Tab
-                label={
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                    <span>Unread</span>
-                    {unreadCount > 0 && (
-                      <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: '#34D399' }} />
-                    )}
-                  </Box>
-                }
+      <div className="space-y-4 sm:space-y-5">
+        <PageHeader
+          title="Notifications"
+          subtitle="Friend requests, group join approvals, and settlement alerts"
+          badge={
+            unreadCount > 0 ? (
+              <Badge variant="emerald">{unreadCount} unread</Badge>
+            ) : undefined
+          }
+          actions={
+            <>
+              <HeaderActionButton
+                icon={CheckCheck}
+                label="Mark All Read"
+                variant="secondary"
+                hideLabelOnMobile
+                onClick={() => void handleMarkAllRead()}
+                disabled={unreadCount === 0 || markingAll}
               />
-              <Tab label="Requests" />
-              <Tab label="Settlements" />
-              <Tab label="Groups" />
-            </Tabs>
-          </Box>
-        </Box>
+              <HeaderActionButton
+                icon={Trash2}
+                label="Clear"
+                variant="destructive"
+                hideLabelOnMobile
+                onClick={() => setClearSheetOpen(true)}
+                disabled={notifications.length === 0 || clearingAll}
+              />
+            </>
+          }
+        />
 
-        {/* Notification List Container */}
-        <Card className="glass-secondary glass-specular-top" sx={{ borderRadius: 3.5, overflow: 'hidden', maxWidth: 960, mx: 'auto' }}>
-          <CardContent sx={{ p: 0 }}>
-            {loading ? (
-              <Box sx={{ p: 3 }}>
-                {[1, 2, 3, 4].map((i) => (
-                  <Box key={i} sx={{ display: 'flex', gap: 2, py: 2 }}>
-                    <Skeleton variant="circular" width={40} height={40} sx={{ bgcolor: 'rgba(255, 255, 255, 0.05)' }} />
-                    <Box sx={{ flex: 1 }}>
-                      <Skeleton width="45%" height={22} sx={{ bgcolor: 'rgba(255, 255, 255, 0.05)' }} />
-                      <Skeleton width="75%" height={16} sx={{ mt: 0.5, bgcolor: 'rgba(255, 255, 255, 0.05)' }} />
-                    </Box>
-                  </Box>
-                ))}
-              </Box>
-            ) : filteredNotifications.length === 0 ? (
-              <Box sx={{ textAlign: 'center', py: 8, px: 3 }}>
-                <CheckCircle sx={{ fontSize: 56, color: 'text.secondary', opacity: 0.3, mb: 1.5 }} />
-                <Typography variant="h6" fontWeight={750} sx={{ color: 'text.primary', mb: 0.5 }}>
-                  {tab === 1 ? 'You are all caught up!' : 'No notifications in this category'}
-                </Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 400, mx: 'auto' }}>
-                  {tab === 1
-                    ? 'No unread notifications right now. Check back when friends interact or send payment requests.'
-                    : 'Activity and alerts will automatically appear here as they occur on FairShare.'}
-                </Typography>
-              </Box>
-            ) : (
-              <Box>
-                {filteredNotifications.map((item, idx) => (
-                  <React.Fragment key={item.id || idx}>
-                    <Box
-                      onClick={() => handleActionClick(item)}
-                      sx={{
-                        p: { xs: 1.25, sm: 1.6 },
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: { xs: 1.25, sm: 1.75 },
-                        cursor: 'pointer',
-                        bgcolor: item.isRead ? 'transparent' : isLight ? 'rgba(16, 185, 129, 0.04)' : 'rgba(52, 211, 153, 0.05)',
-                        transition: 'all 0.15s ease',
-                        borderBottom: `1px solid ${theme.palette.divider}`,
-                        '&:hover': {
-                          bgcolor: isLight ? 'rgba(0, 0, 0, 0.03)' : 'rgba(255, 255, 255, 0.04)',
-                        },
-                      }}
-                    >
-                      {/* Category Icon */}
-                      <Avatar
-                        sx={{
-                          width: 34,
-                          height: 34,
-                          flexShrink: 0,
-                          bgcolor: isLight ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.06)',
-                          border: `1px solid ${isLight ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.1)'}`,
-                        }}
-                      >
-                        {getNotificationIcon(item.type)}
-                      </Avatar>
+        <SegmentedControl
+          options={filterOptions}
+          value={filter}
+          onChange={setFilter}
+          size="sm"
+          fullWidthOnMobile
+          aria-label="Filter notifications"
+        />
 
-                      {/* Content */}
-                      <Box sx={{ flex: 1, minWidth: 0 }}>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.15 }}>
-                          <Typography variant="body2" fontWeight={item.isRead ? 650 : 800} sx={{ color: 'text.primary', fontSize: { xs: '0.825rem', sm: '0.875rem' } }}>
-                            {item.title || 'Notification'}
-                          </Typography>
-                          {!item.isRead && (
-                            <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: '#10B981', flexShrink: 0 }} />
-                          )}
-                        </Box>
-                        <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.78rem', sm: '0.825rem' }, lineHeight: 1.35 }} noWrap>
-                          {item.message}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.25, fontSize: '0.7rem' }}>
-                          {new Date(item.createdAt).toLocaleString(undefined, {
-                            dateStyle: 'medium',
-                            timeStyle: 'short',
-                          })}
-                        </Typography>
-                      </Box>
+        {isLoading ? (
+          <ListRowsSkeleton rows={5} />
+        ) : notificationsQuery.isError ? (
+          <ErrorState
+            title="Unable to load notifications"
+            message="Could not fetch your latest alerts. Please retry."
+            onRetry={() => void notificationsQuery.refetch()}
+            retrying={notificationsQuery.isFetching}
+          />
+        ) : filteredNotifications.length === 0 ? (
+          <EmptyState
+            tone={filter === 'unread' ? 'emerald' : 'neutral'}
+            icon={filter === 'unread' ? CheckCircle2 : Bell}
+            title={
+              filter === 'unread'
+                ? "You're all caught up"
+                : 'No notifications yet'
+            }
+            description={
+              filter === 'unread'
+                ? 'No unread notifications right now. Switch to All to review past activity.'
+                : 'Friend requests, settlement confirmations, and group updates will appear here.'
+            }
+            actionLabel={filter === 'unread' && notifications.length > 0 ? 'Show All' : undefined}
+            onAction={
+              filter === 'unread' && notifications.length > 0
+                ? () => setFilter('all')
+                : undefined
+            }
+          />
+        ) : (
+          <Card className="overflow-hidden">
+            <div className="divide-y divide-white/[0.07]">
+              {filteredNotifications.map((item) => {
+                const isJoinRequest =
+                  item.type === 'GROUP_INVITE' &&
+                  Boolean(item.data?.groupId) &&
+                  Boolean(item.data?.requesterId) &&
+                  !item.message.includes('(Approved)') &&
+                  !item.message.includes('(Declined)');
+                const isBusy = busyId === item.id;
 
-                      {/* Actions */}
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
-                        <Button
-                          size="small"
-                          variant="outlined"
-                          className="glass-tertiary"
-                          endIcon={<ArrowForward fontSize="small" />}
-                          onClick={() => handleActionClick(item)}
-                          sx={{
-                            borderRadius: 2,
-                            fontWeight: 650,
-                            fontSize: '0.75rem',
-                            textTransform: 'none',
-                            color: 'text.primary',
-                            border: '1px solid rgba(255, 255, 255, 0.1)',
-                            display: { xs: 'none', sm: 'inline-flex' },
-                          }}
-                        >
-                          View
-                        </Button>
-
-                        <Tooltip title="Delete">
-                          <IconButton
-                            size="small"
-                            onClick={() => handleDeleteItem(item.id, !item.isRead)}
-                            sx={{
-                              color: 'text.secondary',
-                              '&:hover': { color: '#EF4444', bgcolor: 'rgba(239, 68, 68, 0.08)' },
-                            }}
-                          >
-                            <Delete fontSize="small" />
-                          </IconButton>
-                        </Tooltip>
-                      </Box>
-                    </Box>
-                    {idx < filteredNotifications.length - 1 && (
-                      <Divider sx={{ borderColor: 'rgba(255, 255, 255, 0.06)' }} />
+                return (
+                  <div
+                    key={item.id}
+                    className={cn(
+                      'flex items-start sm:items-center justify-between gap-3 px-3.5 py-3.5 sm:px-4 transition-colors',
+                      !item.isRead
+                        ? 'bg-[#10B981]/[0.04] hover:bg-[#10B981]/[0.07]'
+                        : 'hover:bg-white/[0.025]',
                     )}
-                  </React.Fragment>
-                ))}
-              </Box>
-            )}
-          </CardContent>
-        </Card>
+                  >
+                    <button
+                      type="button"
+                      onClick={() => void handleActionClick(item)}
+                      className="flex items-start gap-3 min-w-0 flex-1 text-left cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/50"
+                    >
+                      {renderNotifBadge(item.type)}
 
-        {/* Clear All Confirmation Modal */}
-        <Dialog
-          open={clearDialogOpen}
-          onClose={() => setClearDialogOpen(false)}
-          maxWidth="xs"
-          fullWidth
-          slotProps={{
-            paper: {
-              className: 'glass-deep',
-              sx: { borderRadius: 3.5, p: 2.5, border: '1px solid rgba(239, 68, 68, 0.25)' },
-            },
-          }}
-        >
-          <DialogTitle sx={{ p: 0, mb: 1, fontWeight: 750 }}>Clear All Notifications?</DialogTitle>
-          <DialogContent sx={{ p: 0, mb: 3 }}>
-            <Typography variant="body2" color="text.secondary">
-              This action will permanently delete all {notifications.length} notifications from your history. This cannot be undone.
-            </Typography>
-          </DialogContent>
-          <DialogActions sx={{ p: 0, gap: 1 }}>
-            <Button onClick={() => setClearDialogOpen(false)} className="glass-tertiary" sx={{ borderRadius: 2, textTransform: 'none' }}>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className={cn(
+                              'text-[13.5px] sm:text-sm truncate',
+                              item.isRead
+                                ? 'font-medium text-[#F5F5F7]'
+                                : 'font-semibold text-[#F5F5F7]',
+                            )}
+                          >
+                            {item.title || 'Notification'}
+                          </span>
+                          {!item.isRead ? (
+                            <span
+                              className="h-2 w-2 rounded-full bg-[#10B981] shrink-0 shadow-[0_0_8px_rgba(16,185,129,0.75)]"
+                              aria-label="Unread notification"
+                            />
+                          ) : null}
+                        </div>
+
+                        <p className="mt-0.5 text-xs text-[#A1A1AA] line-clamp-2 leading-relaxed">
+                          {item.message}
+                        </p>
+
+                        <div className="mt-1 text-[11px] text-[#71717A] tabular-nums">
+                          {formatNotifTimestamp(item.createdAt)}
+                        </div>
+                      </div>
+                    </button>
+
+                    <div className="flex items-center gap-1.5 shrink-0 pt-0.5 sm:pt-0">
+                      {isJoinRequest ? (
+                        <>
+                          <Button
+                            type="button"
+                            variant="primary"
+                            size="xs"
+                            disabled={isBusy}
+                            onClick={(e) => void handleApproveJoin(e, item)}
+                            aria-label="Approve group join request"
+                            title="Approve"
+                            className="h-8 w-8 px-0 sm:h-8 sm:w-auto sm:px-2.5 rounded-full shrink-0"
+                          >
+                            <Check className="h-3.5 w-3.5 shrink-0" />
+                            <span className="hidden sm:inline">Approve</span>
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="xs"
+                            disabled={isBusy}
+                            onClick={(e) => void handleDeclineJoin(e, item)}
+                            aria-label="Decline group join request"
+                            title="Decline"
+                            className="h-8 w-8 px-0 sm:h-8 sm:w-auto sm:px-2.5 rounded-full shrink-0 hover:text-[#FB7185] hover:border-[#FB7185]/40"
+                          >
+                            <X className="h-3.5 w-3.5 shrink-0" />
+                            <span className="hidden sm:inline">Decline</span>
+                          </Button>
+                        </>
+                      ) : null}
+
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={(e) => void handleDelete(e, item)}
+                        aria-label="Delete notification"
+                        title="Delete"
+                        className="h-8 w-8 rounded-lg flex items-center justify-center text-[#71717A] hover:text-[#FB7185] hover:bg-[#FB7185]/12 transition-colors cursor-pointer disabled:opacity-45"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+        )}
+      </div>
+
+      {/* Clear All Confirmation Sheet */}
+      <Sheet
+        open={clearSheetOpen}
+        onClose={() => {
+          if (!clearingAll) setClearSheetOpen(false);
+        }}
+        title="Clear all notifications?"
+        subtitle="Permanently remove all alerts from your history"
+        maxWidth={420}
+      >
+        <div className="space-y-4 pb-1">
+          <div className="flex items-start gap-3 rounded-xl bg-[#FB7185]/[0.08] border border-[#FB7185]/25 p-3.5">
+            <AlertTriangle className="h-4 w-4 text-[#FB7185] shrink-0 mt-0.5" />
+            <p className="text-xs sm:text-[13px] text-[#A1A1AA] leading-relaxed">
+              This will permanently remove all{' '}
+              <strong className="text-[#F5F5F7] tabular-nums">
+                {notifications.length}
+              </strong>{' '}
+              notifications from your inbox. This cannot be undone.
+            </p>
+          </div>
+
+          <div className="flex items-center justify-end gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={clearingAll}
+              onClick={() => setClearSheetOpen(false)}
+            >
               Cancel
             </Button>
-            <Button variant="contained" color="error" onClick={handleClearAll} sx={{ borderRadius: 2, fontWeight: 700, textTransform: 'none' }}>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              loading={clearingAll}
+              onClick={() => void handleClearAll()}
+            >
               Clear All
             </Button>
-          </DialogActions>
-        </Dialog>
-
-        {/* Feedback Snackbar */}
-        <Snackbar
-          open={Boolean(toastMessage)}
-          autoHideDuration={3000}
-          onClose={() => setToastMessage('')}
-          anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-        >
-          <Alert severity={toastSeverity} sx={{ borderRadius: 3, fontWeight: 600 }}>
-            {toastMessage}
-          </Alert>
-        </Snackbar>
-      </Box>
+          </div>
+        </div>
+      </Sheet>
     </AppLayout>
   );
 }

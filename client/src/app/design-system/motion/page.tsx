@@ -8,29 +8,27 @@ import { ResultStatus } from '@/components/feedback/ResultMark';
 import CountUp from '@/components/feedback/CountUp';
 import Confetti from '@/components/feedback/Confetti';
 import SwipeRow from '@/components/feedback/SwipeRow';
-import PullToRefresh from '@/components/feedback/PullToRefresh';
 import Sheet from '@/components/ui/Sheet';
 import { showToast } from '@/components/feedback/Toast';
 import { haptic } from '@/components/feedback/haptic';
 import { Button } from '@mui/material';
 
 export default function MotionDesignSystemPage() {
-  // If production, render 404 or empty
-  if (process.env.NODE_ENV === 'production') {
-    return (
-      <AppLayout>
-        <div className="p-8 text-center text-slate-400">
-          Not available in production.
-        </div>
-      </AppLayout>
-    );
-  }
-
   const [resultOpen, setResultOpen] = useState(false);
   const [resultStatus, setResultStatus] = useState<ResultStatus>('success');
   const [sheetOpen, setSheetOpen] = useState(false);
   const [countValue, setCountValue] = useState(2700);
   const [showConfetti, setShowConfetti] = useState(false);
+
+  if (process.env.NODE_ENV === 'production') {
+    return (
+      <AppLayout>
+        <div className="p-8 text-center text-[#8A8A94]">
+          Not available in production.
+        </div>
+      </AppLayout>
+    );
+  }
 
   const openResult = (status: ResultStatus) => {
     setResultStatus(status);
@@ -65,7 +63,7 @@ export default function MotionDesignSystemPage() {
             <Button
               variant="contained"
               onClick={() => openResult('success')}
-              sx={{ bgcolor: '#10B981', textTransform: 'none', fontWeight: 700 }}
+              sx={{ bgcolor: '#FFFFFF', color: '#050505', textTransform: 'none', fontWeight: 700, borderRadius: 9999, '&:hover': { bgcolor: '#F0F0F0' } }}
             >
               Success (Ring + Check)
             </Button>
@@ -108,7 +106,7 @@ export default function MotionDesignSystemPage() {
               onAction={handleSimulateAsync}
               successLabel="Saved ✓"
               errorLabel="Failed"
-              sx={{ bgcolor: '#10B981', color: '#FFF' }}
+              sx={{ bgcolor: '#FFFFFF', color: '#050505', borderRadius: 9999, fontWeight: 700, '&:hover': { bgcolor: '#F0F0F0' } }}
             >
               Save (Succeeds)
             </ActionButton>
@@ -157,9 +155,9 @@ export default function MotionDesignSystemPage() {
 
         {/* 4. CountUp & Confetti */}
         <div className="p-4 rounded-2xl bg-white/[0.04] border border-white/8 space-y-3">
-          <h2 className="text-sm font-bold text-slate-200">Count-Up Metric & Confetti</h2>
+          <h2 className="text-sm font-bold text-slate-200 font-heading">Count-Up Metric &amp; Confetti</h2>
           <div className="flex items-center gap-4">
-            <div className="text-3xl font-extrabold font-mono text-emerald-400">
+            <div className="text-3xl font-extrabold text-white tabular-nums tracking-tight font-heading">
               <CountUp value={countValue} />
             </div>
             <Button
@@ -169,7 +167,7 @@ export default function MotionDesignSystemPage() {
                 setCountValue((prev) => prev + 1250);
                 haptic('light');
               }}
-              sx={{ textTransform: 'none' }}
+              sx={{ textTransform: 'none', borderRadius: 9999, borderColor: 'rgba(255,255,255,0.2)', color: '#FFF' }}
             >
               +₹1,250
             </Button>
@@ -180,7 +178,7 @@ export default function MotionDesignSystemPage() {
                 setShowConfetti(true);
                 setTimeout(() => setShowConfetti(false), 1200);
               }}
-              sx={{ textTransform: 'none', bgcolor: '#10B981' }}
+              sx={{ textTransform: 'none', bgcolor: '#FFFFFF', color: '#050505', borderRadius: 9999, fontWeight: 700, '&:hover': { bgcolor: '#F0F0F0' } }}
             >
               Trigger Confetti
             </Button>
@@ -189,7 +187,7 @@ export default function MotionDesignSystemPage() {
 
         {/* 5. SwipeRow Component */}
         <div className="p-4 rounded-2xl bg-white/[0.04] border border-white/8 space-y-3">
-          <h2 className="text-sm font-bold text-slate-200">Swipeable List Row (Pan left/right)</h2>
+          <h2 className="text-sm font-bold text-slate-200 font-heading">Swipeable List Row (Pan left/right)</h2>
           <SwipeRow
             onEdit={() => showToast({ message: 'Editing expense…', severity: 'info' })}
             onDelete={() => showToast({ message: 'Expense deleted', severity: 'warning', onUndo: () => {} })}
@@ -199,18 +197,18 @@ export default function MotionDesignSystemPage() {
                 <span className="text-sm font-bold text-white block">Dinner at Toit</span>
                 <span className="text-xs text-slate-400">Paid by You • 4 shares</span>
               </div>
-              <span className="text-sm font-bold font-mono text-emerald-400">+₹1,650</span>
+              <span className="text-sm font-bold tabular-nums text-[#7DDFB0]">+₹1,650</span>
             </div>
           </SwipeRow>
         </div>
 
         {/* 6. Bottom Sheet Primitive */}
         <div className="p-4 rounded-2xl bg-white/[0.04] border border-white/8 space-y-3">
-          <h2 className="text-sm font-bold text-slate-200">Bottom Sheet Primitive</h2>
+          <h2 className="text-sm font-bold text-slate-200 font-heading">Bottom Sheet Primitive</h2>
           <Button
             variant="contained"
             onClick={() => setSheetOpen(true)}
-            sx={{ bgcolor: '#10B981', textTransform: 'none' }}
+            sx={{ bgcolor: '#FFFFFF', color: '#050505', borderRadius: 9999, fontWeight: 700, textTransform: 'none', '&:hover': { bgcolor: '#F0F0F0' } }}
           >
             Open Bottom Sheet
           </Button>
@@ -265,7 +263,7 @@ export default function MotionDesignSystemPage() {
             fullWidth
             variant="contained"
             onClick={() => setSheetOpen(false)}
-            sx={{ bgcolor: '#10B981', textTransform: 'none', mt: 2 }}
+            sx={{ bgcolor: '#FFFFFF', color: '#050505', borderRadius: 9999, fontWeight: 700, textTransform: 'none', mt: 2, '&:hover': { bgcolor: '#F0F0F0' } }}
           >
             Close Sheet
           </Button>

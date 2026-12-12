@@ -1,7 +1,20 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import QRCode from 'qrcode';
+import {
+  Smartphone,
+  QrCode,
+  Copy,
+  Check,
+  ExternalLink,
+  ShieldCheck,
+  Pencil,
+  AlertCircle,
+} from 'lucide-react';
 import Sheet from '@/components/ui/Sheet';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import ResultSheet from '@/components/feedback/ResultSheet';
 import { ResultStatus } from '@/components/feedback/ResultMark';
 import { haptic } from '@/components/feedback/haptic';
@@ -9,9 +22,7 @@ import { showToast } from '@/components/feedback/Toast';
 import { formatINR } from '@/lib/utils';
 import { settlementApi } from '@/lib/api';
 import { triggerDataRefresh } from '@/lib/events';
-import QRCode from 'qrcode';
-import { Button, CircularProgress } from '@mui/material';
-import { Smartphone, QrCode, Copy, Check, ExternalLink, ShieldCheck } from 'lucide-react';
+import { invalidateAppQueries } from '@/providers/QueryProvider';
 
 export type PayFlowState =
   | 'idle'
@@ -20,7 +31,7 @@ export type PayFlowState =
   | 'confirming'
   | 'result';
 
-interface UpiPaySheetProps {
+export interface UpiPaySheetProps {
   open: boolean;
   onClose: () => void;
   payeeName: string;
@@ -30,8 +41,18 @@ interface UpiPaySheetProps {
   groupName?: string;
   groupId?: string;
   currency?: string;
-  onSettledSuccess?: () => void;
+  settlementId?: string;
+  onSettledSuccess?: () => void | Promise<void>;
   isLastDebt?: boolean;
+}
+
+const UPI_VPA_REGEX = /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z0-9.-]{2,64}$/;
+
+function isValidUpiVpa(vpa?: string | null): boolean {
+  if (!vpa) return false;
+  const trimmed = vpa.trim();
+  if (!trimmed) return false;
+  return UPI_VPA_REGEX.test(trimmed);
 }
 
 export default function UpiPaySheet({
@@ -39,11 +60,12 @@ export default function UpiPaySheet({
   onClose,
   payeeName,
   payeeId,
-  payeeUpiId = 'fairshare.payee@okhdfcbank',
+  payeeUpiId,
   amount,
   groupName,
   groupId,
   currency = 'INR',
+  settlementId,
   onSettledSuccess,
   isLastDebt = false,
 }: UpiPaySheetProps) {
@@ -51,44 +73,85 @@ export default function UpiPaySheet({
   const [resultStatus, setResultStatus] = useState<ResultStatus>('success');
   const [resultTitle, setResultTitle] = useState('Payment sent');
   const [resultSubtitle, setResultSubtitle] = useState('');
+  const [recordedStatusLabel, setRecordedStatusLabel] = useState('Pending confirmation');
+
+  const [vpaInput, setVpaInput] = useState('');
+  const [editingVpa, setEditingVpa] = useState(false);
   const [showQrCard, setShowQrCard] = useState(false);
-  const [qrCodeDataUrl, setQrCodeDataUrl] = useState('');
+  const [qrError, setQrError] = useState(false);
   const [copiedUpi, setCopiedUpi] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
   const hasHandoffRef = useRef(false);
+  const handoffTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const qrCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const idempotencyKeyRef = useRef<string>('');
 
-  // Check if receiver has a valid UPI ID (not placeholder)
-  const hasRealUpi = Boolean(
-    payeeUpiId &&
-    payeeUpiId !== 'fairshare.payee@okhdfcbank' &&
-    payeeUpiId.includes('@')
-  );
+  const normalizedAmount = Math.max(0.01, Math.round(Number(amount || 0) * 100) / 100);
+  const trimmedVpa = vpaInput.trim();
+  const hasValidUpi = isValidUpiVpa(trimmedVpa);
+  const showVpaValidationHint = trimmedVpa.length > 0 && !hasValidUpi;
 
-  // Standard UPI deep link payload
-  const upiUri = hasRealUpi
-    ? `upi://pay?pa=${encodeURIComponent(payeeUpiId)}&pn=${encodeURIComponent(
-        payeeName
-      )}&am=${amount.toFixed(2)}&cu=${currency}&tn=${encodeURIComponent('Owino settlement')}`
+  // Standard UPI deep link payload (only constructed when a valid VPA is present)
+  const upiUri = hasValidUpi
+    ? `upi://pay?pa=${encodeURIComponent(trimmedVpa)}&pn=${encodeURIComponent(
+        payeeName,
+      )}&am=${normalizedAmount.toFixed(2)}&cu=${encodeURIComponent(
+        currency,
+      )}&tn=${encodeURIComponent(groupName ? `Owino: ${groupName}` : 'Owino settlement')}`
     : '';
 
-  // Generate QR code data URL
+  // Initialize sheet state & per-attempt idempotency key when opened
   useEffect(() => {
-    if (open && upiUri) {
-      QRCode.toDataURL(upiUri, {
-        width: 320,
-        margin: 2,
-        color: { dark: '#0F172A', light: '#FFFFFF' },
-        errorCorrectionLevel: 'M',
-      })
-        .then((url) => setQrCodeDataUrl(url))
-        .catch(() => {});
-      setState('sheet_open');
+    if (open) {
+      const initialVpa = isValidUpiVpa(payeeUpiId) ? payeeUpiId!.trim() : '';
+      setVpaInput(initialVpa);
+      setEditingVpa(!initialVpa);
       setShowQrCard(false);
+      setQrError(false);
+      setCopiedUpi(false);
+      setIsSubmitting(false);
+      setState('sheet_open');
       hasHandoffRef.current = false;
+
+      const randomSuffix =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      idempotencyKeyRef.current = `settle_${groupId || 'p2p'}_${payeeId || 'manual'}_${randomSuffix}`;
     } else {
       setState('idle');
+      if (handoffTimerRef.current) {
+        clearTimeout(handoffTimerRef.current);
+        handoffTimerRef.current = null;
+      }
     }
-  }, [open, upiUri]);
+  }, [open, payeeUpiId, payeeId, groupId, normalizedAmount]);
+
+  // Render crisp Obsidian QR canvas (#09090B dark squares on white) whenever VPA or sheet state updates
+  useEffect(() => {
+    if (!open || !upiUri || state !== 'sheet_open') return;
+    const canvas = qrCanvasRef.current;
+    if (!canvas) return;
+
+    let active = true;
+    QRCode.toCanvas(canvas, upiUri, {
+      width: 208,
+      margin: 2,
+      color: { dark: '#09090B', light: '#FFFFFF' },
+      errorCorrectionLevel: 'M',
+    })
+      .then(() => {
+        if (active) setQrError(false);
+      })
+      .catch(() => {
+        if (active) setQrError(true);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [open, upiUri, showQrCard, state, editingVpa]);
 
   // Return detection from external UPI app via visibilitychange
   useEffect(() => {
@@ -97,7 +160,6 @@ export default function UpiPaySheet({
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible' && hasHandoffRef.current) {
         hasHandoffRef.current = false;
-        // User returned to browser from UPI app! Show confirmation panel
         setState('confirming');
         haptic('light');
       }
@@ -110,15 +172,17 @@ export default function UpiPaySheet({
   }, [open]);
 
   const handleLaunchUpi = () => {
+    if (!upiUri) return;
     hasHandoffRef.current = true;
     haptic('medium');
     setState('handoff');
 
-    // Trigger native UPI intent
     window.location.href = upiUri;
 
-    // Fallback: If visibility doesn't change after 2.5s, offer manual confirm
-    setTimeout(() => {
+    if (handoffTimerRef.current) {
+      clearTimeout(handoffTimerRef.current);
+    }
+    handoffTimerRef.current = setTimeout(() => {
       if (hasHandoffRef.current) {
         setState('confirming');
       }
@@ -126,8 +190,9 @@ export default function UpiPaySheet({
   };
 
   const handleCopyUpiId = () => {
+    if (!trimmedVpa) return;
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      navigator.clipboard.writeText(payeeUpiId);
+      navigator.clipboard.writeText(trimmedVpa);
       setCopiedUpi(true);
       haptic('light');
       setTimeout(() => setCopiedUpi(false), 2000);
@@ -136,10 +201,11 @@ export default function UpiPaySheet({
 
   const handleRecordSettlement = async (userClaimedSuccess: boolean) => {
     if (!userClaimedSuccess) {
-      // User tapped "It failed"
       setResultStatus('error');
       setResultTitle("Payment didn't go through");
-      setResultSubtitle('No money was moved. You can try again or select another payment method.');
+      setResultSubtitle(
+        'No money was moved. You can retry with UPI or record a manual payment later.',
+      );
       setState('result');
       haptic('error');
       return;
@@ -149,44 +215,104 @@ export default function UpiPaySheet({
     haptic('light');
 
     try {
-      if (payeeId) {
-        const idempotencyKey = `settle_${groupId || 'p2p'}_${payeeId}_${Date.now()}`;
-        await settlementApi.create(
+      if (settlementId) {
+        setRecordedStatusLabel('Pending confirmation');
+        triggerDataRefresh({ type: 'settlement' });
+        await invalidateAppQueries();
+        showToast(
+          `Payment marked sent — awaiting ${payeeName}'s confirmation.`,
+          'success',
+        );
+        if (onSettledSuccess) await onSettledSuccess();
+
+        setResultStatus('success');
+        setResultTitle('Payment sent');
+        setResultSubtitle(`Waiting for ${payeeName} to confirm receipt.`);
+      } else if (payeeId) {
+        const res = await settlementApi.create(
           {
             payeeId,
-            amount,
-            groupId,
-            notes: 'Owino settlement',
+            amount: normalizedAmount,
+            ...(groupId ? { groupId } : {}),
+            currency,
+            notes: groupName ? `Owino settlement (${groupName})` : 'Owino UPI settlement',
           },
           {
-            headers: { 'idempotency-key': idempotencyKey },
-          }
+            headers: { 'Idempotency-Key': idempotencyKeyRef.current },
+          },
         );
+
+        const serverStatus = res?.data?.data?.status;
+        const isConfirmed = serverStatus === 'CONFIRMED';
+
+        setRecordedStatusLabel(isConfirmed ? 'Confirmed' : 'Pending confirmation');
+        triggerDataRefresh({ type: 'settlement' });
+        await invalidateAppQueries();
+        showToast(
+          isConfirmed
+            ? `Settled ${formatINR(normalizedAmount)} with ${payeeName}`
+            : `Settlement recorded — awaiting ${payeeName}'s confirmation`,
+          'success',
+        );
+        if (onSettledSuccess) await onSettledSuccess();
+
+        setResultStatus('success');
+        setResultTitle(isConfirmed ? 'Payment settled' : 'Payment recorded');
+        setResultSubtitle(
+          isConfirmed
+            ? 'Balances updated across your ledger.'
+            : `Waiting for ${payeeName} to confirm receipt.`,
+        );
+      } else {
+        setRecordedStatusLabel('Recorded');
+        if (onSettledSuccess) await onSettledSuccess();
+        triggerDataRefresh({ type: 'settlement' });
+        await invalidateAppQueries();
+        showToast(`Payment of ${formatINR(normalizedAmount)} recorded`, 'success');
+
+        setResultStatus('success');
+        setResultTitle('Payment sent');
+        setResultSubtitle('Settlement recorded successfully.');
       }
 
-      setIsSubmitting(false);
-      triggerDataRefresh();
-      if (onSettledSuccess) onSettledSuccess();
-
-      setResultStatus('success');
-      setResultTitle('Payment sent');
-      setResultSubtitle('Settlement recorded successfully.');
       setState('result');
       haptic('success');
     } catch (err: any) {
-      setIsSubmitting(false);
+      const errorMsg =
+        err?.response?.data?.error ||
+        'Please check your connection and retry.';
+      showToast(errorMsg, 'error');
       setResultStatus('error');
       setResultTitle('Could not record settlement');
-      setResultSubtitle(err?.response?.data?.error || 'Please check your connection and retry.');
+      setResultSubtitle(errorMsg);
       setState('result');
       haptic('error');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   if (!open) return null;
 
-  // If in Result State, display the ResultSheet choreography
   if (state === 'result') {
+    const receiptRows = [
+      {
+        label: 'Date',
+        value: new Date().toLocaleDateString('en-IN', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+        }),
+      },
+      { label: 'Method', value: hasValidUpi ? 'Instant UPI' : 'Manual Transfer' },
+      ...(hasValidUpi ? [{ label: 'UPI ID', value: trimmedVpa }] : []),
+      { label: 'Group', value: groupName || 'Bilateral Debt' },
+      {
+        label: 'Status',
+        value: resultStatus === 'success' ? recordedStatusLabel : 'Unconfirmed',
+      },
+    ];
+
     return (
       <ResultSheet
         open={open}
@@ -194,15 +320,10 @@ export default function UpiPaySheet({
         status={resultStatus}
         title={resultTitle}
         subtitle={resultSubtitle}
-        amount={amount}
+        amount={normalizedAmount}
         payeeName={payeeName}
         triggerConfetti={resultStatus === 'success' && isLastDebt}
-        receiptRows={[
-          { label: 'Date', value: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) },
-          { label: 'Method', value: 'Instant UPI' },
-          { label: 'Group', value: groupName || 'Bilateral Debt' },
-          { label: 'Status', value: resultStatus === 'success' ? 'Confirmed' : 'Unconfirmed' },
-        ]}
+        receiptRows={receiptRows}
         primaryAction={{
           label: resultStatus === 'success' ? 'Done' : 'Try Again',
           onClick: () => {
@@ -218,20 +339,28 @@ export default function UpiPaySheet({
             ? {
                 label: 'Share Receipt',
                 onClick: () => {
-                  if (navigator.share) {
-                    navigator.share({
-                      title: 'Owino Settlement Receipt',
-                      text: `Paid ₹${amount.toLocaleString('en-IN')} to ${payeeName} via Owino UPI`,
-                    }).catch(() => {});
-                  } else {
-                    showToast({ message: 'Receipt summary copied!', severity: 'success' });
+                  const receiptText = `Paid ${formatINR(normalizedAmount)} to ${payeeName} via Owino`;
+                  if (typeof navigator !== 'undefined' && navigator.share) {
+                    navigator
+                      .share({
+                        title: 'Owino Settlement Receipt',
+                        text: receiptText,
+                      })
+                      .catch(() => {});
+                  } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                    navigator.clipboard.writeText(receiptText);
+                    showToast('Receipt summary copied!', 'success');
                   }
                 },
               }
             : {
-                label: 'Pay with QR Code',
+                label: hasValidUpi ? 'Pay with QR Code' : 'Enter UPI ID',
                 onClick: () => {
-                  setShowQrCard(true);
+                  if (hasValidUpi) {
+                    setShowQrCard(true);
+                  } else {
+                    setEditingVpa(true);
+                  }
                   setState('sheet_open');
                 },
               }
@@ -249,235 +378,254 @@ export default function UpiPaySheet({
       maxWidth={720}
     >
       <div className="flex flex-col gap-4 pb-2 select-none">
-        {/* 6A.1 Handoff / Return Confirming State */}
         {state === 'confirming' ? (
-          <div className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 text-center animate-fade-up">
-            <h3 className="text-base font-bold text-slate-100 mb-1">
+          <div className="p-5 rounded-2xl bg-[#141418] border border-white/[0.09] text-center">
+            <h3 className="text-base font-semibold text-[#F5F5F7] mb-1">
               Did your UPI payment go through?
             </h3>
-            <p className="text-xs text-slate-400 mb-4">
-              Confirm your transfer so we can update the debt balance.
+            <p className="text-xs text-[#A1A1AA] mb-4">
+              Confirm your transfer of{' '}
+              <span className="font-semibold text-[#F5F5F7] tabular-nums">
+                {formatINR(normalizedAmount)}
+              </span>{' '}
+              to {payeeName} so we can update your balance.
             </p>
 
-            <div className="flex flex-col gap-2 max-w-sm mx-auto">
+            <div className="flex flex-col gap-2.5 max-w-sm mx-auto">
               <Button
-                fullWidth
-                variant="contained"
-                disabled={isSubmitting}
+                variant="primary"
+                size="lg"
+                loading={isSubmitting}
                 onClick={() => handleRecordSettlement(true)}
-                sx={{
-                  py: 1.25,
-                  borderRadius: 2,
-                  bgcolor: '#10B981',
-                  color: '#FFFFFF',
-                  fontWeight: 750,
-                  fontSize: '0.875rem',
-                  textTransform: 'none',
-                  '&:hover': { bgcolor: '#059669' },
-                }}
+                className="w-full rounded-full"
               >
-                {isSubmitting ? <CircularProgress size={20} color="inherit" /> : 'Yes, I paid'}
+                {isSubmitting ? 'Recording…' : 'Yes, I paid'}
               </Button>
               <Button
-                fullWidth
-                variant="outlined"
+                variant="secondary"
+                size="md"
                 disabled={isSubmitting}
                 onClick={() => setState('sheet_open')}
-                sx={{
-                  py: 1,
-                  borderRadius: 2,
-                  borderColor: 'rgba(255,255,255,0.14)',
-                  color: 'text.primary',
-                  fontWeight: 600,
-                  fontSize: '0.85rem',
-                  textTransform: 'none',
-                }}
+                className="w-full"
               >
-                Not yet • Open UPI again
+                Not yet · Back to UPI options
               </Button>
               <Button
-                fullWidth
-                variant="text"
+                variant="ghost"
+                size="sm"
                 disabled={isSubmitting}
                 onClick={() => handleRecordSettlement(false)}
-                sx={{
-                  py: 0.75,
-                  color: '#F43F5E',
-                  fontWeight: 600,
-                  fontSize: '0.8rem',
-                  textTransform: 'none',
-                }}
+                className="w-full text-[#FB7185] hover:text-[#FB7185] hover:bg-[#FB7185]/10"
               >
                 It failed
               </Button>
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center p-2">
-            {/* Left Column (55% on desktop): Title, Amount, Actions */}
-            <div className="md:col-span-7 space-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center p-1 sm:p-2">
+            {/* Left Column: Title, Amount, VPA input/bar, Actions */}
+            <div className="md:col-span-7 space-y-4">
               <div className="space-y-1">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block">
-                  {groupName ? `${groupName} • Settlement` : 'Settle Debt'}
+                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#71717A] block">
+                  {groupName ? `${groupName} · Settlement` : 'Settle Debt'}
                 </span>
-                <h2 className="text-xl sm:text-2xl font-bold text-white">
+                <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.02em] text-[#F5F5F7]">
                   Settle with {payeeName}
                 </h2>
                 <div className="pt-1">
-                  <span className="text-3xl sm:text-4xl font-extrabold text-emerald-400 num tracking-tight">
-                    {formatINR(amount)}
+                  <span className="text-3xl sm:text-4xl font-extrabold text-[#F5F5F7] tabular-nums tracking-tight">
+                    {formatINR(normalizedAmount)}
                   </span>
                 </div>
               </div>
 
-              {/* Handoff Message if opening app */}
               {state === 'handoff' && (
-                <div className="p-3 rounded-xl bg-emerald-950/60 border border-emerald-500/30 text-emerald-300 text-xs font-semibold text-center flex items-center justify-center gap-2 animate-fade-up">
-                  <CircularProgress size={14} color="inherit" />
+                <div className="p-3 rounded-xl bg-[#10B981]/10 border border-[#10B981]/30 text-[#34D399] text-xs font-medium text-center flex items-center justify-center gap-2">
+                  <span className="h-2 w-2 rounded-full bg-[#34D399] animate-pulse" />
                   <span>Opening your UPI app…</span>
                 </div>
               )}
 
-              {hasRealUpi ? (
-                <>
-                  {/* Action Buttons */}
-                  <div className="flex flex-col gap-2 pt-1">
-                    <Button
-                      fullWidth
-                      variant="contained"
-                      onClick={handleLaunchUpi}
-                      startIcon={<Smartphone className="w-4 h-4" />}
-                      endIcon={<ExternalLink className="w-4 h-4" />}
-                      className="md:hidden"
-                      sx={{
-                        py: 1.25,
-                        borderRadius: 2,
-                        bgcolor: '#10B981',
-                        color: '#FFFFFF',
-                        fontWeight: 750,
-                        fontSize: '0.9rem',
-                        textTransform: 'none',
-                        boxShadow: '0 4px 14px rgba(16, 185, 129, 0.35)',
-                        '&:hover': { bgcolor: '#059669' },
-                      }}
-                    >
-                      Pay with UPI app
-                    </Button>
-
-                    <Button
-                      fullWidth
-                      variant="outlined"
-                      onClick={() => setShowQrCard(!showQrCard)}
-                      startIcon={<QrCode className="w-4 h-4" />}
-                      className="md:hidden"
-                      sx={{
-                        py: 1,
-                        borderRadius: 2,
-                        borderColor: 'rgba(255,255,255,0.14)',
-                        color: 'text.primary',
-                        fontWeight: 650,
-                        fontSize: '0.85rem',
-                        textTransform: 'none',
-                        bgcolor: 'rgba(255,255,255,0.03)',
-                      }}
-                    >
-                      {showQrCard ? 'Hide QR Code' : 'Show QR code'}
-                    </Button>
-
-                    <Button
-                      fullWidth
-                      variant="outlined"
-                      onClick={() => handleRecordSettlement(true)}
-                      sx={{
-                        py: 1.1,
-                        borderRadius: 2,
-                        borderColor: 'rgba(255,255,255,0.18)',
-                        color: '#FFFFFF',
-                        fontWeight: 700,
-                        fontSize: '0.85rem',
-                        textTransform: 'none',
-                        bgcolor: 'rgba(255,255,255,0.04)',
-                        '&:hover': { bgcolor: 'rgba(255,255,255,0.08)' },
-                      }}
-                    >
-                      I&apos;ve paid (Record settlement)
-                    </Button>
+              {/* Recipient UPI VPA entry or verification */}
+              <div className="space-y-2">
+                {editingVpa || !hasValidUpi ? (
+                  <div className="p-3.5 rounded-xl bg-[#141418] border border-white/[0.09] space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <label
+                        htmlFor="owino-payee-vpa"
+                        className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A1A1AA]"
+                      >
+                        {payeeName}&apos;s UPI ID (VPA)
+                      </label>
+                      {hasValidUpi && (
+                        <button
+                          type="button"
+                          onClick={() => setEditingVpa(false)}
+                          className="text-[11px] font-semibold text-[#34D399] hover:text-[#6EE7B7] cursor-pointer"
+                        >
+                          Done
+                        </button>
+                      )}
+                    </div>
+                    <Input
+                      id="owino-payee-vpa"
+                      value={vpaInput}
+                      onChange={(e) => setVpaInput(e.target.value)}
+                      placeholder="e.g. friend@okhdfcbank"
+                      autoComplete="off"
+                      spellCheck={false}
+                      error={showVpaValidationHint}
+                      className="font-mono text-xs sm:text-sm"
+                    />
+                    {showVpaValidationHint ? (
+                      <p className="text-[11px] text-[#FB7185] flex items-center gap-1">
+                        <AlertCircle className="h-3 w-3 shrink-0" />
+                        <span>Enter a valid UPI ID containing @ (e.g. name@okaxis)</span>
+                      </p>
+                    ) : (
+                      <p className="text-[11px] text-[#71717A] leading-relaxed">
+                        {hasValidUpi
+                          ? 'Live UPI QR and app payment link ready.'
+                          : `Enter ${payeeName}'s UPI ID to generate a scannable QR code, or record a manual payment below.`}
+                      </p>
+                    )}
                   </div>
-
-                  {/* UPI ID Copy Bar */}
-                  <div className="p-3 rounded-xl bg-white/[0.04] border border-white/8 flex items-center justify-between gap-2">
+                ) : (
+                  <div className="p-3 rounded-xl bg-[#141418] border border-white/[0.09] flex items-center justify-between gap-2">
                     <div className="overflow-hidden min-w-0">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                        UPI ID (VPA)
+                      <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#71717A] block">
+                        Recipient UPI ID
                       </span>
-                      <span className="text-xs font-mono font-semibold text-slate-200 truncate block">
-                        {payeeUpiId}
+                      <span className="text-xs font-mono font-semibold text-[#F5F5F7] truncate block">
+                        {trimmedVpa}
                       </span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={handleCopyUpiId}
-                      className="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.1] active:scale-95 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition-all shrink-0"
-                    >
-                      {copiedUpi ? (
-                        <>
-                          <Check className="w-3.5 h-3.5 text-emerald-400" />
-                          <span>Copied</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3.5 h-3.5 text-slate-400" />
-                          <span>Copy</span>
-                        </>
-                      )}
-                    </button>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setEditingVpa(true)}
+                        aria-label="Edit UPI ID"
+                        className="px-2 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-xs font-medium text-[#A1A1AA] hover:text-[#F5F5F7] flex items-center gap-1 transition-colors cursor-pointer"
+                      >
+                        <Pencil className="w-3 h-3" />
+                        <span>Edit</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleCopyUpiId}
+                        className="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.11] active:scale-95 text-xs font-semibold text-[#F5F5F7] flex items-center gap-1.5 transition-all cursor-pointer"
+                      >
+                        {copiedUpi ? (
+                          <>
+                            <Check className="w-3.5 h-3.5 text-[#34D399]" />
+                            <span>Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3.5 h-3.5 text-[#A1A1AA]" />
+                            <span>Copy</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
                   </div>
-                </>
-              ) : (
-                <div className="space-y-3 pt-1">
-                  <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs font-medium">
-                    {payeeName} hasn&apos;t added a UPI ID yet. You can transfer directly and record payment here.
-                  </div>
+                )}
+              </div>
+
+              {/* Action Buttons */}
+              {hasValidUpi ? (
+                <div className="flex flex-col gap-2 pt-0.5">
                   <Button
-                    fullWidth
-                    variant="contained"
-                    onClick={() => handleRecordSettlement(true)}
-                    sx={{
-                      py: 1.25,
-                      borderRadius: 2,
-                      bgcolor: '#10B981',
-                      color: '#FFFFFF',
-                      fontWeight: 750,
-                      fontSize: '0.875rem',
-                      textTransform: 'none',
-                      '&:hover': { bgcolor: '#059669' },
-                    }}
+                    variant="primary"
+                    size="lg"
+                    onClick={handleLaunchUpi}
+                    className="w-full rounded-full md:hidden"
                   >
-                    Record payment manually
+                    <Smartphone className="w-4 h-4 shrink-0" />
+                    <span>Pay with UPI app</span>
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                  </Button>
+
+                  <Button
+                    variant="secondary"
+                    size="md"
+                    onClick={() => setShowQrCard((prev) => !prev)}
+                    className="w-full md:hidden"
+                  >
+                    <QrCode className="w-4 h-4 shrink-0" />
+                    <span>{showQrCard ? 'Hide QR code' : 'Show QR code'}</span>
+                  </Button>
+
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    loading={isSubmitting}
+                    onClick={() => handleRecordSettlement(true)}
+                    className="w-full rounded-full hidden md:inline-flex"
+                  >
+                    <span>
+                      {settlementId ? "I've Paid (Done)" : "I've Paid (Record settlement)"}
+                    </span>
+                  </Button>
+
+                  <Button
+                    variant="outline"
+                    size="md"
+                    loading={isSubmitting}
+                    onClick={() => handleRecordSettlement(true)}
+                    className="w-full md:hidden"
+                  >
+                    <span>
+                      {settlementId ? "I've Paid (Done)" : "I've Paid (Record settlement)"}
+                    </span>
+                  </Button>
+                </div>
+              ) : (
+                <div className="space-y-2.5 pt-0.5">
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    loading={isSubmitting}
+                    onClick={() => handleRecordSettlement(true)}
+                    className="w-full rounded-full"
+                  >
+                    <span>
+                      {settlementId ? "I've Paid (Done)" : 'Record manual payment'}
+                    </span>
                   </Button>
                 </div>
               )}
             </div>
 
-            {/* Right Column (45% on desktop): Clean 240px QR on White Card */}
-            {hasRealUpi && qrCodeDataUrl && (
-              <div className={`md:col-span-5 flex-col items-center justify-center p-4 rounded-2xl bg-white text-slate-900 shadow-xl ${showQrCard ? 'flex' : 'hidden md:flex'}`}>
-                <img
-                  src={qrCodeDataUrl}
-                  alt="UPI Payment QR"
-                  className="w-52 h-52 rounded-xl block mb-2"
-                />
-                <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
+            {/* Right Column: Pure #09090B QR Canvas on White Card */}
+            {hasValidUpi && (
+              <div
+                className={`md:col-span-5 flex-col items-center justify-center p-4 rounded-2xl bg-white text-[#09090B] shadow-xl ${
+                  showQrCard ? 'flex' : 'hidden md:flex'
+                }`}
+              >
+                {qrError ? (
+                  <div className="w-52 h-52 flex items-center justify-center text-xs text-[#FB7185] text-center px-3">
+                    Could not render UPI QR code. Check the VPA format and try again.
+                  </div>
+                ) : (
+                  <canvas
+                    ref={qrCanvasRef}
+                    aria-label={`UPI Payment QR for ${payeeName}`}
+                    className="w-52 h-52 rounded-xl block mb-2"
+                  />
+                )}
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[#09090B]">
+                  <ShieldCheck className="w-4 h-4 text-[#10B981] shrink-0" />
                   <span>Scan with any UPI app</span>
                 </div>
               </div>
             )}
 
-            {/* Non-custodial Disclaimer (Ticket OW-106) */}
-            <div className="col-span-1 md:col-span-12 pt-2 border-t border-white/[0.06] text-center">
-              <p className="text-[10px] text-[#7A859C]">
-                Non-custodial peer-to-peer settlement. Owino does not hold funds or intermediate banking rails. Payments execute directly within your banking app.
+            {/* Non-custodial Disclaimer */}
+            <div className="col-span-1 md:col-span-12 pt-3 border-t border-white/[0.08] text-center">
+              <p className="text-[11px] text-[#71717A] leading-relaxed">
+                Non-custodial peer-to-peer settlement. Owino does not hold funds or intermediate banking rails. Payments execute directly within your UPI app.
               </p>
             </div>
           </div>
@@ -486,4 +634,3 @@ export default function UpiPaySheet({
     </Sheet>
   );
 }
-

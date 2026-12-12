@@ -18,7 +18,7 @@ interface ShimmerTextProps {
 export default function ShimmerText({
   children,
   className = '',
-  shimmerColor = '#34D399',
+  shimmerColor = '#FFFFFF',
   duration = 3,
 }: ShimmerTextProps) {
   const shouldReduceMotion = useReducedMotion();
@@ -35,7 +35,7 @@ export default function ShimmerText({
           '--shimmer-duration': `${duration}s`,
         } as React.CSSProperties
       }
-      className={`inline-block bg-[length:250%_100%] bg-clip-text text-transparent animate-shimmer-sweep bg-gradient-to-r from-emerald-400 via-teal-200 to-emerald-400 font-bold ${className}`}
+      className={`inline-block bg-[length:250%_100%] bg-clip-text text-transparent animate-shimmer-sweep bg-gradient-to-r from-white via-neutral-300 to-white font-bold ${className}`}
     >
       {children}
     </span>

@@ -70,7 +70,7 @@
 .mark-cross {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  stroke: var(--mark-color, #10B981);
+  stroke: var(--mark-color, #FFFFFF);
 }
 
 .mark-ring {
@@ -86,7 +86,7 @@
 }
 
 .mark-fill {
-  fill: var(--mark-color, #10B981);
+  fill: var(--mark-color, #FFFFFF);
   opacity: 0;
   animation: fade-up 300ms ease-out 300ms forwards;
   fill-opacity: 0.18;

@@ -1,19 +1,22 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback } from 'react';
 import Link from 'next/link';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Flame,
   Coffee,
   Repeat,
-  ArrowRight,
-  TrendingUp,
   ShieldCheck,
   ChevronRight,
+  Sparkles,
 } from 'lucide-react';
 import { importApi } from '@/lib/api';
+import { useAuth } from '@/providers/AuthProvider';
+import { useDataRefresh } from '@/lib/events';
 import { formatINR } from '@/lib/utils';
-import { haptic } from '@/components/feedback/haptic';
+import { routes } from '@/lib/routes';
+import { Skeleton } from '@/components/ui/Skeletons';
+import { ErrorState } from '@/components/ui/ErrorState';
 
 interface LeakData {
   microLeaks: Array<{
@@ -32,132 +35,174 @@ interface LeakData {
   totalLeakDrain: string;
 }
 
+const safeNumber = (val: string | number | undefined): number => {
+  const num = typeof val === 'number' ? val : parseFloat(val || '0');
+  return Number.isFinite(num) ? num : 0;
+};
+
 export default function LeakFinderCard() {
-  const [loading, setLoading] = useState(true);
-  const [data, setData] = useState<LeakData | null>(null);
+  const { user, profile } = useAuth();
+  const queryClient = useQueryClient();
+  const userKey = profile?.id ?? user?.id ?? null;
 
-  useEffect(() => {
-    async function loadLeaks() {
-      try {
-        const res = await importApi.getLeaks();
-        if (res.data?.data) {
-          setData(res.data.data);
-        }
-      } catch (err) {
-        // Soft fallback
-      } finally {
-        setLoading(false);
-      }
-    }
-    loadLeaks();
-  }, []);
+  const queryKey = ['dashboard', 'leaks', userKey] as const;
 
-  if (loading) {
+  const {
+    data,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery<LeakData | null>({
+    queryKey,
+    enabled: Boolean(userKey),
+    staleTime: 60_000,
+    queryFn: async () => {
+      const res = await importApi.getLeaks();
+      return (res.data?.data as LeakData | undefined) ?? null;
+    },
+  });
+
+  useDataRefresh(
+    useCallback(
+      (detail?: { data?: { id?: string } }) => {
+        if (detail?.data?.id && String(detail.data.id).startsWith('temp_')) return;
+        void queryClient.invalidateQueries({ queryKey: ['dashboard', 'leaks', userKey] });
+      },
+      [queryClient, userKey],
+    ),
+  );
+
+  if (isLoading) {
     return (
-      <div className="glass-t2 p-5 rounded-3xl animate-pulse min-h-[120px] flex flex-col gap-2">
-        <div className="h-4 w-36 bg-white/10 rounded-md" />
-        <div className="h-6 w-28 bg-white/10 rounded-md" />
+      <div className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-5 flex flex-col gap-3 min-h-[124px]">
+        <div className="flex items-center justify-between">
+          <Skeleton className="h-4 w-36 rounded" />
+          <Skeleton className="h-4 w-16 rounded" />
+        </div>
+        <Skeleton className="h-12 w-full rounded-xl" />
       </div>
     );
   }
 
-  const hasLeaks =
-    data &&
-    (data.microLeaks.length > 0 || data.potentialSubscriptions.length > 0);
+  if (isError) {
+    return (
+      <ErrorState
+        compact
+        title="Leak scan unavailable"
+        message="Could not check recurring drains right now."
+        onRetry={() => void refetch()}
+      />
+    );
+  }
+
+  const microLeaks = data?.microLeaks ?? [];
+  const potentialSubscriptions = data?.potentialSubscriptions ?? [];
+  const hasLeaks = microLeaks.length > 0 || potentialSubscriptions.length > 0;
 
   if (!hasLeaks) {
     return (
-      <div className="glass-t2 p-5 rounded-3xl border border-white/[0.06] flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center text-emerald-400 shrink-0">
+      <div className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-5 flex items-center justify-between gap-3 shadow-[0_8px_28px_-8px_rgba(0,0,0,0.65)]">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-xl bg-[#10B981]/12 border border-[#10B981]/30 flex items-center justify-center text-[#34D399] shrink-0">
             <ShieldCheck className="w-5 h-5" />
           </div>
-          <div>
-            <h4 className="text-xs font-bold text-white tracking-tight">Zero Spending Leaks Detected</h4>
-            <p className="text-[11px] text-[#7A859C]">
-              No repetitive micro-transactions or hidden subscriptions draining your account.
+          <div className="min-w-0">
+            <h4 className="text-xs font-semibold text-[#F5F5F7] tracking-tight">
+              Zero Spending Leaks Detected
+            </h4>
+            <p className="text-[11px] text-[#A1A1AA] leading-relaxed">
+              No repetitive micro-transactions or unreviewed recurring drains found.
             </p>
           </div>
         </div>
 
         <Link
-          href="/settings/import"
-          className="text-xs font-semibold text-slate-300 hover:text-white flex items-center gap-1 shrink-0"
+          href={routes.leaks}
+          className="text-xs font-semibold text-[#34D399] hover:text-[#10B981] inline-flex items-center gap-1 shrink-0 transition-colors"
         >
-          Import Statement <ChevronRight className="w-3.5 h-3.5" />
+          <span>Audit</span>
+          <ChevronRight className="w-3.5 h-3.5" />
         </Link>
       </div>
     );
   }
 
+  const microTotal = microLeaks.reduce((sum, item) => sum + safeNumber(item.totalAmount), 0);
+  const subsTotal = potentialSubscriptions.reduce((sum, item) => sum + safeNumber(item.amount), 0);
+  const reportedDrain = safeNumber(data?.totalLeakDrain);
+  const totalMonthlyDrain = reportedDrain > 0 ? reportedDrain : microTotal + subsTotal;
+
   return (
-    <div className="glass-t2 p-5 rounded-3xl border border-amber-500/20 shadow-[0_0_24px_rgba(245,158,11,0.06)] flex flex-col gap-4">
+    <div className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-5 flex flex-col gap-3.5 shadow-[0_8px_28px_-8px_rgba(0,0,0,0.65)]">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <span className="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0">
-            <Flame className="w-4 h-4" />
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="w-8 h-8 rounded-xl bg-[#FBBF24]/12 border border-[#FBBF24]/25 text-[#FBBF24] flex items-center justify-center shrink-0">
+            <Sparkles className="w-4 h-4" />
           </span>
-          <div>
-            <h3 className="text-xs font-bold text-white uppercase tracking-wider">
-              Leak Finder • Micro-drains
-            </h3>
-            <p className="text-[11px] text-[#A3ADC2]">
-              ₹{Math.round(parseFloat(data.totalLeakDrain)).toLocaleString('en-IN')} quietly drained this month
+          <div className="min-w-0">
+            <h4 className="text-xs font-semibold text-[#F5F5F7] uppercase tracking-[0.06em]">
+              Leak Finder
+            </h4>
+            <p className="text-[11px] text-[#A1A1AA] tabular-nums truncate">
+              {formatINR(Math.round(totalMonthlyDrain))}/mo in micro-taps &amp; subscriptions
             </p>
           </div>
         </div>
 
         <Link
-          href="/settings/import"
-          onClick={() => haptic('light')}
-          className="px-2.5 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-xs font-semibold text-slate-200 flex items-center gap-1 transition-all"
+          href={routes.leaks}
+          className="text-xs font-semibold text-[#34D399] hover:text-[#10B981] inline-flex items-center gap-1 shrink-0 transition-colors"
         >
-          <span>Statement Audit</span>
-          <ChevronRight className="w-3.5 h-3.5 text-[#7A859C]" />
+          <span>Review</span>
+          <ChevronRight className="w-3.5 h-3.5" />
         </Link>
       </div>
 
-      {/* Micro Leaks Pill Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        {data.microLeaks.slice(0, 4).map((leak) => (
+      {/* Leaks list */}
+      <div className="flex flex-col gap-2">
+        {microLeaks.slice(0, 2).map((leak) => (
           <div
             key={leak.merchant}
-            className="p-3 rounded-2xl bg-[#0D1321] border border-white/[0.06] flex items-center justify-between"
+            className="p-3 rounded-xl bg-[#141418] border border-white/[0.08] flex items-center justify-between gap-2"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="w-7 h-7 rounded-lg bg-white/[0.04] text-slate-300 flex items-center justify-center shrink-0">
+              <span className="w-7 h-7 rounded-lg bg-[#0D0D10] border border-white/[0.08] text-[#FBBF24] flex items-center justify-center shrink-0">
                 <Coffee className="w-3.5 h-3.5" />
               </span>
               <div className="min-w-0">
-                <p className="text-xs font-bold text-white truncate">{leak.merchant}</p>
-                <p className="text-[10px] text-[#7A859C]">{leak.count}x this month (~₹{Math.round(parseFloat(leak.averageAmount))}/ea)</p>
+                <p className="text-xs font-semibold text-[#F5F5F7] truncate">{leak.merchant}</p>
+                <p className="text-[10.5px] text-[#71717A] tabular-nums">
+                  {leak.count}x this month (~{formatINR(Math.round(safeNumber(leak.averageAmount)))}/ea)
+                </p>
               </div>
             </div>
 
-            <span className="text-xs font-mono font-bold text-rose-400 whitespace-nowrap ml-2">
-              -₹{Math.round(parseFloat(leak.totalAmount)).toLocaleString('en-IN')}
+            <span className="text-xs font-semibold text-[#FB7185] tabular-nums whitespace-nowrap">
+              -{formatINR(Math.round(safeNumber(leak.totalAmount)))}
             </span>
           </div>
         ))}
 
-        {data.potentialSubscriptions.slice(0, 2).map((sub) => (
+        {potentialSubscriptions.slice(0, 2).map((sub) => (
           <div
             key={sub.merchant}
-            className="p-3 rounded-2xl bg-[#0D1321] border border-white/[0.06] flex items-center justify-between"
+            className="p-3 rounded-xl bg-[#141418] border border-white/[0.08] flex items-center justify-between gap-2"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="w-7 h-7 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center shrink-0">
+              <span className="w-7 h-7 rounded-lg bg-[#0D0D10] border border-white/[0.08] text-[#818CF8] flex items-center justify-center shrink-0">
                 <Repeat className="w-3.5 h-3.5" />
               </span>
               <div className="min-w-0">
-                <p className="text-xs font-bold text-white truncate">{sub.merchant}</p>
-                <p className="text-[10px] text-[#7A859C]">Recurring subscription</p>
+                <p className="text-xs font-semibold text-[#F5F5F7] truncate">{sub.merchant}</p>
+                <p className="text-[10.5px] text-[#71717A] tabular-nums">
+                  Recurring · {sub.occurrences}x detected
+                </p>
               </div>
             </div>
 
-            <span className="text-xs font-mono font-bold text-amber-400 whitespace-nowrap ml-2">
-              ₹{Math.round(parseFloat(sub.amount)).toLocaleString('en-IN')}/mo
+            <span className="text-xs font-semibold text-[#FB7185] tabular-nums whitespace-nowrap">
+              {formatINR(Math.round(safeNumber(sub.amount)))}/mo
             </span>
           </div>
         ))}

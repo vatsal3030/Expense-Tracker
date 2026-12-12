@@ -1,14 +1,28 @@
-import webpush from 'web-push';
+import * as webpushImport from 'web-push';
 import prisma from './prisma';
+
+let webpush: any = webpushImport;
+if (!webpush?.setVapidDetails && (webpush as any)?.default?.setVapidDetails) {
+  webpush = (webpush as any).default;
+}
+if (!webpush?.setVapidDetails) {
+  try {
+    // Fallback to standard CommonJS require for runtime reliability
+    const cjs = require('web-push');
+    webpush = cjs?.default?.setVapidDetails ? cjs.default : cjs;
+  } catch {}
+}
 
 const vapidPublicKey = process.env.VAPID_PUBLIC_KEY || 'BEm0sG_ZcfCz9mhevRykExapHf9AdsQKjCxsToTd3l6eObU01_Y-Z3UtI0WUmw8kTRYgZJZW9qyMvqPjJrXc26o';
 const vapidPrivateKey = process.env.VAPID_PRIVATE_KEY || 'BzxeaQ34PUnuS5UzriKV_4PZkgTLxjKGlIIdMr1xVt0';
 const vapidSubject = process.env.VAPID_SUBJECT || 'mailto:support@owino.app';
 
-try {
-  webpush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey);
-} catch (err) {
-  console.warn('Could not initialize web-push VAPID details:', err);
+if (webpush && typeof webpush.setVapidDetails === 'function') {
+  try {
+    webpush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey);
+  } catch (err) {
+    console.warn('Could not initialize web-push VAPID details:', err);
+  }
 }
 
 export function getVapidPublicKey(): string {

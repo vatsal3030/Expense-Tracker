@@ -2,89 +2,80 @@
 
 import React from 'react';
 import Link from 'next/link';
-import MarketingLayout from '@/components/layout/MarketingLayout';
 import {
-  CheckCircle,
-  Close,
-  CompareArrows,
-  Bolt,
-  QrCode,
-  Security,
+  ArrowLeftRight,
+  ArrowRight,
+  CheckCircle2,
   CloudUpload,
-  ArrowForward,
-} from '@mui/icons-material';
+  QrCode,
+  ShieldCheck,
+  X,
+  Zap,
+} from 'lucide-react';
+import MarketingLayout from '@/components/layout/MarketingLayout';
+
+const COMPARISON_ITEMS = [
+  {
+    feature: 'Price & Core Access',
+    owino: 'Free Core (₹0)',
+    splitwise: 'Paid Pro for core features',
+    tricount: 'Free with In-App Ads',
+    settleup: 'Paid Premium tier',
+  },
+  {
+    feature: 'Daily Expense Limits',
+    owino: 'Unlimited (Zero Caps)',
+    splitwise: 'Capped at 3 expenses/day on free',
+    tricount: 'Unlimited',
+    settleup: 'Unlimited',
+  },
+  {
+    feature: 'Greedy Debt Simplification (DAG)',
+    owino: 'Included Free (Up to 70% fewer transfers)',
+    splitwise: 'Requires Paid Pro Subscription',
+    tricount: 'Basic pairwise simplification',
+    settleup: 'Paid Feature Only',
+  },
+  {
+    feature: 'Dynamic UPI 2.0 QR Settlements',
+    owino: 'Yes (GPay, PhonePe, Paytm, BHIM)',
+    splitwise: 'No native UPI QR',
+    tricount: 'No UPI Support',
+    settleup: 'No Direct UPI QR',
+  },
+  {
+    feature: 'Ad-Free Interface',
+    owino: '100% Ad-Free Obsidian UI',
+    splitwise: 'Ads & wait timers on free tier',
+    tricount: 'Banner and popup ads',
+    settleup: 'Ads on free tier',
+  },
+  {
+    feature: 'Splitwise CSV Migration',
+    owino: '1-Click Bulk CSV Importer',
+    splitwise: 'CSV Export only',
+    tricount: 'No Splitwise CSV Import',
+    settleup: 'No Direct Splitwise Import',
+  },
+  {
+    feature: 'Itemized Restaurant Bill Splitter',
+    owino: 'Included (With tax & tip allocation)',
+    splitwise: 'Basic Split Only',
+    tricount: 'Separate calculation needed',
+    settleup: 'Basic Equal Split',
+  },
+  {
+    feature: 'Activity & Audit Trail',
+    owino: 'Yes (Activity log across edits)',
+    splitwise: 'Basic activity log',
+    tricount: 'Limited log',
+    settleup: 'Basic activity feed',
+  },
+];
 
 export default function CompareSplitwisePage() {
-  const comparisonItems = [
-    {
-      feature: 'Price & Subscription',
-      fairshare: '100% Free Core ($0)',
-      splitwise: '$4.99/mo (Splitwise Pro)',
-      tricount: 'Free with In-App Ads',
-      settleup: '$2.99/mo Premium',
-      winner: 'fairshare',
-    },
-    {
-      feature: 'Daily Expense Limits',
-      fairshare: 'Unlimited (Zero Limits)',
-      splitwise: 'Capped at 3 expenses/day',
-      tricount: 'Unlimited',
-      settleup: 'Unlimited',
-      winner: 'fairshare',
-    },
-    {
-      feature: 'Greedy Debt Simplification (DAG)',
-      fairshare: 'Included Free (Up to 90% fewer transfers)',
-      splitwise: 'Requires Paid Pro Subscription',
-      tricount: 'Basic (Pairwise only)',
-      settleup: 'Paid Feature Only',
-      winner: 'fairshare',
-    },
-    {
-      feature: 'Dynamic UPI 2.0 QR Code Payments',
-      fairshare: 'Yes (Instant Google Pay, PhonePe, Paytm)',
-      splitwise: 'No (Venmo / PayPal US only)',
-      tricount: 'No UPI Support',
-      settleup: 'No Direct UPI QR',
-      winner: 'fairshare',
-    },
-    {
-      feature: 'Ad-Free Clean Interface',
-      fairshare: '100% Ad-Free Dark & Light UI',
-      splitwise: 'Heavy full-screen ads on free tier',
-      tricount: 'Banner and popup ads',
-      settleup: 'Ads on free tier',
-      winner: 'fairshare',
-    },
-    {
-      feature: '1-Click Splitwise History Migration',
-      fairshare: 'Yes (Instant CSV Importer for 2,500+ bills)',
-      splitwise: 'N/A (Lock-in)',
-      tricount: 'No CSV Import',
-      settleup: 'No Direct Splitwise Import',
-      winner: 'fairshare',
-    },
-    {
-      feature: 'Itemized Restaurant Bill Splitter (GST & Tip)',
-      fairshare: 'Included (Compact multi-person selector)',
-      splitwise: 'Basic Split Only',
-      tricount: 'Separate App Required',
-      settleup: 'Basic Equal Split',
-      winner: 'fairshare',
-    },
-    {
-      feature: 'Field-Level Accountability Audit Trail',
-      fairshare: 'Yes (Diff tracking of who edited what)',
-      splitwise: 'Basic text log without diffs',
-      tricount: 'None',
-      settleup: 'Basic activity feed',
-      winner: 'fairshare',
-    },
-  ];
-
   return (
     <MarketingLayout>
-      {/* Schema.org FAQ & Comparison JSON-LD */}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -94,10 +85,10 @@ export default function CompareSplitwisePage() {
             mainEntity: [
               {
                 '@type': 'Question',
-                name: 'Is Owino FairShare really a free alternative to Splitwise?',
+                name: 'Is Owino FairShare a free alternative to Splitwise?',
                 acceptedAnswer: {
                   '@type': 'Answer',
-                  text: 'Yes. Owino FairShare provides unlimited groups, unlimited expenses, greedy debt simplification, receipt scanning, and dynamic UPI QR settlements completely free with zero ads and zero wait timers.',
+                  text: 'Yes. Owino FairShare provides unlimited groups, unlimited expenses, greedy debt simplification, and dynamic UPI QR settlements with zero ads and zero daily caps.',
                 },
               },
               {
@@ -105,7 +96,7 @@ export default function CompareSplitwisePage() {
                 name: 'How do I migrate my existing groups and expenses from Splitwise?',
                 acceptedAnswer: {
                   '@type': 'Answer',
-                  text: 'Export your group or account history from Splitwise as a CSV file, then open FairShare and upload the CSV. FairShare automatically maps members, imports historical balances, and deduplicates records in seconds.',
+                  text: 'Export your group history from Splitwise as a CSV file and upload it in Owino. Owino maps members, imports historical expenses, and preserves your ledger balances.',
                 },
               },
             ],
@@ -113,76 +104,76 @@ export default function CompareSplitwisePage() {
         }}
       />
 
-      <div className="space-y-12">
-        {/* Hero Section */}
-        <div className="text-center space-y-4 max-w-3xl mx-auto pt-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-            <CompareArrows sx={{ fontSize: 16 }} />
-            <span>Honest 2026 Feature &amp; Pricing Breakdown</span>
+      <div className="space-y-12 max-w-6xl mx-auto">
+        <div className="text-center space-y-4 max-w-3xl mx-auto pt-2">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#10B981]/12 border border-[#10B981]/30 px-3.5 py-1 text-xs font-semibold text-[#34D399]">
+            <ArrowLeftRight className="h-3.5 w-3.5" />
+            <span>Feature &amp; Architecture Comparison</span>
           </div>
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight">
-            Owino FairShare vs. Splitwise. <br />
-            <span className="text-emerald-400">Why Modern Groups Are Switching.</span>
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#F5F5F7]">
+            Owino vs. Splitwise.
+            <br />
+            <span className="text-[#A1A1AA]">Built Without Daily Caps.</span>
           </h1>
-          <p className="text-sm sm:text-base text-slate-400 leading-relaxed">
-            Splitwise made debt simplification a paid feature and introduced a 3-expense daily limit with full-page ads.
-            Here is how Owino FairShare compares across every metric.
+          <p className="text-sm sm:text-base text-[#A1A1AA] leading-relaxed">
+            Compare core bill splitting, greedy debt minimization, UPI settlements, and migration support side by side.
           </p>
           <div className="pt-2 flex flex-wrap justify-center gap-3">
             <Link
               href="/auth/signup"
-              className="px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 flex items-center gap-2 shadow-lg shadow-emerald-500/20"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#10B981] hover:bg-[#34D399] text-[#04110B] px-6 text-xs font-bold shadow-[0_0_20px_-4px_rgba(16,185,129,0.45)] transition-colors"
             >
-              <span>Switch to FairShare Free</span>
-              <ArrowForward sx={{ fontSize: 14 }} />
+              <span>Switch to Owino Free</span>
+              <ArrowRight className="h-3.5 w-3.5" />
             </Link>
             <Link
               href="/features/splitwise-migration"
-              className="px-5 py-2.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white flex items-center gap-2 border border-slate-700"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.12] px-5 text-xs font-bold text-[#F5F5F7] transition-colors"
             >
-              <CloudUpload sx={{ fontSize: 16 }} />
+              <CloudUpload className="h-4 w-4 text-[#34D399]" />
               <span>1-Click CSV Importer</span>
             </Link>
           </div>
         </div>
 
         {/* Comparison Table */}
-        <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-[#121620] shadow-2xl">
+        <div className="overflow-x-auto rounded-2xl border border-white/[0.09] bg-[#0D0D10] shadow-[0_24px_60px_-14px_rgba(0,0,0,0.85)]">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-slate-800 bg-[#0E121A] text-slate-400 font-bold uppercase tracking-wider">
+              <tr className="border-b border-white/[0.09] bg-[#141418] text-[#A1A1AA] font-bold uppercase tracking-wider">
                 <th className="p-4 sm:p-5 w-1/3">Feature</th>
-                <th className="p-4 sm:p-5 text-emerald-400 font-extrabold bg-emerald-500/5 border-x border-emerald-500/20 w-1/4">
-                  Owino FairShare
+                <th className="p-4 sm:p-5 text-[#34D399] font-extrabold bg-[#10B981]/[0.07] border-x border-white/[0.08] w-1/4">
+                  Owino
                 </th>
                 <th className="p-4 sm:p-5 w-1/5">Splitwise</th>
                 <th className="p-4 sm:p-5 w-1/6 hidden md:table-cell">Tricount</th>
                 <th className="p-4 sm:p-5 w-1/6 hidden lg:table-cell">Settle Up</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/80">
-              {comparisonItems.map((item, idx) => (
-                <tr key={item.feature} className={idx % 2 === 0 ? 'bg-transparent' : 'bg-slate-900/30'}>
-                  <td className="p-4 sm:p-5 font-semibold text-white">
-                    {item.feature}
+            <tbody className="divide-y divide-white/[0.06]">
+              {COMPARISON_ITEMS.map((item) => (
+                <tr key={item.feature} className="hover:bg-white/[0.02] transition-colors">
+                  <td className="p-4 sm:p-5 font-semibold text-[#F5F5F7]">{item.feature}</td>
+                  <td className="p-4 sm:p-5 font-bold text-[#34D399] bg-[#10B981]/[0.04] border-x border-white/[0.08]">
+                    <div className="flex items-center gap-1.5">
+                      <CheckCircle2 className="h-4 w-4 shrink-0" />
+                      <span>{item.owino}</span>
+                    </div>
                   </td>
-                  <td className="p-4 sm:p-5 font-bold text-emerald-300 bg-emerald-500/5 border-x border-emerald-500/20 flex items-center gap-1.5">
-                    <CheckCircle sx={{ fontSize: 16, color: '#10B981', shrink: 0 }} />
-                    <span>{item.fairshare}</span>
-                  </td>
-                  <td className="p-4 sm:p-5 text-slate-400">
+                  <td className="p-4 sm:p-5 text-[#A1A1AA]">
                     {item.splitwise.includes('Requires') || item.splitwise.includes('Capped') ? (
-                      <span className="text-rose-400 font-medium flex items-center gap-1">
-                        <Close sx={{ fontSize: 14 }} /> {item.splitwise}
+                      <span className="text-[#FB7185] font-medium inline-flex items-center gap-1">
+                        <X className="h-3.5 w-3.5 shrink-0" />
+                        <span>{item.splitwise}</span>
                       </span>
                     ) : (
                       item.splitwise
                     )}
                   </td>
-                  <td className="p-4 sm:p-5 text-slate-400 hidden md:table-cell">
+                  <td className="p-4 sm:p-5 text-[#8A8A94] hidden md:table-cell">
                     {item.tricount}
                   </td>
-                  <td className="p-4 sm:p-5 text-slate-400 hidden lg:table-cell">
+                  <td className="p-4 sm:p-5 text-[#8A8A94] hidden lg:table-cell">
                     {item.settleup}
                   </td>
                 </tr>
@@ -191,34 +182,38 @@ export default function CompareSplitwisePage() {
           </table>
         </div>
 
-        {/* Detailed Narrative Section for SEO & AEO (Tasks 1, 14, 20) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4">
-          <div className="rounded-2xl p-6 bg-[#0E121A] border border-slate-800 space-y-2.5">
-            <Bolt sx={{ fontSize: 28, color: '#10B981' }} />
-            <h3 className="text-base font-bold text-white">Zero Daily Expense Caps</h3>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              When traveling or dining with roommates, having to wait 24 hours to add a fourth receipt ruins group coordination. FairShare never limits how many expenses you can add in a single day.
-            </p>
-          </div>
-
-          <div className="rounded-2xl p-6 bg-[#0E121A] border border-slate-800 space-y-2.5">
-            <QrCode sx={{ fontSize: 28, color: '#10B981' }} />
-            <h3 className="text-base font-bold text-white">Instant UPI 2.0 Settlement</h3>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              No need to switch between banking apps or copy paste phone numbers. FairShare generates real-time UPI QR codes with exact minimized amounts pre-calculated for Google Pay, PhonePe, and Paytm.
-            </p>
-          </div>
-
-          <div className="rounded-2xl p-6 bg-[#0E121A] border border-slate-800 space-y-2.5">
-            <Security sx={{ fontSize: 28, color: '#10B981' }} />
-            <h3 className="text-base font-bold text-white">Field-Level Audit Trail</h3>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Transparency prevents friendship disputes. If someone edits an expense amount from ₹500 to ₹700, FairShare logs the exact diff and author in an immutable group activity ledger.
-            </p>
-          </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {[
+            {
+              icon: Zap,
+              title: 'Zero Daily Expense Caps',
+              desc: 'Log every shared meal, cab, and grocery order during busy trips without hitting daily entry gates.',
+            },
+            {
+              icon: QrCode,
+              title: 'Direct UPI 2.0 Settlement',
+              desc: 'Generate dynamic UPI QR codes pre-filled with the payee VPA and exact net balance.',
+            },
+            {
+              icon: ShieldCheck,
+              title: 'Transparent Activity Trail',
+              desc: 'Every expense creation, edit, and settlement is logged in the group activity timeline.',
+            },
+          ].map((pillar) => {
+            const Icon = pillar.icon;
+            return (
+              <div
+                key={pillar.title}
+                className="rounded-2xl p-6 bg-[#0D0D10] border border-white/[0.09] space-y-2.5"
+              >
+                <Icon className="h-6 w-6 text-[#34D399]" />
+                <h3 className="text-base font-bold text-[#F5F5F7]">{pillar.title}</h3>
+                <p className="text-xs text-[#A1A1AA] leading-relaxed">{pillar.desc}</p>
+              </div>
+            );
+          })}
         </div>
       </div>
     </MarketingLayout>
   );
 }
-

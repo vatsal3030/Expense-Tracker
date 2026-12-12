@@ -5,6 +5,12 @@ const nextConfig: NextConfig = {
   reactStrictMode: false,
   devIndicators: false,
   output: "standalone",
+  allowedDevOrigins: [
+    "10.14.231.141",
+    "10.205.66.141",
+    "localhost",
+    "127.0.0.1",
+  ],
   typescript: {
     ignoreBuildErrors: true,
   },

@@ -3,7 +3,7 @@
 import React from 'react';
 import UpiPaySheet from './UpiPaySheet';
 
-interface UpiPaymentModalProps {
+export interface UpiPaymentModalProps {
   open: boolean;
   onClose: () => void;
   payeeName: string;
@@ -13,7 +13,9 @@ interface UpiPaymentModalProps {
   groupName?: string;
   groupId?: string;
   currency?: string;
-  onConfirmSettlement?: () => void;
+  settlementId?: string;
+  onConfirmSettlement?: () => void | Promise<void>;
+  onSettledSuccess?: () => void | Promise<void>;
   isLastDebt?: boolean;
 }
 
@@ -27,7 +29,9 @@ export default function UpiPaymentModal({
   groupName,
   groupId,
   currency = 'INR',
+  settlementId,
   onConfirmSettlement,
+  onSettledSuccess,
   isLastDebt,
 }: UpiPaymentModalProps) {
   return (
@@ -41,7 +45,8 @@ export default function UpiPaymentModal({
       groupName={groupName}
       groupId={groupId}
       currency={currency}
-      onSettledSuccess={onConfirmSettlement}
+      settlementId={settlementId}
+      onSettledSuccess={onSettledSuccess ?? onConfirmSettlement}
       isLastDebt={isLastDebt}
     />
   );

@@ -4,7 +4,8 @@ import React, { createContext, useContext, useEffect, useRef, useState, useCallb
 import { io, Socket } from 'socket.io-client';
 import { useAuth } from './AuthProvider';
 import { triggerDataRefresh } from '@/lib/events';
-import { Snackbar, Alert } from '@mui/material';
+import { showToast } from '@/components/feedback/Toast';
+import { invalidateAppQueries } from '@/providers/QueryProvider';
 
 interface SocketContextType {
   socket: Socket | null;
@@ -30,13 +31,6 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
   const [isConnected, setIsConnected] = useState(false);
   const socketRef = useRef<Socket | null>(null);
 
-  // Live Toast for incoming notifications
-  const [toast, setToast] = useState<{ open: boolean; message: string; severity: 'info' | 'success' | 'warning' }>({
-    open: false,
-    message: '',
-    severity: 'info',
-  });
-
   const activeUserId = user?.id || profile?.id;
 
   useEffect(() => {
@@ -53,12 +47,19 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
 
     let socketUrl = process.env.NEXT_PUBLIC_SOCKET_URL;
     if (typeof window !== 'undefined') {
-      const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+      const isLocal =
+        window.location.hostname === 'localhost' ||
+        window.location.hostname === '127.0.0.1';
       if (isLocal && window.location.port === '3000') {
         socketUrl = socketUrl || 'http://localhost:5000';
+      } else if (
+        window.location.port === '3000' &&
+        process.env.NODE_ENV === 'development'
+      ) {
+        socketUrl = socketUrl || `http://${window.location.hostname}:5000`;
       } else {
-        // On remote hosts or behind gateway, connect through current origin /socket.io
-        socketUrl = window.location.origin;
+        // On Vercel set NEXT_PUBLIC_SOCKET_URL; behind NGINX same-origin works automatically
+        socketUrl = socketUrl || window.location.origin;
       }
     } else if (!socketUrl) {
       socketUrl = 'http://localhost:5000';
@@ -87,12 +88,10 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     s.on('notification', (data: any) => {
       triggerDataRefresh({ type: 'notification', data });
       if (data?.title || data?.message) {
-        setToast({
-          open: true,
-          message: `${data.title ? `🔔 ${data.title}: ` : ''}${data.message || 'New update'}`,
-          severity: data?.type?.includes('CONFIRMED') ? 'success' : 'info',
-        });
+        const text = `${data.title ? `${data.title}: ` : ''}${data.message || 'New update'}`;
+        showToast(text, data?.type?.includes('CONFIRMED') ? 'success' : 'info');
       }
+      void invalidateAppQueries();
     });
 
     // Real-time expense updates
@@ -115,11 +114,8 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
 
     s.on('settlement:confirmed', (data: any) => {
       triggerDataRefresh({ type: 'settlement', data });
-      setToast({
-        open: true,
-        message: '✅ Payment settlement confirmed and balance reconciled!',
-        severity: 'success',
-      });
+      void invalidateAppQueries();
+      showToast('Settlement confirmed and balance reconciled', 'success');
     });
 
     // Real-time group updates
@@ -136,7 +132,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       setSocket(null);
       setIsConnected(false);
     };
-  }, [activeUserId]);
+  }, [activeUserId, session?.access_token]);
 
   const joinGroup = useCallback((groupId: string) => {
     if (socketRef.current?.connected && groupId) {
@@ -153,25 +149,6 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
   return (
     <SocketContext.Provider value={{ socket, isConnected, joinGroup, leaveGroup }}>
       {children}
-      <Snackbar
-        open={toast.open}
-        autoHideDuration={4500}
-        onClose={() => setToast((prev) => ({ ...prev, open: false }))}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-      >
-        <Alert
-          onClose={() => setToast((prev) => ({ ...prev, open: false }))}
-          severity={toast.severity}
-          variant="filled"
-          sx={{
-            fontWeight: 600,
-            borderRadius: '12px',
-            boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
-          }}
-        >
-          {toast.message}
-        </Alert>
-      </Snackbar>
     </SocketContext.Provider>
   );
 }

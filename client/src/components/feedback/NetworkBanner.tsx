@@ -53,13 +53,13 @@ export default function NetworkBanner() {
       <div
         className={`pointer-events-auto max-w-sm px-4 py-2 rounded-full backdrop-blur-xl border shadow-xl flex items-center gap-2.5 text-xs font-semibold ${
           justReconnected
-            ? 'bg-emerald-950/85 border-emerald-500/30 text-emerald-300'
+            ? 'bg-[#0C0C0D]/95 border-white/20 text-white'
             : 'bg-rose-950/85 border-rose-500/30 text-rose-300'
         }`}
       >
         {justReconnected ? (
           <>
-            <Wifi className="w-4 h-4 text-emerald-400 shrink-0" />
+            <Wifi className="w-4 h-4 text-[#7DDFB0] shrink-0" />
             <span>Back online • Synced</span>
           </>
         ) : (

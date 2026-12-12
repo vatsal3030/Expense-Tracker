@@ -1,37 +1,7 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
-import {
-  Box,
-  Typography,
-  Card,
-  Grid,
-  Button,
-  Chip,
-  Skeleton,
-  Stack,
-  LinearProgress,
-  useTheme,
-  alpha,
-  FormControl,
-  InputLabel,
-  Select,
-  MenuItem,
-} from '@mui/material';
-import {
-  TrendingUp,
-  PieChart as PieIcon,
-  Download,
-  ArrowUpward,
-  AccountBalanceWallet,
-  ReceiptLong,
-  Lightbulb,
-  CheckCircle,
-  CalendarMonth,
-  PersonOutlined,
-  PaymentsOutlined,
-  RestartAlt,
-} from '@mui/icons-material';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AreaChart,
   Area,
@@ -43,791 +13,927 @@ import {
   XAxis,
   YAxis,
   CartesianGrid,
-  Tooltip,
+  Tooltip as RechartsTooltip,
   ResponsiveContainer,
 } from 'recharts';
+import {
+  Activity,
+  ArrowRightLeft,
+  CalendarDays,
+  Download,
+  Lightbulb,
+  PieChart as PieChartIcon,
+  Receipt,
+  RotateCcw,
+  Sparkles,
+  TrendingUp,
+  Wallet,
+} from 'lucide-react';
 import AppLayout from '@/components/layout/AppLayout';
+import { PageHeader, HeaderActionButton } from '@/components/ui/PageHeader';
+import { StatStrip } from '@/components/ui/StatStrip';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorState } from '@/components/ui/ErrorState';
+import {
+  PageHeaderSkeleton,
+  StatStripSkeleton,
+  ChartPanelSkeleton,
+  Skeleton,
+} from '@/components/ui/Skeletons';
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+} from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import CategoryIcon from '@/components/common/CategoryIcon';
+import { showToast } from '@/components/feedback/Toast';
 import { useAuth } from '@/providers/AuthProvider';
 import api, { groupApi } from '@/lib/api';
 import { useDataRefresh } from '@/lib/events';
+import { routes } from '@/lib/routes';
+import { cn, formatINR, sortGroups } from '@/lib/utils';
 
-const CATEGORY_COLORS: Record<string, string> = {
-  FOOD: '#F59E0B',
-  TRANSPORT: '#3B82F6',
-  ENTERTAINMENT: '#8B5CF6',
-  SHOPPING: '#EC4899',
-  UTILITIES: '#EAB308',
-  RENT: '#6366F1',
-  TRAVEL: '#06B6D4',
-  GROCERIES: '#22C55E',
-  GENERAL: '#64748B',
-  OTHER: '#94A3B8',
-};
+type Timeframe = '7D' | '30D' | '90D' | '1Y' | 'ALL';
+type ViewMode = 'share' | 'total';
+
+interface DailyTrendPoint {
+  date: string;
+  amount: number;
+  cumulative: number;
+}
+
+interface CategoryBreakdownItem {
+  category: string;
+  amount: number;
+  count: number;
+  percentage: number;
+  average?: number;
+}
+
+interface CashflowPoint {
+  month: string;
+  paidOut: number;
+  reimbursed: number;
+  net: number;
+}
+
+interface DayOfWeekPoint {
+  day: string;
+  shortDay: string;
+  date: string;
+  fullLabel: string;
+  amount: number;
+  isToday: boolean;
+}
+
+interface InsightItem {
+  id: string;
+  type: string;
+  title: string;
+  description: string;
+  impact: string;
+}
+
+interface AnalyticsPayload {
+  total30Days?: number;
+  totalSpend?: number;
+  timeframe?: string;
+  daysCount?: number;
+  viewType?: string;
+  dailyTrends?: DailyTrendPoint[];
+  categoryBreakdown?: CategoryBreakdownItem[];
+  cashflow?: CashflowPoint[];
+  dayOfWeekData?: DayOfWeekPoint[];
+  insights?: InsightItem[];
+}
+
+interface GroupOption {
+  id: string;
+  name: string;
+  type?: string;
+  isPersonal?: boolean;
+  lastActivityAt?: string;
+  updatedAt?: string;
+  createdAt?: string;
+}
+
+const TIMEFRAME_OPTIONS = [
+  { value: '7D', label: '7D' },
+  { value: '30D', label: '30D' },
+  { value: '90D', label: '90D' },
+  { value: '1Y', label: '1Y' },
+  { value: 'ALL', label: 'ALL' },
+] as const;
+
+const VIEW_MODE_OPTIONS = [
+  { value: 'share', label: 'My Share' },
+  { value: 'total', label: 'Total Volume' },
+] as const;
+
+const CATEGORY_OPTIONS = [
+  { value: 'all', label: 'All Categories' },
+  { value: 'FOOD', label: 'Food & Dining' },
+  { value: 'GROCERIES', label: 'Groceries' },
+  { value: 'TRANSPORT', label: 'Transport' },
+  { value: 'ENTERTAINMENT', label: 'Entertainment' },
+  { value: 'SHOPPING', label: 'Shopping' },
+  { value: 'UTILITIES', label: 'Utilities' },
+  { value: 'RENT', label: 'Rent & Housing' },
+  { value: 'TRAVEL', label: 'Travel & Trips' },
+  { value: 'HEALTH', label: 'Healthcare' },
+  { value: 'EDUCATION', label: 'Education' },
+  { value: 'SUBSCRIPTIONS', label: 'Subscriptions' },
+  { value: 'GENERAL', label: 'General' },
+  { value: 'OTHER', label: 'Other' },
+] as const;
+
+// Multi-color Data Palette (--chart-1..6)
+const CHART_PALETTE = [
+  '#10B981', // chart-1: Emerald
+  '#818CF8', // chart-3: Indigo
+  '#FBBF24', // chart-6: Amber
+  '#FB7185', // rose
+  '#38BDF8', // chart-7: Cyan
+  '#A78BFA', // chart-8: Violet
+] as const;
+
+function formatCategoryLabel(category?: string | null): string {
+  const norm = (category || 'GENERAL').toUpperCase();
+  const found = CATEGORY_OPTIONS.find((c) => c.value === norm);
+  if (found) return found.label;
+  return norm.charAt(0) + norm.slice(1).toLowerCase();
+}
+
+function getTimeframeDays(tf: Timeframe): number {
+  switch (tf) {
+    case '7D':
+      return 7;
+    case '90D':
+      return 90;
+    case '1Y':
+      return 365;
+    case 'ALL':
+      return 1095;
+    default:
+      return 30;
+  }
+}
+
+interface ChartTooltipProps {
+  active?: boolean;
+  label?: string;
+  payload?: Array<{
+    name?: string;
+    value?: number | string;
+    color?: string;
+    payload?: Record<string, unknown>;
+  }>;
+  labelKey?: string;
+}
+
+function ObsidianChartTooltip({ active, label, payload, labelKey }: ChartTooltipProps) {
+  if (!active || !payload || payload.length === 0) return null;
+
+  const customHeading =
+    labelKey && payload[0]?.payload?.[labelKey]
+      ? String(payload[0].payload[labelKey])
+      : label || String(payload[0]?.name || '');
+
+  return (
+    <div className="rounded-xl bg-[#101014]/95 border border-white/[0.12] px-3.5 py-2.5 shadow-[0_16px_36px_-8px_rgba(0,0,0,0.85)] backdrop-blur-xl text-xs min-w-[152px]">
+      {customHeading ? (
+        <div className="font-semibold text-[#F5F5F7] mb-1.5">{customHeading}</div>
+      ) : null}
+      <div className="space-y-1 tabular-nums">
+        {payload.map((entry, idx) => (
+          <div key={idx} className="flex items-center justify-between gap-4">
+            <span className="flex items-center gap-1.5 text-[#A1A1AA]">
+              <span
+                className="h-2 w-2 rounded-full shrink-0"
+                style={{ backgroundColor: entry.color || '#10B981' }}
+              />
+              <span>{entry.name || 'Amount'}</span>
+            </span>
+            <span className="font-semibold text-[#F5F5F7]">
+              {formatINR(Number(entry.value || 0))}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default function AnalyticsPage() {
-  const theme = useTheme();
-  const isLight = theme.palette.mode === 'light';
-  const { session, profile, loading: authLoading } = useAuth();
-  const [data, setData] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const { user, profile } = useAuth();
+  const userKey = profile?.id ?? user?.id ?? null;
 
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem('fairshare_cached_analytics');
-      if (saved) {
-        setData(JSON.parse(saved));
-        setLoading(false);
-      }
-    } catch {}
-  }, []);
-  const [timeframe, setTimeframe] = useState<'7D' | '30D' | '90D' | '1Y' | 'ALL'>('30D');
+  const [mounted, setMounted] = useState(false);
+  const [timeframe, setTimeframe] = useState<Timeframe>('30D');
   const [groupId, setGroupId] = useState<string>('all');
   const [category, setCategory] = useState<string>('all');
-  const [viewType, setViewType] = useState<'share' | 'total'>('share');
-  const [groups, setGroups] = useState<Array<{ id: string; name: string }>>([]);
+  const [viewType, setViewType] = useState<ViewMode>('share');
 
-  // Fetch available groups for filter dropdown
   useEffect(() => {
-    if (!session?.access_token) return;
-    groupApi
-      .list()
-      .then((res) => {
-        if (res.data?.data) {
-          setGroups(res.data.data.map((g: any) => ({ id: g.id, name: g.name })));
-        }
-      })
-      .catch((err) => console.error('Failed to load groups for analytics filter:', err));
-  }, [session?.access_token]);
+    setMounted(true);
+  }, []);
 
-  // Fetch telemetry data whenever filters change or an expense/settlement occurs
-  const accessToken = session?.access_token;
-  const fetchAnalytics = useCallback(async () => {
-    if (!accessToken) return;
-    try {
-      setLoading(true);
+  const groupsQuery = useQuery<GroupOption[]>({
+    queryKey: ['analytics', 'groups', userKey],
+    enabled: Boolean(userKey),
+    staleTime: 60_000,
+    queryFn: async () => {
+      const res = await groupApi.list();
+      const raw: GroupOption[] = Array.isArray(res.data?.data) ? res.data.data : [];
+      return sortGroups(
+        raw.map((g) => ({
+          ...g,
+          isPersonal:
+            g.isPersonal ??
+            (g.type === 'PERSONAL' || g.name?.toLowerCase() === 'personal'),
+          lastActivityAt: g.lastActivityAt ?? g.updatedAt ?? g.createdAt,
+        })),
+      );
+    },
+  });
+
+  const analyticsQuery = useQuery<AnalyticsPayload>({
+    queryKey: ['analytics', 'metrics', userKey, timeframe, groupId, category, viewType],
+    enabled: Boolean(userKey),
+    staleTime: 30_000,
+    queryFn: async () => {
       const res = await api.get('/dashboard/analytics', {
         params: { timeframe, groupId, category, viewType },
       });
-      if (res.data?.success && res.data?.data) {
-        setData(res.data.data);
-        if (typeof window !== 'undefined') {
-          try {
-            localStorage.setItem('fairshare_cached_analytics', JSON.stringify(res.data.data));
-          } catch {}
-        }
-      }
-    } catch (err) {
-      console.error('Failed to load analytics:', err);
-    } finally {
-      setLoading(false);
+      return (res.data?.data ?? {}) as AnalyticsPayload;
+    },
+  });
+
+  useDataRefresh(
+    useCallback(() => {
+      void queryClient.invalidateQueries({ queryKey: ['analytics'] });
+    }, [queryClient]),
+  );
+
+  const raw = analyticsQuery.data;
+
+  const normalized = useMemo(() => {
+    const daysCount = Number(raw?.daysCount) || getTimeframeDays(timeframe);
+    const totalSpend = Number(raw?.totalSpend ?? raw?.total30Days ?? 0) || 0;
+    const dailyAverage =
+      daysCount > 0 && totalSpend > 0 ? Math.round(totalSpend / daysCount) : 0;
+
+    const dailyTrends: DailyTrendPoint[] = Array.isArray(raw?.dailyTrends)
+      ? raw.dailyTrends.map((d) => ({
+          date: String(d.date ?? ''),
+          amount: Number(d.amount ?? 0) || 0,
+          cumulative: Number(d.cumulative ?? 0) || 0,
+        }))
+      : [];
+
+    const categories: Array<CategoryBreakdownItem & { color: string; label: string }> = (
+      Array.isArray(raw?.categoryBreakdown) ? raw.categoryBreakdown : []
+    )
+      .map((c) => ({
+        category: String(c.category || 'GENERAL').toUpperCase(),
+        label: formatCategoryLabel(c.category),
+        amount: Number(c.amount ?? 0) || 0,
+        count: Number(c.count ?? 0) || 0,
+        percentage: Number(c.percentage ?? 0) || 0,
+        average: Number(c.average ?? 0) || 0,
+      }))
+      .sort((a, b) => b.amount - a.amount)
+      .map((c, idx) => ({
+        ...c,
+        color: CHART_PALETTE[idx % CHART_PALETTE.length],
+      }));
+
+    const cashflow: CashflowPoint[] = Array.isArray(raw?.cashflow)
+      ? raw.cashflow.map((pt) => ({
+          month: String(pt.month ?? ''),
+          paidOut: Number(pt.paidOut ?? 0) || 0,
+          reimbursed: Number(pt.reimbursed ?? 0) || 0,
+          net: Number(pt.net ?? 0) || 0,
+        }))
+      : [];
+
+    const totalPaidOut = cashflow.reduce((s, c) => s + c.paidOut, 0);
+    const totalReimbursed = cashflow.reduce((s, c) => s + c.reimbursed, 0);
+    const reimbursedRate =
+      totalPaidOut > 0
+        ? Math.min(100, Math.round((totalReimbursed / totalPaidOut) * 100))
+        : null;
+
+    const dayOfWeekData: DayOfWeekPoint[] = Array.isArray(raw?.dayOfWeekData)
+      ? raw.dayOfWeekData.map((d) => ({
+          day: String(d.day ?? ''),
+          shortDay: String(d.shortDay ?? d.day ?? ''),
+          date: String(d.date ?? ''),
+          fullLabel: String(d.fullLabel ?? d.day ?? ''),
+          amount: Number(d.amount ?? 0) || 0,
+          isToday: Boolean(d.isToday),
+        }))
+      : [];
+
+    const activeBills = categories.reduce((sum, c) => sum + c.count, 0);
+    const insights: InsightItem[] = Array.isArray(raw?.insights) ? raw.insights : [];
+
+    return {
+      daysCount,
+      totalSpend,
+      dailyAverage,
+      dailyTrends,
+      categories,
+      cashflow,
+      totalPaidOut,
+      totalReimbursed,
+      reimbursedRate,
+      dayOfWeekData,
+      activeBills,
+      insights,
+    };
+  }, [raw, timeframe]);
+
+  const hasFilters =
+    groupId !== 'all' ||
+    category !== 'all' ||
+    viewType !== 'share' ||
+    timeframe !== '30D';
+
+  const handleResetFilters = () => {
+    setTimeframe('30D');
+    setGroupId('all');
+    setCategory('all');
+    setViewType('share');
+  };
+
+  const handleExportCsv = () => {
+    if (!raw) return;
+    try {
+      const lines: string[] = [
+        'Section,Metric,Amount,Extra',
+        `Summary,Total ${viewType === 'total' ? 'Volume' : 'My Share'},${normalized.totalSpend},${timeframe}`,
+        `Summary,Daily Average,${normalized.dailyAverage},${normalized.daysCount} days`,
+        `Summary,Active Shared Bills,${normalized.activeBills},count`,
+        '',
+        'Category,Amount,Count,Share %',
+        ...normalized.categories.map(
+          (c) => `"${c.label}",${c.amount.toFixed(2)},${c.count},${c.percentage}%`,
+        ),
+        '',
+        'Date,Daily Spend,Cumulative Spend',
+        ...normalized.dailyTrends.map(
+          (d) => `"${d.date}",${d.amount.toFixed(2)},${d.cumulative.toFixed(2)}`,
+        ),
+      ];
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `owino_analytics_${timeframe.toLowerCase()}_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+      showToast('Analytics CSV exported.', 'success');
+    } catch {
+      showToast('Failed to export analytics CSV.', 'error');
     }
-  }, [accessToken, timeframe, groupId, category, viewType]);
+  };
 
-  useEffect(() => {
-    fetchAnalytics();
-  }, [fetchAnalytics]);
+  const groups = groupsQuery.data ?? [];
+  const hasTrendValues = normalized.dailyTrends.some((d) => d.cumulative > 0 || d.amount > 0);
+  const hasCashflowValues = normalized.cashflow.some((c) => c.paidOut > 0 || c.reimbursed > 0);
+  const hasWeeklyValues = normalized.dayOfWeekData.some((d) => d.amount > 0);
 
-  // Instantly re-fetch analytics on any expense, settlement, or group transaction
-  useDataRefresh(useCallback(() => {
-    fetchAnalytics();
-  }, [fetchAnalytics]));
-
-  const daysCount = data?.daysCount || (timeframe === '7D' ? 7 : timeframe === '90D' ? 90 : timeframe === '1Y' ? 365 : timeframe === 'ALL' ? 365 : 30);
-  const totalSpend = data?.totalSpend ?? data?.total30Days ?? 0;
-  const dailyAverage = daysCount > 0 && totalSpend > 0 ? Math.round(totalSpend / daysCount) : 0;
-  const categories = data?.categoryBreakdown || [];
+  if (analyticsQuery.isLoading && !analyticsQuery.data) {
+    return (
+      <AppLayout>
+        <div className="space-y-4 sm:space-y-5">
+          <PageHeaderSkeleton />
+          <StatStripSkeleton columns={4} />
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+            <div className="lg:col-span-8">
+              <ChartPanelSkeleton heightClass="h-72" />
+            </div>
+            <div className="lg:col-span-4">
+              <ChartPanelSkeleton heightClass="h-72" />
+            </div>
+          </div>
+        </div>
+      </AppLayout>
+    );
+  }
 
   return (
     <AppLayout>
-      <Box sx={{ pb: { xs: 4, sm: 4 }, width: '100%', maxWidth: '100%', minWidth: 0, overflowX: 'clip' }}>
-        {/* Header */}
-        <Box
-          sx={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            mb: 1.75,
-            flexWrap: 'wrap',
-            gap: 1.5,
-          }}
-        >
-          <Box>
-            <Typography variant="h4" fontWeight={800} sx={{ letterSpacing: '-0.02em', color: 'text.primary', fontSize: { xs: '1.35rem', sm: '1.65rem', md: '1.85rem' } }}>
-              Insights
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, fontSize: { xs: '0.78rem', sm: '0.85rem' }, display: { xs: 'none', sm: 'block' } }}>
-              Spending trends across your groups
-            </Typography>
-          </Box>
-        </Box>
+      <div className="space-y-4 sm:space-y-5">
+        <PageHeader
+          title="Analytics"
+          subtitle="Spending velocity, category composition, and cashflow telemetry"
+          controls={
+            <SegmentedControl
+              options={TIMEFRAME_OPTIONS}
+              value={timeframe}
+              onChange={(v) => setTimeframe(v as Timeframe)}
+              size="sm"
+              aria-label="Analytics timeframe"
+            />
+          }
+          actions={
+            <HeaderActionButton
+              icon={Download}
+              label="Export"
+              variant="secondary"
+              hideLabelOnMobile
+              disabled={!raw || analyticsQuery.isLoading}
+              onClick={handleExportCsv}
+            />
+          }
+        />
 
-        {/* Filter Surface */}
-        <Card
-          className="glass-secondary glass-specular-top"
-          sx={{
-            borderRadius: { xs: 2.5, sm: 3.5 },
-            p: { xs: 1.25, sm: 2.25 },
-            mb: { xs: 1.5, sm: 2 },
-          }}
-        >
-          <Box
-            sx={{
-              display: 'flex',
-              flexDirection: { xs: 'column', lg: 'row' },
-              justifyContent: 'space-between',
-              alignItems: { xs: 'stretch', lg: 'center' },
-              gap: 2,
-            }}
-          >
-            {/* Left Controls: Timeframe & View Mode */}
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, alignItems: 'center' }}>
-              {/* Timeframe Pills */}
-              <Box
-                className="glass-control-surface"
-                sx={{
-                  borderRadius: 2.5,
-                  p: 0.5,
-                  display: 'flex',
-                  gap: 0.5,
-                }}
+        {/* Filter Bar */}
+        <Card className="p-3.5 sm:p-4">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <SegmentedControl
+              options={VIEW_MODE_OPTIONS}
+              value={viewType}
+              onChange={(v) => setViewType(v as ViewMode)}
+              size="sm"
+              fullWidthOnMobile
+              aria-label="Analytics volume mode"
+            />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex items-center gap-2.5">
+              <select
+                aria-label="Filter by group"
+                value={groupId}
+                onChange={(e) => setGroupId(e.target.value)}
+                className="h-9 rounded-xl bg-[#141418] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3 text-xs text-[#F5F5F7] sm:min-w-[160px]"
               >
-                {(['7D', '30D', '90D', '1Y', 'ALL'] as const).map((tf) => {
-                  const active = timeframe === tf;
-                  return (
-                    <Button
-                      key={tf}
-                      size="small"
-                      onClick={() => setTimeframe(tf)}
-                      className={active ? 'glass-emerald-active' : undefined}
-                      sx={{
-                        px: { xs: 1.25, sm: 1.75 },
-                        py: 0.5,
-                        fontSize: '0.75rem',
-                        fontWeight: active ? 750 : 600,
-                        borderRadius: 2,
-                        minWidth: 'auto',
-                        color: active ? '#FFFFFF' : 'text.secondary',
-                        bgcolor: active ? (isLight ? '#1A1D1F' : 'rgba(16, 185, 129, 0.25)') : 'transparent',
-                        transition: 'all 0.2s ease',
-                        '&:hover': {
-                          bgcolor: active ? undefined : alpha(theme.palette.text.primary, 0.05),
-                        },
-                      }}
-                    >
-                      {tf}
-                    </Button>
-                  );
-                })}
-              </Box>
+                <option value="all">All Groups</option>
+                {groups.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name}
+                  </option>
+                ))}
+              </select>
 
-              {/* View Type Toggle: Personal Share vs Total Amount */}
-              <Box
-                className="glass-control-surface"
-                sx={{
-                  borderRadius: 2.5,
-                  p: 0.5,
-                  display: 'flex',
-                  gap: 0.5,
-                }}
+              <select
+                aria-label="Filter by category"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="h-9 rounded-xl bg-[#141418] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3 text-xs text-[#F5F5F7] sm:min-w-[160px]"
               >
-                <Button
-                  size="small"
-                  onClick={() => setViewType('share')}
-                  startIcon={<PersonOutlined sx={{ fontSize: '0.9rem !important' }} />}
-                  sx={{
-                    px: 1.5,
-                    py: 0.5,
-                    fontSize: '0.75rem',
-                    fontWeight: viewType === 'share' ? 750 : 600,
-                    borderRadius: 2,
-                    textTransform: 'none',
-                    minWidth: 'auto',
-                    color: viewType === 'share' ? '#FFFFFF' : 'text.secondary',
-                    bgcolor: viewType === 'share' ? (isLight ? '#1A1D1F' : 'rgba(16, 185, 129, 0.25)') : 'transparent',
-                    '&:hover': {
-                      bgcolor: viewType === 'share' ? undefined : alpha(theme.palette.text.primary, 0.05),
-                    },
-                  }}
-                >
-                  My Share
-                </Button>
-                <Button
-                  size="small"
-                  onClick={() => setViewType('total')}
-                  startIcon={<PaymentsOutlined sx={{ fontSize: '0.9rem !important' }} />}
-                  sx={{
-                    px: 1.5,
-                    py: 0.5,
-                    fontSize: '0.75rem',
-                    fontWeight: viewType === 'total' ? 750 : 600,
-                    borderRadius: 2,
-                    textTransform: 'none',
-                    minWidth: 'auto',
-                    color: viewType === 'total' ? '#FFFFFF' : 'text.secondary',
-                    bgcolor: viewType === 'total' ? (isLight ? '#1A1D1F' : 'rgba(16, 185, 129, 0.25)') : 'transparent',
-                    '&:hover': {
-                      bgcolor: viewType === 'total' ? undefined : alpha(theme.palette.text.primary, 0.05),
-                    },
-                  }}
-                >
-                  Total Volume
-                </Button>
-              </Box>
-            </Box>
+                {CATEGORY_OPTIONS.map((c) => (
+                  <option key={c.value} value={c.value}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
 
-            {/* Right Controls: Group & Category Dropdowns */}
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, alignItems: 'center' }}>
-              <FormControl size="small" sx={{ minWidth: { xs: '100%', sm: 160 } }}>
-                <InputLabel id="analytics-group-label" sx={{ fontSize: '0.8rem' }}>Group</InputLabel>
-                <Select
-                  labelId="analytics-group-label"
-                  value={groupId}
-                  label="Group"
-                  onChange={(e) => setGroupId(e.target.value)}
-                  sx={{
-                    borderRadius: 2.5,
-                    fontSize: '0.8rem',
-                    bgcolor: isLight ? 'rgba(0,0,0,0.02)' : 'rgba(255,255,255,0.03)',
-                  }}
-                >
-                  <MenuItem value="all">All Groups</MenuItem>
-                  {groups.map((g) => (
-                    <MenuItem key={g.id} value={g.id}>
-                      {g.name}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-
-              <FormControl size="small" sx={{ minWidth: { xs: '100%', sm: 160 } }}>
-                <InputLabel id="analytics-category-label" sx={{ fontSize: '0.8rem' }}>Category</InputLabel>
-                <Select
-                  labelId="analytics-category-label"
-                  value={category}
-                  label="Category"
-                  onChange={(e) => setCategory(e.target.value)}
-                  sx={{
-                    borderRadius: 2.5,
-                    fontSize: '0.8rem',
-                    bgcolor: isLight ? 'rgba(0,0,0,0.02)' : 'rgba(255,255,255,0.03)',
-                  }}
-                >
-                  <MenuItem value="all">All Categories</MenuItem>
-                  <MenuItem value="FOOD">Food & Dining</MenuItem>
-                  <MenuItem value="TRANSPORT">Transport</MenuItem>
-                  <MenuItem value="ENTERTAINMENT">Entertainment</MenuItem>
-                  <MenuItem value="SHOPPING">Shopping</MenuItem>
-                  <MenuItem value="UTILITIES">Utilities</MenuItem>
-                  <MenuItem value="RENT">Rent & Housing</MenuItem>
-                  <MenuItem value="TRAVEL">Travel & Trips</MenuItem>
-                  <MenuItem value="GROCERIES">Groceries</MenuItem>
-                  <MenuItem value="GENERAL">General</MenuItem>
-                  <MenuItem value="OTHER">Other</MenuItem>
-                </Select>
-              </FormControl>
-
-              {(groupId !== 'all' || category !== 'all' || viewType !== 'share' || timeframe !== '30D') && (
+              {hasFilters ? (
                 <Button
-                  size="small"
-                  onClick={() => {
-                    setTimeframe('30D');
-                    setGroupId('all');
-                    setCategory('all');
-                    setViewType('share');
-                  }}
-                  startIcon={<RestartAlt fontSize="small" />}
-                  sx={{
-                    color: 'text.secondary',
-                    fontSize: '0.75rem',
-                    textTransform: 'none',
-                    borderRadius: 2,
-                    '&:hover': { color: '#EF4444' },
-                  }}
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleResetFilters}
+                  className="text-[#A1A1AA] hover:text-[#FB7185]"
                 >
-                  Reset
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>Reset</span>
                 </Button>
-              )}
-            </Box>
-          </Box>
+              ) : null}
+            </div>
+          </div>
         </Card>
 
-        {/* 4 Telemetry Metrics */}
-        <Grid container spacing={{ xs: 1.25, sm: 1.75 }} sx={{ mb: { xs: 2, sm: 3 } }}>
-          <Grid size={{ xs: 6, sm: 6, lg: 3 }}>
-            <Card
-              className="glass-secondary glass-specular-top glass-accent-emerald"
-              sx={{
-                borderRadius: { xs: 2.5, sm: 3 },
-                p: { xs: 1.25, sm: 1.75 },
-              }}
-            >
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <Box sx={{ minWidth: 0, flex: 1, pr: 0.5 }}>
-                  <Typography variant="caption" noWrap sx={{ display: 'block', color: theme.palette.mode === 'dark' ? '#34D399' : 'text.secondary', fontWeight: 650, textTransform: 'uppercase', letterSpacing: '0.04em', fontSize: { xs: '0.625rem', sm: '0.72rem' } }}>
-                    {timeframe === '7D' ? '7-Day' : timeframe === '90D' ? '90-Day' : timeframe === '1Y' ? '1-Year' : timeframe === 'ALL' ? 'All-Time' : '30-Day'} {viewType === 'total' ? 'Spend' : 'Share'}
-                  </Typography>
-                  <Typography sx={{ fontWeight: 700, color: 'text.primary', mt: 0.25, fontSize: { xs: '1.1rem', sm: '1.3rem', md: '1.45rem' } }}>
-                    {loading ? <Skeleton width={80} /> : `₹${totalSpend.toLocaleString('en-IN')}`}
-                  </Typography>
-                </Box>
-                <Box className="glass-tertiary" sx={{ p: { xs: 0.5, sm: 0.75 }, borderRadius: 2, bgcolor: 'rgba(16, 185, 129, 0.15)', border: '1px solid rgba(16, 185, 129, 0.3)', color: '#10B981', flexShrink: 0 }}>
-                  <AccountBalanceWallet sx={{ fontSize: { xs: 15, sm: 18 } }} />
-                </Box>
-              </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: { xs: 0.75, sm: 1 } }}>
-                <Chip
-                  size="small"
-                  label={viewType === 'total' ? 'Total volume' : 'Your share'}
-                  sx={{
-                    bgcolor: 'rgba(16, 185, 129, 0.15)',
-                    color: '#34D399',
-                    border: '1px solid rgba(16, 185, 129, 0.3)',
-                    fontSize: { xs: '0.6rem', sm: '0.675rem' },
-                    fontWeight: 700,
-                    height: { xs: 18, sm: 20 },
-                  }}
-                />
-              </Box>
-            </Card>
-          </Grid>
+        {analyticsQuery.isError ? (
+          <ErrorState
+            title="Unable to load analytics"
+            message="We couldn't compute your spending trends and category breakdown right now."
+            onRetry={() => void analyticsQuery.refetch()}
+            retrying={analyticsQuery.isRefetching}
+          />
+        ) : (
+          <>
+            {/* 4-Metric Telemetry Strip */}
+            <StatStrip
+              columns={4}
+              items={[
+                {
+                  label: `${timeframe} ${viewType === 'total' ? 'Volume' : 'My Share'}`,
+                  value: formatINR(normalized.totalSpend),
+                  tone: 'emerald',
+                  highlight: true,
+                  icon: <Wallet className="h-3.5 w-3.5 text-[#34D399]" />,
+                  hint: viewType === 'total' ? 'Gross group volume' : 'Your personal share',
+                },
+                {
+                  label: 'Daily Average',
+                  value: formatINR(normalized.dailyAverage),
+                  tone: 'default',
+                  icon: <TrendingUp className="h-3.5 w-3.5" />,
+                  hint: `~${formatINR(normalized.dailyAverage * 30)}/mo pace`,
+                },
+                {
+                  label: 'Reimbursed Rate',
+                  value:
+                    normalized.reimbursedRate !== null
+                      ? `${normalized.reimbursedRate}%`
+                      : '—',
+                  tone: 'indigo',
+                  icon: <ArrowRightLeft className="h-3.5 w-3.5 text-[#818CF8]" />,
+                  hint:
+                    normalized.totalPaidOut > 0
+                      ? `${formatINR(normalized.totalReimbursed)} of ${formatINR(normalized.totalPaidOut)}`
+                      : 'No 6-mo advances',
+                },
+                {
+                  label: 'Active Bills',
+                  value: normalized.activeBills,
+                  tone: 'amber',
+                  icon: <Receipt className="h-3.5 w-3.5 text-[#FBBF24]" />,
+                  hint: `${normalized.categories.length} active categories`,
+                },
+              ]}
+            />
 
-          <Grid size={{ xs: 6, sm: 6, lg: 3 }}>
-            <Card
-              className="glass-secondary glass-specular-top"
-              sx={{
-                borderRadius: { xs: 2.5, sm: 3 },
-                p: { xs: 1.25, sm: 1.75 },
-              }}
-            >
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <Box sx={{ minWidth: 0, flex: 1, pr: 0.5 }}>
-                  <Typography variant="caption" noWrap sx={{ display: 'block', color: 'text.secondary', fontWeight: 650, textTransform: 'uppercase', letterSpacing: '0.04em', fontSize: { xs: '0.625rem', sm: '0.72rem' } }}>
-                    Daily Average
-                  </Typography>
-                  <Typography sx={{ fontWeight: 700, color: 'text.primary', mt: 0.25, fontSize: { xs: '1.1rem', sm: '1.3rem', md: '1.45rem' } }}>
-                    {loading ? <Skeleton width={80} /> : `₹${dailyAverage.toLocaleString('en-IN')}`}
-                  </Typography>
-                </Box>
-                <Box className="glass-tertiary" sx={{ p: { xs: 0.5, sm: 0.75 }, borderRadius: 2, bgcolor: alpha(theme.palette.primary.main, 0.15), border: '1px solid rgba(16, 185, 129, 0.3)', color: '#10B981', flexShrink: 0 }}>
-                  <TrendingUp sx={{ fontSize: { xs: 15, sm: 18 } }} />
-                </Box>
-              </Box>
-              <Typography variant="caption" noWrap sx={{ color: 'text.secondary', display: 'block', mt: { xs: 0.75, sm: 1 }, fontSize: { xs: '0.625rem', sm: '0.72rem' } }}>
-                ~₹{(dailyAverage * 30).toLocaleString('en-IN')}/mo pace
-              </Typography>
-            </Card>
-          </Grid>
-
-          <Grid size={{ xs: 6, sm: 6, lg: 3 }}>
-            <Card
-              className="glass-secondary glass-specular-top"
-              sx={{
-                borderRadius: { xs: 2.5, sm: 3 },
-                p: { xs: 1.25, sm: 1.75 },
-              }}
-            >
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <Box sx={{ minWidth: 0, flex: 1, pr: 0.5 }}>
-                  <Typography variant="caption" noWrap sx={{ display: 'block', color: 'text.secondary', fontWeight: 650, textTransform: 'uppercase', letterSpacing: '0.04em', fontSize: { xs: '0.625rem', sm: '0.72rem' } }}>
-                    Reimbursed Rate
-                  </Typography>
-                  <Typography sx={{ fontWeight: 700, color: '#10B981', mt: 0.25, fontSize: { xs: '1.1rem', sm: '1.3rem', md: '1.45rem' } }}>
-                    {data?.reimbursedRate ? `${data.reimbursedRate}%` : '100%'}
-                  </Typography>
-                </Box>
-                <Box className="glass-tertiary" sx={{ p: { xs: 0.5, sm: 0.75 }, borderRadius: 2, bgcolor: 'rgba(16, 185, 129, 0.15)', border: '1px solid rgba(16, 185, 129, 0.3)', color: '#10B981', flexShrink: 0 }}>
-                  <CheckCircle sx={{ fontSize: { xs: 15, sm: 18 } }} />
-                </Box>
-              </Box>
-              <Typography variant="caption" noWrap sx={{ color: 'text.secondary', display: 'block', mt: { xs: 0.75, sm: 1 }, fontSize: { xs: '0.625rem', sm: '0.72rem' } }}>
-                Settled balance ratio
-              </Typography>
-            </Card>
-          </Grid>
-
-          <Grid size={{ xs: 6, sm: 6, lg: 3 }}>
-            <Card
-              className="glass-secondary glass-specular-top"
-              sx={{
-                borderRadius: { xs: 2.5, sm: 3 },
-                p: { xs: 1.25, sm: 1.75 },
-              }}
-            >
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <Box sx={{ minWidth: 0, flex: 1, pr: 0.5 }}>
-                  <Typography variant="caption" noWrap sx={{ display: 'block', color: 'text.secondary', fontWeight: 650, textTransform: 'uppercase', letterSpacing: '0.04em', fontSize: { xs: '0.625rem', sm: '0.72rem' } }}>
-                    Active Shared Bills
-                  </Typography>
-                  <Typography sx={{ fontWeight: 700, color: 'text.primary', mt: 0.25, fontSize: { xs: '1.1rem', sm: '1.3rem', md: '1.45rem' } }}>
-                    {loading ? <Skeleton width={50} /> : categories.reduce((sum: number, c: any) => sum + c.count, 0)}
-                  </Typography>
-                </Box>
-                <Box className="glass-tertiary" sx={{ p: { xs: 0.5, sm: 0.75 }, borderRadius: 2, bgcolor: alpha('#F59E0B', 0.15), border: '1px solid rgba(245, 158, 11, 0.3)', color: '#FBBF24', flexShrink: 0 }}>
-                  <ReceiptLong sx={{ fontSize: { xs: 15, sm: 18 } }} />
-                </Box>
-              </Box>
-              <Typography variant="caption" noWrap sx={{ color: 'text.secondary', display: 'block', mt: { xs: 0.75, sm: 1 }, fontSize: { xs: '0.625rem', sm: '0.72rem' } }}>
-                All friend & trip groups
-              </Typography>
-            </Card>
-          </Grid>
-        </Grid>
-
-        {/* Charts Row 1: Cumulative Spend Curve & Category Donut */}
-        <Grid container spacing={3} sx={{ mb: 4 }}>
-          {/* Daily Cumulative Spend Curve */}
-          <Grid size={{ xs: 12, lg: 8 }}>
-            <Card
-              className="glass-secondary glass-specular-top"
-              sx={{
-                borderRadius: 3.5,
-                boxShadow: isLight ? '0 4px 16px rgba(0,0,0,0.03)' : '0 12px 30px rgba(0,0,0,0.35)',
-                p: 3,
-              }}
-            >
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-                <Box>
-                  <Typography variant="subtitle1" fontWeight={750} sx={{ color: 'text.primary' }}>
-                    Daily Spending Velocity
-                  </Typography>
-                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                    Cumulative spend curve ({viewType === 'total' ? 'gross total' : 'your share'}) across {timeframe === '7D' ? 'the past 7 days' : timeframe === '90D' ? 'the past 90 days' : timeframe === '1Y' ? 'the past year' : timeframe === 'ALL' ? 'all recorded history' : 'the past 30 days'}
-                  </Typography>
-                </Box>
-                <Chip
-                  label="Real-time"
-                  size="small"
-                  sx={{
-                    bgcolor: 'rgba(16, 185, 129, 0.15)',
-                    color: '#34D399',
-                    border: '1px solid rgba(16, 185, 129, 0.3)',
-                    fontWeight: 700,
-                    height: 22,
-                    fontSize: '0.7rem',
-                  }}
-                />
-              </Box>
-
-              <Box sx={{ height: 320, width: '100%' }}>
-                {loading || !data?.dailyTrends ? (
-                  <Skeleton variant="rectangular" height={320} sx={{ borderRadius: 2 }} />
-                ) : (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={data.dailyTrends} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                      <defs>
-                        <linearGradient id="emeraldGradient" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#10B981" stopOpacity={0.35} />
-                          <stop offset="95%" stopColor="#10B981" stopOpacity={0.0} />
-                        </linearGradient>
-                      </defs>
-                      <CartesianGrid strokeDasharray="3 3" stroke={alpha(theme.palette.divider, 0.6)} vertical={false} />
-                      <XAxis
-                        dataKey="date"
-                        stroke={theme.palette.text.secondary}
-                        fontSize={11}
-                        tickLine={false}
-                        axisLine={false}
-                        interval={4}
-                      />
-                      <YAxis
-                        stroke={theme.palette.text.secondary}
-                        fontSize={11}
-                        tickLine={false}
-                        axisLine={false}
-                        tickFormatter={(v) => `₹${(v / 1000).toFixed(0)}k`}
-                      />
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: theme.palette.mode === 'dark' ? 'rgba(15, 23, 42, 0.85)' : 'rgba(255, 255, 255, 0.9)',
-                          backdropFilter: 'blur(20px)',
-                          border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.1)'}`,
-                          borderRadius: '12px',
-                          color: theme.palette.text.primary,
-                          boxShadow: '0 8px 32px rgba(0,0,0,0.3)',
-                          fontSize: '0.8rem',
-                        }}
-                        formatter={(val: any) => [`₹${Number(val).toLocaleString()}`, 'Cumulative']}
-                      />
-                      <Area
-                        type="monotone"
-                        dataKey="cumulative"
-                        stroke="#10B981"
-                        strokeWidth={2.5}
-                        fillOpacity={1}
-                        fill="url(#emeraldGradient)"
-                      />
-                    </AreaChart>
-                  </ResponsiveContainer>
-                )}
-              </Box>
-            </Card>
-          </Grid>
-
-          {/* Category Donut & Progress */}
-          <Grid size={{ xs: 12, lg: 4 }}>
-            <Card
-              className="glass-secondary glass-specular-top"
-              sx={{
-                borderRadius: 3.5,
-                boxShadow: isLight ? '0 4px 16px rgba(0,0,0,0.03)' : '0 12px 30px rgba(0,0,0,0.35)',
-                p: 3,
-                height: '100%',
-              }}
-            >
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-                <Typography variant="subtitle1" fontWeight={700} sx={{ color: 'text.primary' }}>
-                  Category Breakdown
-                </Typography>
-                <PieIcon sx={{ color: 'text.secondary', fontSize: 20 }} />
-              </Box>
-
-              <Box sx={{ height: 180, width: '100%', position: 'relative' }}>
-                {loading || categories.length === 0 ? (
-                  <Skeleton variant="circular" width={160} height={160} sx={{ mx: 'auto' }} />
-                ) : (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={categories}
-                        dataKey="amount"
-                        nameKey="category"
-                        cx="50%"
-                        cy="50%"
-                        innerRadius={55}
-                        outerRadius={80}
-                        paddingAngle={3}
-                      >
-                        {categories.map((entry: any, index: number) => (
-                          <Cell
-                            key={`cell-${index}`}
-                            fill={CATEGORY_COLORS[entry.category] || '#64748B'}
-                          />
-                        ))}
-                      </Pie>
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: theme.palette.background.paper,
-                          border: `1px solid ${theme.palette.divider}`,
-                          borderRadius: '10px',
-                          color: theme.palette.text.primary,
-                          boxShadow: '0 4px 16px rgba(0,0,0,0.08)',
-                          fontSize: '0.8rem',
-                        }}
-                        formatter={(val: any) => [`₹${Number(val).toLocaleString()}`, 'Spend']}
-                      />
-                    </PieChart>
-                  </ResponsiveContainer>
-                )}
-              </Box>
-
-              {/* Category details list */}
-              <Stack spacing={1.5} sx={{ mt: 2 }}>
-                {categories.slice(0, 4).map((c: any) => (
-                  <Box key={c.category}>
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <Box
-                          sx={{
-                            width: 8,
-                            height: 8,
-                            borderRadius: '50%',
-                            bgcolor: CATEGORY_COLORS[c.category] || '#64748B',
-                          }}
-                        />
-                        <Typography variant="caption" sx={{ color: 'text.primary', fontWeight: 600 }}>
-                          {c.category.charAt(0) + c.category.slice(1).toLowerCase()}
-                        </Typography>
-                      </Box>
-                      <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-                        {c.percentage}% (₹{c.amount.toLocaleString()})
-                      </Typography>
-                    </Box>
-                    <LinearProgress
-                      variant="determinate"
-                      value={c.percentage}
-                      sx={{
-                        height: 5,
-                        borderRadius: 3,
-                        bgcolor: isLight ? '#E9ECEF' : 'rgba(255, 255, 255, 0.08)',
-                        '& .MuiLinearProgress-bar': {
-                          bgcolor: CATEGORY_COLORS[c.category] || '#64748B',
-                          borderRadius: 3,
-                        },
-                      }}
+            {/* Charts Row 1: Velocity Area & Category Donut */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
+              <Card className="lg:col-span-8 flex flex-col">
+                <CardHeader className="pb-3 flex-row items-center justify-between gap-2 space-y-0">
+                  <div>
+                    <CardTitle className="flex items-center gap-2">
+                      <Activity className="h-4 w-4 text-[#10B981]" />
+                      <span>Daily Spending Velocity</span>
+                    </CardTitle>
+                    <CardDescription className="mt-0.5">
+                      Cumulative spend curve ({viewType === 'total' ? 'gross total' : 'your share'}) · {timeframe}
+                    </CardDescription>
+                  </div>
+                  <Badge variant="emerald">Live</Badge>
+                </CardHeader>
+                <CardContent className="flex-1">
+                  {!hasTrendValues ? (
+                    <EmptyState
+                      compact
+                      icon={TrendingUp}
+                      title="No spending activity in this window"
+                      description="Adjust the timeframe or log an expense to plot your cumulative velocity curve."
+                      actionLabel={hasFilters ? 'Reset Filters' : 'Add Expense'}
+                      onAction={hasFilters ? handleResetFilters : undefined}
+                      actionHref={hasFilters ? undefined : routes.expenseNew}
+                      className="border-white/[0.06] bg-[#141418]/40"
                     />
-                  </Box>
-                ))}
-              </Stack>
-            </Card>
-          </Grid>
-        </Grid>
-
-        {/* Charts Row 2: Cashflow (Inflow vs Outflow) & Day of Week */}
-        <Grid container spacing={3} sx={{ mb: 4 }}>
-          {/* Monthly Inflow vs Outflow */}
-          <Grid size={{ xs: 12, md: 7 }}>
-            <Card
-              className="glass-secondary glass-specular-top"
-              sx={{
-                borderRadius: 3.5,
-                boxShadow: isLight ? '0 4px 16px rgba(0,0,0,0.03)' : '0 12px 30px rgba(0,0,0,0.35)',
-                p: 3,
-              }}
-            >
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-                <Box>
-                  <Typography variant="subtitle1" fontWeight={750} sx={{ color: 'text.primary' }}>
-                    Cashflow: Outflow vs Reimbursed
-                  </Typography>
-                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                    Compares what you paid for groups vs what friends paid back
-                  </Typography>
-                </Box>
-                <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                    <Box sx={{ width: 10, height: 10, borderRadius: 2, bgcolor: '#EF4444' }} />
-                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>Paid Out</Typography>
-                  </Box>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                    <Box sx={{ width: 10, height: 10, borderRadius: 2, bgcolor: '#10B981' }} />
-                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>Reimbursed</Typography>
-                  </Box>
-                </Box>
-              </Box>
-
-              <Box sx={{ height: 260, width: '100%' }}>
-                {loading || !data?.cashflow ? (
-                  <Skeleton variant="rectangular" height={260} sx={{ borderRadius: 2 }} />
-                ) : (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={data.cashflow} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke={alpha(theme.palette.divider, 0.6)} vertical={false} />
-                      <XAxis dataKey="month" stroke={theme.palette.text.secondary} fontSize={11} tickLine={false} axisLine={false} />
-                      <YAxis stroke={theme.palette.text.secondary} fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => `₹${(v / 1000).toFixed(0)}k`} />
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: theme.palette.mode === 'dark' ? 'rgba(15, 23, 42, 0.85)' : 'rgba(255, 255, 255, 0.9)',
-                          backdropFilter: 'blur(20px)',
-                          border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.1)'}`,
-                          borderRadius: '12px',
-                          color: theme.palette.text.primary,
-                          boxShadow: '0 8px 32px rgba(0,0,0,0.3)',
-                          fontSize: '0.8rem',
-                        }}
-                      />
-                      <Bar dataKey="paidOut" name="Paid Out" fill="#EF4444" radius={[4, 4, 0, 0]} />
-                      <Bar dataKey="reimbursed" name="Reimbursed" fill="#10B981" radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                )}
-              </Box>
-            </Card>
-          </Grid>
-
-          {/* Day of Week Intensity */}
-          <Grid size={{ xs: 12, md: 5 }}>
-            <Card
-              className="glass-secondary glass-specular-top"
-              sx={{
-                borderRadius: 3.5,
-                boxShadow: isLight ? '0 4px 16px rgba(0,0,0,0.03)' : '0 12px 30px rgba(0,0,0,0.35)',
-                p: 3,
-                height: '100%',
-              }}
-            >
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-                <Box>
-                  <Typography variant="subtitle1" fontWeight={750} sx={{ color: 'text.primary' }}>
-                    Weekly Spending Rhythm
-                  </Typography>
-                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                    Distribution of expense activity by day
-                  </Typography>
-                </Box>
-                <CalendarMonth sx={{ color: 'text.secondary', fontSize: 20 }} />
-              </Box>
-
-              <Box sx={{ height: 260, width: '100%' }}>
-                {loading || !data?.dayOfWeekData ? (
-                  <Skeleton variant="rectangular" height={260} sx={{ borderRadius: 2 }} />
-                ) : (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={data.dayOfWeekData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke={alpha(theme.palette.divider, 0.6)} vertical={false} />
-                      <XAxis dataKey="shortDay" stroke={theme.palette.text.secondary} fontSize={11} tickLine={false} axisLine={false} />
-                      <YAxis stroke={theme.palette.text.secondary} fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => `₹${v}`} />
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: theme.palette.mode === 'dark' ? 'rgba(15, 23, 42, 0.85)' : 'rgba(255, 255, 255, 0.9)',
-                          backdropFilter: 'blur(20px)',
-                          border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.1)'}`,
-                          borderRadius: '12px',
-                          color: theme.palette.text.primary,
-                          boxShadow: '0 8px 32px rgba(0,0,0,0.3)',
-                          fontSize: '0.8rem',
-                        }}
-                        formatter={(val: any, _name: any, item: any) => [
-                          `₹${Number(val).toLocaleString()}`,
-                          item?.payload?.fullLabel || 'Total Spend'
-                        ]}
-                      />
-                      <Bar dataKey="amount" fill="#0EA5E9" radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                )}
-              </Box>
-            </Card>
-          </Grid>
-        </Grid>
-
-        {/* Smart Automated Financial Insights */}
-        <Typography variant="h6" fontWeight={800} sx={{ color: 'text.primary', mb: 2 }}>
-          Automated Financial Intelligence
-        </Typography>
-
-        <Grid container spacing={2.5}>
-          {(data?.insights || []).map((ins: any) => (
-            <Grid size={{ xs: 12, md: 4 }} key={ins.id}>
-              <Card
-                className="glass-secondary glass-specular-top"
-                sx={{
-                  borderRadius: 3.5,
-                  boxShadow: isLight ? '0 4px 16px rgba(0,0,0,0.03)' : '0 12px 30px rgba(0,0,0,0.35)',
-                  p: 3,
-                  height: '100%',
-                  transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
-                  '&:hover': {
-                    borderColor: isLight ? 'rgba(0, 0, 0, 0.14) !important' : 'rgba(255, 255, 255, 0.22) !important',
-                    boxShadow: isLight ? '0 12px 32px rgba(15, 23, 42, 0.08)' : '0 16px 40px -8px rgba(0, 0, 0, 0.65)',
-                  },
-                }}
-              >
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1.5 }}>
-                  <Box
-                    className="glass-tertiary"
-                    sx={{
-                      p: 1,
-                      borderRadius: 2,
-                      bgcolor: ins.impact === 'HIGH' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(16, 185, 129, 0.15)',
-                      border: `1px solid ${ins.impact === 'HIGH' ? 'rgba(239, 68, 68, 0.3)' : 'rgba(16, 185, 129, 0.3)'}`,
-                      color: ins.impact === 'HIGH' ? '#EF4444' : '#10B981',
-                      display: 'flex',
-                    }}
-                  >
-                    <Lightbulb fontSize="small" />
-                  </Box>
-                  <Typography variant="subtitle2" fontWeight={750} sx={{ color: 'text.primary' }}>
-                    {ins.title}
-                  </Typography>
-                </Box>
-                <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.6, fontSize: '0.825rem' }}>
-                  {ins.description}
-                </Typography>
+                  ) : mounted ? (
+                    <div className="h-[280px] w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <AreaChart
+                          data={normalized.dailyTrends}
+                          margin={{ top: 10, right: 8, left: -12, bottom: 0 }}
+                        >
+                          <defs>
+                            <linearGradient id="analyticsEmeraldFill" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stopColor="#10B981" stopOpacity={0.32} />
+                              <stop offset="100%" stopColor="#10B981" stopOpacity={0} />
+                            </linearGradient>
+                          </defs>
+                          <CartesianGrid
+                            strokeDasharray="3 3"
+                            stroke="rgba(255,255,255,0.06)"
+                            vertical={false}
+                          />
+                          <XAxis
+                            dataKey="date"
+                            tick={{ fill: '#71717A', fontSize: 11 }}
+                            tickLine={false}
+                            axisLine={false}
+                            interval="preserveStartEnd"
+                            minTickGap={24}
+                          />
+                          <YAxis
+                            tick={{ fill: '#71717A', fontSize: 11 }}
+                            tickLine={false}
+                            axisLine={false}
+                            tickFormatter={(v: number) =>
+                              v >= 1000 ? `₹${(v / 1000).toFixed(0)}k` : `₹${v}`
+                            }
+                          />
+                          <RechartsTooltip content={<ObsidianChartTooltip />} />
+                          <Area
+                            type="monotone"
+                            dataKey="cumulative"
+                            name="Cumulative"
+                            stroke="#10B981"
+                            strokeWidth={2.25}
+                            fillOpacity={1}
+                            fill="url(#analyticsEmeraldFill)"
+                            activeDot={{ r: 4, fill: '#34D399', stroke: '#060608', strokeWidth: 2 }}
+                          />
+                        </AreaChart>
+                      </ResponsiveContainer>
+                    </div>
+                  ) : (
+                    <Skeleton className="h-[280px] w-full rounded-xl" />
+                  )}
+                </CardContent>
               </Card>
-            </Grid>
-          ))}
-        </Grid>
-      </Box>
+
+              <Card className="lg:col-span-4 flex flex-col">
+                <CardHeader className="pb-2 flex-row items-center justify-between gap-2 space-y-0">
+                  <div>
+                    <CardTitle>Category Breakdown</CardTitle>
+                    <CardDescription className="mt-0.5">
+                      Top drivers by spend share
+                    </CardDescription>
+                  </div>
+                  <PieChartIcon className="h-4 w-4 text-[#71717A]" />
+                </CardHeader>
+                <CardContent className="flex-1 flex flex-col justify-between gap-4">
+                  {normalized.categories.length === 0 ? (
+                    <EmptyState
+                      compact
+                      tone="neutral"
+                      icon={PieChartIcon}
+                      title="No category data"
+                      description="Categories populate automatically as expenses are recorded."
+                      className="border-white/[0.06] bg-[#141418]/40 my-auto"
+                    />
+                  ) : (
+                    <>
+                      {mounted ? (
+                        <div className="h-[180px] w-full">
+                          <ResponsiveContainer width="100%" height="100%">
+                            <PieChart>
+                              <Pie
+                                data={normalized.categories}
+                                dataKey="amount"
+                                nameKey="label"
+                                cx="50%"
+                                cy="50%"
+                                innerRadius={50}
+                                outerRadius={76}
+                                paddingAngle={3}
+                                stroke="none"
+                              >
+                                {normalized.categories.map((entry) => (
+                                  <Cell key={entry.category} fill={entry.color} />
+                                ))}
+                              </Pie>
+                              <RechartsTooltip content={<ObsidianChartTooltip />} />
+                            </PieChart>
+                          </ResponsiveContainer>
+                        </div>
+                      ) : (
+                        <Skeleton className="h-[180px] w-full rounded-xl" />
+                      )}
+
+                      <div className="space-y-2.5">
+                        {normalized.categories.slice(0, 5).map((cat) => (
+                          <div key={cat.category} className="space-y-1">
+                            <div className="flex items-center justify-between gap-2 text-xs">
+                              <span className="flex items-center gap-2 min-w-0 font-medium text-[#F5F5F7]">
+                                <span
+                                  className="h-2 w-2 rounded-full shrink-0"
+                                  style={{ backgroundColor: cat.color }}
+                                />
+                                <CategoryIcon
+                                  category={cat.category}
+                                  size={13}
+                                  className="text-[#A1A1AA] shrink-0"
+                                />
+                                <span className="truncate">{cat.label}</span>
+                              </span>
+                              <span className="tabular-nums text-[#A1A1AA] shrink-0">
+                                <strong className="text-[#F5F5F7] font-semibold">
+                                  {cat.percentage}%
+                                </strong>{' '}
+                                ({formatINR(cat.amount)})
+                              </span>
+                            </div>
+                            <div className="w-full h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
+                              <div
+                                className="h-full rounded-full transition-all duration-500"
+                                style={{
+                                  width: `${Math.max(4, Math.min(100, cat.percentage))}%`,
+                                  backgroundColor: cat.color,
+                                }}
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Charts Row 2: Cashflow & Weekly Rhythm */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
+              <Card className="lg:col-span-7 flex flex-col">
+                <CardHeader className="pb-3 flex-row items-center justify-between gap-2 space-y-0 flex-wrap">
+                  <div>
+                    <CardTitle>Cashflow: Paid Out vs Reimbursed</CardTitle>
+                    <CardDescription className="mt-0.5">
+                      6-month gross outlays compared against confirmed settlements received
+                    </CardDescription>
+                  </div>
+                  <div className="flex items-center gap-3 text-xs text-[#A1A1AA]">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2 w-2 rounded-full bg-[#FB7185]" />
+                      <span>Paid Out</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2 w-2 rounded-full bg-[#10B981]" />
+                      <span>Reimbursed</span>
+                    </span>
+                  </div>
+                </CardHeader>
+                <CardContent className="flex-1">
+                  {!hasCashflowValues ? (
+                    <EmptyState
+                      compact
+                      tone="neutral"
+                      icon={ArrowRightLeft}
+                      title="No 6-month cashflow recorded"
+                      description="Paid bills and confirmed settlements will chart your monthly payback ratio here."
+                      className="border-white/[0.06] bg-[#141418]/40"
+                    />
+                  ) : mounted ? (
+                    <div className="h-[250px] w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart
+                          data={normalized.cashflow}
+                          margin={{ top: 10, right: 8, left: -12, bottom: 0 }}
+                        >
+                          <CartesianGrid
+                            strokeDasharray="3 3"
+                            stroke="rgba(255,255,255,0.06)"
+                            vertical={false}
+                          />
+                          <XAxis
+                            dataKey="month"
+                            tick={{ fill: '#71717A', fontSize: 11 }}
+                            tickLine={false}
+                            axisLine={false}
+                          />
+                          <YAxis
+                            tick={{ fill: '#71717A', fontSize: 11 }}
+                            tickLine={false}
+                            axisLine={false}
+                            tickFormatter={(v: number) =>
+                              v >= 1000 ? `₹${(v / 1000).toFixed(0)}k` : `₹${v}`
+                            }
+                          />
+                          <RechartsTooltip content={<ObsidianChartTooltip />} />
+                          <Bar
+                            dataKey="paidOut"
+                            name="Paid Out"
+                            fill="#FB7185"
+                            radius={[4, 4, 0, 0]}
+                          />
+                          <Bar
+                            dataKey="reimbursed"
+                            name="Reimbursed"
+                            fill="#10B981"
+                            radius={[4, 4, 0, 0]}
+                          />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  ) : (
+                    <Skeleton className="h-[250px] w-full rounded-xl" />
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card className="lg:col-span-5 flex flex-col">
+                <CardHeader className="pb-3 flex-row items-center justify-between gap-2 space-y-0">
+                  <div>
+                    <CardTitle>Weekly Spending Rhythm</CardTitle>
+                    <CardDescription className="mt-0.5">
+                      Rolling 7-day daily intensity (today highlighted in emerald)
+                    </CardDescription>
+                  </div>
+                  <CalendarDays className="h-4 w-4 text-[#71717A]" />
+                </CardHeader>
+                <CardContent className="flex-1">
+                  {!hasWeeklyValues ? (
+                    <EmptyState
+                      compact
+                      tone="neutral"
+                      icon={CalendarDays}
+                      title="Quiet week so far"
+                      description="Expenses logged across the last 7 days will show your weekday vs weekend rhythm."
+                      className="border-white/[0.06] bg-[#141418]/40"
+                    />
+                  ) : mounted ? (
+                    <div className="h-[250px] w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart
+                          data={normalized.dayOfWeekData}
+                          margin={{ top: 10, right: 8, left: -12, bottom: 0 }}
+                        >
+                          <CartesianGrid
+                            strokeDasharray="3 3"
+                            stroke="rgba(255,255,255,0.06)"
+                            vertical={false}
+                          />
+                          <XAxis
+                            dataKey="shortDay"
+                            tick={{ fill: '#71717A', fontSize: 11 }}
+                            tickLine={false}
+                            axisLine={false}
+                          />
+                          <YAxis
+                            tick={{ fill: '#71717A', fontSize: 11 }}
+                            tickLine={false}
+                            axisLine={false}
+                            tickFormatter={(v: number) =>
+                              v >= 1000 ? `₹${(v / 1000).toFixed(0)}k` : `₹${v}`
+                            }
+                          />
+                          <RechartsTooltip
+                            content={<ObsidianChartTooltip labelKey="fullLabel" />}
+                          />
+                          <Bar dataKey="amount" name="Spend" radius={[4, 4, 0, 0]}>
+                            {normalized.dayOfWeekData.map((entry, idx) => (
+                              <Cell
+                                key={idx}
+                                fill={entry.isToday ? '#10B981' : '#818CF8'}
+                              />
+                            ))}
+                          </Bar>
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  ) : (
+                    <Skeleton className="h-[250px] w-full rounded-xl" />
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Automated Financial Intelligence Cards */}
+            {normalized.insights.length > 0 ? (
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-[#10B981]" />
+                  <h2 className="text-sm font-semibold text-[#F5F5F7]">
+                    Automated Financial Intelligence
+                  </h2>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                  {normalized.insights.map((ins) => {
+                    const isHigh = ins.impact === 'HIGH';
+                    const isPositive = ins.impact === 'POSITIVE';
+                    return (
+                      <Card key={ins.id} className="p-4 sm:p-5 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span
+                              className={cn(
+                                'flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border',
+                                isHigh
+                                  ? 'bg-[#FB7185]/12 border-[#FB7185]/30 text-[#FB7185]'
+                                  : isPositive
+                                    ? 'bg-[#10B981]/12 border-[#10B981]/30 text-[#34D399]'
+                                    : 'bg-[#FBBF24]/12 border-[#FBBF24]/30 text-[#FBBF24]',
+                              )}
+                            >
+                              <Lightbulb className="h-4 w-4" />
+                            </span>
+                            <h3 className="text-sm font-semibold text-[#F5F5F7] truncate">
+                              {ins.title}
+                            </h3>
+                          </div>
+                          <Badge
+                            variant={
+                              isHigh ? 'rose' : isPositive ? 'emerald' : 'amber'
+                            }
+                          >
+                            {ins.impact.toLowerCase()}
+                          </Badge>
+                        </div>
+                        <p className="text-xs text-[#A1A1AA] leading-relaxed">
+                          {ins.description}
+                        </p>
+                      </Card>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
+          </>
+        )}
+      </div>
     </AppLayout>
   );
 }

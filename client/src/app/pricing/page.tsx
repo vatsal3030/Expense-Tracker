@@ -1,93 +1,64 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
-import MarketingLayout from '@/components/layout/MarketingLayout';
 import {
-  CheckCircle,
-  Close,
-  Bolt,
-  Shield,
-  QrCode,
-  Group,
-  ReceiptLong,
-  CloudSync,
-  HelpOutlined,
-  ArrowForward,
-} from '@mui/icons-material';
+  ArrowRight,
+  CheckCircle2,
+  HelpCircle,
+  Scale,
+  Server,
+  ShieldCheck,
+  Zap,
+} from 'lucide-react';
+import MarketingLayout from '@/components/layout/MarketingLayout';
 
 export default function PricingPage() {
-  const [annual, setAnnual] = useState(false);
-
   const plans = [
     {
-      name: 'Community Free',
-      badge: 'Popular for Friends & Trips',
+      name: 'Personal & Groups',
+      badge: 'Free Forever Core',
       price: '₹0',
       period: 'forever free',
-      description: 'Everything you need to split expenses, eliminate multi-party debt, and pay with UPI.',
+      description:
+        'Everything needed to track True Spend, split group expenses fairly, and settle directly via UPI.',
       cta: 'Get Started Free',
       ctaHref: '/auth/signup',
       highlighted: true,
       features: [
         'Unlimited groups & members',
-        'Unlimited expense creation (zero daily limits)',
-        'Greedy DAG Debt Minimization Algorithm (Included Free)',
-        'Real-time Dynamic UPI 2.0 Settlement QR Codes',
-        '1-Click Splitwise CSV Importer (2,500+ bills)',
-        'Itemized Restaurant Bill Splitter with GST & Tip',
-        'Zero advertisements & zero wait countdowns',
-        'Mobile PWA & responsive layout',
-      ],
-      notIncluded: [
-        'Automated multi-currency FX arbitrage alerts',
-        'Custom corporate ERP CSV integration',
+        'Unlimited expense creation (zero daily caps)',
+        'Greedy DAG debt simplification (cuts transfers by up to 70%)',
+        'Dynamic UPI 2.0 settlement QR codes',
+        '1-Click Splitwise CSV importer',
+        'Itemized bill splitter & equal/exact/percentage/share splits',
+        'True Spend, Daily Pulse & category budget alerts',
+        'Zero ads & zero countdown timers',
       ],
     },
     {
-      name: 'Pro Supporter',
-      badge: 'For Global Travelers',
-      price: annual ? '₹79' : '₹99',
-      period: annual ? '/month (billed ₹948/yr)' : '/month',
-      description: 'Support open-source development and unlock advanced multi-currency financial tools.',
-      cta: 'Upgrade to Pro',
-      ctaHref: '/auth/signup?plan=pro',
+      name: 'Self-Hosted / Open Source',
+      badge: 'Full Infrastructure Control',
+      price: 'MIT / Open',
+      period: 'deploy on your stack',
+      description:
+        'Run the Next.js + Express microservices architecture on your own Docker, Kubernetes, or cloud PostgreSQL instance.',
+      cta: 'View GitHub Repo',
+      ctaHref: 'https://github.com/vatsal3030/Expense-Tracker',
+      external: true,
       highlighted: false,
       features: [
-        'Everything in Community Free',
-        'Real-time foreign exchange (FX) rates for 160+ currencies',
-        'Export detailed PDF monthly financial statements',
-        'Category budget threshold SMS & WhatsApp alerts',
-        'Early access to new algorithmic optimization engines',
-        'Verified Pro Supporter profile badge',
+        'Everything in Personal & Groups',
+        '4 decoupled Express microservices + NGINX gateway',
+        'Prisma ORM schema for PostgreSQL',
+        'Redis L2 caching & Socket.IO real-time sync',
+        'Kubernetes & Terraform deployment manifests included',
       ],
-      notIncluded: [
-        'Custom corporate ERP CSV integration',
-      ],
-    },
-    {
-      name: 'Team / Events',
-      badge: 'Offsites & Organizations',
-      price: annual ? '₹399' : '₹499',
-      period: annual ? '/month (billed ₹4,788/yr)' : '/month',
-      description: 'Dedicated financial ledger governance for startups, hackathons, and corporate teams.',
-      cta: 'Contact Sales',
-      ctaHref: '/auth/signup?plan=team',
-      highlighted: false,
-      features: [
-        'Everything in Pro Supporter',
-        'Multi-admin governance & approval workflows',
-        'Shared organizational audit trails & activity exports',
-        'Custom reimbursement export presets (Tally, QuickBooks)',
-        'Dedicated 99.9% uptime SLA and 1-on-1 migration assistance',
-      ],
-      notIncluded: [],
     },
   ];
 
   return (
     <MarketingLayout>
-      {/* Schema.org Price & Product JSON-LD */}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -95,151 +66,164 @@ export default function PricingPage() {
             '@context': 'https://schema.org',
             '@type': 'Product',
             name: 'Owino FairShare Expense Splitter',
-            description: '100% Free group expense splitting and debt minimization SaaS with dynamic UPI QR settlements.',
+            description:
+              'Free group expense splitting and debt minimization platform with dynamic UPI QR settlements.',
             brand: {
               '@type': 'Brand',
               name: 'Owino FairShare',
             },
-            offers: [
-              {
-                '@type': 'Offer',
-                name: 'Community Free',
-                price: '0',
-                priceCurrency: 'INR',
-                availability: 'https://schema.org/InStock',
-              },
-              {
-                '@type': 'Offer',
-                name: 'Pro Supporter',
-                price: '99',
-                priceCurrency: 'INR',
-                availability: 'https://schema.org/InStock',
-              },
-            ],
+            offers: {
+              '@type': 'Offer',
+              name: 'Personal & Groups',
+              price: '0',
+              priceCurrency: 'INR',
+              availability: 'https://schema.org/InStock',
+            },
           }),
         }}
       />
 
-      <div className="space-y-12">
+      <div className="space-y-12 max-w-5xl mx-auto">
         {/* Header */}
-        <div className="text-center space-y-4 max-w-3xl mx-auto pt-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-            <Bolt sx={{ fontSize: 14 }} />
-            <span>100% Free Core Architecture • Zero Artificial Limits</span>
+        <div className="text-center space-y-4 pt-2">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#10B981]/12 border border-[#10B981]/30 px-3.5 py-1 text-xs font-semibold text-[#34D399]">
+            <Zap className="h-3.5 w-3.5" />
+            <span>Free Core Architecture • Zero Artificial Limits</span>
           </div>
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight">
-            Simple, Transparent Pricing. <br className="hidden sm:inline" />
-            <span className="text-emerald-400">Zero Paywalls on Fairness.</span>
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#F5F5F7]">
+            Transparent Pricing.
+            <br className="hidden sm:inline" />{' '}
+            <span className="text-[#34D399]">Zero Paywalls on Fairness.</span>
           </h1>
-          <p className="text-sm sm:text-base text-slate-400 leading-relaxed">
-            Splitwise started charging for core debt simplification and capping daily entries.
-            Owino FairShare keeps all debt minimization and bill splitting 100% free forever.
+          <p className="text-sm sm:text-base text-[#A1A1AA] leading-relaxed max-w-2xl mx-auto">
+            Core splitting, greedy debt minimization, UPI QR settlements, and CSV migration are free with zero ads and zero daily entry caps.
           </p>
-
-          {/* Billing Toggle */}
-          <div className="flex items-center justify-center gap-3 pt-3">
-            <span className={`text-xs font-semibold ${!annual ? 'text-emerald-400 font-bold' : 'text-slate-400'}`}>
-              Monthly
-            </span>
-            <button
-              onClick={() => setAnnual(!annual)}
-              className="w-12 h-6 rounded-full bg-slate-800 border border-slate-700 relative transition-colors p-0.5"
-              aria-label="Toggle annual billing"
-            >
-              <div
-                className={`w-5 h-5 rounded-full bg-emerald-400 transition-transform ${
-                  annual ? 'translate-x-6' : 'translate-x-0'
-                }`}
-              />
-            </button>
-            <span className={`text-xs font-semibold flex items-center gap-1.5 ${annual ? 'text-emerald-400 font-bold' : 'text-slate-400'}`}>
-              Annual
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300">
-                Save 20%
-              </span>
-            </span>
-          </div>
         </div>
 
-        {/* Pricing Cards */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
-          {plans.map((p) => (
+        {/* Plans */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {plans.map((plan) => (
             <div
-              key={p.name}
-              className={`rounded-2xl p-6 sm:p-8 flex flex-col justify-between border transition-all duration-300 ${
-                p.highlighted
-                  ? 'bg-[#121620] border-emerald-500/50 shadow-2xl shadow-emerald-500/10 relative'
-                  : 'bg-[#0E121A] border-slate-800/80 hover:border-slate-700'
+              key={plan.name}
+              className={`rounded-2xl p-6 sm:p-8 flex flex-col justify-between border transition-colors ${
+                plan.highlighted
+                  ? 'bg-[#0D0D10] border-[#10B981]/40 shadow-[0_24px_60px_-14px_rgba(16,185,129,0.16)] relative'
+                  : 'bg-[#0D0D10] border-white/[0.09] hover:border-white/[0.16]'
               }`}
             >
-              {p.highlighted && (
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500 text-slate-950 uppercase tracking-wider">
-                  Most Popular
+              {plan.highlighted && (
+                <div className="absolute -top-3 left-6 rounded-full bg-[#10B981] text-[#04110B] px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider">
+                  Recommended
                 </div>
               )}
 
               <div className="space-y-6">
                 <div>
-                  <span className="text-xs font-semibold text-emerald-400">{p.badge}</span>
-                  <h3 className="text-2xl font-bold text-white mt-1">{p.name}</h3>
-                  <p className="text-xs text-slate-400 mt-2 leading-relaxed">{p.description}</p>
+                  <span className="text-xs font-semibold text-[#34D399]">{plan.badge}</span>
+                  <h2 className="text-2xl font-bold text-[#F5F5F7] mt-1">{plan.name}</h2>
+                  <p className="text-xs sm:text-sm text-[#A1A1AA] mt-2 leading-relaxed">
+                    {plan.description}
+                  </p>
                 </div>
 
-                <div className="flex items-baseline gap-1.5">
-                  <span className="text-4xl sm:text-5xl font-extrabold text-white font-mono">{p.price}</span>
-                  <span className="text-xs text-slate-400">{p.period}</span>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-4xl sm:text-5xl font-extrabold text-[#F5F5F7] font-mono tabular-nums">
+                    {plan.price}
+                  </span>
+                  <span className="text-xs text-[#8A8A94]">{plan.period}</span>
                 </div>
 
-                <Link
-                  href={p.ctaHref}
-                  className={`w-full py-2.5 rounded-xl text-xs font-bold text-center block transition-all ${
-                    p.highlighted
-                      ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/20'
-                      : 'bg-slate-800 hover:bg-slate-700 text-white'
-                  }`}
-                >
-                  {p.cta}
-                </Link>
+                {plan.external ? (
+                  <a
+                    href={plan.ctaHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.12] text-xs font-bold text-[#F5F5F7] transition-colors"
+                  >
+                    <Server className="h-4 w-4 text-[#818CF8]" />
+                    <span>{plan.cta}</span>
+                  </a>
+                ) : (
+                  <Link
+                    href={plan.ctaHref}
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#10B981] hover:bg-[#34D399] text-[#04110B] text-xs font-bold shadow-[0_0_20px_-4px_rgba(16,185,129,0.45)] transition-colors"
+                  >
+                    <span>{plan.cta}</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                )}
 
-                <div className="space-y-3 pt-4 border-t border-slate-800">
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-300">Included Features:</p>
-                  <ul className="space-y-2.5 text-xs text-slate-300">
-                    {p.features.map((feat) => (
-                      <li key={feat} className="flex items-start gap-2">
-                        <CheckCircle sx={{ fontSize: 16, color: '#10B981', shrink: 0, mt: 0.2 }} />
+                <div className="space-y-3 pt-4 border-t border-white/[0.08]">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#A1A1AA]">
+                    Included Capabilities
+                  </p>
+                  <ul className="space-y-2.5 text-xs text-[#D4D4D8]">
+                    {plan.features.map((feat) => (
+                      <li key={feat} className="flex items-start gap-2.5">
+                        <CheckCircle2 className="h-4 w-4 text-[#10B981] shrink-0 mt-0.5" />
                         <span>{feat}</span>
                       </li>
                     ))}
                   </ul>
-
-                  {p.notIncluded.length > 0 && (
-                    <ul className="space-y-2 text-xs text-slate-500 pt-2">
-                      {p.notIncluded.map((feat) => (
-                        <li key={feat} className="flex items-start gap-2 line-through">
-                          <Close sx={{ fontSize: 16, color: '#64748B', shrink: 0, mt: 0.2 }} />
-                          <span>{feat}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
                 </div>
               </div>
             </div>
           ))}
         </div>
 
+        {/* Guarantees Strip */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {[
+            {
+              icon: Scale,
+              title: 'Zero-Sum Conservation',
+              desc: 'Every group strictly enforces sum(netBalances) === 0.',
+            },
+            {
+              icon: ShieldCheck,
+              title: 'Non-Custodial',
+              desc: 'Owino never holds or routes funds; UPI transfers go peer-to-peer.',
+            },
+            {
+              icon: HelpCircle,
+              title: 'Need Migration Help?',
+              desc: 'Read our FAQ or import your Splitwise CSV in one step.',
+            },
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.title}
+                className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-5 space-y-2"
+              >
+                <Icon className="h-5 w-5 text-[#34D399]" />
+                <h3 className="text-sm font-bold text-[#F5F5F7]">{item.title}</h3>
+                <p className="text-xs text-[#A1A1AA] leading-relaxed">{item.desc}</p>
+              </div>
+            );
+          })}
+        </div>
+
         {/* FAQ Teaser */}
-        <div className="max-w-3xl mx-auto rounded-2xl p-6 sm:p-8 bg-[#121620] border border-slate-800 text-center space-y-3">
-          <HelpOutlined sx={{ fontSize: 32, color: '#10B981' }} />
-          <h3 className="text-lg font-bold text-white">Have questions about our pricing or migration?</h3>
-          <p className="text-xs text-slate-400 max-w-xl mx-auto">
-            Check out our comprehensive FAQ or test the 1-click Splitwise CSV migration tool right now.
+        <div className="max-w-3xl mx-auto rounded-2xl p-6 sm:p-8 bg-[#0D0D10] border border-white/[0.09] text-center space-y-3">
+          <HelpCircle className="h-7 w-7 text-[#34D399] mx-auto" />
+          <h3 className="text-lg font-bold text-[#F5F5F7]">
+            Questions about capabilities or migrating from Splitwise?
+          </h3>
+          <p className="text-xs text-[#A1A1AA] max-w-xl mx-auto">
+            Browse our FAQ or review the side-by-side comparison with Splitwise.
           </p>
           <div className="flex flex-wrap justify-center gap-3 pt-2">
-            <Link href="/faq" className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-white hover:bg-slate-700">
+            <Link
+              href="/faq"
+              className="inline-flex min-h-[42px] items-center px-5 rounded-xl text-xs font-bold bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.12] text-[#F5F5F7] transition-colors"
+            >
               Read FAQs
             </Link>
-            <Link href="/compare/splitwise" className="px-4 py-2 rounded-xl text-xs font-bold text-emerald-400 hover:underline">
+            <Link
+              href="/compare/splitwise"
+              className="inline-flex min-h-[42px] items-center px-5 rounded-xl text-xs font-bold text-[#34D399] hover:underline"
+            >
               Compare with Splitwise →
             </Link>
           </div>

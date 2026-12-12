@@ -1,7 +1,7 @@
 import { MetadataRoute } from 'next';
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = 'https://16.192.15.202.sslip.io';
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://owino-app.vercel.app';
 
   return {
     rules: [

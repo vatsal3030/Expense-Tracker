@@ -39,7 +39,7 @@ export default function ResultMark({ status, size = 96, className = '' }: Result
             stroke="currentColor"
             strokeWidth="3.5"
             strokeDasharray="6 6"
-            className="text-slate-400 opacity-60"
+            className="text-[#A1A1AA] opacity-60"
           />
         ) : (
           <circle

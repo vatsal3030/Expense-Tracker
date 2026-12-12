@@ -1,752 +1,801 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Box, Typography, Card, CardContent, Button, Grid, Dialog, DialogTitle,
-  DialogContent, DialogActions, TextField, MenuItem, IconButton, Stack,
-  LinearProgress, useTheme, alpha, Skeleton, Chip, Tooltip,
-} from '@mui/material';
-import { Add, Close, Delete, Edit, Savings, TrendingDown, Speed, CalendarMonth, WarningAmber } from '@mui/icons-material';
+  AlertTriangle,
+  Flame,
+  Pencil,
+  Plus,
+  Target,
+  Trash2,
+} from 'lucide-react';
 import AppLayout from '@/components/layout/AppLayout';
-import { useAuth } from '@/providers/AuthProvider';
-import { budgetApi } from '@/lib/api';
-import { formatINR } from '@/lib/utils';
+import { PageHeader, HeaderActionButton } from '@/components/ui/PageHeader';
+import { StatStrip } from '@/components/ui/StatStrip';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorState } from '@/components/ui/ErrorState';
+import {
+  PageHeaderSkeleton,
+  StatStripSkeleton,
+  CardGridSkeleton,
+} from '@/components/ui/Skeletons';
+import { Card } from '@/components/ui/card';
+import { Badge, type BadgeVariant } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import Sheet from '@/components/ui/Sheet';
 import CategoryIcon from '@/components/common/CategoryIcon';
-import { useRouter } from 'next/navigation';
+import { showToast } from '@/components/feedback/Toast';
+import { useAuth } from '@/providers/AuthProvider';
+import { invalidateAppQueries } from '@/providers/QueryProvider';
+import { budgetApi } from '@/lib/api';
+import { triggerDataRefresh, useDataRefresh } from '@/lib/events';
+import { cn, formatINR } from '@/lib/utils';
+
+type BudgetPeriod = 'WEEKLY' | 'MONTHLY' | 'QUARTERLY' | 'YEARLY';
+
+interface BudgetRecord {
+  id: string;
+  category: string;
+  amount: number | string;
+  currency?: string;
+  period: BudgetPeriod;
+  alertAt: number;
+  spent: number;
+  remaining: number;
+  percentage: number;
+  isOverBudget?: boolean;
+  isAlerted?: boolean;
+}
+
+interface BurnRateRecord {
+  budgetId: string;
+  category: string;
+  period: BudgetPeriod;
+  budgetAmount: number;
+  spent: number;
+  remaining: number;
+  percentage: number;
+  remainingDays: number;
+  dailySpendRate: number;
+  dailySafeSpend: number;
+  pacingStatus: 'on_track' | 'ahead' | 'behind' | 'depleted';
+  alertMessage: string | null;
+}
 
 const CATEGORIES = [
-  'FOOD', 'TRANSPORT', 'ENTERTAINMENT', 'SHOPPING', 'UTILITIES', 'RENT',
-  'HEALTH', 'EDUCATION', 'TRAVEL', 'GROCERIES', 'SUBSCRIPTIONS', 'GENERAL',
+  'FOOD',
+  'GROCERIES',
+  'TRANSPORT',
+  'ENTERTAINMENT',
+  'SHOPPING',
+  'UTILITIES',
+  'RENT',
+  'HEALTH',
+  'EDUCATION',
+  'TRAVEL',
+  'SUBSCRIPTIONS',
+  'INSURANCE',
+  'GIFTS',
+  'GENERAL',
+  'OTHER',
+] as const;
+
+const PERIODS: Array<{ value: BudgetPeriod; label: string }> = [
+  { value: 'WEEKLY', label: 'Weekly' },
+  { value: 'MONTHLY', label: 'Monthly' },
+  { value: 'QUARTERLY', label: 'Quarterly' },
+  { value: 'YEARLY', label: 'Yearly' },
 ];
 
+const CATEGORY_LABELS: Record<string, string> = {
+  FOOD: 'Food & Dining',
+  GROCERIES: 'Groceries',
+  TRANSPORT: 'Transportation',
+  ENTERTAINMENT: 'Entertainment',
+  SHOPPING: 'Shopping',
+  UTILITIES: 'Utilities',
+  RENT: 'Rent & Housing',
+  HEALTH: 'Healthcare',
+  EDUCATION: 'Education',
+  TRAVEL: 'Travel',
+  SUBSCRIPTIONS: 'Subscriptions',
+  INSURANCE: 'Insurance',
+  GIFTS: 'Gifts',
+  GENERAL: 'General',
+  OTHER: 'Other',
+};
+
+function formatCategoryName(category?: string | null): string {
+  const key = (category || 'GENERAL').toUpperCase();
+  return CATEGORY_LABELS[key] || key.charAt(0) + key.slice(1).toLowerCase();
+}
+
+function getBudgetVisualState(pct: number): {
+  tone: 'emerald' | 'amber' | 'rose';
+  badgeVariant: BadgeVariant;
+  barClass: string;
+  textClass: string;
+} {
+  if (pct >= 100) {
+    return {
+      tone: 'rose',
+      badgeVariant: 'rose',
+      barClass: 'bg-[#FB7185] shadow-[0_0_12px_rgba(251,113,133,0.45)]',
+      textClass: 'text-[#FB7185]',
+    };
+  }
+  if (pct > 75) {
+    return {
+      tone: 'amber',
+      badgeVariant: 'amber',
+      barClass: 'bg-[#FBBF24] shadow-[0_0_12px_rgba(251,191,36,0.40)]',
+      textClass: 'text-[#FBBF24]',
+    };
+  }
+  return {
+    tone: 'emerald',
+    badgeVariant: 'emerald',
+    barClass: 'bg-[#10B981] shadow-[0_0_12px_rgba(16,185,129,0.45)]',
+    textClass: 'text-[#34D399]',
+  };
+}
+
+function getPacingMeta(status: BurnRateRecord['pacingStatus']): {
+  label: string;
+  variant: BadgeVariant;
+} {
+  switch (status) {
+    case 'ahead':
+      return { label: 'Under pace', variant: 'emerald' };
+    case 'behind':
+      return { label: 'Over pace', variant: 'amber' };
+    case 'depleted':
+      return { label: 'Depleted', variant: 'rose' };
+    default:
+      return { label: 'On track', variant: 'secondary' };
+  }
+}
 
 export default function BudgetsPage() {
-  const theme = useTheme();
-  const isLight = theme.palette.mode === 'light';
-  const router = useRouter();
-  const { user, profile, loading: authLoading } = useAuth();
-  const [budgets, setBudgets] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editDialogOpen, setEditDialogOpen] = useState(false);
-  const [form, setForm] = useState({ category: 'FOOD', amount: '', period: 'MONTHLY', alertAt: 80 });
-  const [editBudget, setEditBudget] = useState<any | null>(null);
-  const [editForm, setEditForm] = useState({ amount: '', period: 'MONTHLY', alertAt: 80 });
-  const [formError, setFormError] = useState('');
-  const [editError, setEditError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [burnRates, setBurnRates] = useState<any[]>([]);
-  const [showBurnRate, setShowBurnRate] = useState(true);
+  const queryClient = useQueryClient();
+  const { user, profile } = useAuth();
+  const userKey = profile?.id ?? user?.id ?? null;
 
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem('fairshare_cached_budgets');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setBudgets(parsed);
-          setLoading(false);
-        }
-      }
-      const savedRates = localStorage.getItem('fairshare_cached_burnrates');
-      if (savedRates) {
-        const parsedRates = JSON.parse(savedRates);
-        if (Array.isArray(parsedRates) && parsedRates.length > 0) {
-          setBurnRates(parsedRates);
-        }
-      }
-    } catch {}
-  }, []);
+  const [sheetMode, setSheetMode] = useState<'create' | 'edit' | null>(null);
+  const [editingBudget, setEditingBudget] = useState<BudgetRecord | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<BudgetRecord | null>(null);
 
-  useEffect(() => {
-    if (!authLoading && !user) router.push('/auth/login');
-  }, [user?.id, authLoading, router]);
+  const [formCategory, setFormCategory] = useState<string>('FOOD');
+  const [formAmount, setFormAmount] = useState<string>('');
+  const [formPeriod, setFormPeriod] = useState<BudgetPeriod>('MONTHLY');
+  const [formAlertAt, setFormAlertAt] = useState<string>('80');
+  const [formError, setFormError] = useState<string>('');
 
-  useEffect(() => {
-    if (user?.id) {
-      fetchBudgets();
-      fetchBurnRate();
-    }
-  }, [user?.id]);
-
-  const fetchBudgets = async () => {
-    try {
+  const budgetsQuery = useQuery<BudgetRecord[]>({
+    queryKey: ['budgets', 'list', userKey],
+    enabled: Boolean(userKey),
+    staleTime: 30_000,
+    queryFn: async () => {
       const res = await budgetApi.list();
-      setBudgets(res.data.data);
-      if (typeof window !== 'undefined') {
-        try {
-          localStorage.setItem('fairshare_cached_budgets', JSON.stringify(res.data.data));
-        } catch {}
-      }
-    } catch (error) {
-      console.error('Fetch budgets error:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+      return Array.isArray(res.data?.data) ? res.data.data : [];
+    },
+  });
 
-  const fetchBurnRate = async () => {
-    try {
+  const burnRateQuery = useQuery<BurnRateRecord[]>({
+    queryKey: ['budgets', 'burn-rate', userKey],
+    enabled: Boolean(userKey),
+    staleTime: 30_000,
+    queryFn: async () => {
       const res = await budgetApi.getBurnRate();
-      const rates = res.data.data || [];
-      setBurnRates(rates);
-      if (typeof window !== 'undefined') {
-        try {
-          localStorage.setItem('fairshare_cached_burnrates', JSON.stringify(rates));
-        } catch {}
-      }
-    } catch (error) {
-      console.error('Fetch burn rate error:', error);
-    }
+      return Array.isArray(res.data?.data) ? res.data.data : [];
+    },
+  });
+
+  useDataRefresh(
+    useCallback(() => {
+      void queryClient.invalidateQueries({ queryKey: ['budgets'] });
+    }, [queryClient]),
+  );
+
+  const syncAfterMutation = async () => {
+    await invalidateAppQueries([['budgets'], ['spending'], ['dashboard']]);
+    triggerDataRefresh({ type: 'all' });
   };
 
-  const handleCreate = async () => {
-    if (!form.amount) {
-      setFormError('Please enter a budget amount.');
+  const createMutation = useMutation({
+    mutationFn: async (payload: {
+      category: string;
+      amount: number;
+      period: BudgetPeriod;
+      alertAt: number;
+    }) => budgetApi.create(payload),
+    onSuccess: async () => {
+      setSheetMode(null);
+      resetForm();
+      await syncAfterMutation();
+      showToast('Budget cap created.', 'success');
+    },
+    onError: (err: unknown) => {
+      const msg =
+        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
+        'Failed to create budget.';
+      setFormError(msg);
+      showToast(msg, 'error');
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async (payload: {
+      id: string;
+      amount: number;
+      period: BudgetPeriod;
+      alertAt: number;
+    }) =>
+      budgetApi.update(payload.id, {
+        amount: payload.amount,
+        period: payload.period,
+        alertAt: payload.alertAt,
+      }),
+    onSuccess: async () => {
+      setSheetMode(null);
+      setEditingBudget(null);
+      resetForm();
+      await syncAfterMutation();
+      showToast('Budget updated.', 'success');
+    },
+    onError: (err: unknown) => {
+      const msg =
+        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
+        'Failed to update budget.';
+      setFormError(msg);
+      showToast(msg, 'error');
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => budgetApi.delete(id),
+    onSuccess: async () => {
+      setDeleteTarget(null);
+      await syncAfterMutation();
+      showToast('Budget deleted.', 'info');
+    },
+    onError: (err: unknown) => {
+      const msg =
+        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
+        'Failed to delete budget.';
+      showToast(msg, 'error');
+    },
+  });
+
+  const resetForm = () => {
+    setFormCategory('FOOD');
+    setFormAmount('');
+    setFormPeriod('MONTHLY');
+    setFormAlertAt('80');
+    setFormError('');
+  };
+
+  const openCreateSheet = () => {
+    setEditingBudget(null);
+    resetForm();
+    setSheetMode('create');
+  };
+
+  const openEditSheet = (budget: BudgetRecord) => {
+    setEditingBudget(budget);
+    setFormCategory(budget.category);
+    setFormAmount(String(Number(budget.amount) || ''));
+    setFormPeriod(budget.period || 'MONTHLY');
+    setFormAlertAt(String(budget.alertAt ?? 80));
+    setFormError('');
+    setSheetMode('edit');
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsedAmount = parseFloat(formAmount);
+    if (Number.isNaN(parsedAmount) || parsedAmount < 1) {
+      setFormError('Budget amount must be at least ₹1.');
       return;
     }
-    const parsedAmount = parseFloat(form.amount);
-    if (isNaN(parsedAmount) || parsedAmount <= 0) {
-      setFormError('Budget amount must be a positive number greater than ₹0.');
-      return;
-    }
-    if (parsedAmount > 10000000) {
+    if (parsedAmount > 10_000_000) {
       setFormError('Budget amount cannot exceed ₹10,000,000.');
       return;
     }
-    if (form.alertAt < 1 || form.alertAt > 100) {
+    const parsedAlert = parseInt(formAlertAt, 10);
+    if (Number.isNaN(parsedAlert) || parsedAlert < 1 || parsedAlert > 100) {
       setFormError('Alert threshold must be between 1% and 100%.');
       return;
     }
 
     setFormError('');
-    setSubmitting(true);
-    const tempId = `temp-${Date.now()}`;
-    const optimisticBudget = {
-      id: tempId,
-      category: form.category,
-      amount: parsedAmount,
-      period: form.period,
-      alertAt: form.alertAt,
-      spent: 0,
-      percentage: 0,
-    };
-    const prevBudgets = [...budgets];
-    setBudgets((prev) => [optimisticBudget, ...prev]);
-    setDialogOpen(false);
-    const currentForm = { ...form };
-    setForm({ category: 'FOOD', amount: '', period: 'MONTHLY', alertAt: 80 });
-
-    try {
-      const res = await budgetApi.create({ ...currentForm, amount: parsedAmount, alertAt: currentForm.alertAt });
-      if (res.data?.data) {
-        const created = res.data.data;
-        const totalAmt = Number(created.amount || parsedAmount);
-        const spentAmt = Number(created.spent || 0);
-        setBudgets((prev) =>
-          prev.map((b) =>
-            b.id === tempId
-              ? {
-                  ...created,
-                  amount: totalAmt,
-                  spent: spentAmt,
-                  remaining: Number(created.remaining ?? Math.max(totalAmt - spentAmt, 0)),
-                  percentage: totalAmt > 0 ? Math.round((spentAmt / totalAmt) * 100) : 0,
-                  isOverBudget: spentAmt > totalAmt,
-                  isAlerted: totalAmt > 0 && Math.round((spentAmt / totalAmt) * 100) >= (created.alertAt || 80),
-                }
-              : b
-          )
-        );
-        fetchBudgets();
-      }
-    } catch (error: any) {
-      console.error('Create budget error:', error);
-      setBudgets(prevBudgets);
-      alert(error.response?.data?.error || 'Failed to create budget.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleOpenEdit = (budget: any) => {
-    setEditBudget(budget);
-    setEditForm({
-      amount: String(budget.amount),
-      period: budget.period,
-      alertAt: budget.alertAt || 80,
-    });
-    setEditError('');
-    setEditDialogOpen(true);
-  };
-
-  const handleUpdate = async () => {
-    if (!editBudget) return;
-    if (!editForm.amount) {
-      setEditError('Please enter a budget amount.');
-      return;
-    }
-    const parsedAmount = parseFloat(editForm.amount);
-    if (isNaN(parsedAmount) || parsedAmount <= 0) {
-      setEditError('Budget amount must be a positive number greater than ₹0.');
-      return;
-    }
-    if (parsedAmount > 10000000) {
-      setEditError('Budget amount cannot exceed ₹10,000,000.');
-      return;
-    }
-    if (editForm.alertAt < 1 || editForm.alertAt > 100) {
-      setEditError('Alert threshold must be between 1% and 100%.');
-      return;
-    }
-
-    setEditError('');
-    setSubmitting(true);
-    const prevBudgets = [...budgets];
-
-    setBudgets((prev) =>
-      prev.map((b) =>
-        b.id === editBudget.id
-          ? {
-              ...b,
-              amount: parsedAmount,
-              period: editForm.period,
-              alertAt: editForm.alertAt,
-              remaining: Math.max(parsedAmount - (b.spent || 0), 0),
-              percentage: parsedAmount > 0 ? Math.round(((b.spent || 0) / parsedAmount) * 100) : 0,
-            }
-          : b
-      )
-    );
-    setEditDialogOpen(false);
-
-    try {
-      await budgetApi.update(editBudget.id, {
+    if (sheetMode === 'edit' && editingBudget) {
+      updateMutation.mutate({
+        id: editingBudget.id,
         amount: parsedAmount,
-        period: editForm.period,
-        alertAt: editForm.alertAt,
+        period: formPeriod,
+        alertAt: parsedAlert,
       });
-      fetchBudgets();
-    } catch (error: any) {
-      console.error('Update budget error:', error);
-      setBudgets(prevBudgets);
-      alert(error.response?.data?.error || 'Failed to update budget. Reverted.');
-    } finally {
-      setSubmitting(false);
+    } else {
+      createMutation.mutate({
+        category: formCategory,
+        amount: parsedAmount,
+        period: formPeriod,
+        alertAt: parsedAlert,
+      });
     }
   };
 
-  const handleDelete = async (id: string) => {
-    const prevBudgets = [...budgets];
-    setBudgets((prev) => prev.filter((b) => b.id !== id));
-    try {
-      await budgetApi.delete(id);
-    } catch (error) {
-      console.error('Delete budget error:', error);
-      setBudgets(prevBudgets);
+  const budgets = useMemo(() => budgetsQuery.data ?? [], [budgetsQuery.data]);
+  const burnRateMap = useMemo(() => {
+    const map = new Map<string, BurnRateRecord>();
+    for (const item of burnRateQuery.data ?? []) {
+      map.set(item.budgetId, item);
     }
-  };
+    return map;
+  }, [burnRateQuery.data]);
 
-  const formatCurrency = (amount: number | null | undefined) => {
-    return formatINR(Number(amount) || 0);
-  };
+  const totals = useMemo(() => {
+    let cap = 0;
+    let spent = 0;
+    let alertedCount = 0;
 
-  const getProgressColor = (percentage: number) => {
-    if (percentage >= 100) return theme.palette.error.main;
-    if (percentage >= 80) return theme.palette.warning.main;
-    return theme.palette.success.main;
-  };
+    for (const b of budgets) {
+      const bCap = Number(b.amount || 0);
+      const bSpent = Number(b.spent || 0);
+      cap += bCap;
+      spent += bSpent;
+      const pct = bCap > 0 ? Math.round((bSpent / bCap) * 100) : 0;
+      if (pct >= (b.alertAt || 80) || bSpent > bCap) {
+        alertedCount += 1;
+      }
+    }
+
+    const remaining = Math.max(0, cap - spent);
+    const overBy = Math.max(0, spent - cap);
+    return {
+      cap: Math.round(cap * 100) / 100,
+      spent: Math.round(spent * 100) / 100,
+      remaining: Math.round(remaining * 100) / 100,
+      overBy: Math.round(overBy * 100) / 100,
+      alertedCount,
+    };
+  }, [budgets]);
+
+  const isMutating = createMutation.isPending || updateMutation.isPending;
+
+  if (budgetsQuery.isLoading && !budgetsQuery.data) {
+    return (
+      <AppLayout>
+        <div className="space-y-4 sm:space-y-5">
+          <PageHeaderSkeleton />
+          <StatStripSkeleton columns={3} />
+          <CardGridSkeleton cards={4} />
+        </div>
+      </AppLayout>
+    );
+  }
 
   return (
     <AppLayout>
-      <Box sx={{ pb: { xs: 4, sm: 4 }, width: '100%', maxWidth: '100%', minWidth: 0, overflowX: 'clip' }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: { xs: 1.25, sm: 1.75 }, flexWrap: 'wrap', gap: 1 }}>
-          <Box>
-            <Typography fontWeight={700} sx={{ letterSpacing: '-0.02em', color: 'text.primary', fontSize: { xs: '1.2rem', sm: '1.45rem', md: '1.65rem' } }}>
-              Budgets & Spending Limits
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, fontSize: { xs: '0.78rem', sm: '0.85rem' }, display: { xs: 'none', sm: 'block' } }}>Set and track category spending limits with proactive alerts</Typography>
-          </Box>
-          <Button
-            variant="contained"
-            startIcon={<Add />}
-            onClick={() => setDialogOpen(true)}
-            size="small"
-            sx={{
-              width: 'auto',
-              borderRadius: 2.5,
-              px: { xs: 2, sm: 3 },
-              py: { xs: 0.6, sm: 0.85 },
-              fontSize: { xs: '0.8rem', sm: '0.875rem' },
-              fontWeight: 700,
-              bgcolor: isLight ? '#059669' : '#10B981',
-              color: '#ffffff',
-              boxShadow: '0 4px 14px rgba(16,185,129,0.3)',
-              textTransform: 'none',
-              '&:hover': {
-                bgcolor: isLight ? '#047857' : '#059669',
-                boxShadow: '0 6px 20px rgba(16,185,129,0.4)',
-              },
-            }}
-          >
-            Set Budget
-          </Button>
-        </Box>
+      <div className="space-y-4 sm:space-y-5">
+        <PageHeader
+          title="Budgets"
+          subtitle="Category spending caps, burn-rate pacing, and proactive alerts"
+          actions={
+            <HeaderActionButton
+              icon={Plus}
+              label="Create Budget"
+              variant="primary"
+              hideLabelOnMobile
+              onClick={openCreateSheet}
+            />
+          }
+        />
 
-        {/* Burn Rate Insights */}
-        {!loading && burnRates.length > 0 && showBurnRate && (
-          <Card
-            className="glass-secondary glass-specular-top"
-            sx={{
-              borderRadius: { xs: 2.5, sm: 3.5 }, mb: { xs: 2, sm: 3 },
-              boxShadow: isLight ? '0 4px 16px rgba(0,0,0,0.03)' : '0 12px 30px rgba(0,0,0,0.35)',
-              border: `1px solid ${theme.palette.divider}`,
+        {budgetsQuery.isError ? (
+          <ErrorState
+            title="Unable to load budgets"
+            message="We couldn't fetch your category caps and burn rates. Please retry."
+            onRetry={() => {
+              void budgetsQuery.refetch();
+              void burnRateQuery.refetch();
             }}
-          >
-            <CardContent sx={{ p: { xs: 1.5, sm: 3 }, '&:last-child': { pb: { xs: 1.5, sm: 3 } } }}>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-                  <Speed sx={{ color: isLight ? '#059669' : '#34D399', fontSize: { xs: 20, sm: 22 } }} />
-                  <Typography variant="subtitle1" fontWeight={800} sx={{ fontSize: { xs: '0.95rem', sm: '1.05rem' } }}>Burn Rate Insights</Typography>
-                </Box>
-                <Chip label="Live" size="small" sx={{ height: 20, fontSize: '0.625rem', fontWeight: 700, bgcolor: 'rgba(16, 185, 129, 0.12)', color: '#10B981' }} />
-              </Box>
-              <Grid container spacing={{ xs: 1, sm: 2 }}>
-                {burnRates.filter(b => b.spent > 0).slice(0, 4).map((br) => {
-                  const pacingColor = br.pacingStatus === 'ahead' ? '#10B981' : br.pacingStatus === 'behind' ? '#EF4444' : br.pacingStatus === 'depleted' ? '#7C3AED' : '#3B82F6';
-                  return (
-                    <Grid size={{ xs: 12, sm: 6 }} key={br.budgetId}>
-                      <Box sx={{
-                        p: { xs: 1.25, sm: 2 }, borderRadius: 2.5,
-                        bgcolor: isLight ? 'rgba(0,0,0,0.02)' : 'rgba(255,255,255,0.03)',
-                        border: `1px solid ${theme.palette.divider}`,
-                      }}>
-                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                            <CategoryIcon category={br.category} size={16} />
-                            <Typography variant="body2" fontWeight={700} sx={{ textTransform: 'capitalize' }}>
-                              {br.category.toLowerCase()}
-                            </Typography>
-                          </Box>
-                          <Chip
-                            label={br.pacingStatus === 'ahead' ? 'Under budget' : br.pacingStatus === 'behind' ? 'Over pace' : br.pacingStatus === 'depleted' ? 'Depleted' : 'On track'}
-                            size="small"
-                            sx={{ height: 20, fontSize: '0.6rem', fontWeight: 700, bgcolor: alpha(pacingColor, 0.12), color: pacingColor, border: `1px solid ${alpha(pacingColor, 0.25)}` }}
-                          />
-                        </Box>
-                        <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-                          <Box>
-                            <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.65rem' }}>Daily Safe Spend</Typography>
-                            <Typography variant="body2" fontWeight={800} sx={{ color: isLight ? '#059669' : '#34D399' }}>
-                              {formatCurrency(br.dailySafeSpend)}/day
-                            </Typography>
-                          </Box>
-                          <Box>
-                            <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.65rem' }}>Current Rate</Typography>
-                            <Typography variant="body2" fontWeight={700} color="text.primary">
-                              {formatCurrency(br.dailySpendRate)}/day
-                            </Typography>
-                          </Box>
-                          <Box>
-                            <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.65rem' }}>Days Left</Typography>
-                            <Typography variant="body2" fontWeight={700} color="text.primary">
-                              {br.remainingDays}d
-                            </Typography>
-                          </Box>
-                        </Box>
-                        {br.alertMessage && (
-                          <Typography variant="caption" sx={{ mt: 1, display: 'flex', alignItems: 'center', gap: 0.5, color: '#EF4444', fontWeight: 600, fontSize: '0.7rem' }}>
-                            <WarningAmber sx={{ fontSize: 13 }} />
-                            <span>{br.alertMessage}</span>
-                          </Typography>
-                        )}
-                      </Box>
-                    </Grid>
-                  );
-                })}
-              </Grid>
-            </CardContent>
-          </Card>
-        )}
-
-        {loading ? (
-          <Grid container spacing={{ xs: 1.5, sm: 2.5, md: 3 }}>
-            {[1, 2, 3, 4, 5, 6].map((i) => (
-              <Grid size={{ xs: 12, sm: 6, md: 4 }} key={i}>
-                <Card
-                  className="glass-secondary"
-                  sx={{
-                    borderRadius: 3.5,
-                    p: 2.75,
-                    border: `1px solid ${isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.07)'}`,
-                  }}
-                >
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                      <Skeleton variant="rounded" width={40} height={40} sx={{ borderRadius: 2 }} animation="wave" />
-                      <Box>
-                        <Skeleton width={90} height={22} animation="wave" />
-                        <Skeleton width={55} height={14} sx={{ mt: 0.3 }} animation="wave" />
-                      </Box>
-                    </Box>
-                    <Skeleton variant="rounded" width={28} height={28} sx={{ borderRadius: 1.5 }} animation="wave" />
-                  </Box>
-                  <Skeleton width="55%" height={34} sx={{ mb: 1.5 }} animation="wave" />
-                  <Skeleton variant="rounded" width="100%" height={8} sx={{ borderRadius: 4, mb: 1.5 }} animation="wave" />
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <Skeleton width={80} height={18} animation="wave" />
-                    <Skeleton width={70} height={18} animation="wave" />
-                  </Box>
-                </Card>
-              </Grid>
-            ))}
-          </Grid>
+            retrying={budgetsQuery.isRefetching}
+          />
         ) : budgets.length === 0 ? (
-          <Card
-            className="glass-secondary glass-specular-top"
-            sx={{ borderRadius: 3.5, boxShadow: isLight ? '0 4px 16px rgba(0,0,0,0.03)' : '0 12px 30px rgba(0,0,0,0.35)' }}
-          >
-            <CardContent sx={{ textAlign: 'center', py: 8 }}>
-              <Savings sx={{ fontSize: 64, color: 'text.secondary', opacity: 0.3, mb: 2 }} />
-              <Typography variant="h6" color="text.secondary">No budgets set</Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>Create budgets to track your spending limits</Typography>
-              <Button
-                variant="contained"
-                startIcon={<Add />}
-                onClick={() => setDialogOpen(true)}
-                className="glass-emerald-active"
-                sx={{ bgcolor: isLight ? '#059669' : '#10B981', color: '#ffffff', textTransform: 'none', borderRadius: 2.5, fontWeight: 700, boxShadow: '0 4px 14px rgba(16,185,129,0.3)', '&:hover': { bgcolor: isLight ? '#047857' : '#059669' } }}
-              >
-                Set Budget
-              </Button>
-            </CardContent>
-          </Card>
+          <EmptyState
+            icon={Target}
+            title="No budgets configured"
+            description="Set monthly or weekly spending caps per category to monitor your burn rate and catch overspending early."
+            actionLabel="Create Budget"
+            onAction={openCreateSheet}
+          />
         ) : (
-          <Grid container spacing={{ xs: 1.5, sm: 2.5, md: 3 }}>
-            {budgets.map((budget) => {
-              const spent = Number(budget.spent || 0);
-              const total = Number(budget.amount || 0);
-              const remaining = Number(budget.remaining ?? Math.max(total - spent, 0));
-              const percentage = total > 0 ? Math.round((spent / total) * 100) : Number(budget.percentage || 0);
-              const isOver = budget.isOverBudget || spent > total;
-              const isAlert = budget.isAlerted || (total > 0 && percentage >= (budget.alertAt || 80));
-              const progressColor = getProgressColor(percentage);
+          <>
+            <StatStrip
+              columns={3}
+              items={[
+                {
+                  label: 'Monthly Cap',
+                  value: formatINR(totals.cap),
+                  tone: 'default',
+                  icon: <Target className="h-3.5 w-3.5" />,
+                  hint: `${budgets.length} active ${budgets.length === 1 ? 'category cap' : 'category caps'}`,
+                },
+                {
+                  label: 'Total Spent',
+                  value: formatINR(totals.spent),
+                  tone: totals.overBy > 0 ? 'rose' : totals.alertedCount > 0 ? 'amber' : 'default',
+                  icon: <Flame className="h-3.5 w-3.5 text-[#FBBF24]" />,
+                  hint:
+                    totals.alertedCount > 0
+                      ? `${totals.alertedCount} ${totals.alertedCount === 1 ? 'category' : 'categories'} near or over cap`
+                      : 'All categories within threshold',
+                },
+                {
+                  label: totals.overBy > 0 ? 'Over Cap' : 'Remaining',
+                  value: totals.overBy > 0 ? formatINR(totals.overBy) : formatINR(totals.remaining),
+                  tone: totals.overBy > 0 ? 'rose' : 'emerald',
+                  highlight: totals.overBy === 0,
+                  hint:
+                    totals.cap > 0
+                      ? `${Math.min(100, Math.round((totals.spent / totals.cap) * 100))}% of combined cap used`
+                      : 'Active pool',
+                },
+              ]}
+            />
 
-              return (
-                <Grid size={{ xs: 12, sm: 6, md: 4 }} key={budget.id}>
-                  <Card
-                    className="glass-secondary glass-specular-top"
-                    sx={{
-                      borderRadius: 3.5,
-                      position: 'relative',
-                      overflow: 'hidden',
-                      boxShadow: isLight ? '0 4px 16px rgba(0,0,0,0.03)' : '0 12px 30px rgba(0,0,0,0.35)',
-                      transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
-                      '&:hover': {
-                        borderColor: 'rgba(16, 185, 129, 0.5) !important',
-                      },
-                      '&::before': { content: '""', position: 'absolute', top: 0, left: 0, right: 0, height: 4, bgcolor: progressColor },
-                    }}
-                  >
-                    <CardContent sx={{ p: { xs: 1.25, sm: 2 }, '&:last-child': { pb: { xs: 1.25, sm: 2 } } }}>
-                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1.25 }}>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-                          <Box
-                            sx={{
-                              width: { xs: 36, sm: 40 },
-                              height: { xs: 36, sm: 40 },
-                              borderRadius: { xs: 2, sm: 2.25 },
-                              bgcolor: isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.06)',
-                              border: `1.5px solid ${theme.palette.divider}`,
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              color: '#10B981',
-                              flexShrink: 0,
-                              boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
-                            }}
-                          >
-                            <CategoryIcon category={budget.category} size={20} />
-                          </Box>
-                          <Box>
-                            <Typography variant="body1" fontWeight={750} sx={{ textTransform: 'capitalize', color: 'text.primary' }}>
-                              {budget.category.toLowerCase()}
-                            </Typography>
-                            <Typography variant="caption" color="text.secondary" sx={{ textTransform: 'capitalize' }}>
-                              {budget.period.toLowerCase()}
-                            </Typography>
-                          </Box>
-                        </Box>
-                        <Box sx={{ display: 'flex', gap: 0.5 }}>
-                          <Tooltip title="Edit Budget">
-                            <IconButton
-                              size="small"
-                              onClick={() => handleOpenEdit(budget)}
-                              className="glass-tertiary"
-                              sx={{ color: 'text.secondary', '&:hover': { color: '#10B981' } }}
-                            >
-                              <Edit fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
-                          <Tooltip title="Delete Budget">
-                            <IconButton
-                              size="small"
-                              onClick={() => handleDelete(budget.id)}
-                              className="glass-tertiary"
-                              sx={{ color: 'text.secondary', '&:hover': { color: 'error.main' } }}
-                            >
-                              <Delete fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
-                        </Box>
-                      </Box>
+            {/* Responsive 2-Column Pure Obsidian Budget Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {budgets.map((budget) => {
+                const cap = Number(budget.amount || 0);
+                const spent = Number(budget.spent || 0);
+                const pct =
+                  cap > 0
+                    ? Math.round((spent / cap) * 100)
+                    : Number(budget.percentage || 0);
+                const clampedPct = Math.min(100, Math.max(0, pct));
+                const remaining = Math.max(0, cap - spent);
+                const overAmount = Math.max(0, spent - cap);
+                const visual = getBudgetVisualState(pct);
+                const burn = burnRateMap.get(budget.id);
+                const pacing = burn ? getPacingMeta(burn.pacingStatus) : null;
 
-                      <Box sx={{ mb: 2 }}>
-                        <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-                          <Typography variant="body2" color="text.secondary">Spent</Typography>
-                          <Typography variant="body2" fontWeight={700} sx={{ color: 'text.primary' }}>
-                            {formatCurrency(spent)} / {formatCurrency(total)}
-                          </Typography>
-                        </Box>
-                        <LinearProgress
-                          variant="determinate"
-                          value={Math.min(percentage, 100)}
-                          sx={{
-                            height: 8,
-                            borderRadius: 4,
-                            bgcolor: alpha(progressColor, 0.15),
-                            '& .MuiLinearProgress-bar': { borderRadius: 4, bgcolor: progressColor },
-                          }}
+                return (
+                  <Card key={budget.id} className="p-4 sm:p-5 space-y-3.5">
+                    {/* Card Header */}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div
+                          className={cn(
+                            'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border',
+                            visual.tone === 'rose'
+                              ? 'bg-[#FB7185]/12 border-[#FB7185]/30 text-[#FB7185]'
+                              : visual.tone === 'amber'
+                                ? 'bg-[#FBBF24]/12 border-[#FBBF24]/30 text-[#FBBF24]'
+                                : 'bg-[#10B981]/12 border-[#10B981]/30 text-[#34D399]',
+                          )}
+                        >
+                          <CategoryIcon category={budget.category} size={18} />
+                        </div>
+                        <div className="min-w-0">
+                          <h2 className="text-sm sm:text-[15px] font-semibold text-[#F5F5F7] truncate">
+                            {formatCategoryName(budget.category)}
+                          </h2>
+                          <p className="text-xs text-[#71717A] capitalize">
+                            {budget.period.toLowerCase()} · Alert at {budget.alertAt}%
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1 shrink-0">
+                        <Badge variant={visual.badgeVariant} className="tabular-nums mr-1">
+                          {pct}% used
+                        </Badge>
+                        <button
+                          type="button"
+                          onClick={() => openEditSheet(budget)}
+                          aria-label={`Edit ${formatCategoryName(budget.category)} budget`}
+                          className="flex h-8 w-8 items-center justify-center rounded-lg text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.06] transition-colors cursor-pointer"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(budget)}
+                          aria-label={`Delete ${formatCategoryName(budget.category)} budget`}
+                          className="flex h-8 w-8 items-center justify-center rounded-lg text-[#A1A1AA] hover:text-[#FB7185] hover:bg-[#FB7185]/10 transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Backlit Progress Meter */}
+                    <div className="space-y-2">
+                      <div className="flex items-baseline justify-between gap-2 text-xs tabular-nums">
+                        <span className="text-[#A1A1AA]">
+                          Spent{' '}
+                          <strong className="text-sm font-bold text-[#F5F5F7]">
+                            {formatINR(spent)}
+                          </strong>{' '}
+                          <span className="text-[#71717A]">/ {formatINR(cap)}</span>
+                        </span>
+                        <span className={cn('font-semibold', visual.textClass)}>
+                          {pct >= 100
+                            ? `${formatINR(overAmount)} over`
+                            : `${formatINR(remaining)} left`}
+                        </span>
+                      </div>
+
+                      <div className="w-full h-2 rounded-full bg-white/[0.06] border border-white/[0.06] overflow-hidden">
+                        <div
+                          className={cn(
+                            'h-full rounded-full transition-all duration-500',
+                            visual.barClass,
+                          )}
+                          style={{ width: `${clampedPct}%` }}
                         />
-                      </Box>
+                      </div>
+                    </div>
 
-                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <Typography variant="caption" color="text.secondary">
-                          {formatCurrency(remaining)} remaining
-                        </Typography>
-                        {isOver ? (
-                          <Chip label="Over budget!" size="small" sx={{ height: 22, fontSize: '0.7rem', fontWeight: 700, bgcolor: 'rgba(239, 68, 68, 0.15)', color: '#EF4444', border: '1px solid rgba(239, 68, 68, 0.3)' }} />
-                        ) : isAlert ? (
-                          <Chip label={`${percentage}% used`} size="small" sx={{ height: 22, fontSize: '0.7rem', fontWeight: 700, bgcolor: 'rgba(245, 158, 11, 0.15)', color: '#FBBF24', border: '1px solid rgba(245, 158, 11, 0.3)' }} />
-                        ) : (
-                          <Chip label={`${percentage}%`} size="small" sx={{ height: 22, fontSize: '0.7rem', fontWeight: 700, bgcolor: alpha(progressColor, 0.15), color: progressColor, border: `1px solid ${alpha(progressColor, 0.3)}` }} />
-                        )}
-                      </Box>
-                    </CardContent>
+                    {/* Burn-Rate Pace Telemetry & Warning */}
+                    {burn ? (
+                      <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] p-3 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-4 text-[11px] tabular-nums">
+                            <div>
+                              <span className="text-[#71717A] block">Safe pace</span>
+                              <span className="font-semibold text-[#F5F5F7]">
+                                {formatINR(burn.dailySafeSpend)}/day
+                              </span>
+                            </div>
+                            <div>
+                              <span className="text-[#71717A] block">Current rate</span>
+                              <span className="font-semibold text-[#A1A1AA]">
+                                {formatINR(burn.dailySpendRate)}/day
+                              </span>
+                            </div>
+                            <div>
+                              <span className="text-[#71717A] block">Remaining</span>
+                              <span className="font-semibold text-[#A1A1AA]">
+                                {burn.remainingDays}d
+                              </span>
+                            </div>
+                          </div>
+                          {pacing ? (
+                            <Badge variant={pacing.variant} className="shrink-0">
+                              {pacing.label}
+                            </Badge>
+                          ) : null}
+                        </div>
+
+                        {burn.alertMessage ? (
+                          <div className="flex items-start gap-1.5 pt-1.5 border-t border-white/[0.06] text-[11px] font-medium text-[#FB7185] leading-snug">
+                            <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                            <span>{burn.alertMessage}</span>
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : null}
                   </Card>
-                </Grid>
-              );
-            })}
-          </Grid>
+                );
+              })}
+            </div>
+          </>
         )}
 
-        {/* Create Budget Dialog */}
-        <Dialog
-          open={dialogOpen}
-          onClose={() => { setDialogOpen(false); setFormError(''); }}
-          maxWidth="sm"
-          fullWidth
-          slotProps={{
-            paper: {
-              className: 'glass-deep glass-specular-top',
-              sx: {
-                borderRadius: { xs: 3, sm: 4 },
-                boxShadow: '0 25px 60px rgba(0,0,0,0.5)',
-                m: { xs: 1.5, sm: 3 },
-                width: { xs: 'calc(100% - 24px)', sm: '100%' },
-                maxWidth: { xs: 'calc(100% - 24px)', sm: '500px' },
-              },
-            },
+        {/* Create / Edit Budget Sheet */}
+        <Sheet
+          open={sheetMode !== null}
+          onClose={() => {
+            if (!isMutating) {
+              setSheetMode(null);
+              setEditingBudget(null);
+              setFormError('');
+            }
           }}
+          title={
+            sheetMode === 'edit' && editingBudget
+              ? `Edit ${formatCategoryName(editingBudget.category)} Budget`
+              : 'Create Budget'
+          }
+          subtitle={
+            sheetMode === 'edit'
+              ? 'Update your spending limit, cycle period, or alert threshold'
+              : 'Set a spending cap and proactive warning threshold'
+          }
+          maxWidth={460}
         >
-          <DialogTitle
-            component="div"
-            sx={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              pb: 1,
-              px: { xs: 2, sm: 3 },
-              pt: { xs: 2, sm: 2.5 },
-            }}
-          >
-            <Typography variant="h6" component="span" fontWeight={800} sx={{ color: 'text.primary' }}>
-              Set Budget
-            </Typography>
-            <IconButton onClick={() => { setDialogOpen(false); setFormError(''); }} size="small" className="glass-tertiary">
-              <Close />
-            </IconButton>
-          </DialogTitle>
-          <DialogContent sx={{ px: { xs: 2, sm: 3 } }}>
-            <Stack spacing={2.5} sx={{ mt: 1 }}>
-              {formError && (
-                <Typography variant="caption" sx={{ color: '#EF4444', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                  <WarningAmber sx={{ fontSize: 13 }} />
-                  <span>{formError}</span>
-                </Typography>
-              )}
-              <TextField fullWidth select label="Category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
-                {CATEGORIES.map(cat => (
-                  <MenuItem key={cat} value={cat} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <CategoryIcon category={cat} size={16} />
-                    <span>{cat.charAt(0) + cat.slice(1).toLowerCase()}</span>
-                  </MenuItem>
-                ))}
-              </TextField>
-              <TextField
-                fullWidth
-                label="Budget Amount (₹)"
-                type="number"
-                value={form.amount}
-                onChange={(e) => { setForm({ ...form, amount: e.target.value }); setFormError(''); }}
-                slotProps={{ htmlInput: { min: 1, max: 10000000, step: 'any' } }}
-                helperText="Allowed range: ₹1 to ₹10,000,000"
-                required
-              />
-              <TextField fullWidth select label="Period" value={form.period} onChange={(e) => setForm({ ...form, period: e.target.value })}>
-                <MenuItem value="WEEKLY">Weekly</MenuItem>
-                <MenuItem value="MONTHLY">Monthly</MenuItem>
-                <MenuItem value="QUARTERLY">Quarterly</MenuItem>
-                <MenuItem value="YEARLY">Yearly</MenuItem>
-              </TextField>
-              <TextField
-                fullWidth
-                label="Alert at (%)"
-                type="number"
-                value={form.alertAt}
-                onChange={(e) => {
-                  const val = parseInt(e.target.value) || 0;
-                  setForm({ ...form, alertAt: val });
-                }}
-                slotProps={{ htmlInput: { min: 1, max: 100 } }}
-                helperText="Percentage between 1% and 100% (defaults to 80%)"
-              />
-            </Stack>
-          </DialogContent>
-          <DialogActions sx={{ px: { xs: 2, sm: 3 }, pb: { xs: 2, sm: 3 } }}>
-            <Button onClick={() => { setDialogOpen(false); setFormError(''); }} sx={{ borderRadius: 2.5, textTransform: 'none' }}>Cancel</Button>
-            <Button
-              variant="contained"
-              onClick={handleCreate}
-              disabled={submitting || !form.amount}
-              className="glass-emerald-active"
-              sx={{
-                borderRadius: 2.5,
-                px: 3.5,
-                fontWeight: 700,
-                textTransform: 'none',
-                bgcolor: isLight ? '#059669' : '#10B981',
-                color: '#ffffff',
-                boxShadow: '0 4px 14px rgba(16,185,129,0.3)',
-                '&:hover': { bgcolor: isLight ? '#047857' : '#059669' },
-              }}
-            >
-              {submitting ? 'Creating...' : 'Set Budget'}
-            </Button>
-          </DialogActions>
-        </Dialog>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {formError ? (
+              <div className="flex items-start gap-2 rounded-xl bg-[#FB7185]/12 border border-[#FB7185]/30 px-3.5 py-2.5 text-xs text-[#FB7185]">
+                <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                <span>{formError}</span>
+              </div>
+            ) : null}
 
-        {/* Edit Budget Dialog */}
-        <Dialog
-          open={editDialogOpen}
-          onClose={() => { setEditDialogOpen(false); setEditError(''); }}
-          maxWidth="sm"
-          fullWidth
-          slotProps={{
-            paper: {
-              className: 'glass-deep glass-specular-top',
-              sx: {
-                borderRadius: { xs: 3, sm: 4 },
-                boxShadow: '0 25px 60px rgba(0,0,0,0.5)',
-                m: { xs: 1.5, sm: 3 },
-                width: { xs: 'calc(100% - 24px)', sm: '100%' },
-                maxWidth: { xs: 'calc(100% - 24px)', sm: '500px' },
-              },
-            },
-          }}
-        >
-          <DialogTitle
-            component="div"
-            sx={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              pb: 1,
-              px: { xs: 2, sm: 3 },
-              pt: { xs: 2, sm: 2.5 },
-            }}
-          >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              {editBudget && <CategoryIcon category={editBudget.category} size={20} />}
-              <Typography variant="h6" component="span" fontWeight={800} sx={{ color: 'text.primary' }}>
-                Edit Budget — {editBudget?.category?.toLowerCase()}
-              </Typography>
-            </Box>
-            <IconButton onClick={() => { setEditDialogOpen(false); setEditError(''); }} size="small" className="glass-tertiary">
-              <Close />
-            </IconButton>
-          </DialogTitle>
-          <DialogContent sx={{ px: { xs: 2, sm: 3 } }}>
-            <Stack spacing={2.5} sx={{ mt: 1 }}>
-              {editError && (
-                <Typography variant="caption" sx={{ color: '#EF4444', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                  <WarningAmber sx={{ fontSize: 13 }} />
-                  <span>{editError}</span>
-                </Typography>
-              )}
-              <TextField
-                fullWidth
-                label="Budget Amount (₹)"
+            {sheetMode === 'create' ? (
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="budget-category"
+                  className="block text-xs font-medium text-[#A1A1AA]"
+                >
+                  Category
+                </label>
+                <select
+                  id="budget-category"
+                  value={formCategory}
+                  onChange={(e) => setFormCategory(e.target.value)}
+                  className="h-11 w-full rounded-xl bg-[#141418] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3.5 text-sm text-[#F5F5F7]"
+                >
+                  {CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {formatCategoryName(cat)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2.5 rounded-xl bg-[#141418] border border-white/[0.08] px-3.5 py-2.5">
+                <CategoryIcon category={formCategory} size={16} className="text-[#34D399]" />
+                <span className="text-sm font-medium text-[#F5F5F7]">
+                  {formatCategoryName(formCategory)}
+                </span>
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="budget-amount"
+                className="block text-xs font-medium text-[#A1A1AA]"
+              >
+                Spending Cap (INR)
+              </label>
+              <Input
+                id="budget-amount"
                 type="number"
-                value={editForm.amount}
-                onChange={(e) => { setEditForm({ ...editForm, amount: e.target.value }); setEditError(''); }}
-                slotProps={{ htmlInput: { min: 1, max: 10000000, step: 'any' } }}
-                helperText="Allowed range: ₹1 to ₹10,000,000"
+                min={1}
+                max={10000000}
+                step="any"
+                placeholder="e.g. 12000"
+                value={formAmount}
+                onChange={(e) => {
+                  setFormAmount(e.target.value);
+                  setFormError('');
+                }}
                 required
               />
-              <TextField fullWidth select label="Period" value={editForm.period} onChange={(e) => setEditForm({ ...editForm, period: e.target.value })}>
-                <MenuItem value="WEEKLY">Weekly</MenuItem>
-                <MenuItem value="MONTHLY">Monthly</MenuItem>
-                <MenuItem value="QUARTERLY">Quarterly</MenuItem>
-                <MenuItem value="YEARLY">Yearly</MenuItem>
-              </TextField>
-              <TextField
-                fullWidth
-                label="Alert at (%)"
-                type="number"
-                value={editForm.alertAt}
-                onChange={(e) => {
-                  const val = parseInt(e.target.value) || 0;
-                  setEditForm({ ...editForm, alertAt: val });
+              <p className="text-[11px] text-[#71717A]">Allowed range: ₹1 to ₹1,00,00,000</p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="budget-period"
+                  className="block text-xs font-medium text-[#A1A1AA]"
+                >
+                  Cycle Period
+                </label>
+                <select
+                  id="budget-period"
+                  value={formPeriod}
+                  onChange={(e) => setFormPeriod(e.target.value as BudgetPeriod)}
+                  className="h-11 w-full rounded-xl bg-[#141418] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3.5 text-sm text-[#F5F5F7]"
+                >
+                  {PERIODS.map((p) => (
+                    <option key={p.value} value={p.value}>
+                      {p.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="budget-alert"
+                  className="block text-xs font-medium text-[#A1A1AA]"
+                >
+                  Alert Threshold (%)
+                </label>
+                <Input
+                  id="budget-alert"
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={formAlertAt}
+                  onChange={(e) => {
+                    setFormAlertAt(e.target.value);
+                    setFormError('');
+                  }}
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                disabled={isMutating}
+                onClick={() => {
+                  setSheetMode(null);
+                  setEditingBudget(null);
+                  setFormError('');
                 }}
-                slotProps={{ htmlInput: { min: 1, max: 100 } }}
-                helperText="Percentage between 1% and 100%"
-              />
-            </Stack>
-          </DialogContent>
-          <DialogActions sx={{ px: { xs: 2, sm: 3 }, pb: { xs: 2, sm: 3 } }}>
-            <Button onClick={() => { setEditDialogOpen(false); setEditError(''); }} sx={{ borderRadius: 2.5, textTransform: 'none' }}>Cancel</Button>
-            <Button
-              variant="contained"
-              onClick={handleUpdate}
-              disabled={submitting || !editForm.amount}
-              className="glass-emerald-active"
-              sx={{
-                borderRadius: 2.5,
-                px: 3.5,
-                fontWeight: 700,
-                textTransform: 'none',
-                bgcolor: isLight ? '#059669' : '#10B981',
-                color: '#ffffff',
-                boxShadow: '0 4px 14px rgba(16,185,129,0.3)',
-                '&:hover': { bgcolor: isLight ? '#047857' : '#059669' },
-              }}
-            >
-              {submitting ? 'Saving...' : 'Update Budget'}
-            </Button>
-          </DialogActions>
-        </Dialog>
-      </Box>
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                size="md"
+                loading={isMutating}
+              >
+                {sheetMode === 'edit' ? 'Save Changes' : 'Create Budget'}
+              </Button>
+            </div>
+          </form>
+        </Sheet>
+
+        {/* Delete Confirmation Sheet */}
+        <Sheet
+          open={Boolean(deleteTarget)}
+          onClose={() => {
+            if (!deleteMutation.isPending) setDeleteTarget(null);
+          }}
+          title="Delete budget cap?"
+          subtitle="Spending history remains intact; only this alert cap is removed."
+          maxWidth={420}
+        >
+          {deleteTarget ? (
+            <div className="space-y-4">
+              <div className="rounded-xl bg-[#141418] border border-white/[0.09] p-3.5 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <CategoryIcon
+                    category={deleteTarget.category}
+                    size={16}
+                    className="text-[#FB7185] shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium text-[#F5F5F7] truncate">
+                      {formatCategoryName(deleteTarget.category)}
+                    </div>
+                    <div className="text-xs text-[#71717A] capitalize">
+                      {deleteTarget.period.toLowerCase()}
+                    </div>
+                  </div>
+                </div>
+                <span className="text-sm font-semibold text-[#F5F5F7] tabular-nums shrink-0">
+                  {formatINR(Number(deleteTarget.amount || 0))}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5">
+                <Button
+                  variant="secondary"
+                  size="md"
+                  disabled={deleteMutation.isPending}
+                  onClick={() => setDeleteTarget(null)}
+                >
+                  Keep Budget
+                </Button>
+                <Button
+                  variant="destructive"
+                  size="md"
+                  loading={deleteMutation.isPending}
+                  onClick={() => deleteMutation.mutate(deleteTarget.id)}
+                >
+                  Delete Budget
+                </Button>
+              </div>
+            </div>
+          ) : null}
+        </Sheet>
+      </div>
     </AppLayout>
   );
 }

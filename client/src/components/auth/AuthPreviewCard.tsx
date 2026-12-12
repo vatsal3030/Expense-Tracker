@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Box, Typography, Chip, useTheme } from '@mui/material';
-import { CheckCircle, ArrowForward, AccountBalanceWallet } from '@mui/icons-material';
+import { CheckCircle, AccountBalanceWallet } from '@mui/icons-material';
 import CategoryIcon from '@/components/common/CategoryIcon';
 
 export default function AuthPreviewCard() {
@@ -64,7 +64,7 @@ export default function AuthPreviewCard() {
               fontWeight={800}
               sx={{
                 fontVariantNumeric: 'tabular-nums',
-                color: isLight ? '#059669' : '#34D399',
+                color: '#7DDFB0',
                 mt: 0.25,
                 fontSize: { xs: '1.65rem', sm: '1.9rem' },
                 letterSpacing: '-0.02em',
@@ -78,9 +78,9 @@ export default function AuthPreviewCard() {
               width: 38,
               height: 38,
               borderRadius: 2.25,
-              bgcolor: isLight ? 'rgba(5, 150, 105, 0.10)' : 'rgba(16, 185, 129, 0.15)',
-              color: isLight ? '#059669' : '#34D399',
-              border: `1px solid ${isLight ? 'rgba(5, 150, 105, 0.2)' : 'rgba(16, 185, 129, 0.3)'}`,
+              bgcolor: '#141416',
+              color: '#FFFFFF',
+              border: '1px solid rgba(255, 255, 255, 0.1)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -99,9 +99,9 @@ export default function AuthPreviewCard() {
               height: 22,
               fontSize: '0.72rem',
               fontWeight: 700,
-              bgcolor: isLight ? 'rgba(5, 150, 105, 0.12)' : 'rgba(16, 185, 129, 0.18)',
-              color: isLight ? '#059669' : '#34D399',
-              border: `1px solid ${isLight ? 'rgba(5, 150, 105, 0.25)' : 'rgba(16, 185, 129, 0.35)'}`,
+              bgcolor: 'rgba(125, 223, 176, 0.1)',
+              color: '#7DDFB0',
+              border: '1px solid rgba(125, 223, 176, 0.25)',
             }}
           />
           <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.75rem' }}>
@@ -133,8 +133,9 @@ export default function AuthPreviewCard() {
                     width: 32,
                     height: 32,
                     borderRadius: 1.5,
-                    bgcolor: isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.06)',
-                    color: isLight ? '#059669' : '#34D399',
+                    bgcolor: '#141416',
+                    color: '#FFFFFF',
+                    border: '1px solid rgba(255, 255, 255, 0.08)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -159,7 +160,7 @@ export default function AuthPreviewCard() {
                 sx={{
                   fontVariantNumeric: 'tabular-nums',
                   fontSize: '0.84rem',
-                  color: exp.positive ? (isLight ? '#059669' : '#34D399') : (isLight ? '#DC2626' : '#F87171'),
+                  color: exp.positive ? '#7DDFB0' : '#FF8A98',
                 }}
               >
                 {exp.positive ? `+${exp.amount}` : `−${exp.amount}`}
@@ -173,8 +174,8 @@ export default function AuthPreviewCard() {
           <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.72rem' }}>
             Instant UPI QR Settlements
           </Typography>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: isLight ? '#059669' : '#34D399' }}>
-            <CheckCircle sx={{ fontSize: 14 }} />
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: '#F5F5F7' }}>
+            <CheckCircle sx={{ fontSize: 14, color: '#7DDFB0' }} />
             <Typography variant="caption" fontWeight={700} sx={{ fontSize: '0.72rem' }}>
               Zero Math Errors
             </Typography>

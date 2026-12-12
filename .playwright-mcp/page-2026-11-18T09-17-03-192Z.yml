@@ -1,0 +1,63 @@
+- generic [ref=e1]:
+  - generic [ref=e2]:
+    - generic [ref=e4]:
+      - generic [ref=e5]:
+        - generic [ref=e6] [cursor=pointer]: Owino
+        - generic [ref=e15]: v2.4 Pro
+      - generic [ref=e17]:
+        - heading "Welcome back" [level=5] [ref=e18]
+        - paragraph [ref=e19]: Sign in to manage groups, splits, and UPI settlements.
+      - button [ref=e20] [cursor=pointer]
+      - generic [ref=e27]:
+        - separator [ref=e28]
+        - generic [ref=e29]: OR WITH EMAIL
+        - separator [ref=e30]
+      - generic [ref=e32]:
+        - generic [ref=e33]:
+          - generic [ref=e34]: Email Address
+          - generic [ref=e36]:
+            - textbox "name@example.com" [active] [ref=e40]
+            - group [aria-hidden]
+        - generic [ref=e41]:
+          - generic [ref=e42]:
+            - generic [ref=e43]: Password
+            - generic [ref=e44] [cursor=pointer]: Forgot?
+          - generic [ref=e46]:
+            - textbox "••••••••••••" [ref=e50]
+            - button "toggle password visibility" [ref=e52] [cursor=pointer]
+            - group [aria-hidden]
+        - button "Sign In" [disabled]
+      - paragraph [ref=e56]: Don't have an account? Sign up free
+      - generic [ref=e57]:
+        - generic [ref=e58]: Secured by Supabase Auth · Passkey Ready
+        - generic [ref=e62]: Owino is an expense-tracking tool. It does not hold or move money. Payments happen directly between you and the other person in your UPI app.
+    - generic [ref=e64]:
+      - generic [ref=e65]: Sample Preview
+      - generic [ref=e68]:
+        - generic [ref=e70]:
+          - text: Net Balance
+          - heading "+₹4,250" [level=4] [ref=e71]
+        - generic [ref=e75]:
+          - generic [ref=e76]: You are owed
+          - generic [ref=e78]: Across 3 active groups
+        - generic [ref=e79]: Recent Activity
+        - generic [ref=e80]:
+          - generic [ref=e81]:
+            - generic [ref=e87]:
+              - paragraph [ref=e88]: Dinner with Friends
+              - text: You lent
+            - paragraph [ref=e89]: +₹1,200
+          - generic [ref=e90]:
+            - generic [ref=e95]:
+              - paragraph [ref=e96]: Apartment Utilities
+              - text: You owe
+            - paragraph [ref=e97]: −₹450
+          - generic [ref=e98]:
+            - generic [ref=e103]:
+              - paragraph [ref=e104]: Weekend Roadtrip
+              - text: You lent
+            - paragraph [ref=e105]: +₹600
+        - generic [ref=e106]:
+          - generic [ref=e107]: Instant UPI QR Settlements
+          - generic [ref=e108]: Zero Math Errors
+  - region "Notifications alt+T"

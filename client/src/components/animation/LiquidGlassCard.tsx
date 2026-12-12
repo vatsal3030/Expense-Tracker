@@ -27,7 +27,7 @@ interface LiquidGlassCardProps extends React.HTMLAttributes<HTMLDivElement> {
 export default function LiquidGlassCard({
   children,
   className = '',
-  spotlightColor = 'rgba(16, 185, 129, 0.14)',
+  spotlightColor = 'rgba(255, 255, 255, 0.12)',
   enableSpotlight = true,
   enableBorderBeam = false,
   borderBeamProps,
@@ -54,14 +54,14 @@ export default function LiquidGlassCard({
   const getVariantStyles = () => {
     switch (variant) {
       case 'primary':
-        return 'bg-gradient-to-br from-white/[0.085] via-white/[0.018] to-slate-900/60 border-white/[0.12] border-t-white/[0.32] shadow-[0_22px_52px_-10px_rgba(0,0,0,0.68),inset_0_1.5px_1px_0_rgba(255,255,255,0.30),inset_0_-1.5px_2px_0_rgba(0,0,0,0.48)]';
+        return 'bg-[#0D0D10]/95 border-white/[0.11] shadow-[0_16px_40px_-10px_rgba(0,0,0,0.72)]';
       case 'accent':
-        return 'bg-gradient-to-br from-emerald-500/[0.12] via-emerald-950/[0.30] to-slate-950/80 border-emerald-500/35 border-t-emerald-400/60 shadow-[0_22px_52px_-10px_rgba(2,44,34,0.5),inset_0_1.5px_1px_0_rgba(52,211,153,0.35),inset_0_-1.5px_2px_0_rgba(0,0,0,0.48)]';
+        return 'bg-gradient-to-br from-[#0F1F18] via-[#0D0D10] to-[#0D0D10] border-[#10B981]/30 shadow-[0_16px_40px_-10px_rgba(16,185,129,0.22)]';
       case 'elevated':
-        return 'bg-gradient-to-br from-white/[0.09] via-slate-900/70 to-black/80 border-white/[0.14] border-t-white/[0.35] shadow-[0_28px_68px_-12px_rgba(0,0,0,0.80),inset_0_1.5px_1px_0_rgba(255,255,255,0.32),inset_0_-1.5px_2px_0_rgba(0,0,0,0.52)]';
+        return 'bg-[#141418]/95 border-white/[0.14] shadow-[0_20px_48px_-12px_rgba(0,0,0,0.82)]';
       case 'secondary':
       default:
-        return 'bg-gradient-to-br from-white/[0.075] via-white/[0.016] to-slate-950/70 border-white/[0.10] border-t-white/[0.28] shadow-[0_20px_48px_-10px_rgba(0,0,0,0.65),inset_0_1.5px_1px_0_rgba(255,255,255,0.28),inset_0_-1.5px_2px_0_rgba(0,0,0,0.48)]';
+        return 'bg-[#0D0D10]/90 border-white/[0.09] shadow-[0_14px_34px_-10px_rgba(0,0,0,0.68)]';
     }
   };
 
@@ -72,7 +72,7 @@ export default function LiquidGlassCard({
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       whileHover={shouldReduceMotion ? undefined : { y: -2, transition: { duration: 0.25, ease: 'easeOut' } }}
-      className={`group relative overflow-hidden rounded-[28px] border backdrop-blur-2xl transition-all duration-300 ${getVariantStyles()} ${className}`}
+      className={`group relative overflow-hidden rounded-2xl border backdrop-blur-xl transition-all duration-300 ${getVariantStyles()} ${className}`}
       {...(props as any)}
     >
       {/* Dynamic Specular Liquid Spotlight (Mouse Follower) */}
@@ -85,8 +85,8 @@ export default function LiquidGlassCard({
         />
       )}
 
-      {/* Ambient Top Specular Sheen line with 0.25 Chromatic Dispersion */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/25 via-white/50 via-indigo-400/20 to-transparent opacity-85" />
+      {/* Ambient Top Specular Sheen line */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/50 to-transparent opacity-85" />
 
       {/* Content wrapper */}
       <div className="relative z-10">{children}</div>

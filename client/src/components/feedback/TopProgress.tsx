@@ -1,16 +1,21 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 
 export default function TopProgress() {
   const pathname = usePathname();
   const [progress, setProgress] = useState(0);
   const [visible, setVisible] = useState(false);
+  const progressRef = useRef(0);
+
+  useEffect(() => {
+    progressRef.current = progress;
+  }, [progress]);
 
   // Complete progress on route commit
   useEffect(() => {
-    if (progress > 0) {
+    if (progressRef.current > 0) {
       setProgress(100);
       const timer = setTimeout(() => {
         setVisible(false);
@@ -58,7 +63,7 @@ export default function TopProgress() {
       }}
     >
       <div
-        className="h-full bg-gradient-to-r from-[#10B981] via-[#34D399] to-[#8B93FF] transition-all duration-200 ease-out shadow-[0_0_10px_rgba(52,211,153,0.6)]"
+        className="h-full bg-gradient-to-r from-[#10B981]/60 via-[#10B981] to-[#34D399] shadow-[0_0_10px_rgba(16,185,129,0.65)] transition-all duration-200 ease-out"
         style={{
           width: `${progress}%`,
         }}

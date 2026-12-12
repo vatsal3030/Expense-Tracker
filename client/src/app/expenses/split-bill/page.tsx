@@ -1,22 +1,44 @@
 'use client';
 
-import React, { useState, useMemo, useEffect, Suspense } from 'react';
-import {
-  Box, Typography, Card, CardContent, Button, TextField, IconButton,
-  Stack, Chip, Avatar, Tooltip, InputAdornment, Table, TableBody,
-  TableCell, TableContainer, TableHead, TableRow, Paper, Divider,
-  useTheme, Grid, MenuItem, Popover, Checkbox, FormControlLabel,
-  Snackbar, Alert, CircularProgress,
-} from '@mui/material';
-import {
-  Add, Delete, ContentCopy, WhatsApp, ReceiptLong, Check,
-  Restaurant, ArrowBack, Group, Person, Refresh, Share,
-} from '@mui/icons-material';
-import AppLayout from '@/components/layout/AppLayout';
-import { useAuth } from '@/providers/AuthProvider';
-import { groupApi, expenseApi } from '@/lib/api';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
+import {
+  Check,
+  ChevronDown,
+  Copy,
+  Plus,
+  Share2,
+  Trash2,
+  Users,
+  UtensilsCrossed,
+} from 'lucide-react';
+import AppLayout from '@/components/layout/AppLayout';
+import { HeaderActionButton, PageHeader } from '@/components/ui/PageHeader';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorState } from '@/components/ui/ErrorState';
+import { PageHeaderSkeleton, Skeleton } from '@/components/ui/Skeletons';
 import Sheet from '@/components/ui/Sheet';
+import {
+  SplitBillMemberAssignSheet,
+  type SplitBillMemberOption,
+} from '@/components/expense/editor/SplitBillMemberAssignSheet';
+import {
+  cleanEditorName,
+  getCurrencySymbol,
+  type EditorGroup,
+} from '@/components/expense/editor/expenseEditorTypes';
+import { showToast } from '@/components/feedback/Toast';
+import { useAuth } from '@/providers/AuthProvider';
+import { invalidateAppQueries } from '@/providers/QueryProvider';
+import { expenseApi, groupApi } from '@/lib/api';
+import { triggerDataRefresh } from '@/lib/events';
+import { routes } from '@/lib/routes';
+import { cn, sortGroups } from '@/lib/utils';
 
 export interface BillLineItem {
   id: string;
@@ -25,89 +47,183 @@ export interface BillLineItem {
   assignedMemberIds: string[];
 }
 
+const QUICK_ITEM_PRESETS = [
+  { label: 'Pizza', amount: '450' },
+  { label: 'Burgers & Fries', amount: '350' },
+  { label: 'Drinks', amount: '280' },
+  { label: 'Dessert', amount: '220' },
+];
+
+const MODE_OPTIONS = [
+  { value: 'simple', label: 'Simple' },
+  { value: 'itemized', label: 'Itemized' },
+] as const;
+
+function createIdempotencyKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `splitbill_${crypto.randomUUID()}`;
+  }
+  return `splitbill_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+}
+
+function SplitBillSkeleton() {
+  return (
+    <div className="space-y-5">
+      <PageHeaderSkeleton />
+      <Skeleton className="h-10 w-44 rounded-full" />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="lg:col-span-8 space-y-4">
+          <div className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-5 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <Skeleton className="h-11 rounded-xl" />
+              <Skeleton className="h-11 rounded-xl" />
+            </div>
+            <Skeleton className="h-24 w-full rounded-xl" />
+            <Skeleton className="h-24 w-full rounded-xl" />
+          </div>
+        </div>
+        <div className="lg:col-span-4 rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-5 space-y-3">
+          <Skeleton className="h-5 w-32 rounded" />
+          <Skeleton className="h-28 w-full rounded-xl" />
+          <Skeleton className="h-11 w-full rounded-full" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function SplitBillContent() {
-  const theme = useTheme();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const isLight = theme.palette.mode === 'light';
   const { user, profile } = useAuth();
+  const userKey = profile?.id || user?.id || null;
 
-  const [groups, setGroups] = useState<any[]>([]);
-  const [selectedGroupId, setSelectedGroupId] = useState<string>('');
-  const [selectedGroup, setSelectedGroup] = useState<any | null>(null);
-  const [loadingGroup, setLoadingGroup] = useState(false);
-
+  const [selectedGroupId, setSelectedGroupId] = useState<string>(
+    () => searchParams.get('groupId') || '',
+  );
   const [billTitle, setBillTitle] = useState('');
-  const [currency, setCurrency] = useState('INR');
   const [taxPercent, setTaxPercent] = useState('0');
   const [tipPercent, setTipPercent] = useState('0');
   const [paidById, setPaidById] = useState<string>('');
-
   const [items, setItems] = useState<BillLineItem[]>([
     { id: '1', name: '', amount: '', assignedMemberIds: [] },
   ]);
 
-  // Popover state for compressed member selector
-  const [popoverAnchor, setPopoverAnchor] = useState<HTMLElement | null>(null);
-  const [activeItemId, setActiveItemId] = useState<string | null>(null);
+  const [assignSheetItemId, setAssignSheetItemId] = useState<string | null>(null);
   const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
-
   const [submitting, setSubmitting] = useState(false);
-  const [toastMessage, setToastMessage] = useState('');
 
-  // 1. Fetch user's active groups
+  const idempotencyKeyRef = useRef<string>(createIdempotencyKey());
+  const draftConsumedRef = useRef(false);
+
+  // Consume optional handoff draft from /expenses/new -> Itemized
   useEffect(() => {
-    groupApi.list().then((res) => {
-      const gList = res.data?.data || [];
-      setGroups(gList);
-
-      const queryGroupId = searchParams.get('groupId');
-      if (queryGroupId && gList.some((g: any) => g.id === queryGroupId)) {
-        setSelectedGroupId(queryGroupId);
-      } else if (gList.length > 0) {
-        setSelectedGroupId(gList[0].id);
+    if (draftConsumedRef.current || typeof window === 'undefined') return;
+    draftConsumedRef.current = true;
+    try {
+      const raw = sessionStorage.getItem('owino_draft_expense');
+      if (raw) {
+        const draft = JSON.parse(raw);
+        if (draft?.description && !billTitle) setBillTitle(draft.description);
+        if (draft?.groupId && !selectedGroupId) setSelectedGroupId(draft.groupId);
+        sessionStorage.removeItem('owino_draft_expense');
       }
-    }).catch(console.error);
-  }, [searchParams]);
+    } catch {}
+  }, [billTitle, selectedGroupId]);
 
-  // 2. Fetch selected group details (members)
+  const groupsQuery = useQuery<EditorGroup[]>({
+    queryKey: ['groups', userKey],
+    enabled: Boolean(userKey),
+    queryFn: async () => {
+      const res = await groupApi.list();
+      const raw: EditorGroup[] = Array.isArray(res.data?.data) ? res.data.data : [];
+      const normalized = raw.map((g) => ({
+        ...g,
+        isPersonal:
+          g.isPersonal ??
+          (g.type === 'PERSONAL' || g.name?.toLowerCase() === 'personal'),
+        lastActivityAt: g.lastActivityAt ?? g.updatedAt ?? g.createdAt,
+      }));
+      return sortGroups(normalized);
+    },
+  });
+
+  const groups = useMemo(() => groupsQuery.data ?? [], [groupsQuery.data]);
+
+  // Select default group once groups load
   useEffect(() => {
-    if (!selectedGroupId) return;
-    setLoadingGroup(true);
-    groupApi.get(selectedGroupId).then((res) => {
-      const g = res.data?.data;
-      setSelectedGroup(g);
-      if (g?.currency) setCurrency(g.currency);
+    if (groups.length === 0) return;
+    const queryGroupId = searchParams.get('groupId');
+    if (queryGroupId && groups.some((g) => g.id === queryGroupId)) {
+      setSelectedGroupId(queryGroupId);
+      return;
+    }
+    if (!selectedGroupId || !groups.some((g) => g.id === selectedGroupId)) {
+      setSelectedGroupId(groups[0].id);
+    }
+  }, [groups, searchParams, selectedGroupId]);
 
-      const myId = profile?.id || user?.id;
-      setPaidById(myId || (g?.members?.[0]?.userId ?? ''));
+  const groupDetailQuery = useQuery({
+    queryKey: ['group', selectedGroupId, userKey],
+    enabled: Boolean(userKey && selectedGroupId),
+    queryFn: async () => {
+      const res = await groupApi.get(selectedGroupId);
+      return res.data?.data;
+    },
+  });
 
-      // Default line items to all members if newly loaded
-      const allIds = (g?.members || []).map((m: any) => m.userId || m.user?.id);
-      setItems((prev) =>
-        prev.map((it) => ({
-          ...it,
-          assignedMemberIds: it.assignedMemberIds.length === 0 ? allIds : it.assignedMemberIds,
-        }))
-      );
-    }).catch(console.error).finally(() => setLoadingGroup(false));
-  }, [selectedGroupId, profile?.id, user?.id]);
+  const selectedGroup = groupDetailQuery.data;
+  const currency = selectedGroup?.currency || 'INR';
+  const currSymbol = getCurrencySymbol(currency);
 
-  const members = useMemo(() => {
+  const members: SplitBillMemberOption[] = useMemo(() => {
     if (!selectedGroup?.members) return [];
-    return selectedGroup.members.map((m: any) => ({
-      id: m.userId || m.user?.id,
-      name: m.user?.name || m.user?.email?.split('@')[0] || 'Member',
-      avatarUrl: m.user?.avatarUrl,
-    }));
+    const seen = new Set<string>();
+    const out: SplitBillMemberOption[] = [];
+    for (const m of selectedGroup.members) {
+      const uid = m.userId || m.user?.id;
+      if (!uid || seen.has(uid)) continue;
+      seen.add(uid);
+      out.push({
+        id: uid,
+        name: m.user?.name || m.user?.email?.split('@')[0] || 'Member',
+        avatarUrl: m.user?.avatarUrl,
+      });
+    }
+    return out;
   }, [selectedGroup]);
 
-  const allMemberIds = useMemo(() => members.map((m: any) => m.id), [members]);
+  const allMemberIds = useMemo(() => members.map((m) => m.id), [members]);
 
-  // Add Item
+  // Sync payer & line item default member assignments when selected group members load
+  useEffect(() => {
+    if (members.length === 0) return;
+    const validIds = new Set(allMemberIds);
+    const myId = profile?.id || user?.id;
+
+    setPaidById((prev) => {
+      if (prev && validIds.has(prev)) return prev;
+      if (myId && validIds.has(myId)) return myId;
+      return allMemberIds[0] || '';
+    });
+
+    setItems((prev) =>
+      prev.map((it) => {
+        const kept = it.assignedMemberIds.filter((id) => validIds.has(id));
+        return {
+          ...it,
+          assignedMemberIds: kept.length > 0 ? kept : [...allMemberIds],
+        };
+      }),
+    );
+  }, [members, allMemberIds, profile?.id, user?.id]);
+
+  const nextItemSeqRef = useRef(100);
+
   const handleAddItem = (presetName = '', presetAmount = '') => {
+    nextItemSeqRef.current += 1;
     const newItem: BillLineItem = {
-      id: `item-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      id: `item-${nextItemSeqRef.current}`,
       name: presetName || `Item ${items.length + 1}`,
       amount: presetAmount || '',
       assignedMemberIds: [...allMemberIds],
@@ -115,13 +231,11 @@ function SplitBillContent() {
     setItems((prev) => [...prev, newItem]);
   };
 
-  // Remove Item
   const handleRemoveItem = (id: string) => {
     if (items.length <= 1) return;
     setItems((prev) => prev.filter((it) => it.id !== id));
   };
 
-  // Member toggle inside Popover
   const handleToggleMember = (itemId: string, memberId: string) => {
     setItems((prev) =>
       prev.map((it) => {
@@ -130,29 +244,36 @@ function SplitBillContent() {
         const nextIds = exists
           ? it.assignedMemberIds.filter((id) => id !== memberId)
           : [...it.assignedMemberIds, memberId];
-        return { ...it, assignedMemberIds: nextIds.length > 0 ? nextIds : [memberId] };
-      })
+        return {
+          ...it,
+          assignedMemberIds: nextIds.length > 0 ? nextIds : [memberId],
+        };
+      }),
     );
   };
 
   const handleSelectAllFor = (itemId: string) => {
     setItems((prev) =>
-      prev.map((it) => (it.id === itemId ? { ...it, assignedMemberIds: [...allMemberIds] } : it))
+      prev.map((it) =>
+        it.id === itemId ? { ...it, assignedMemberIds: [...allMemberIds] } : it,
+      ),
     );
   };
 
-  const handleClearAllFor = (itemId: string) => {
+  const handleClearToFirstFor = (itemId: string) => {
     const firstId = allMemberIds[0] || '';
+    if (!firstId) return;
     setItems((prev) =>
-      prev.map((it) => (it.id === itemId ? { ...it, assignedMemberIds: [firstId] } : it))
+      prev.map((it) =>
+        it.id === itemId ? { ...it, assignedMemberIds: [firstId] } : it,
+      ),
     );
   };
 
-  // Mathematical Calculations
   const calculations = useMemo(() => {
     let subtotal = 0;
     const memberSubtotals: Record<string, number> = {};
-    members.forEach((m: any) => {
+    members.forEach((m) => {
       memberSubtotals[m.id] = 0;
     });
 
@@ -172,13 +293,13 @@ function SplitBillContent() {
     const tipRate = (parseFloat(tipPercent) || 0) / 100;
     const taxAmount = Math.round(subtotal * taxRate * 100) / 100;
     const tipAmount = Math.round(subtotal * tipRate * 100) / 100;
-    const grandTotal = Math.round((subtotal + taxAmount + tipAmount) * 100) / 100;
+    const grandTotal =
+      Math.round((subtotal + taxAmount + tipAmount) * 100) / 100;
 
-    // Distribute tax and tip proportionally to each member's subtotal share
     const memberFinalTotals: Record<string, number> = {};
     let runningSum = 0;
 
-    members.forEach((m: any, idx: number) => {
+    members.forEach((m, idx) => {
       const mSub = memberSubtotals[m.id] || 0;
       const ratio = subtotal > 0 ? mSub / subtotal : 1 / (members.length || 1);
       const mTax = taxAmount * ratio;
@@ -203,686 +324,740 @@ function SplitBillContent() {
     };
   }, [items, members, taxPercent, tipPercent]);
 
-  // Currency symbol
-  const currSymbol = currency === 'USD' ? '$' : currency === 'EUR' ? '€' : '₹';
-
-  // Copy Summary text
   const handleCopySummary = () => {
-    let summary = `*${billTitle}* (${currSymbol}${calculations.grandTotal})\n`;
+    const title = billTitle.trim() || 'Itemized Bill';
+    let summary = `*${title}* (${currSymbol}${calculations.grandTotal.toFixed(2)})\n`;
     summary += `------------------------\n`;
-    items.forEach((it) => {
+    items.forEach((it, idx) => {
       const amt = parseFloat(it.amount) || 0;
-      summary += `• ${it.name}: ${currSymbol}${amt.toFixed(2)} (${it.assignedMemberIds.length} people)\n`;
+      summary += `• ${it.name || `Item ${idx + 1}`}: ${currSymbol}${amt.toFixed(2)} (${it.assignedMemberIds.length} people)\n`;
     });
     summary += `------------------------\n`;
     summary += `Subtotal: ${currSymbol}${calculations.subtotal.toFixed(2)}\n`;
-    if (calculations.taxAmount > 0) summary += `Tax (${taxPercent}%): ${currSymbol}${calculations.taxAmount.toFixed(2)}\n`;
-    if (calculations.tipAmount > 0) summary += `Tip (${tipPercent}%): ${currSymbol}${calculations.tipAmount.toFixed(2)}\n`;
+    if (calculations.taxAmount > 0) {
+      summary += `Tax (${taxPercent}%): ${currSymbol}${calculations.taxAmount.toFixed(2)}\n`;
+    }
+    if (calculations.tipAmount > 0) {
+      summary += `Tip (${tipPercent}%): ${currSymbol}${calculations.tipAmount.toFixed(2)}\n`;
+    }
     summary += `*Total: ${currSymbol}${calculations.grandTotal.toFixed(2)}*\n\n`;
     summary += `*Individual Shares:*\n`;
-
-    members.forEach((m: any) => {
+    members.forEach((m) => {
       const share = calculations.memberFinalTotals[m.id] || 0;
-      summary += `• ${m.name}: ${currSymbol}${share.toFixed(2)}\n`;
+      summary += `• ${cleanEditorName(m.name)}: ${currSymbol}${share.toFixed(2)}\n`;
     });
-
     summary += `\nSplit calculated via Owino`;
 
-    if (navigator?.clipboard) {
-      navigator.clipboard.writeText(summary);
-      setToastMessage('Bill breakdown copied to clipboard!');
-    }
+    navigator.clipboard?.writeText(summary);
+    showToast('Bill breakdown copied to clipboard', 'success');
   };
 
-  // WhatsApp Share
   const handleWhatsAppShare = () => {
-    let summary = `*${billTitle}* (${currSymbol}${calculations.grandTotal})\n\n`;
-    members.forEach((m: any) => {
+    const title = billTitle.trim() || 'Itemized Bill';
+    let summary = `*${title}* (${currSymbol}${calculations.grandTotal.toFixed(2)})\n\n`;
+    members.forEach((m) => {
       const share = calculations.memberFinalTotals[m.id] || 0;
-      summary += `• ${m.name}: ${currSymbol}${share.toFixed(2)}\n`;
+      summary += `• ${cleanEditorName(m.name)}: ${currSymbol}${share.toFixed(2)}\n`;
     });
     summary += `\nTotal: ${currSymbol}${calculations.grandTotal.toFixed(2)}`;
-    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(summary)}`, '_blank');
+    window.open(
+      `https://api.whatsapp.com/send?text=${encodeURIComponent(summary)}`,
+      '_blank',
+    );
   };
 
-  // Create Group Expense
   const handleCreateExpense = async () => {
-    if (!selectedGroupId || calculations.grandTotal <= 0) return;
+    if (!selectedGroupId || calculations.grandTotal <= 0 || members.length === 0) {
+      return;
+    }
+
     setSubmitting(true);
     try {
-      const splitShares = members.map((m: any) => ({
+      const splitShares = members.map((m) => ({
         userId: m.id,
         amount: calculations.memberFinalTotals[m.id] || 0,
       }));
 
-      await expenseApi.create({
-        groupId: selectedGroupId,
-        description: billTitle || 'Itemized Restaurant Bill',
-        amount: calculations.grandTotal,
-        currency,
-        category: 'FOOD',
-        splitType: 'EXACT',
-        paidById: paidById || (members[0]?.id ?? user?.id),
-        shares: splitShares,
-        notes: `Itemized split: ${items.map((it) => `${it.name} (${currSymbol}${it.amount})`).join(', ')}`,
-      });
+      await expenseApi.create(
+        {
+          groupId: selectedGroupId,
+          description: billTitle.trim() || 'Itemized Restaurant Bill',
+          amount: calculations.grandTotal,
+          currency,
+          category: 'FOOD',
+          splitType: 'EXACT',
+          paidById: paidById || members[0]?.id || user?.id,
+          splits: splitShares,
+          notes: `Itemized split: ${items
+            .filter((it) => (parseFloat(it.amount) || 0) > 0)
+            .map((it, i) => `${it.name || `Item ${i + 1}`} (${currSymbol}${it.amount})`)
+            .join(', ')}`.slice(0, 500),
+        },
+        {
+          headers: { 'Idempotency-Key': idempotencyKeyRef.current },
+        },
+      );
 
-      setToastMessage('Expense created successfully in group!');
-      setTimeout(() => {
-        router.push(`/groups/${selectedGroupId}`);
-      }, 700);
+      idempotencyKeyRef.current = createIdempotencyKey();
+      showToast('Itemized expense created', 'success');
+      triggerDataRefresh({ type: 'expense' });
+      await invalidateAppQueries();
+      router.push(routes.groupDetail(selectedGroupId));
     } catch (err: any) {
-      console.error('Create itemized expense error:', err);
-      setToastMessage(err?.response?.data?.error || 'Failed to create expense.');
+      showToast(
+        err?.response?.data?.error || 'Failed to create itemized expense.',
+        'error',
+      );
     } finally {
       setSubmitting(false);
     }
   };
 
-  const activeItem = items.find((it) => it.id === activeItemId);
+  const activeAssignItem = items.find((it) => it.id === assignSheetItemId) || null;
+  const canCreate =
+    !submitting && calculations.grandTotal > 0 && members.length > 0;
+
+  const getAssignSummaryLabel = (it: BillLineItem) => {
+    const count = it.assignedMemberIds.length;
+    if (count === members.length && members.length > 0) {
+      return `All (${count})`;
+    }
+    if (count === 1) {
+      const target = members.find((m) => m.id === it.assignedMemberIds[0]);
+      return cleanEditorName(target?.name, '1 Person');
+    }
+    return `${count} Members`;
+  };
+
+  if (groupsQuery.isLoading && groups.length === 0) {
+    return (
+      <AppLayout>
+        <SplitBillSkeleton />
+      </AppLayout>
+    );
+  }
+
+  if (groupsQuery.isError && groups.length === 0) {
+    return (
+      <AppLayout>
+        <div className="space-y-4">
+          <PageHeader
+            title="Itemized Bill Splitter"
+            backHref={routes.expenses}
+            backLabel="All expenses"
+          />
+          <ErrorState
+            title="Unable to load your groups"
+            message="We couldn't fetch your groups for itemized splitting."
+            onRetry={() => void groupsQuery.refetch()}
+            retrying={groupsQuery.isFetching}
+          />
+        </div>
+      </AppLayout>
+    );
+  }
 
   return (
     <AppLayout>
-      <Box sx={{ pb: { xs: 16, lg: 6 }, width: '100%', maxWidth: '100%', minWidth: 0 }}>
-        {/* Top Header */}
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 3, gap: 1.5, flexWrap: 'wrap' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-            <IconButton
-              onClick={() => router.back()}
-              sx={{
-                bgcolor: isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.05)',
-                border: `1px solid ${theme.palette.divider}`,
-              }}
-            >
-              <ArrowBack />
-            </IconButton>
-            <Box>
-              <Typography variant="h5" fontWeight={800} sx={{ letterSpacing: '-0.02em', color: 'text.primary', fontSize: { xs: '1.25rem', sm: '1.5rem' } }}>
-                Itemized Bill &amp; Restaurant Splitter
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                Split complex dishes, tax, and service charges across group members with zero math errors
-              </Typography>
-            </Box>
-          </Box>
+      <div className="space-y-4 sm:space-y-5 pb-20 lg:pb-0">
+        <PageHeader
+          title="Itemized Bill Splitter"
+          subtitle="Split dishes, drinks, tax & service charges proportionally across members"
+          backHref={selectedGroupId ? routes.groupDetail(selectedGroupId) : routes.expenses}
+          backLabel={selectedGroupId ? 'Back to group' : 'All expenses'}
+          actions={
+            <>
+              <HeaderActionButton
+                icon={Copy}
+                label="Copy"
+                variant="secondary"
+                hideLabelOnMobile
+                onClick={handleCopySummary}
+              />
+              <HeaderActionButton
+                icon={Share2}
+                label="WhatsApp"
+                variant="secondary"
+                hideLabelOnMobile
+                onClick={handleWhatsAppShare}
+              />
+            </>
+          }
+        />
 
-          <Stack direction="row" spacing={1}>
-            <Button
-              variant="outlined"
-              size="small"
-              startIcon={<ContentCopy />}
-              onClick={handleCopySummary}
-              sx={{ borderRadius: 2.5, textTransform: 'none', fontWeight: 600 }}
-            >
-              Copy Breakdown
-            </Button>
-            <Button
-              variant="outlined"
-              size="small"
-              color="success"
-              startIcon={<WhatsApp />}
-              onClick={handleWhatsAppShare}
-              sx={{ borderRadius: 2.5, textTransform: 'none', fontWeight: 600 }}
-            >
-              WhatsApp
-            </Button>
-          </Stack>
-        </Box>
+        <SegmentedControl
+          options={MODE_OPTIONS}
+          value="itemized"
+          onChange={(mode) => {
+            if (mode === 'simple') {
+              router.push(
+                selectedGroupId
+                  ? `${routes.expenseNew}?groupId=${selectedGroupId}`
+                  : routes.expenseNew,
+              );
+            }
+          }}
+          size="sm"
+          aria-label="Expense composer mode"
+        />
 
-        {/* Mode Switch: Simple | Itemized */}
-        <Box sx={{ mb: 2.5, display: 'inline-flex', p: 0.5, borderRadius: 2, bgcolor: isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.05)', border: `1px solid ${theme.palette.divider}` }}>
-          <Button
-            type="button"
-            size="small"
-            onClick={() => router.push(selectedGroupId ? `/expenses/new?groupId=${selectedGroupId}` : '/expenses/new')}
-            sx={{
-              textTransform: 'none',
-              fontWeight: 600,
-              fontSize: '0.75rem',
-              color: 'text.secondary',
-              borderRadius: 1.5,
-              py: 0.4,
-              px: 1.5,
-              minWidth: 0,
-              '&:hover': { color: 'text.primary', bgcolor: isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.04)' },
-            }}
-          >
-            Simple
-          </Button>
-          <Button
-            type="button"
-            size="small"
-            sx={{
-              textTransform: 'none',
-              fontWeight: 700,
-              fontSize: '0.75rem',
-              color: '#FFFFFF',
-              bgcolor: isLight ? '#059669' : '#10B981',
-              borderRadius: 1.5,
-              py: 0.4,
-              px: 1.5,
-              minWidth: 0,
-              '&:hover': { bgcolor: isLight ? '#047857' : '#059669' },
-            }}
-          >
-            Itemized
-          </Button>
-        </Box>
+        {groups.length === 0 ? (
+          <EmptyState
+            icon={Users}
+            title="Create a group to split itemized bills"
+            description="Itemized bill splitting works inside a shared group so everyone's food, tax, and tip shares stay balanced."
+            actionLabel="Go to Groups"
+            actionHref={routes.groups}
+            secondaryLabel="Log Simple Expense"
+            secondaryHref={routes.expenseNew}
+          />
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            {/* Left Column: Config, Items, Tax/Tip/Payer */}
+            <div className="lg:col-span-8 space-y-4">
+              <Card className="p-4 sm:p-5 space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="splitbill-group"
+                      className="block text-xs font-medium text-[#A1A1AA]"
+                    >
+                      Assign to Group
+                    </label>
+                    <div className="relative">
+                      <select
+                        id="splitbill-group"
+                        value={selectedGroupId}
+                        onChange={(e) => setSelectedGroupId(e.target.value)}
+                        className="h-11 w-full appearance-none rounded-xl bg-[#141418] px-3.5 pr-9 text-sm text-[#F5F5F7] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none transition-colors cursor-pointer"
+                      >
+                        {groups.map((g) => (
+                          <option key={g.id} value={g.id} className="bg-[#141418]">
+                            {g.name} ({g.currency || 'INR'})
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#71717A]" />
+                    </div>
+                    <p className="text-[11px] text-[#71717A] tabular-nums">
+                      {groupDetailQuery.isLoading
+                        ? 'Loading members...'
+                        : `${members.length} ${members.length === 1 ? 'member' : 'members'} loaded`}
+                    </p>
+                  </div>
 
-        <Grid container spacing={3}>
-          {/* LEFT COLUMN: Bill Config & Line Items */}
-          <Grid size={{ xs: 12, lg: 8 }}>
-            <Card className="glass-secondary" sx={{ borderRadius: 3.5, p: { xs: 2, sm: 3 }, mb: 3 }}>
-              {/* Group & Scope Selector */}
-              <Grid container spacing={2} sx={{ mb: 2.5 }}>
-                <Grid size={{ xs: 12, sm: 6 }}>
-                  <TextField
-                    fullWidth
-                    select
-                    label="Assign to Group"
-                    value={selectedGroupId}
-                    onChange={(e) => setSelectedGroupId(e.target.value)}
-                    size="small"
-                    helperText={`${members.length} members loaded`}
-                  >
-                    {groups.map((g) => (
-                      <MenuItem key={g.id} value={g.id}>
-                        {g.name} ({g.currency || 'INR'})
-                      </MenuItem>
-                    ))}
-                  </TextField>
-                </Grid>
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="splitbill-title"
+                      className="block text-xs font-medium text-[#A1A1AA]"
+                    >
+                      Bill / Place Name
+                    </label>
+                    <Input
+                      id="splitbill-title"
+                      value={billTitle}
+                      onChange={(e) => setBillTitle(e.target.value)}
+                      placeholder="e.g. Domino's Pizza, Dinner"
+                      leadingIcon={<UtensilsCrossed className="h-4 w-4" />}
+                    />
+                  </div>
+                </div>
 
-                <Grid size={{ xs: 12, sm: 6 }}>
-                  <TextField
-                    fullWidth
-                    label="Bill / Place Name"
-                    value={billTitle}
-                    onChange={(e) => setBillTitle(e.target.value)}
-                    size="small"
-                    placeholder="e.g. Domino's Pizza, Havmor, Dinner"
-                  />
-                </Grid>
-              </Grid>
+                {/* Quick Item Presets */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] font-medium text-[#71717A] mr-0.5">
+                    Quick items:
+                  </span>
+                  {QUICK_ITEM_PRESETS.map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => handleAddItem(preset.label, preset.amount)}
+                      className="inline-flex items-center gap-1 rounded-full bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.10] px-2.5 py-1 text-[11px] font-medium text-[#E4E4E7] transition-colors cursor-pointer tabular-nums"
+                    >
+                      <Plus className="h-3 w-3 text-[#34D399]" />
+                      <span>
+                        {preset.label} · {currSymbol}
+                        {preset.amount}
+                      </span>
+                    </button>
+                  ))}
+                </div>
 
-              {/* Quick Presets */}
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2.5, flexWrap: 'wrap' }}>
-                <Typography variant="caption" color="text.secondary" fontWeight={700}>
-                  Quick items:
-                </Typography>
-                <Chip size="small" variant="outlined" label="Pizza · ₹450" onClick={() => handleAddItem('Pizza', '450')} clickable sx={{ borderRadius: 1.5 }} />
-                <Chip size="small" variant="outlined" label="Burgers · ₹350" onClick={() => handleAddItem('Burgers & Fries', '350')} clickable sx={{ borderRadius: 1.5 }} />
-                <Chip size="small" variant="outlined" label="Drinks · ₹280" onClick={() => handleAddItem('Drinks', '280')} clickable sx={{ borderRadius: 1.5 }} />
-                <Chip size="small" variant="outlined" label="Dessert · ₹220" onClick={() => handleAddItem('Dessert', '220')} clickable sx={{ borderRadius: 1.5 }} />
-              </Box>
-
-              {/* Line Items Table (Desktop) / Cards (Mobile) */}
-              <Box sx={{ mb: 2 }}>
-                <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2.5, bgcolor: 'transparent' }}>
-                  <Table size="small">
-                    <TableHead>
-                      <TableRow sx={{ bgcolor: isLight ? 'rgba(0,0,0,0.03)' : 'rgba(255,255,255,0.03)' }}>
-                        <TableCell sx={{ fontWeight: 750, fontSize: '0.78rem' }}>Item / Dish</TableCell>
-                        <TableCell sx={{ fontWeight: 750, fontSize: '0.78rem', width: 140 }}>Amount</TableCell>
-                        <TableCell sx={{ fontWeight: 750, fontSize: '0.78rem', width: 180 }}>Who Split It?</TableCell>
-                        <TableCell align="right" sx={{ width: 50 }} />
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {items.map((it, idx) => {
-                        const count = it.assignedMemberIds.length;
-                        const isAll = count === members.length && members.length > 0;
-                        const label = isAll ? `All (${count})` : count === 1 ? members.find((m: any) => m.id === it.assignedMemberIds[0])?.name || '1 Person' : `${count} Members`;
-
-                        return (
-                          <TableRow key={it.id} hover>
-                            <TableCell sx={{ py: 1.2 }}>
-                              <TextField
-                                size="small"
-                                fullWidth
+                {/* Line Items: Mobile Cards + Desktop Table */}
+                <div className="space-y-2.5">
+                  <div className="hidden md:block rounded-xl border border-white/[0.08] overflow-hidden">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="bg-[#141418] border-b border-white/[0.08] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
+                          <th className="py-2.5 px-3">Item / Dish</th>
+                          <th className="py-2.5 px-3 w-36">Amount</th>
+                          <th className="py-2.5 px-3 w-44">Shared By</th>
+                          <th className="py-2.5 px-2 w-11" />
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/[0.06]">
+                        {items.map((it, idx) => (
+                          <tr key={it.id} className="hover:bg-white/[0.02]">
+                            <td className="p-2.5">
+                              <Input
                                 value={it.name}
                                 onChange={(e) => {
                                   const val = e.target.value;
-                                  setItems((prev) => prev.map((item) => (item.id === it.id ? { ...item, name: val } : item)));
+                                  setItems((prev) =>
+                                    prev.map((item) =>
+                                      item.id === it.id ? { ...item, name: val } : item,
+                                    ),
+                                  );
                                 }}
                                 placeholder={`Item ${idx + 1}`}
-                                sx={{ '& .MuiInputBase-input': { fontSize: '0.85rem', py: 0.7 } }}
+                                containerClassName="h-9"
+                                className="text-xs"
                               />
-                            </TableCell>
-
-                            <TableCell sx={{ py: 1.2 }}>
-                              <TextField
-                                size="small"
+                            </td>
+                            <td className="p-2.5">
+                              <Input
                                 type="number"
-                                fullWidth
+                                inputMode="decimal"
                                 value={it.amount}
                                 onChange={(e) => {
                                   const val = e.target.value;
-                                  setItems((prev) => prev.map((item) => (item.id === it.id ? { ...item, amount: val } : item)));
+                                  setItems((prev) =>
+                                    prev.map((item) =>
+                                      item.id === it.id ? { ...item, amount: val } : item,
+                                    ),
+                                  );
                                 }}
                                 placeholder="0.00"
-                                slotProps={{
-                                  input: {
-                                    startAdornment: <InputAdornment position="start">{currSymbol}</InputAdornment>,
-                                  },
-                                }}
-                                sx={{ '& .MuiInputBase-input': { fontSize: '0.85rem', py: 0.7 } }}
+                                leadingIcon={
+                                  <span className="text-xs font-semibold text-[#A1A1AA]">
+                                    {currSymbol}
+                                  </span>
+                                }
+                                containerClassName="h-9"
+                                className="text-xs font-semibold tabular-nums"
                               />
-                            </TableCell>
-
-                            {/* COMPRESSED MEMBER SELECTOR BUTTON */}
-                            <TableCell sx={{ py: 1.2 }}>
+                            </td>
+                            <td className="p-2.5">
                               <Button
-                                size="small"
-                                variant="outlined"
-                                onClick={(e) => {
-                                  setPopoverAnchor(e.currentTarget);
-                                  setActiveItemId(it.id);
-                                }}
-                                sx={{
-                                  borderRadius: 2,
-                                  textTransform: 'none',
-                                  fontSize: '0.78rem',
-                                  fontWeight: 700,
-                                  whiteSpace: 'nowrap',
-                                  bgcolor: isAll ? 'rgba(16, 185, 129, 0.12)' : 'rgba(59, 130, 246, 0.12)',
-                                  color: isAll ? '#10B981' : '#3B82F6',
-                                  borderColor: isAll ? 'rgba(16, 185, 129, 0.3)' : 'rgba(59, 130, 246, 0.3)',
-                                  px: 1.25,
-                                  py: 0.5,
-                                }}
+                                type="button"
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => setAssignSheetItemId(it.id)}
+                                className="w-full justify-between px-2.5 text-xs"
                               >
-                                {label} ▾
+                                <span className="truncate">
+                                  {getAssignSummaryLabel(it)}
+                                </span>
+                                <ChevronDown className="h-3.5 w-3.5 text-[#71717A] shrink-0" />
                               </Button>
-                            </TableCell>
-
-                            <TableCell align="right" sx={{ py: 1.2 }}>
-                              <IconButton
-                                size="small"
+                            </td>
+                            <td className="p-2 text-right">
+                              <button
+                                type="button"
                                 disabled={items.length <= 1}
                                 onClick={() => handleRemoveItem(it.id)}
-                                sx={{ color: 'text.secondary', '&:hover': { color: 'error.main' } }}
+                                aria-label={`Remove ${it.name || `item ${idx + 1}`}`}
+                                className="h-8 w-8 rounded-lg inline-flex items-center justify-center text-[#71717A] hover:text-[#FB7185] hover:bg-[#FB7185]/12 disabled:opacity-35 transition-colors cursor-pointer"
                               >
-                                <Delete fontSize="small" />
-                              </IconButton>
-                            </TableCell>
-                          </TableRow>
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Mobile Card Line Items */}
+                  <div className="md:hidden space-y-2.5">
+                    {items.map((it, idx) => (
+                      <div
+                        key={it.id}
+                        className="rounded-xl bg-[#141418] border border-white/[0.08] p-3 space-y-2.5"
+                      >
+                        <div className="flex items-center gap-2">
+                          <Input
+                            value={it.name}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setItems((prev) =>
+                                prev.map((item) =>
+                                  item.id === it.id ? { ...item, name: val } : item,
+                                ),
+                              );
+                            }}
+                            placeholder={`Item ${idx + 1}`}
+                            containerClassName="h-9 flex-1 bg-[#0D0D10]"
+                            className="text-xs"
+                          />
+                          <button
+                            type="button"
+                            disabled={items.length <= 1}
+                            onClick={() => handleRemoveItem(it.id)}
+                            aria-label={`Remove ${it.name || `item ${idx + 1}`}`}
+                            className="h-9 w-9 rounded-lg inline-flex items-center justify-center text-[#71717A] hover:text-[#FB7185] hover:bg-[#FB7185]/12 disabled:opacity-35 transition-colors cursor-pointer shrink-0"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2">
+                          <Input
+                            type="number"
+                            inputMode="decimal"
+                            value={it.amount}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setItems((prev) =>
+                                prev.map((item) =>
+                                  item.id === it.id ? { ...item, amount: val } : item,
+                                ),
+                              );
+                            }}
+                            placeholder="0.00"
+                            leadingIcon={
+                              <span className="text-xs font-semibold text-[#A1A1AA]">
+                                {currSymbol}
+                              </span>
+                            }
+                            containerClassName="h-9 bg-[#0D0D10]"
+                            className="text-xs font-semibold tabular-nums"
+                          />
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => setAssignSheetItemId(it.id)}
+                            className="h-9 justify-between px-2.5 text-xs bg-[#0D0D10]"
+                          >
+                            <span className="truncate">
+                              {getAssignSummaryLabel(it)}
+                            </span>
+                            <ChevronDown className="h-3.5 w-3.5 text-[#71717A] shrink-0" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => handleAddItem()}
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Add Another Item</span>
+                  </Button>
+                </div>
+              </Card>
+
+              {/* Taxes, Tip & Payer Card */}
+              <Card className="p-4 sm:p-5 space-y-3.5">
+                <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A1A1AA]">
+                  Taxes, Tip &amp; Payer
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="splitbill-tax"
+                      className="block text-xs font-medium text-[#A1A1AA]"
+                    >
+                      GST / Tax (%)
+                    </label>
+                    <Input
+                      id="splitbill-tax"
+                      type="number"
+                      inputMode="decimal"
+                      value={taxPercent}
+                      onChange={(e) => setTaxPercent(e.target.value)}
+                      trailingElement={
+                        <span className="text-xs text-[#71717A]">%</span>
+                      }
+                      className="tabular-nums font-semibold"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="splitbill-tip"
+                      className="block text-xs font-medium text-[#A1A1AA]"
+                    >
+                      Tip / Service (%)
+                    </label>
+                    <Input
+                      id="splitbill-tip"
+                      type="number"
+                      inputMode="decimal"
+                      value={tipPercent}
+                      onChange={(e) => setTipPercent(e.target.value)}
+                      trailingElement={
+                        <span className="text-xs text-[#71717A]">%</span>
+                      }
+                      className="tabular-nums font-semibold"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="splitbill-payer"
+                      className="block text-xs font-medium text-[#A1A1AA]"
+                    >
+                      Paid In Full By
+                    </label>
+                    <div className="relative">
+                      <select
+                        id="splitbill-payer"
+                        value={paidById}
+                        onChange={(e) => setPaidById(e.target.value)}
+                        className="h-11 w-full appearance-none rounded-xl bg-[#141418] px-3.5 pr-9 text-sm text-[#F5F5F7] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none transition-colors cursor-pointer"
+                      >
+                        {members.map((m) => (
+                          <option key={m.id} value={m.id} className="bg-[#141418]">
+                            {cleanEditorName(m.name)}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#71717A]" />
+                    </div>
+                  </div>
+                </div>
+              </Card>
+            </div>
+
+            {/* Right Column: Sticky Breakdown */}
+            <div className="lg:col-span-4 lg:sticky lg:top-20">
+              <Card className="p-5 space-y-4">
+                <h2 className="text-base font-semibold text-[#F5F5F7]">
+                  Split Breakdown
+                </h2>
+
+                <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] p-3.5 space-y-2 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#A1A1AA]">Items Subtotal</span>
+                    <span className="font-medium text-[#F5F5F7] tabular-nums">
+                      {currSymbol}
+                      {calculations.subtotal.toFixed(2)}
+                    </span>
+                  </div>
+                  {calculations.taxAmount > 0 ? (
+                    <div className="flex items-center justify-between">
+                      <span className="text-[#A1A1AA]">Tax ({taxPercent}%)</span>
+                      <span className="font-medium text-[#F5F5F7] tabular-nums">
+                        +{currSymbol}
+                        {calculations.taxAmount.toFixed(2)}
+                      </span>
+                    </div>
+                  ) : null}
+                  {calculations.tipAmount > 0 ? (
+                    <div className="flex items-center justify-between">
+                      <span className="text-[#A1A1AA]">Tip ({tipPercent}%)</span>
+                      <span className="font-medium text-[#F5F5F7] tabular-nums">
+                        +{currSymbol}
+                        {calculations.tipAmount.toFixed(2)}
+                      </span>
+                    </div>
+                  ) : null}
+                  <div className="pt-2 border-t border-white/[0.08] flex items-center justify-between">
+                    <span className="font-semibold text-[#F5F5F7]">Grand Total</span>
+                    <span className="text-lg font-bold text-[#34D399] tabular-nums">
+                      {currSymbol}
+                      {calculations.grandTotal.toFixed(2)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <span className="block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
+                    Each Member Pays
+                  </span>
+
+                  {members.length === 0 ? (
+                    <p className="text-xs text-[#FBBF24]">
+                      Select a group with members to split this bill.
+                    </p>
+                  ) : (
+                    <div className="space-y-1.5 max-h-60 overflow-y-auto pr-0.5">
+                      {members.map((m) => {
+                        const share = calculations.memberFinalTotals[m.id] || 0;
+                        const display = cleanEditorName(m.name);
+                        return (
+                          <div
+                            key={m.id}
+                            className="flex items-center justify-between gap-2 rounded-xl bg-[#141418] border border-white/[0.07] px-3 py-2"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/[0.08] text-[10px] font-bold text-[#F5F5F7] shrink-0">
+                                {display.charAt(0).toUpperCase()}
+                              </span>
+                              <span className="text-xs font-medium text-[#F5F5F7] truncate">
+                                {display}
+                              </span>
+                            </div>
+                            <span
+                              className={cn(
+                                'text-xs font-bold tabular-nums shrink-0',
+                                share > 0 ? 'text-[#F5F5F7]' : 'text-[#71717A]',
+                              )}
+                            >
+                              {currSymbol}
+                              {share.toFixed(2)}
+                            </span>
+                          </div>
                         );
                       })}
-                    </TableBody>
-                  </Table>
-                </TableContainer>
-              </Box>
+                    </div>
+                  )}
+                </div>
 
-              <Button
-                variant="outlined"
-                startIcon={<Add />}
-                onClick={() => handleAddItem()}
-                sx={{ borderRadius: 2.5, textTransform: 'none', fontWeight: 700 }}
-              >
-                Add Another Item
-              </Button>
-            </Card>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="lg"
+                  loading={submitting}
+                  disabled={!canCreate}
+                  onClick={() => void handleCreateExpense()}
+                  className="w-full rounded-full"
+                >
+                  {!submitting ? <Check className="h-4 w-4" /> : null}
+                  <span className="tabular-nums">
+                    {submitting
+                      ? 'Creating Expense...'
+                      : `Create Expense (${currSymbol}${calculations.grandTotal.toFixed(2)})`}
+                  </span>
+                </Button>
+              </Card>
+            </div>
+          </div>
+        )}
+      </div>
 
-            {/* Taxes, Tips & Who Paid */}
-            <Card className="glass-secondary" sx={{ borderRadius: 3.5, p: { xs: 2, sm: 3 } }}>
-              <Typography variant="subtitle2" fontWeight={750} sx={{ mb: 2 }}>
-                Taxes, Tip &amp; Payer
-              </Typography>
-              <Grid container spacing={2}>
-                <Grid size={{ xs: 12, sm: 4 }}>
-                  <TextField
-                    fullWidth
-                    label="GST / Tax (%)"
-                    type="number"
-                    size="small"
-                    value={taxPercent}
-                    onChange={(e) => setTaxPercent(e.target.value)}
-                    slotProps={{
-                      input: {
-                        endAdornment: <InputAdornment position="end">%</InputAdornment>,
-                      },
-                    }}
-                  />
-                </Grid>
-                <Grid size={{ xs: 12, sm: 4 }}>
-                  <TextField
-                    fullWidth
-                    label="Tip / Service (%)"
-                    type="number"
-                    size="small"
-                    value={tipPercent}
-                    onChange={(e) => setTipPercent(e.target.value)}
-                    slotProps={{
-                      input: {
-                        endAdornment: <InputAdornment position="end">%</InputAdornment>,
-                      },
-                    }}
-                  />
-                </Grid>
-                <Grid size={{ xs: 12, sm: 4 }}>
-                  <TextField
-                    fullWidth
-                    select
-                    label="Paid In Full By"
-                    size="small"
-                    value={paidById}
-                    onChange={(e) => setPaidById(e.target.value)}
-                  >
-                    {members.map((m: any) => (
-                      <MenuItem key={m.id} value={m.id}>
-                        {m.name}
-                      </MenuItem>
-                    ))}
-                  </TextField>
-                </Grid>
-              </Grid>
-            </Card>
-          </Grid>
+      {/* Mobile Sticky Bottom Summary Bar (above MobileBottomNav) */}
+      {groups.length > 0 ? (
+        <div className="lg:hidden fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 bg-[#0A0A0D]/95 backdrop-blur-xl border-t border-white/[0.10] px-4 py-2.5 flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => setMobileSummaryOpen(true)}
+            className="text-left cursor-pointer"
+          >
+            <span className="flex items-center gap-1 text-[11px] font-medium text-[#A1A1AA]">
+              <span>Grand Total</span>
+              <ChevronDown className="h-3 w-3 rotate-180" />
+            </span>
+            <span className="text-base font-bold text-[#F5F5F7] tabular-nums">
+              {currSymbol}
+              {calculations.grandTotal.toFixed(2)}
+            </span>
+          </button>
 
-          {/* RIGHT COLUMN: Live Participant Breakdown & Action Card */}
-          <Grid size={{ xs: 12, lg: 4 }}>
-            <Card
-              className="glass-secondary"
-              sx={{
-                borderRadius: 3.5,
-                p: 2.5,
-                position: { lg: 'sticky' },
-                top: { lg: 96 },
-              }}
-            >
-              <Typography variant="h6" fontWeight={800} sx={{ mb: 2 }}>
-                Split Breakdown
-              </Typography>
-
-              {/* Subtotal, Tax, Tip totals */}
-              <Box sx={{ mb: 2, p: 2, borderRadius: 2.5, bgcolor: isLight ? 'rgba(0,0,0,0.03)' : 'rgba(255,255,255,0.03)' }}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.75 }}>
-                  <Typography variant="body2" color="text.secondary">Items Subtotal:</Typography>
-                  <Typography variant="body2" fontWeight={600}>{currSymbol}{calculations.subtotal.toFixed(2)}</Typography>
-                </Box>
-                {calculations.taxAmount > 0 && (
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.75 }}>
-                    <Typography variant="body2" color="text.secondary">Tax ({taxPercent}%):</Typography>
-                    <Typography variant="body2" fontWeight={600}>+{currSymbol}{calculations.taxAmount.toFixed(2)}</Typography>
-                  </Box>
-                )}
-                {calculations.tipAmount > 0 && (
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.75 }}>
-                    <Typography variant="body2" color="text.secondary">Tip ({tipPercent}%):</Typography>
-                    <Typography variant="body2" fontWeight={600}>+{currSymbol}{calculations.tipAmount.toFixed(2)}</Typography>
-                  </Box>
-                )}
-                <Divider sx={{ my: 1 }} />
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Typography variant="subtitle1" fontWeight={800}>Grand Total:</Typography>
-                  <Typography variant="h6" fontWeight={800} sx={{ color: '#10B981', fontFamily: 'monospace' }}>
-                    {currSymbol}{calculations.grandTotal.toFixed(2)}
-                  </Typography>
-                </Box>
-              </Box>
-
-              {/* Individual Member Amounts */}
-              <Typography variant="caption" color="text.secondary" fontWeight={750} sx={{ mb: 1, display: 'block' }}>
-                EACH MEMBER PAYS:
-              </Typography>
-
-              <Stack spacing={1} sx={{ mb: 3 }}>
-                {members.map((m: any) => {
-                  const share = calculations.memberFinalTotals[m.id] || 0;
-                  return (
-                    <Box
-                      key={m.id}
-                      sx={{
-                        p: 1.25,
-                        borderRadius: 2,
-                        bgcolor: isLight ? 'rgba(0,0,0,0.02)' : 'rgba(255,255,255,0.02)',
-                        border: `1px solid ${theme.palette.divider}`,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                      }}
-                    >
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <Avatar src={m.avatarUrl} sx={{ width: 28, height: 28, fontSize: '0.75rem', bgcolor: '#10B981' }}>
-                          {m.name.charAt(0)}
-                        </Avatar>
-                        <Typography variant="body2" fontWeight={600}>
-                          {m.name}
-                        </Typography>
-                      </Box>
-                      <Typography variant="body2" fontWeight={800} sx={{ fontFamily: 'monospace', color: share > 0 ? 'text.primary' : 'text.secondary' }}>
-                        {currSymbol}{share.toFixed(2)}
-                      </Typography>
-                    </Box>
-                  );
-                })}
-              </Stack>
-
-              {members.length === 0 && (
-                <Alert severity="warning" sx={{ mb: 2, borderRadius: 2 }}>
-                  Select a group with members to split this bill.
-                </Alert>
-              )}
-
-              {/* Primary Action Button */}
-              <Button
-                variant="contained"
-                fullWidth
-                size="large"
-                disabled={submitting || calculations.grandTotal <= 0 || members.length === 0}
-                onClick={handleCreateExpense}
-                sx={{
-                  borderRadius: 2.5,
-                  py: 1.2,
-                  fontWeight: 750,
-                  bgcolor: isLight ? '#059669' : '#10B981',
-                  color: '#fff',
-                  boxShadow: '0 4px 14px rgba(16,185,129,0.3)',
-                  textTransform: 'none',
-                  '&:hover': { bgcolor: isLight ? '#047857' : '#059669' },
-                }}
-              >
-                {submitting ? 'Recording Expense...' : `Save as Expense in Group`}
-              </Button>
-            </Card>
-          </Grid>
-        </Grid>
-
-        {/* COMPACT POPOVER MEMBER SELECTION MENU */}
-        <Popover
-          open={Boolean(popoverAnchor)}
-          anchorEl={popoverAnchor}
-          onClose={() => {
-            setPopoverAnchor(null);
-            setActiveItemId(null);
-          }}
-          anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-          transformOrigin={{ vertical: 'top', horizontal: 'left' }}
-          slotProps={{
-            paper: {
-              sx: {
-                borderRadius: 3,
-                p: 1.5,
-                width: 260,
-                boxShadow: '0 12px 32px rgba(0,0,0,0.35)',
-                border: `1px solid ${theme.palette.divider}`,
-              },
-            },
-          }}
-        >
-          {activeItem && (
-            <Box>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1, pb: 1, borderBottom: `1px solid ${theme.palette.divider}` }}>
-                <Typography variant="caption" fontWeight={750} color="text.secondary">
-                  Assign "{activeItem.name}"
-                </Typography>
-                <Stack direction="row" spacing={0.5}>
-                  <Button size="small" onClick={() => handleSelectAllFor(activeItem.id)} sx={{ fontSize: '0.68rem', py: 0.2, minWidth: 0 }}>
-                    All
-                  </Button>
-                  <Button size="small" color="inherit" onClick={() => handleClearAllFor(activeItem.id)} sx={{ fontSize: '0.68rem', py: 0.2, minWidth: 0 }}>
-                    Clear
-                  </Button>
-                </Stack>
-              </Box>
-
-              <Stack spacing={0.5} sx={{ maxHeight: 240, overflowY: 'auto' }}>
-                {members.map((m: any) => {
-                  const checked = activeItem.assignedMemberIds.includes(m.id);
-                  const shareOfThisItem = checked ? (parseFloat(activeItem.amount) || 0) / (activeItem.assignedMemberIds.length || 1) : 0;
-
-                  return (
-                    <Box
-                      key={m.id}
-                      onClick={() => handleToggleMember(activeItem.id, m.id)}
-                      sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        px: 1,
-                        py: 0.5,
-                        borderRadius: 1.5,
-                        cursor: 'pointer',
-                        bgcolor: checked ? (isLight ? 'rgba(16, 185, 129, 0.08)' : 'rgba(16, 185, 129, 0.12)') : 'transparent',
-                        '&:hover': { bgcolor: isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.04)' },
-                      }}
-                    >
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <Checkbox
-                          checked={checked}
-                          size="small"
-                          sx={{ p: 0, color: checked ? '#10B981' : undefined }}
-                        />
-                        <Typography variant="body2" sx={{ fontSize: '0.825rem', fontWeight: checked ? 700 : 500 }}>
-                          {m.name}
-                        </Typography>
-                      </Box>
-                      {checked && (
-                        <Typography variant="caption" sx={{ fontWeight: 700, color: '#10B981', fontFamily: 'monospace' }}>
-                          {currSymbol}{shareOfThisItem.toFixed(0)}
-                        </Typography>
-                      )}
-                    </Box>
-                  );
-                })}
-              </Stack>
-            </Box>
-          )}
-        </Popover>
-
-        {/* Global Feedback Toast */}
-        <Snackbar
-          open={Boolean(toastMessage)}
-          autoHideDuration={3000}
-          onClose={() => setToastMessage('')}
-          anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-        >
-          <Alert severity="success" sx={{ borderRadius: 3, fontWeight: 600 }}>
-            {toastMessage}
-          </Alert>
-        </Snackbar>
-
-        {/* Mobile Sticky Grand Total Bar */}
-        <Box
-          sx={{
-            display: { xs: 'flex', lg: 'none' },
-            position: 'fixed',
-            bottom: 'calc(var(--tabbar-h) + var(--safe-bottom))',
-            left: 0,
-            right: 0,
-            zIndex: 40,
-            px: 2,
-            py: 1.25,
-            backdropFilter: 'blur(20px)',
-            bgcolor: 'rgba(10, 13, 20, 0.92)',
-            borderTop: '1px solid rgba(255, 255, 255, 0.12)',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            boxShadow: '0 -4px 20px rgba(0,0,0,0.5)',
-          }}
-        >
-          <Box onClick={() => setMobileSummaryOpen(true)} sx={{ cursor: 'pointer' }}>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, display: 'block', lineHeight: 1 }}>
-              Grand Total ▾
-            </Typography>
-            <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#10B981', fontFamily: 'monospace', lineHeight: 1.3 }}>
-              {currSymbol}{calculations.grandTotal.toFixed(2)}
-            </Typography>
-          </Box>
           <Button
-            variant="contained"
-            disabled={submitting || calculations.grandTotal <= 0 || members.length === 0}
-            onClick={handleCreateExpense}
-            size="medium"
-            sx={{
-              borderRadius: 2.5,
-              px: 2.5,
-              py: 0.9,
-              fontWeight: 700,
-              bgcolor: '#10B981',
-              color: '#fff',
-              textTransform: 'none',
-              boxShadow: '0 2px 10px rgba(16,185,129,0.3)',
-              '&:hover': { bgcolor: '#059669' },
-            }}
+            type="button"
+            variant="primary"
+            size="md"
+            loading={submitting}
+            disabled={!canCreate}
+            onClick={() => void handleCreateExpense()}
+            className="rounded-full px-5 shrink-0"
           >
             {submitting ? 'Saving...' : 'Save Expense'}
           </Button>
-        </Box>
+        </div>
+      ) : null}
 
-        {/* Mobile Summary Breakdown Sheet */}
-        <Sheet
-          open={mobileSummaryOpen}
-          onClose={() => setMobileSummaryOpen(false)}
-          title="Split Breakdown"
-        >
-          <div className="space-y-4 pb-4">
-            <div className="p-3.5 rounded-xl bg-white/[0.04] border border-white/10 space-y-2 text-sm">
-              <div className="flex justify-between text-slate-400">
-                <span>Items Subtotal</span>
-                <span className="font-mono text-slate-200">{currSymbol}{calculations.subtotal.toFixed(2)}</span>
-              </div>
-              {calculations.taxAmount > 0 && (
-                <div className="flex justify-between text-slate-400">
-                  <span>Tax ({taxPercent}%)</span>
-                  <span className="font-mono text-slate-200">+{currSymbol}{calculations.taxAmount.toFixed(2)}</span>
-                </div>
-              )}
-              {calculations.tipAmount > 0 && (
-                <div className="flex justify-between text-slate-400">
-                  <span>Tip ({tipPercent}%)</span>
-                  <span className="font-mono text-slate-200">+{currSymbol}{calculations.tipAmount.toFixed(2)}</span>
-                </div>
-              )}
-              <div className="border-t border-white/10 pt-2 flex justify-between font-bold text-base">
-                <span>Grand Total</span>
-                <span className="font-mono text-emerald-400">{currSymbol}{calculations.grandTotal.toFixed(2)}</span>
-              </div>
+      {/* Mobile Summary Breakdown Sheet */}
+      <Sheet
+        open={mobileSummaryOpen}
+        onClose={() => setMobileSummaryOpen(false)}
+        title="Split Breakdown"
+        maxWidth={440}
+      >
+        <div className="space-y-4">
+          <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] p-3.5 space-y-2 text-sm">
+            <div className="flex justify-between text-[#A1A1AA]">
+              <span>Items Subtotal</span>
+              <span className="text-[#F5F5F7] tabular-nums">
+                {currSymbol}
+                {calculations.subtotal.toFixed(2)}
+              </span>
             </div>
-
-            <div>
-              <span className="text-xs uppercase tracking-wider text-slate-400 font-bold block mb-2">Each Member Pays</span>
-              <div className="space-y-2">
-                {members.map((m: any) => {
-                  const share = calculations.memberFinalTotals[m.id] || 0;
-                  return (
-                    <div key={m.id} className="p-2.5 rounded-lg bg-white/[0.02] border border-white/5 flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-full bg-emerald-600/30 text-emerald-300 flex items-center justify-center text-xs font-bold">
-                          {m.name.charAt(0)}
-                        </div>
-                        <span className="text-sm font-medium text-slate-200">{m.name}</span>
-                      </div>
-                      <span className="font-mono font-bold text-sm text-slate-100">{currSymbol}{share.toFixed(2)}</span>
-                    </div>
-                  );
-                })}
+            {calculations.taxAmount > 0 ? (
+              <div className="flex justify-between text-[#A1A1AA]">
+                <span>Tax ({taxPercent}%)</span>
+                <span className="text-[#F5F5F7] tabular-nums">
+                  +{currSymbol}
+                  {calculations.taxAmount.toFixed(2)}
+                </span>
               </div>
+            ) : null}
+            {calculations.tipAmount > 0 ? (
+              <div className="flex justify-between text-[#A1A1AA]">
+                <span>Tip ({tipPercent}%)</span>
+                <span className="text-[#F5F5F7] tabular-nums">
+                  +{currSymbol}
+                  {calculations.tipAmount.toFixed(2)}
+                </span>
+              </div>
+            ) : null}
+            <div className="border-t border-white/[0.08] pt-2 flex justify-between font-bold text-base">
+              <span className="text-[#F5F5F7]">Grand Total</span>
+              <span className="text-[#34D399] tabular-nums">
+                {currSymbol}
+                {calculations.grandTotal.toFixed(2)}
+              </span>
             </div>
           </div>
-        </Sheet>
-      </Box>
+
+          <div className="space-y-2">
+            <span className="block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
+              Each Member Pays
+            </span>
+            {members.map((m) => {
+              const share = calculations.memberFinalTotals[m.id] || 0;
+              const display = cleanEditorName(m.name);
+              return (
+                <div
+                  key={m.id}
+                  className="p-2.5 rounded-xl bg-[#141418] border border-white/[0.07] flex items-center justify-between"
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.08] text-xs font-bold text-[#F5F5F7]">
+                      {display.charAt(0).toUpperCase()}
+                    </span>
+                    <span className="text-sm font-medium text-[#F5F5F7]">
+                      {display}
+                    </span>
+                  </div>
+                  <span className="font-bold text-sm text-[#34D399] tabular-nums">
+                    {currSymbol}
+                    {share.toFixed(2)}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </Sheet>
+
+      {/* Member Assignment Sheet for Each Line Item */}
+      <SplitBillMemberAssignSheet
+        open={Boolean(activeAssignItem)}
+        onClose={() => setAssignSheetItemId(null)}
+        itemName={activeAssignItem?.name || ''}
+        itemAmount={parseFloat(activeAssignItem?.amount || '0') || 0}
+        currencySymbol={currSymbol}
+        members={members}
+        assignedMemberIds={activeAssignItem?.assignedMemberIds || []}
+        onToggleMember={(memberId) => {
+          if (activeAssignItem) handleToggleMember(activeAssignItem.id, memberId);
+        }}
+        onSelectAll={() => {
+          if (activeAssignItem) handleSelectAllFor(activeAssignItem.id);
+        }}
+        onClearToFirst={() => {
+          if (activeAssignItem) handleClearToFirstFor(activeAssignItem.id);
+        }}
+      />
     </AppLayout>
   );
 }
@@ -892,9 +1067,7 @@ export default function SplitBillPage() {
     <Suspense
       fallback={
         <AppLayout>
-          <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
-            <CircularProgress size={36} sx={{ color: '#10B981' }} />
-          </Box>
+          <SplitBillSkeleton />
         </AppLayout>
       }
     >

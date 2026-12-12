@@ -2,21 +2,12 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { ArrowRight, Check, GitFork, Sigma, X } from 'lucide-react';
 import MarketingLayout from '@/components/layout/MarketingLayout';
-import {
-  AutoGraph,
-  Bolt,
-  CheckCircle,
-  AccountTree,
-  ArrowForward,
-  Functions,
-  Savings,
-} from '@mui/icons-material';
 
 export default function DebtSimplificationFeaturePage() {
   return (
     <MarketingLayout>
-      {/* Schema.org TechArticle JSON-LD */}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -24,100 +15,98 @@ export default function DebtSimplificationFeaturePage() {
             '@context': 'https://schema.org',
             '@type': 'TechArticle',
             headline: 'Greedy Directed Acyclic Graph (DAG) Debt Minimization Algorithm',
-            description: 'How Owino FairShare mathematically slashes group payment transfers by up to 90% using greedy net balance matching.',
-            author: {
-              '@type': 'Person',
-              name: 'Vatsal Vadgama',
-              jobTitle: 'Lead Financial Systems Architect',
-            },
+            description:
+              'How Owino FairShare reduces group payment transfers by up to 70% using greedy net balance matching while conserving zero sum.',
             publisher: {
               '@type': 'Organization',
-              name: 'Owino FairShare Inc.',
+              name: 'Owino FairShare',
             },
           }),
         }}
       />
 
       <div className="space-y-12 max-w-4xl mx-auto">
-        {/* Header */}
-        <div className="text-center space-y-4 pt-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-            <AccountTree sx={{ fontSize: 16 }} />
+        <div className="text-center space-y-4 pt-2">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#10B981]/12 border border-[#10B981]/30 px-3.5 py-1 text-xs font-semibold text-[#34D399]">
+            <GitFork className="h-3.5 w-3.5" />
             <span>Algorithmic Core Engine</span>
           </div>
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight">
-            Greedy Debt Minimization. <br />
-            <span className="text-emerald-400">Turn 20 Payments Into Just 3.</span>
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#F5F5F7]">
+            Greedy Debt Minimization.
+            <br />
+            <span className="text-[#A1A1AA]">Cut Transfers by Up to 70%.</span>
           </h1>
-          <p className="text-sm sm:text-base text-slate-400 leading-relaxed max-w-2xl mx-auto">
-            When roommates or travel groups spend together, bilateral debts multiply into a chaotic web.
-            Owino FairShare uses greedy graph optimization to reduce transactions by up to 90% while guaranteeing exact zero net balances.
+          <p className="text-sm sm:text-base text-[#A1A1AA] leading-relaxed max-w-2xl mx-auto">
+            When roommates or travel groups spend together, bilateral IOUs multiply into circular transfers. Owino matches largest debtors with largest creditors while guaranteeing exact zero-sum balance conservation.
           </p>
         </div>
 
-        {/* Visual Graph Before & After */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="rounded-2xl p-6 bg-[#0E121A] border border-rose-500/20 space-y-4">
-            <span className="text-xs font-bold uppercase tracking-wider text-rose-400">Without Minimization (Chaos)</span>
-            <div className="p-4 rounded-xl bg-black/40 font-mono text-xs space-y-2 text-slate-300">
-              <p className="text-rose-400">❌ Alex pays Bob ₹500</p>
-              <p className="text-rose-400">❌ Bob pays Charlie ₹500</p>
-              <p className="text-rose-400">❌ Charlie pays Dave ₹500</p>
-              <p className="text-rose-400">❌ Dave pays Alex ₹200</p>
-              <p className="text-slate-500 border-t border-slate-800 pt-2 font-bold">Total: 4 Bilateral Transactions</p>
+          <div className="rounded-2xl bg-[#0D0D10] border border-[#FB7185]/35 p-6 space-y-4">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#FB7185]">
+              Without Simplification (Pairwise)
+            </span>
+            <div className="p-4 rounded-xl bg-[#141418] text-xs space-y-2 border border-white/[0.08]">
+              <p className="text-[#FDA4AF] flex items-center gap-2"><X className="h-3.5 w-3.5" /> Alex pays Bob ₹500</p>
+              <p className="text-[#FDA4AF] flex items-center gap-2"><X className="h-3.5 w-3.5" /> Bob pays Charlie ₹500</p>
+              <p className="text-[#FDA4AF] flex items-center gap-2"><X className="h-3.5 w-3.5" /> Charlie pays Dave ₹500</p>
+              <p className="text-[#FDA4AF] flex items-center gap-2"><X className="h-3.5 w-3.5" /> Dave pays Alex ₹200</p>
+              <p className="text-[#A1A1AA] border-t border-white/[0.08] pt-2 font-bold">
+                Total: 4 Bilateral Transfers
+              </p>
             </div>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Everyone is transferring money to everyone else. Bank apps get flooded, UPI daily limits get exhausted, and mental fatigue spikes.
+            <p className="text-xs text-[#A1A1AA] leading-relaxed">
+              Overlapping transfers force members to send redundant payments and reconcile multiple banking receipts.
             </p>
           </div>
 
-          <div className="rounded-2xl p-6 bg-[#121620] border border-emerald-500/30 space-y-4 shadow-xl shadow-emerald-500/5">
-            <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">With FairShare Greedy DAG</span>
-            <div className="p-4 rounded-xl bg-black/40 font-mono text-xs space-y-2 text-slate-300">
-              <p className="text-emerald-400 font-bold">✓ Alex pays Charlie ₹300</p>
-              <p className="text-emerald-400 font-bold">✓ Bob is completely settled (₹0)</p>
-              <p className="text-emerald-400 font-bold">✓ Dave is completely settled (₹0)</p>
-              <p className="text-emerald-400 font-bold">✓ Net balance mathematically conserved</p>
-              <p className="text-emerald-400 border-t border-slate-800 pt-2 font-bold">Total: 1 Direct Payment (75% Reduction!)</p>
+          <div className="rounded-2xl bg-[#0D0D10] border border-[#10B981]/40 p-6 space-y-4 shadow-[0_20px_50px_-14px_rgba(16,185,129,0.16)]">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#34D399]">
+              With Owino Greedy DAG
+            </span>
+            <div className="p-4 rounded-xl bg-[#141418] text-xs space-y-2 border border-[#10B981]/25">
+              <p className="text-[#34D399] font-bold flex items-center gap-2"><Check className="h-3.5 w-3.5" /> Alex pays Charlie ₹300</p>
+              <p className="text-[#D4D4D8] flex items-center gap-2"><Check className="h-3.5 w-3.5 text-[#10B981]" /> Bob is already settled (₹0)</p>
+              <p className="text-[#D4D4D8] flex items-center gap-2"><Check className="h-3.5 w-3.5 text-[#10B981]" /> Dave is already settled (₹0)</p>
+              <p className="text-[#D4D4D8] flex items-center gap-2"><Check className="h-3.5 w-3.5 text-[#10B981]" /> Net balance strictly conserved</p>
+              <p className="text-[#F5F5F7] border-t border-white/[0.08] pt-2 font-bold">
+                Total: 1 Direct Payment (75% Reduction)
+              </p>
             </div>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              FairShare computes each member's net stance (Credits - Debits) and pairs the largest debtor with the largest creditor in O(V log V) time.
+            <p className="text-xs text-[#A1A1AA] leading-relaxed">
+              Owino computes each member&apos;s net balance (Credits − Debits) and pairs the largest debtor with the largest creditor.
             </p>
           </div>
         </div>
 
-        {/* How It Works Step-by-Step */}
-        <div className="rounded-2xl p-6 sm:p-8 bg-[#121620] border border-slate-800 space-y-6">
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            <Functions sx={{ color: '#10B981' }} />
-            <span>The Mathematical Invariant</span>
+        <div className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-6 sm:p-8 space-y-5">
+          <h2 className="text-xl font-bold text-[#F5F5F7] flex items-center gap-2">
+            <Sigma className="h-5 w-5 text-[#34D399]" />
+            <span>The Zero-Sum Conservation Invariant</span>
           </h2>
-          <div className="space-y-4 text-xs text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-xs sm:text-sm text-[#B4B4BC] leading-relaxed">
             <p>
-              Across any closed group of $N$ participants, the sum of all net balances must strictly equal zero:
+              Across any group of participants, the sum of all net balances strictly equals zero:
             </p>
-            <div className="p-4 rounded-xl bg-black/50 font-mono text-center text-sm text-emerald-400 border border-slate-800">
-              ∑ (Paid_i - Share_i) = 0
+            <div className="p-4 rounded-xl bg-[#141418] text-center text-sm text-[#34D399] border border-white/[0.08] font-mono font-bold">
+              ∑ (Paid_i − Share_i) ≡ 0
             </div>
             <p>
-              Rather than resolving each bill as an isolated debt edge, FairShare aggregates all debts into a single directed acyclic graph.
-              At any point in time, clicking <strong>"Simplify Debts"</strong> condenses the graph into the minimum possible number of transfers.
+              Instead of settling bills one by one, Owino aggregates all active expenses into net balances and outputs the minimized settlement plan ready for 1-tap UPI QR execution.
             </p>
           </div>
         </div>
 
-        {/* CTA */}
-        <div className="text-center pt-4">
+        <div className="text-center pt-2">
           <Link
             href="/auth/signup"
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/20"
+            className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-[#10B981] hover:bg-[#34D399] text-[#04110B] px-7 text-sm font-bold shadow-[0_0_24px_-4px_rgba(16,185,129,0.45)] transition-colors"
           >
-            <span>Try Debt Simplification Free</span>
-            <ArrowForward sx={{ fontSize: 16 }} />
+            <span>Try Debt Minimization Free</span>
+            <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
       </div>
     </MarketingLayout>
   );
 }
-

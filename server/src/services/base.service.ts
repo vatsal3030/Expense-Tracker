@@ -7,6 +7,7 @@ import rateLimit from 'express-rate-limit';
 import http from 'http';
 import dotenv from 'dotenv';
 import { errorHandler, notFoundHandler } from '../middleware/errorHandler';
+import { resolveCorsOrigin } from '../lib/cors';
 import prisma from '../lib/prisma';
 
 dotenv.config();
@@ -38,7 +39,7 @@ export function createMicroservice(options: MicroserviceOptions): { app: Express
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.use(
     cors({
-      origin: process.env.CLIENT_URL || 'http://localhost:3000',
+      origin: resolveCorsOrigin(),
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: [

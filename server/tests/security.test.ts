@@ -6,6 +6,8 @@ import { authRouter } from '../src/routes/auth.routes';
 import { fxRouter } from '../src/routes/fx.routes';
 import { adminRouter } from '../src/routes/admin.routes';
 import { recurringRouter } from '../src/routes/recurring.routes';
+import { groupRouter } from '../src/routes/group.routes';
+import { settlementRouter } from '../src/routes/settlement.routes';
 import { notFoundHandler, errorHandler } from '../src/middleware/errorHandler';
 
 describe('Security Suite: Hardened Endpoints & Authorization Rules', () => {
@@ -20,6 +22,8 @@ describe('Security Suite: Hardened Endpoints & Authorization Rules', () => {
     app.use('/api/fx', fxRouter);
     app.use('/api/admin', adminRouter);
     app.use('/api/recurring', recurringRouter);
+    app.use('/api/groups', groupRouter);
+    app.use('/api/settlements', settlementRouter);
 
     app.use(notFoundHandler);
     app.use(errorHandler);
@@ -72,5 +76,28 @@ describe('Security Suite: Hardened Endpoints & Authorization Rules', () => {
       headers: { 'Content-Type': 'application/json' },
     });
     assert.equal(res.status, 401);
+  });
+
+  it('5. /api/settlements rejects unauthenticated requests with 401', async () => {
+    const res = await fetch(`${baseUrl}/api/settlements`);
+    assert.equal(res.status, 401);
+    const json = await res.json() as { success: boolean; error: string };
+    assert.equal(json.success, false);
+    assert.ok(json.error.includes('Authentication required'));
+  });
+
+  it('6. /api/groups rejects unauthenticated requests with 401', async () => {
+    const res = await fetch(`${baseUrl}/api/groups`);
+    assert.equal(res.status, 401);
+    const json = await res.json() as { success: boolean; error: string };
+    assert.equal(json.success, false);
+    assert.ok(json.error.includes('Authentication required'));
+  });
+
+  it('7. /api/groups/public/:id returns 404 for non-existent public group preview', async () => {
+    const res = await fetch(`${baseUrl}/api/groups/public/non-existent-group-id`);
+    assert.equal(res.status, 404);
+    const json = await res.json() as { success: boolean };
+    assert.equal(json.success, false);
   });
 });

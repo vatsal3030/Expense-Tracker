@@ -47,8 +47,6 @@ export default function BrandLoader({
     return () => clearTimeout(stallTimer);
   }, []);
 
-  if (!mounted) return null;
-
   const currentPhase = PHASE_PROGRESS[phase] || PHASE_PROGRESS.session;
   const displayStatus = statusText || (isStalled ? 'Taking longer than usual…' : currentPhase.label);
   const progressPct = error ? 100 : currentPhase.progress;
@@ -70,7 +68,7 @@ export default function BrandLoader({
           >
             <defs>
               <linearGradient id="owinoLoaderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#34D399" />
+                <stop offset="0%" stopColor="#FFFFFF" />
                 <stop offset="100%" stopColor="#8B93FF" />
               </linearGradient>
             </defs>
@@ -112,7 +110,7 @@ export default function BrandLoader({
           <h2 className="text-xl font-bold tracking-tight text-white">Owino</h2>
           <p
             className={`text-[13px] font-medium transition-colors duration-200 ${
-              error ? 'text-rose-400' : 'text-slate-400'
+              error ? 'text-rose-400' : 'text-[#A1A1AA]'
             }`}
           >
             {error ? "Couldn't load your data" : displayStatus}
@@ -123,7 +121,7 @@ export default function BrandLoader({
         <div className="w-[180px] h-[3px] rounded-full bg-white/10 overflow-hidden">
           <div
             className={`h-full transition-all duration-500 ease-out rounded-full ${
-              error ? 'bg-rose-500' : 'bg-gradient-to-r from-[#34D399] to-[#8B93FF]'
+              error ? 'bg-rose-500' : 'bg-gradient-to-r from-[#10B981] to-[#34D399]'
             }`}
             style={{ width: `${progressPct}%` }}
           />
@@ -131,8 +129,8 @@ export default function BrandLoader({
 
         {/* Secure Connection Badge (Render ONLY if window.isSecureContext) */}
         {isSecure && !error && !isStalled && (
-          <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-slate-500 pt-1">
-            <Lock className="w-3.5 h-3.5 text-emerald-400" />
+          <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-[#71717A] pt-1">
+            <Lock className="w-3.5 h-3.5 text-[#34D399]" />
             <span>Secure connection</span>
           </div>
         )}
@@ -145,7 +143,7 @@ export default function BrandLoader({
                 if (onRetry) onRetry();
                 else window.location.reload();
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/15 text-slate-200 border border-white/10 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/15 text-[#F5F5F7] border border-white/10 transition-colors"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Retry</span>
@@ -165,6 +163,10 @@ export default function BrandLoader({
       </div>
     </div>
   );
+
+  if (!mounted || typeof document === 'undefined') {
+    return content;
+  }
 
   const target = document.getElementById('overlay-root') || document.body;
   return createPortal(content, target);

@@ -1,19 +1,19 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
-  ArrowBack,
-  Print,
-  Share,
+  ArrowLeft,
+  BookOpen,
   Check,
-  MenuBook,
-  KeyboardArrowDown,
-  KeyboardArrowUp,
+  ChevronDown,
+  ChevronUp,
+  HelpCircle,
+  Printer,
+  Scale,
+  Share2,
   Shield,
-  Gavel,
-  HelpOutlined,
-} from '@mui/icons-material';
+} from 'lucide-react';
 import SmoothScroll from '@/components/animation/SmoothScroll';
 
 export interface TocItem {
@@ -50,7 +50,6 @@ export default function DocumentLayout({
   const [mobileTocOpen, setMobileTocOpen] = useState(false);
   const isScrollingRef = useRef(false);
 
-  // ScrollSpy to track active heading in view
   useEffect(() => {
     const handleScroll = () => {
       if (isScrollingRef.current) return;
@@ -89,8 +88,8 @@ export default function DocumentLayout({
   };
 
   const handleCopyLink = () => {
-    if (typeof window !== 'undefined') {
-      navigator.clipboard.writeText(window.location.href);
+    if (typeof window !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(window.location.href).catch(() => {});
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     }
@@ -103,76 +102,81 @@ export default function DocumentLayout({
   };
 
   return (
-    <div className="min-h-screen bg-[#0A0D14] text-slate-100 flex flex-col font-sans selection:bg-emerald-500/30 selection:text-emerald-200">
+    <div className="min-h-screen bg-[#060608] text-[#F5F5F7] flex flex-col font-sans">
       <SmoothScroll />
+
       {/* Top Utility Nav */}
-      <header className="sticky top-0 z-40 bg-[#0A0D14]/90 backdrop-blur-md border-b border-slate-800/80 px-4 sm:px-8 py-3 print:hidden">
+      <header className="sticky top-0 z-40 bg-[#060608]/90 backdrop-blur-xl border-b border-white/[0.08] px-4 sm:px-8 py-3 print:hidden">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-white transition-colors bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-lg border border-white/5"
+              className="inline-flex min-h-[38px] items-center gap-1.5 text-xs font-semibold text-[#A1A1AA] hover:text-[#F5F5F7] transition-colors bg-[#141418] hover:bg-[#1B1B21] px-3 py-1.5 rounded-xl border border-white/[0.09]"
             >
-              <ArrowBack sx={{ fontSize: 15 }} />
+              <ArrowLeft className="h-3.5 w-3.5" />
               <span>Back to Dashboard</span>
             </Link>
 
-            <div className="h-4 w-px bg-slate-800 hidden sm:block" />
+            <div className="h-4 w-px bg-white/[0.10] hidden sm:block" />
 
-            {/* Document Switcher Tabs */}
-            <nav className="hidden sm:flex items-center gap-1 text-xs">
+            <nav className="hidden sm:flex items-center gap-1.5 text-xs">
               <Link
                 href="/privacy"
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium transition-all ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-medium transition-colors ${
                   activeDocument === 'privacy'
-                    ? 'bg-emerald-500/15 text-emerald-300 font-semibold border border-emerald-500/30'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+                    ? 'bg-[#10B981]/14 text-[#34D399] font-semibold border border-[#10B981]/30'
+                    : 'text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.05]'
                 }`}
               >
-                <Shield sx={{ fontSize: 14 }} />
+                <Shield className="h-3.5 w-3.5" />
                 <span>Privacy Policy</span>
               </Link>
               <Link
                 href="/terms"
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium transition-all ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-medium transition-colors ${
                   activeDocument === 'terms'
-                    ? 'bg-emerald-500/15 text-emerald-300 font-semibold border border-emerald-500/30'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+                    ? 'bg-[#10B981]/14 text-[#34D399] font-semibold border border-[#10B981]/30'
+                    : 'text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.05]'
                 }`}
               >
-                <Gavel sx={{ fontSize: 14 }} />
+                <Scale className="h-3.5 w-3.5" />
                 <span>Terms of Service</span>
               </Link>
               <Link
                 href="/faq"
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium transition-all ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-medium transition-colors ${
                   activeDocument === 'faq'
-                    ? 'bg-emerald-500/15 text-emerald-300 font-semibold border border-emerald-500/30'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+                    ? 'bg-[#10B981]/14 text-[#34D399] font-semibold border border-[#10B981]/30'
+                    : 'text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.05]'
                 }`}
               >
-                <HelpOutlined sx={{ fontSize: 14 }} />
-                <span>Help & FAQ</span>
+                <HelpCircle className="h-3.5 w-3.5" />
+                <span>Help &amp; FAQ</span>
               </Link>
             </nav>
           </div>
 
-          {/* Quick Document Actions */}
           <div className="flex items-center gap-2">
             <button
+              type="button"
               onClick={handleCopyLink}
               title="Copy link to document"
-              className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/5 transition-all"
+              className="inline-flex min-h-[38px] items-center gap-1.5 text-xs text-[#A1A1AA] hover:text-[#F5F5F7] px-3 py-1.5 rounded-xl bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.09] transition-colors cursor-pointer"
             >
-              {copied ? <Check sx={{ fontSize: 14, color: '#10B981' }} /> : <Share sx={{ fontSize: 14 }} />}
+              {copied ? (
+                <Check className="h-3.5 w-3.5 text-[#34D399]" />
+              ) : (
+                <Share2 className="h-3.5 w-3.5" />
+              )}
               <span className="hidden md:inline">{copied ? 'Link Copied' : 'Share'}</span>
             </button>
             <button
+              type="button"
               onClick={handlePrint}
               title="Print document or save as PDF"
-              className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/5 transition-all"
+              className="inline-flex min-h-[38px] items-center gap-1.5 text-xs text-[#A1A1AA] hover:text-[#F5F5F7] px-3 py-1.5 rounded-xl bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.09] transition-colors cursor-pointer"
             >
-              <Print sx={{ fontSize: 14 }} />
+              <Printer className="h-3.5 w-3.5" />
               <span className="hidden md:inline">Print / PDF</span>
             </button>
           </div>
@@ -181,37 +185,36 @@ export default function DocumentLayout({
 
       {/* Main Document Body */}
       <div className="max-w-7xl mx-auto w-full px-4 sm:px-8 py-8 sm:py-12 flex-1">
-        {/* Document Header */}
-        <div className="mb-10 sm:mb-14 border-b border-slate-800 pb-8">
-          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-semibold uppercase tracking-wider mb-3">
-            <MenuBook sx={{ fontSize: 14 }} />
+        <div className="mb-10 sm:mb-12 border-b border-white/[0.09] pb-8">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#10B981]/12 text-[#34D399] border border-[#10B981]/30 text-xs font-semibold uppercase tracking-wider mb-3">
+            <BookOpen className="h-3.5 w-3.5" />
             <span>{documentCategory}</span>
           </div>
 
-          <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-white mb-3">
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-[#F5F5F7] mb-3 font-heading">
             {title}
           </h1>
 
-          <p className="text-sm sm:text-base text-slate-400 max-w-3xl leading-relaxed mb-5">
+          <p className="text-sm sm:text-base text-[#B4B4BC] max-w-3xl leading-relaxed mb-5">
             {description}
           </p>
 
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-mono text-slate-500">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-mono text-[#8A8A94]">
             <div>
-              <span className="text-slate-600">Effective:</span>{' '}
-              <span className="text-slate-400 font-semibold">{effectiveDate}</span>
+              <span className="text-[#71717A]">Effective:</span>{' '}
+              <span className="text-[#D4D4D8] font-semibold">{effectiveDate}</span>
             </div>
             <div>
-              <span className="text-slate-600">Last Reviewed:</span>{' '}
-              <span className="text-slate-400 font-semibold">{lastUpdated}</span>
+              <span className="text-[#71717A]">Last Reviewed:</span>{' '}
+              <span className="text-[#D4D4D8] font-semibold">{lastUpdated}</span>
             </div>
             <div>
-              <span className="text-slate-600">Document Version:</span>{' '}
-              <span className="text-slate-400 font-semibold">v{version}</span>
+              <span className="text-[#71717A]">Document Version:</span>{' '}
+              <span className="text-[#D4D4D8] font-semibold">v{version}</span>
             </div>
             <div>
-              <span className="text-slate-600">Jurisdiction:</span>{' '}
-              <span className="text-slate-400 font-semibold">Bengaluru, Karnataka, India</span>
+              <span className="text-[#71717A]">Jurisdiction:</span>{' '}
+              <span className="text-[#D4D4D8] font-semibold">Bengaluru, Karnataka, India</span>
             </div>
           </div>
         </div>
@@ -219,27 +222,28 @@ export default function DocumentLayout({
         {/* Mobile Collapsible TOC */}
         <div className="lg:hidden mb-8 print:hidden">
           <button
-            onClick={() => setMobileTocOpen(!mobileTocOpen)}
-            className="w-full flex items-center justify-between px-4 py-3 bg-[#121620] border border-slate-800 rounded-xl text-xs font-bold text-slate-300"
+            type="button"
+            onClick={() => setMobileTocOpen((prev) => !prev)}
+            className="w-full min-h-[44px] flex items-center justify-between px-4 py-3 bg-[#0D0D10] border border-white/[0.09] rounded-xl text-xs font-bold text-[#F5F5F7] cursor-pointer"
           >
             <span className="flex items-center gap-2">
-              <MenuBook sx={{ fontSize: 16, color: '#10B981' }} />
+              <BookOpen className="h-4 w-4 text-[#34D399]" />
               <span>On This Page ({toc.length} sections)</span>
             </span>
-            {mobileTocOpen ? <KeyboardArrowUp sx={{ fontSize: 18 }} /> : <KeyboardArrowDown sx={{ fontSize: 18 }} />}
+            {mobileTocOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
           </button>
 
           {mobileTocOpen && (
-            <div className="mt-2 p-3 bg-[#121620] border border-slate-800 rounded-xl max-h-72 overflow-y-auto space-y-1">
+            <div className="mt-2 p-3 bg-[#0D0D10] border border-white/[0.09] rounded-xl max-h-72 overflow-y-auto space-y-1">
               {toc.map((item) => (
                 <a
                   key={item.id}
                   href={`#${item.id}`}
                   onClick={(e) => handleTocClick(e, item.id)}
-                  className={`block text-xs py-1.5 px-2.5 rounded-lg transition-colors ${
+                  className={`block text-xs py-2 px-3 rounded-lg transition-colors ${
                     activeSection === item.id
-                      ? 'bg-emerald-500/15 text-emerald-300 font-semibold'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+                      ? 'bg-[#10B981]/14 text-[#34D399] font-semibold'
+                      : 'text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.05]'
                   }`}
                 >
                   {item.title}
@@ -251,12 +255,11 @@ export default function DocumentLayout({
 
         {/* Two-Column Grid: TOC + Reading Column */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-          {/* Left Column: Sticky Table of Contents (Desktop) */}
-          <aside className="hidden lg:block lg:col-span-4 sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pr-4 scrollbar-thin scrollbar-thumb-slate-800 print:hidden">
-            <div className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 px-3">
+          <aside className="hidden lg:block lg:col-span-4 sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pr-4 print:hidden">
+            <div className="text-xs font-bold uppercase tracking-wider text-[#8A8A94] mb-3 px-3 font-heading">
               Table of Contents
             </div>
-            <nav className="space-y-0.5 border-l border-slate-800/80 pl-2">
+            <nav className="space-y-0.5 border-l border-white/[0.09] pl-2">
               {toc.map((item) => {
                 const isActive = activeSection === item.id;
                 return (
@@ -264,10 +267,10 @@ export default function DocumentLayout({
                     key={item.id}
                     href={`#${item.id}`}
                     onClick={(e) => handleTocClick(e, item.id)}
-                    className={`block text-xs py-1.5 px-3 rounded-md transition-all leading-normal ${
+                    className={`block text-xs py-1.5 px-3 rounded-lg transition-colors leading-normal ${
                       isActive
-                        ? 'text-emerald-400 font-bold bg-emerald-500/10 border-l-2 -ml-2.5 border-emerald-500'
-                        : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+                        ? 'text-[#34D399] font-bold bg-[#10B981]/10 border-l-2 -ml-2.5 border-[#10B981]'
+                        : 'text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.04]'
                     }`}
                   >
                     {item.title}
@@ -276,64 +279,62 @@ export default function DocumentLayout({
               })}
             </nav>
 
-            {/* Related Policies Box */}
-            <div className="mt-8 p-3.5 bg-[#121620]/60 border border-slate-800 rounded-xl text-xs space-y-2.5">
-              <div className="font-bold text-slate-300">Related Legal Docs</div>
-              <ul className="space-y-1.5 text-slate-400 text-[11.5px]">
+            <div className="mt-8 p-4 bg-[#0D0D10] border border-white/[0.09] rounded-xl text-xs space-y-2.5">
+              <div className="font-bold text-[#F5F5F7] font-heading">Related Legal Docs</div>
+              <ul className="space-y-2 text-[#A1A1AA] text-xs">
                 <li>
-                  <Link href="/privacy" className="hover:text-emerald-400 transition-colors flex items-center gap-1.5">
+                  <Link href="/privacy" className="hover:text-[#34D399] transition-colors flex items-center gap-1.5">
                     <span>→</span> Privacy Policy (DPDP Act)
                   </Link>
                 </li>
                 <li>
-                  <Link href="/terms" className="hover:text-emerald-400 transition-colors flex items-center gap-1.5">
+                  <Link href="/terms" className="hover:text-[#34D399] transition-colors flex items-center gap-1.5">
                     <span>→</span> Terms of Service
                   </Link>
                 </li>
                 <li>
-                  <Link href="/faq" className="hover:text-emerald-400 transition-colors flex items-center gap-1.5">
-                    <span>→</span> Security & Trust FAQs
+                  <Link href="/faq" className="hover:text-[#34D399] transition-colors flex items-center gap-1.5">
+                    <span>→</span> Security &amp; Trust FAQs
                   </Link>
                 </li>
               </ul>
             </div>
           </aside>
 
-          {/* Right Column: Main Reading Document */}
-          <main className="lg:col-span-8 max-w-[760px] w-full text-slate-300 leading-relaxed space-y-10 text-[15.5px] print:text-black print:max-w-none">
+          <main className="lg:col-span-8 max-w-[760px] w-full text-[#B4B4BC] leading-relaxed space-y-10 text-[15px] print:text-black print:max-w-none">
             {children}
           </main>
         </div>
       </div>
 
       {/* Document Footer */}
-      <footer className="border-t border-slate-800/80 bg-[#07090E] px-4 sm:px-8 py-10 mt-16 print:border-black">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6 text-xs text-slate-500">
+      <footer className="border-t border-white/[0.08] bg-[#0D0D10] px-4 sm:px-8 py-10 mt-16 print:border-black">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6 text-xs text-[#8A8A94]">
           <div className="space-y-1 text-center md:text-left">
-            <p className="font-bold text-slate-400">Owino FairShare Technologies Private Limited</p>
-            <p>Corporate Identity & Ledger Transparency • FinTech Innovation Center, Bengaluru 560034</p>
+            <p className="font-bold text-[#F5F5F7]">Owino Technologies Private Limited</p>
+            <p>Corporate Identity &amp; Ledger Transparency • FinTech Innovation Center, Bengaluru 560034</p>
             <p>
-              Statutory Grievance & Legal Inquiries:{' '}
-              <a href="mailto:support@fairshare.io" className="text-emerald-500 hover:underline">
-                support@fairshare.io
+              Statutory Grievance &amp; Legal Inquiries:{' '}
+              <a href="mailto:support@owino.app" className="text-[#34D399] hover:underline">
+                support@owino.app
               </a>
             </p>
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-4 text-xs font-medium">
-            <Link href="/privacy" className="hover:text-emerald-400 transition-colors">
+            <Link href="/privacy" className="hover:text-[#F5F5F7] transition-colors">
               Privacy Policy
             </Link>
             <span>•</span>
-            <Link href="/terms" className="hover:text-emerald-400 transition-colors">
+            <Link href="/terms" className="hover:text-[#F5F5F7] transition-colors">
               Terms of Service
             </Link>
             <span>•</span>
-            <Link href="/faq" className="hover:text-emerald-400 transition-colors">
+            <Link href="/faq" className="hover:text-[#F5F5F7] transition-colors">
               FAQ
             </Link>
             <span>•</span>
-            <Link href="/dashboard" className="text-emerald-400 font-bold hover:underline">
+            <Link href="/dashboard" className="text-[#34D399] font-bold hover:underline">
               Return to App
             </Link>
           </div>

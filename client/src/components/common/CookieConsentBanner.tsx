@@ -2,22 +2,20 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Box, Button, Typography, useTheme } from '@mui/material';
+import { Button } from '@/components/ui/button';
 
 export default function CookieConsentBanner() {
-  const theme = useTheme();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     try {
       const consent = localStorage.getItem('fairshare_cookie_consent');
       if (!consent) {
-        // Small delay so it appears smoothly after initial paint
-        const timer = setTimeout(() => setVisible(true), 800);
+        const timer = setTimeout(() => setVisible(true), 600);
         return () => clearTimeout(timer);
       }
     } catch {
-      // localStorage may fail in private windows
+      // localStorage may be unavailable in restricted contexts
     }
   }, []);
 
@@ -25,131 +23,51 @@ export default function CookieConsentBanner() {
     try {
       localStorage.setItem('fairshare_cookie_consent', status);
     } catch {
-      // Ignore storage errors
+      // Ignore storage errors cleanly
     }
     setVisible(false);
   };
 
   if (!visible) return null;
 
-  const isLight = theme.palette.mode === 'light';
-
   return (
-    <Box
+    <div
       role="region"
       aria-label="Cookie consent banner"
-      sx={{
-        position: 'fixed',
-        bottom: 0,
-        left: 0,
-        right: 0,
-        zIndex: 1400,
-        px: { xs: 2, sm: 3, md: 4 },
-        py: { xs: 1.75, sm: 1.5 },
-        background: isLight
-          ? 'linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 250, 252, 0.98) 100%)'
-          : 'linear-gradient(180deg, rgba(13, 19, 33, 0.95) 0%, rgba(9, 13, 23, 0.98) 100%)',
-        backdropFilter: 'blur(20px)',
-        WebkitBackdropFilter: 'blur(20px)',
-        borderTop: `1px solid ${isLight ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.10)'}`,
-        boxShadow: isLight
-          ? '0 -8px 30px rgba(0, 0, 0, 0.06)'
-          : '0 -10px 40px rgba(0, 0, 0, 0.60)',
-        display: 'flex',
-        flexDirection: { xs: 'column', sm: 'row' },
-        alignItems: { xs: 'flex-start', sm: 'center' },
-        justifyContent: 'space-between',
-        gap: { xs: 1.5, sm: 2 },
-        animation: 'slideUpBanner 0.35s cubic-bezier(0.16, 1, 0.3, 1)',
-        '@keyframes slideUpBanner': {
-          from: { transform: 'translateY(100%)', opacity: 0 },
-          to: { transform: 'translateY(0)', opacity: 1 },
-        },
-      }}
+      className="fixed bottom-0 inset-x-0 z-50 border-t border-white/[0.10] bg-[#0D0D10]/95 backdrop-blur-xl px-4 sm:px-6 lg:px-8 py-3.5 shadow-[0_-14px_40px_rgba(0,0,0,0.78)]"
     >
-      <Typography
-        variant="body2"
-        sx={{
-          color: isLight ? '#334155' : '#94A3B8',
-          fontSize: { xs: '0.815rem', sm: '0.875rem' },
-          lineHeight: 1.55,
-          fontWeight: 400,
-          flex: 1,
-        }}
-      >
-        We use cookies and essential local storage to keep your session secure, remember preferences, and analyze platform usage to provide the best expense-tracking experience.{' '}
-        <Link
-          href="/privacy"
-          style={{
-            color: isLight ? '#059669' : '#10B981',
-            textDecoration: 'underline',
-            fontWeight: 500,
-          }}
-        >
-          Privacy Policy
-        </Link>
-      </Typography>
+      <div className="max-w-[1220px] mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <p className="text-xs sm:text-[13px] text-[#A1A1AA] leading-relaxed flex-1">
+          We use essential cookies and local storage to keep your session secure and preserve preferences.{' '}
+          <Link
+            href="/privacy"
+            className="font-medium text-[#34D399] underline underline-offset-4 hover:text-[#10B981]"
+          >
+            Privacy Policy
+          </Link>
+        </p>
 
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 1.25,
-          flexShrink: 0,
-          width: { xs: '100%', sm: 'auto' },
-          justifyContent: { xs: 'flex-end', sm: 'flex-end' },
-        }}
-      >
-        <Button
-          onClick={() => handleConsent('declined')}
-          variant="outlined"
-          size="small"
-          sx={{
-            textTransform: 'none',
-            fontSize: '0.84rem',
-            fontWeight: 600,
-            borderRadius: '9999px',
-            px: 2.25,
-            py: 0.65,
-            color: isLight ? '#475569' : '#CBD5E1',
-            borderColor: isLight ? 'rgba(0, 0, 0, 0.15)' : 'rgba(255, 255, 255, 0.18)',
-            bgcolor: isLight ? 'rgba(0, 0, 0, 0.02)' : 'rgba(255, 255, 255, 0.03)',
-            '&:hover': {
-              borderColor: isLight ? 'rgba(0, 0, 0, 0.3)' : 'rgba(255, 255, 255, 0.35)',
-              bgcolor: isLight ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.08)',
-            },
-          }}
-        >
-          Decline
-        </Button>
-
-        <Button
-          onClick={() => handleConsent('accepted')}
-          variant="contained"
-          size="small"
-          sx={{
-            textTransform: 'none',
-            fontSize: '0.84rem',
-            fontWeight: 600,
-            borderRadius: '9999px',
-            px: 2.75,
-            py: 0.65,
-            color: '#FFFFFF',
-            bgcolor: isLight ? '#059669' : '#10B981',
-            boxShadow: isLight
-              ? '0 2px 8px rgba(5, 150, 105, 0.25)'
-              : '0 2px 12px rgba(16, 185, 129, 0.35)',
-            '&:hover': {
-              bgcolor: isLight ? '#047857' : '#059669',
-              boxShadow: isLight
-                ? '0 4px 14px rgba(5, 150, 105, 0.35)'
-                : '0 4px 18px rgba(16, 185, 129, 0.45)',
-            },
-          }}
-        >
-          Accept
-        </Button>
-      </Box>
-    </Box>
+        <div className="flex items-center justify-end gap-2 shrink-0">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => handleConsent('declined')}
+            className="rounded-full px-4"
+          >
+            Decline
+          </Button>
+          <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            onClick={() => handleConsent('accepted')}
+            className="rounded-full px-5"
+          >
+            Accept
+          </Button>
+        </div>
+      </div>
+    </div>
   );
 }

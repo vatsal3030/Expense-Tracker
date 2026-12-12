@@ -4,7 +4,7 @@ import { validate } from '../middleware/validate';
 import { z } from 'zod';
 import prisma from '../lib/prisma';
 import { Prisma } from '@prisma/client';
-import appCache from '../lib/cache';
+import appCache, { bumpUserVersion } from '../lib/cache';
 import { emitToUser, emitToGroup, emitToUsers } from '../lib/socket';
 import { invalidateAndPrecomputeSimplifiedBalances } from './settlement.routes';
 
@@ -62,6 +62,27 @@ expenseRouter.post(
       const actualPaidBy = paidById && paidById.trim() !== '' ? paidById : req.user!.id;
       const rawSplits = (splits && splits.length > 0) ? splits : [{ userId: actualPaidBy, amount }];
 
+      // Validate split participant uniqueness
+      if (rawSplits.length > 0) {
+        const participantIds = rawSplits.map((s: any) => s.userId);
+        if (new Set(participantIds).size !== participantIds.length) {
+          res.status(400).json({ success: false, error: 'Duplicate user in split participants.' });
+          return;
+        }
+      }
+
+      // Validate percentage split sums to 100%
+      if (splitType === 'PERCENTAGE' && splits && splits.length > 0) {
+        const totalPct = splits.reduce((sum: number, s: any) => sum + (Number(s.percentage) || 0), 0);
+        if (Math.abs(totalPct - 100) > 0.05) {
+          res.status(400).json({
+            success: false,
+            error: `Split percentages must sum to 100% (currently ${totalPct.toFixed(2)}%).`,
+          });
+          return;
+        }
+      }
+
       // Resolve user IDs in splits (map Supabase ID to internal Postgres ID if needed)
       const inputUserIds = Array.from(new Set([actualPaidBy, ...rawSplits.map((s: any) => s.userId)]));
       const dbUsers = await prisma.user.findMany({
@@ -113,7 +134,13 @@ expenseRouter.post(
       }
 
       // Calculate shares based on split type
-      const calculatedShares = calculateShares(splitType, amount, resolvedSplits);
+      let calculatedShares: Array<{ userId: string; amount: number }>;
+      try {
+        calculatedShares = calculateShares(splitType, amount, resolvedSplits);
+      } catch (err: any) {
+        res.status(400).json({ success: false, error: err.message || 'Invalid split configuration.' });
+        return;
+      }
 
       // Validate total shares equal the expense amount
       const totalShares = calculatedShares.reduce((sum, s) => sum + s.amount, 0);
@@ -157,17 +184,6 @@ expenseRouter.post(
           paidBy: { select: { id: true, name: true, avatarUrl: true, username: true } },
           shares: { include: { user: { select: { id: true, name: true, avatarUrl: true, username: true } } } },
           group: { select: { id: true, name: true } },
-        },
-      });
-
-      // Activity log
-      await prisma.activity.create({
-        data: {
-          userId: req.user!.id,
-          groupId: groupId || null,
-          expenseId: expense.id,
-          type: 'EXPENSE_CREATED',
-          message: `added "${effectiveDescription}" — ₹${amount.toFixed(2)}`,
         },
       });
 
@@ -254,6 +270,7 @@ expenseRouter.post(
 
       // Materialized balance maintenance: precompute simplified debts in background (0ms reads)
       invalidateAndPrecomputeSimplifiedBalances(allInvolvedUsers);
+      bumpUserVersion(allInvolvedUsers);
 
       appCache.set(`idempotent:${idempotencyKey}`, expense, 8000);
       res.status(201).json({ success: true, data: expense });
@@ -488,8 +505,48 @@ expenseRouter.put(
       const effectiveAmount = amount ? Number(amount) : Number(existing.amount);
 
       if (splits && splits.length > 0) {
+        // Validate split participant uniqueness
+        const participantIds = splits.map((s: any) => s.userId);
+        if (new Set(participantIds).size !== participantIds.length) {
+          res.status(400).json({ success: false, error: 'Duplicate user in split participants.' });
+          return;
+        }
+
         const effectiveSplitType = splitType || existing.splitType;
-        const calculatedShares = calculateShares(effectiveSplitType, effectiveAmount, splits);
+
+        // Validate percentage splits sum to 100%
+        if (effectiveSplitType === 'PERCENTAGE') {
+          const totalPct = splits.reduce((sum: number, s: any) => sum + (Number(s.percentage) || 0), 0);
+          if (Math.abs(totalPct - 100) > 0.05) {
+            res.status(400).json({
+              success: false,
+              error: `Split percentages must sum to 100% (currently ${totalPct.toFixed(2)}%).`,
+            });
+            return;
+          }
+        }
+
+        // Validate all split participants are members if this is a group expense
+        if (existing.groupId) {
+          const groupMembers = await prisma.groupMember.findMany({
+            where: { groupId: existing.groupId },
+            select: { userId: true },
+          });
+          const memberIdSet = new Set(groupMembers.map((m) => m.userId));
+          const invalidSplitMembers = splits.filter((s: any) => !memberIdSet.has(s.userId));
+          if (invalidSplitMembers.length > 0) {
+            res.status(400).json({ success: false, error: 'All split participants must be active group members.' });
+            return;
+          }
+        }
+
+        let calculatedShares: Array<{ userId: string; amount: number }>;
+        try {
+          calculatedShares = calculateShares(effectiveSplitType, effectiveAmount, splits);
+        } catch (err: any) {
+          res.status(400).json({ success: false, error: err.message || 'Invalid split configuration.' });
+          return;
+        }
 
         const totalShares = calculatedShares.reduce((sum, s) => sum + s.amount, 0);
         if (Math.abs(totalShares - effectiveAmount) > 0.05) {
@@ -626,6 +683,7 @@ expenseRouter.put(
 
       // Materialized balance maintenance: precompute simplified debts in background (0ms reads)
       invalidateAndPrecomputeSimplifiedBalances(allInvolvedUsers);
+      bumpUserVersion(allInvolvedUsers);
 
       res.json({ success: true, data: updated });
     } catch (error: any) {
@@ -718,6 +776,7 @@ expenseRouter.delete('/:id', async (req: AuthenticatedRequest, res: Response): P
 
     // Materialized balance maintenance: precompute simplified debts in background (0ms reads)
     invalidateAndPrecomputeSimplifiedBalances(allInvolvedUsers);
+    bumpUserVersion(allInvolvedUsers);
 
     res.json({ success: true, message: 'Expense deleted successfully.' });
   } catch (error: any) {
@@ -850,10 +909,16 @@ function calculateShares(
       const count = splits.length || 1;
       const totalAdj = splits.reduce((acc, s) => acc + (s.adjustment || 0), 0);
       const baseShare = (totalAmount - totalAdj) / count;
-      const calculated = splits.map((s) => ({
-        userId: s.userId,
-        amount: Math.max(0, round2(baseShare + (s.adjustment || 0))),
-      }));
+      const calculated = splits.map((s) => {
+        const amt = round2(baseShare + (s.adjustment || 0));
+        if (amt < 0) {
+          throw new Error('Adjustment causes a negative share amount for participant.');
+        }
+        return {
+          userId: s.userId,
+          amount: amt,
+        };
+      });
       const sum = round2(calculated.reduce((acc, curr) => acc + curr.amount, 0));
       const diff = round2(totalAmount - sum);
       if (diff !== 0 && calculated.length > 0) {

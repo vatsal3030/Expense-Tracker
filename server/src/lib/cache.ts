@@ -251,5 +251,25 @@ class MultiTierCache {
   }
 }
 
+// User Data Versioning for sub-millisecond Fast 304 ETags (Phase C3)
+const userVersionStore = new Map<string, number>();
+
+export function getUserVersion(userId: string): number {
+  return userVersionStore.get(userId) || 1;
+}
+
+export function bumpUserVersion(userIds: string | string[]): void {
+  const ids = Array.isArray(userIds) ? userIds : [userIds];
+  const nextVer = Date.now();
+  for (const id of ids) {
+    if (!id) continue;
+    userVersionStore.set(id, nextVer);
+    appCache.delete(`dashboard:overview:${id}`);
+    appCache.delete(`dashboard:summary:${id}`);
+    appCache.delete(`dashboard:trend:${id}`);
+    appCache.delete(`dashboard:daily-pulse:${id}`);
+  }
+}
+
 export const appCache = new MultiTierCache();
 export default appCache;

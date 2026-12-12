@@ -2,16 +2,8 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { ChevronDown, HelpCircle } from 'lucide-react';
 import MarketingLayout from '@/components/layout/MarketingLayout';
-import {
-  HelpOutlined,
-  ExpandMore,
-  CheckCircle,
-  Bolt,
-  QrCode,
-  Security,
-  ArrowForward,
-} from '@mui/icons-material';
 
 interface FaqItem {
   q: string;
@@ -19,67 +11,75 @@ interface FaqItem {
   category: string;
 }
 
-export default function FaqPage() {
-  const faqs: FaqItem[] = [
-    {
-      q: 'Is Owino FairShare really 100% free with no hidden charges?',
-      a: 'Yes, completely. All core functionality — creating unlimited groups, adding unlimited expenses with zero daily caps, running greedy debt minimization, generating dynamic UPI QR codes, receipt OCR scanning, and 1-click Splitwise CSV importing — is 100% free with zero advertisements.',
-      category: 'Pricing & Limits',
-    },
-    {
-      q: 'How does Greedy Debt Simplification work?',
-      a: 'FairShare models all multi-party debts as a Directed Acyclic Graph (DAG). It calculates each participant’s net financial position (Credits - Debits). The algorithm iteratively matches the largest debtor with the largest creditor until all balances reach zero. This slashes the total number of required payments by up to 90% while guaranteeing exact financial conservation.',
-      category: 'Algorithm & Math',
-    },
-    {
-      q: 'How does Owino FairShare compare to Splitwise in 2026?',
-      a: 'Splitwise now restricts free users to 3 expenses per day, introduces 10-second wait countdowns, shows full-screen ads, and paywalls debt simplification behind Splitwise Pro ($4.99/mo). Owino FairShare provides unlimited daily expenses, instant debt simplification, dynamic UPI QR settlements, zero ads, and zero countdown timers completely free.',
-      category: 'Comparison',
-    },
-    {
-      q: 'How do I migrate my existing groups and history from Splitwise?',
-      a: 'Simply export your group as a CSV file from Splitwise, open FairShare, and click "Import Splitwise". Our bulk importer processes over 2,200+ historical expenses in seconds, auto-maps members, and preserves your past transaction ledger with zero data loss.',
-      category: 'Migration',
-    },
-    {
-      q: 'How do Dynamic UPI 2.0 Settlement QR codes work?',
-      a: 'When you are ready to settle a debt with a friend, FairShare automatically generates a standardized Bharat UPI 2.0 QR code embedding the payee’s Virtual Payment Address (VPA) and the exact minimized debt figure. Scanning it with Google Pay, PhonePe, Paytm, or BHIM automatically fills the recipient and amount, preventing human error.',
-      category: 'Payments & UPI',
-    },
-    {
-      q: 'Can members edit or delete expenses without others knowing?',
-      a: 'No. FairShare includes an accountability audit trail. Whenever any participant edits an amount, changes a category, or deletes an expense, FairShare records the exact field diff (from vs to) and the author’s name in the group activity stream, preventing disputes.',
-      category: 'Security & Trust',
-    },
-    {
-      q: 'Is FairShare compliant with privacy laws?',
-      a: 'Yes. FairShare is built in compliance with India’s Digital Personal Data Protection (DPDP) Act, 2023 and GDPR standards. All data is encrypted in transit via 256-bit TLS v1.3 and at rest, and we never sell user financial data to third-party ad networks.',
-      category: 'Security & Trust',
-    },
-    {
-      q: 'Does FairShare work on mobile devices?',
-      a: 'Yes. FairShare is fully responsive and installable as a Progressive Web App (PWA) on iOS and Android. It features touch-friendly 44px+ targets, quick bottom navigation, and full offline caching.',
-      category: 'Mobile & Access',
-    },
-  ];
+const FAQS: FaqItem[] = [
+  {
+    q: 'Is Owino FairShare really free with no daily expense caps?',
+    a: 'Yes. Creating groups, logging unlimited expenses, running greedy debt minimization, generating dynamic UPI QR codes, and importing Splitwise CSV exports are free with zero advertisements.',
+    category: 'Pricing & Limits',
+  },
+  {
+    q: 'How does Greedy Debt Simplification work?',
+    a: 'Owino models group obligations as a Directed Acyclic Graph (DAG) and computes each participant’s net financial position (Credits minus Debits). It iteratively matches the largest debtor with the largest creditor until balances reach zero, cutting transfer counts by up to 70% while conserving the zero-sum invariant.',
+    category: 'Algorithm & Math',
+  },
+  {
+    q: 'How does Owino FairShare compare to Splitwise?',
+    a: 'Unlike apps that cap free daily entries or lock debt simplification behind paid subscriptions, Owino includes unlimited expenses, greedy debt simplification, dynamic UPI QR codes, and CSV migration out of the box.',
+    category: 'Comparison',
+  },
+  {
+    q: 'How do I migrate my existing groups and history from Splitwise?',
+    a: 'Export your group as a CSV file from Splitwise, open Owino, and use the Splitwise CSV importer. It maps members, creates guest placeholders where needed, and preserves your historical expense records.',
+    category: 'Migration',
+  },
+  {
+    q: 'How do Dynamic UPI 2.0 Settlement QR codes work?',
+    a: 'When settling a debt, Owino encodes the payee’s Virtual Payment Address (VPA) and exact minimized INR amount into a standard Bharat UPI QR code. Scanning it in Google Pay, PhonePe, Paytm, or BHIM pre-fills the recipient and amount.',
+    category: 'Payments & UPI',
+  },
+  {
+    q: 'Can members edit or delete expenses without others knowing?',
+    a: 'No. Owino records an activity audit trail across group ledgers whenever expenses are created, updated, or settled so participants have full visibility.',
+    category: 'Security & Trust',
+  },
+  {
+    q: 'Is FairShare aligned with data privacy laws?',
+    a: 'Yes. Owino is built around India’s Digital Personal Data Protection (DPDP) Act, 2023 principles with TLS encryption in transit, row-level authorization checks, and zero third-party ad tracking.',
+    category: 'Security & Trust',
+  },
+  {
+    q: 'Does Owino work on mobile devices?',
+    a: 'Yes. Owino is mobile-first with responsive layouts, 44px+ touch targets, and PWA support across iOS and Android browsers.',
+    category: 'Mobile & Access',
+  },
+];
 
+const CATEGORIES = [
+  'ALL',
+  'Pricing & Limits',
+  'Algorithm & Math',
+  'Comparison',
+  'Migration',
+  'Payments & UPI',
+  'Security & Trust',
+];
+
+export default function FaqPage() {
   const [openIdx, setOpenIdx] = useState<number | null>(0);
   const [filterCat, setFilterCat] = useState<string>('ALL');
 
-  const categories = ['ALL', 'Pricing & Limits', 'Algorithm & Math', 'Comparison', 'Migration', 'Payments & UPI', 'Security & Trust'];
-
-  const filteredFaqs = filterCat === 'ALL' ? faqs : faqs.filter((f) => f.category === filterCat);
+  const filteredFaqs =
+    filterCat === 'ALL' ? FAQS : FAQS.filter((f) => f.category === filterCat);
 
   return (
     <MarketingLayout>
-      {/* Schema.org FAQPage JSON-LD (Task 7 & 15) */}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify({
             '@context': 'https://schema.org',
             '@type': 'FAQPage',
-            mainEntity: faqs.map((f) => ({
+            mainEntity: FAQS.map((f) => ({
               '@type': 'Question',
               name: f.q,
               acceptedAnswer: {
@@ -92,33 +92,37 @@ export default function FaqPage() {
       />
 
       <div className="space-y-12 max-w-4xl mx-auto">
-        {/* Header */}
-        <div className="text-center space-y-4 pt-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-            <HelpOutlined sx={{ fontSize: 16 }} />
-            <span>Knowledge Base &amp; AEO Answers</span>
+        <div className="text-center space-y-4 pt-2">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#10B981]/12 border border-[#10B981]/30 px-3.5 py-1 text-xs font-semibold text-[#34D399]">
+            <HelpCircle className="h-3.5 w-3.5" />
+            <span>Knowledge Base &amp; Direct Answers</span>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight">
-            Frequently Asked Questions. <br />
-            <span className="text-emerald-400">Everything You Need to Know.</span>
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#F5F5F7]">
+            Frequently Asked Questions.
+            <br />
+            <span className="text-[#A1A1AA]">Everything You Need to Know.</span>
           </h1>
 
-          <p className="text-sm sm:text-base text-slate-400 leading-relaxed max-w-2xl mx-auto">
-            Got questions about debt simplification, UPI payments, Splitwise migration, or security? We have direct answers.
+          <p className="text-sm sm:text-base text-[#A1A1AA] leading-relaxed max-w-2xl mx-auto">
+            Straight answers on debt minimization, direct UPI settlements, Splitwise migration, and privacy controls.
           </p>
         </div>
 
         {/* Category Filter Pills */}
         <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
-          {categories.map((cat) => (
+          {CATEGORIES.map((cat) => (
             <button
               key={cat}
-              onClick={() => setFilterCat(cat)}
-              className={`px-3.5 py-1.5 rounded-full border transition-all ${
+              type="button"
+              onClick={() => {
+                setFilterCat(cat);
+                setOpenIdx(0);
+              }}
+              className={`min-h-[36px] px-4 rounded-full border transition-colors cursor-pointer ${
                 filterCat === cat
-                  ? 'bg-emerald-500 text-slate-950 border-emerald-500 font-bold'
-                  : 'bg-slate-900/60 border-slate-800 text-slate-400 hover:text-white'
+                  ? 'bg-[#10B981] text-[#04110B] border-[#10B981] font-bold'
+                  : 'bg-[#0D0D10] border-white/[0.09] text-[#A1A1AA] hover:text-[#F5F5F7]'
               }`}
             >
               {cat}
@@ -126,40 +130,35 @@ export default function FaqPage() {
           ))}
         </div>
 
-        {/* FAQ Accordion List */}
-        <div className="space-y-4">
+        {/* Accordion */}
+        <div className="space-y-3">
           {filteredFaqs.map((faq, idx) => {
             const isOpen = openIdx === idx;
             return (
               <div
                 key={faq.q}
-                className={`rounded-2xl border transition-all overflow-hidden ${
-                  isOpen
-                    ? 'bg-[#121620] border-emerald-500/40 shadow-xl shadow-emerald-500/5'
-                    : 'bg-[#0E121A] border-slate-800 hover:border-slate-700'
+                className={`rounded-2xl border bg-[#0D0D10] transition-colors overflow-hidden ${
+                  isOpen ? 'border-[#10B981]/35' : 'border-white/[0.09] hover:border-white/[0.16]'
                 }`}
               >
                 <button
+                  type="button"
                   onClick={() => setOpenIdx(isOpen ? null : idx)}
-                  className="w-full p-5 sm:p-6 text-left flex items-center justify-between gap-4 font-bold text-sm sm:text-base text-white focus:outline-none"
+                  className="w-full min-h-[56px] p-5 text-left flex items-center justify-between gap-4 font-bold text-sm sm:text-base text-[#F5F5F7] cursor-pointer"
                 >
                   <span>{faq.q}</span>
-                  <ExpandMore
-                    sx={{
-                      fontSize: 22,
-                      color: isOpen ? '#10B981' : '#94A3B8',
-                      transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
-                      transition: 'transform 0.2s ease',
-                      shrink: 0,
-                    }}
+                  <ChevronDown
+                    className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
+                      isOpen ? 'rotate-180 text-[#34D399]' : 'text-[#8A8A94]'
+                    }`}
                   />
                 </button>
 
                 {isOpen && (
-                  <div className="px-5 sm:px-6 pb-6 text-xs sm:text-sm text-slate-300 leading-relaxed border-t border-slate-800/80 pt-4">
+                  <div className="px-5 pb-5 text-xs sm:text-sm text-[#B4B4BC] leading-relaxed border-t border-white/[0.08] pt-4">
                     <p>{faq.a}</p>
                     <div className="mt-3">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-800 text-slate-400">
+                      <span className="inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-semibold bg-[#141418] text-[#B4B4BC] border border-white/[0.09]">
                         {faq.category}
                       </span>
                     </div>
@@ -171,21 +170,21 @@ export default function FaqPage() {
         </div>
 
         {/* CTA */}
-        <div className="rounded-2xl p-6 sm:p-8 bg-[#121620] border border-slate-800 text-center space-y-3">
-          <h3 className="text-lg font-bold text-white">Still have questions?</h3>
-          <p className="text-xs text-slate-400 max-w-xl mx-auto">
-            Our engineering and support team is ready to help you migrate your groups or set up custom ledgers.
+        <div className="rounded-2xl p-6 sm:p-8 bg-[#0D0D10] border border-white/[0.09] text-center space-y-3">
+          <h3 className="text-lg font-bold text-[#F5F5F7]">Still have questions?</h3>
+          <p className="text-xs text-[#A1A1AA] max-w-xl mx-auto">
+            Reach out for migration assistance or privacy inquiries anytime.
           </p>
           <div className="flex flex-wrap justify-center gap-3 pt-2">
             <a
-              href="mailto:support@fairshare.io"
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-white hover:bg-slate-700"
+              href="mailto:support@owino.app"
+              className="inline-flex min-h-[42px] items-center px-5 rounded-xl text-xs font-semibold bg-[#141418] border border-white/[0.12] text-[#F5F5F7] hover:bg-[#1B1B21] transition-colors"
             >
-              Email support@fairshare.io
+              Email support@owino.app
             </a>
             <Link
               href="/auth/signup"
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 hover:bg-emerald-400"
+              className="inline-flex min-h-[42px] items-center px-6 rounded-xl text-xs font-bold bg-[#10B981] hover:bg-[#34D399] text-[#04110B] transition-colors"
             >
               Get Started Free →
             </Link>

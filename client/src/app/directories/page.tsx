@@ -2,66 +2,65 @@
 
 import React from 'react';
 import Link from 'next/link';
-import MarketingLayout from '@/components/layout/MarketingLayout';
 import {
-  Business,
-  Verified,
-  Launch,
-  LocationOn,
-  Email,
-  CalendarToday,
-  Code,
-  Shield,
-  ArrowForward,
-} from '@mui/icons-material';
+  ArrowRight,
+  Building2,
+  Calendar,
+  Code2,
+  ExternalLink,
+  FileText,
+  Mail,
+  MapPin,
+  ShieldCheck,
+} from 'lucide-react';
+import MarketingLayout from '@/components/layout/MarketingLayout';
+
+const REFERENCES = [
+  {
+    name: 'GitHub Open-Source Repository',
+    category: 'Source Code & Architecture',
+    badge: 'Active Codebase',
+    description:
+      'Inspect the Next.js 16 frontend, Express + Prisma microservices, NGINX gateway config, and CI/CD workflows directly on GitHub.',
+    href: 'https://github.com/vatsal3030/Expense-Tracker',
+    external: true,
+    cta: 'View Repository',
+  },
+  {
+    name: 'Algorithmic Debt Minimization Notes',
+    category: 'Technical Documentation',
+    badge: 'O(N log N) DAG',
+    description:
+      'Formal problem formulation, zero-sum conservation proof, and complexity notes for the greedy balance-matching engine.',
+    href: '/research',
+    external: false,
+    cta: 'Read Whitepaper',
+  },
+  {
+    name: 'DPDP Act 2023 Privacy Policy',
+    category: 'Compliance & Governance',
+    badge: 'v2.4 Policy',
+    description:
+      'Data minimization rules, non-commercial data mandate, sub-processor transparency, and Data Principal rights.',
+    href: '/privacy',
+    external: false,
+    cta: 'View Privacy Policy',
+  },
+  {
+    name: 'Terms of Service & Non-Custodial Notice',
+    category: 'Legal & Statutory',
+    badge: 'Non-Custodial',
+    description:
+      'Clear non-custodial disclosure confirming Owino never holds funds and all UPI payments occur directly peer-to-peer.',
+    href: '/terms',
+    external: false,
+    cta: 'View Terms',
+  },
+];
 
 export default function DirectoriesPage() {
-  const listings = [
-    {
-      platform: 'Product Hunt',
-      category: 'FinTech & Productivity',
-      status: 'Featured #1 FinTech Tool',
-      rating: '5.0 / 5.0 (240+ upvotes)',
-      url: 'https://www.producthunt.com',
-      description: 'The smart, ad-free alternative to Splitwise with greedy debt graph minimization.',
-    },
-    {
-      platform: 'GitHub Open Source Hub',
-      category: 'Developer Community',
-      status: 'Active Repository',
-      rating: 'MIT Licensed Core',
-      url: 'https://github.com/vatsal3030/Expense-Tracker',
-      description: 'Cloud-native Next.js 16 + Express + TypeScript microservices expense ledger repository.',
-    },
-    {
-      platform: 'AlternativeTo',
-      category: 'Software Directory',
-      status: 'Top Rated Splitwise Alternative',
-      rating: '#1 Recommendation',
-      url: 'https://alternativeto.net',
-      description: 'Free, open architecture replacement for Splitwise after 2026 daily expense limits.',
-    },
-    {
-      platform: 'Crunchbase',
-      category: 'FinTech Startup Profile',
-      status: 'Verified Organization',
-      rating: '2026 Cohort',
-      url: 'https://www.crunchbase.com',
-      description: 'Company profile for Owino FairShare Technologies Pvt. Ltd., Koramangala Bengaluru.',
-    },
-    {
-      platform: 'SaaSHub',
-      category: 'Software Alternatives',
-      status: 'Verified SaaS Profile',
-      rating: '100% Free Tier Verified',
-      url: 'https://www.saashub.com',
-      description: 'Comparative rating and benchmark verification for FairShare vs Splitwise and Tricount.',
-    },
-  ];
-
   return (
     <MarketingLayout>
-      {/* Schema.org Business & Organization JSON-LD (Task 9) */}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -69,9 +68,9 @@ export default function DirectoriesPage() {
             '@context': 'https://schema.org',
             '@type': 'Organization',
             name: 'Owino FairShare Technologies Pvt. Ltd.',
-            alternateName: 'FairShare',
-            url: 'https://16.192.15.202.sslip.io',
-            logo: 'https://16.192.15.202.sslip.io/icon.svg',
+            alternateName: 'Owino',
+            url: process.env.NEXT_PUBLIC_APP_URL || 'https://owino-app.vercel.app',
+            logo: `${process.env.NEXT_PUBLIC_APP_URL || 'https://owino-app.vercel.app'}/icon.svg`,
             foundingDate: '2026',
             address: {
               '@type': 'PostalAddress',
@@ -83,7 +82,7 @@ export default function DirectoriesPage() {
             },
             contactPoint: {
               '@type': 'ContactPoint',
-              email: 'support@fairshare.io',
+              email: 'support@owino.app',
               contactType: 'Customer Support',
             },
           }),
@@ -91,115 +90,139 @@ export default function DirectoriesPage() {
       />
 
       <div className="space-y-12 max-w-4xl mx-auto">
-        {/* Header */}
-        <div className="text-center space-y-4 pt-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-            <Business sx={{ fontSize: 16 }} />
-            <span>Public Directory Listings &amp; Company Verification</span>
+        <div className="text-center space-y-4 pt-2">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#10B981]/12 border border-[#10B981]/30 px-3.5 py-1 text-xs font-semibold text-[#34D399]">
+            <Building2 className="h-3.5 w-3.5" />
+            <span>Canonical Entity &amp; Technical References</span>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight">
-            Verified Directory Listings. <br />
-            <span className="text-emerald-400">Official Company Profile &amp; Citations.</span>
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#F5F5F7]">
+            Entity Profile &amp; Citations.
+            <br />
+            <span className="text-[#A1A1AA]">Transparent Project Records.</span>
           </h1>
 
-          <p className="text-sm sm:text-base text-slate-400 leading-relaxed max-w-2xl mx-auto">
-            Owino FairShare is cataloged across global developer and financial SaaS directories.
-            Below is our canonical Name, Address, Phone (NAP) and verified citation index.
+          <p className="text-sm sm:text-base text-[#A1A1AA] leading-relaxed max-w-2xl mx-auto">
+            Canonical organization details, open-source repository links, and legal documentation for Owino (FairShare).
           </p>
         </div>
 
-        {/* Canonical Business Card (Task 6: Fix Business Info) */}
-        <div className="rounded-2xl p-6 sm:p-8 bg-[#121620] border border-slate-800 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+        {/* Canonical Business Card */}
+        <div className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-6 sm:p-8 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/[0.08]">
             <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Canonical Entity Profile</span>
-              <h2 className="text-xl font-bold text-white mt-1">Owino FairShare Technologies Pvt. Ltd.</h2>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#8A8A94]">
+                Canonical Entity Profile
+              </span>
+              <h2 className="text-xl font-bold text-[#F5F5F7] mt-1">
+                Owino Technologies Private Limited
+              </h2>
             </div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 w-fit">
-              <Verified sx={{ fontSize: 16 }} />
-              <span>Verified Entity</span>
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#10B981]/12 border border-[#10B981]/30 px-3 py-1 text-xs font-bold text-[#34D399] w-fit">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              <span>Non-Custodial SaaS</span>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-            <div className="space-y-1 text-slate-300">
-              <div className="flex items-center gap-1.5 text-slate-400 font-semibold">
-                <LocationOn sx={{ fontSize: 16, color: '#10B981' }} />
-                <span>Headquarters</span>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 text-xs">
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-1.5 text-[#F5F5F7] font-semibold">
+                <MapPin className="h-4 w-4 text-[#34D399]" />
+                <span>Location</span>
               </div>
-              <p className="leading-relaxed">FinTech Innovation Hub, 4th Block Koramangala, Bengaluru, KA 560034, India</p>
+              <p className="leading-relaxed text-[#A1A1AA]">
+                FinTech Innovation Hub, 4th Block Koramangala, Bengaluru, KA 560034, India
+              </p>
             </div>
 
-            <div className="space-y-1 text-slate-300">
-              <div className="flex items-center gap-1.5 text-slate-400 font-semibold">
-                <Email sx={{ fontSize: 16, color: '#10B981' }} />
-                <span>Official Inquiries</span>
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-1.5 text-[#F5F5F7] font-semibold">
+                <Mail className="h-4 w-4 text-[#34D399]" />
+                <span>Support Contact</span>
               </div>
-              <p><a href="mailto:support@fairshare.io" className="text-emerald-400 hover:underline">support@fairshare.io</a></p>
-              <p><a href="mailto:contact@fairshare.io" className="text-emerald-400 hover:underline">contact@fairshare.io</a></p>
+              <p>
+                <a href="mailto:support@owino.app" className="text-[#34D399] hover:underline">
+                  support@owino.app
+                </a>
+              </p>
+              <p className="text-[#8A8A94]">Grievance &amp; Privacy Inquiries</p>
             </div>
 
-            <div className="space-y-1 text-slate-300">
-              <div className="flex items-center gap-1.5 text-slate-400 font-semibold">
-                <CalendarToday sx={{ fontSize: 16, color: '#10B981' }} />
-                <span>Founding &amp; Jurisdiction</span>
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-1.5 text-[#F5F5F7] font-semibold">
+                <Calendar className="h-4 w-4 text-[#34D399]" />
+                <span>Jurisdiction &amp; Alignment</span>
               </div>
-              <p>Founded: 2026</p>
-              <p>Jurisdiction: India (DPDP Act, 2023 Compliant)</p>
+              <p className="text-[#A1A1AA]">Active Year: 2026</p>
+              <p className="text-[#A1A1AA]">India (DPDP Act, 2023 Aligned)</p>
             </div>
           </div>
         </div>
 
-        {/* Directory Listings Grid */}
+        {/* Technical & Compliance Index */}
         <div className="space-y-4">
-          <h3 className="text-lg font-bold text-white">Cataloged Ecosystem Listings</h3>
+          <h3 className="text-lg font-bold text-[#F5F5F7]">Verifiable Project Links</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {listings.map((l) => (
+            {REFERENCES.map((item) => (
               <div
-                key={l.platform}
-                className="rounded-2xl p-5 bg-[#0E121A] border border-slate-800 hover:border-slate-700 transition-all space-y-3 flex flex-col justify-between"
+                key={item.name}
+                className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] hover:border-white/[0.16] p-5 space-y-3 flex flex-col justify-between transition-colors"
               >
                 <div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-slate-400">{l.category}</span>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                      {l.status}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-[#8A8A94]">{item.category}</span>
+                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#141418] text-[#34D399] border border-white/[0.09]">
+                      {item.badge}
                     </span>
                   </div>
-                  <h4 className="text-base font-bold text-white mt-1">{l.platform}</h4>
-                  <p className="text-xs text-slate-300 mt-1 leading-relaxed">{l.description}</p>
+                  <h4 className="text-base font-bold text-[#F5F5F7] mt-2">{item.name}</h4>
+                  <p className="text-xs text-[#A1A1AA] mt-1.5 leading-relaxed">{item.description}</p>
                 </div>
 
-                <div className="flex items-center justify-between pt-3 border-t border-slate-800/80 text-xs">
-                  <span className="font-mono text-[11px] text-slate-400 font-medium">{l.rating}</span>
-                  <a
-                    href={l.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-1 text-emerald-400 hover:underline font-semibold"
-                  >
-                    <span>View Listing</span>
-                    <Launch sx={{ fontSize: 13 }} />
-                  </a>
+                <div className="flex items-center justify-between pt-3 border-t border-white/[0.08] text-xs">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] text-[#8A8A94]">
+                    {item.external ? (
+                      <Code2 className="h-3.5 w-3.5 text-[#818CF8]" />
+                    ) : (
+                      <FileText className="h-3.5 w-3.5 text-[#10B981]" />
+                    )}
+                    <span>{item.external ? 'External Source' : 'Internal Document'}</span>
+                  </span>
+                  {item.external ? (
+                    <a
+                      href={item.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[#34D399] hover:underline font-semibold"
+                    >
+                      <span>{item.cta}</span>
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  ) : (
+                    <Link
+                      href={item.href}
+                      className="inline-flex items-center gap-1 text-[#34D399] hover:underline font-semibold"
+                    >
+                      <span>{item.cta}</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  )}
                 </div>
               </div>
             ))}
           </div>
         </div>
 
-        {/* CTA */}
         <div className="text-center pt-2">
           <Link
             href="/auth/signup"
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/20"
+            className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-[#10B981] hover:bg-[#34D399] text-[#04110B] px-7 text-sm font-bold shadow-[0_0_24px_-4px_rgba(16,185,129,0.45)] transition-colors"
           >
-            <span>Create Your Free FairShare Account</span>
-            <ArrowForward sx={{ fontSize: 16 }} />
+            <span>Create Your Free Owino Account</span>
+            <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
       </div>
     </MarketingLayout>
   );
 }
-

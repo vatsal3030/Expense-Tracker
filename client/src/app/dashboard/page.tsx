@@ -1,1246 +1,976 @@
 'use client';
 
-import React, { useEffect, useState, Suspense } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Box,
-  Grid,
-  Card,
-  CardContent,
-  Typography,
-  Skeleton,
-  useTheme,
-  alpha,
-  Chip,
-  Avatar,
-  List,
-  ListItem,
-  ListItemAvatar,
-  ListItemText,
-  Divider,
-  IconButton,
-  Tooltip,
-  Button,
-  LinearProgress,
-} from '@mui/material';
-import {
-  TrendingUp,
-  TrendingDown,
-  AccountBalanceWallet,
-  CallMade,
-  CallReceived,
-  ArrowForward,
-  Receipt,
-  Group,
-  Handshake,
-  EmojiEvents,
-  Insights,
-  Add as AddIcon,
-  CheckCircleOutlined,
-  CalendarToday,
-} from '@mui/icons-material';
-import {
-  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip,
-  ResponsiveContainer, PieChart, Pie, Cell,
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip as RechartsTooltip,
+  ResponsiveContainer,
 } from 'recharts';
+import {
+  Plus,
+  Handshake,
+  Wallet,
+  ArrowDownLeft,
+  ArrowUpRight,
+  TrendingUp,
+  PieChart as PieChartIcon,
+  Receipt,
+  ArrowRight,
+} from 'lucide-react';
 import AppLayout from '@/components/layout/AppLayout';
 import { useAuth } from '@/providers/AuthProvider';
-import { dashboardApi } from '@/lib/api';
-import { useRouter, useSearchParams } from 'next/navigation';
-import CoinSplitLoader from '@/components/common/CoinSplitLoader';
-import Link from 'next/link';
+import { dashboardApi, expenseApi, settlementApi } from '@/lib/api';
+import {
+  normalizeDashboardSummary,
+  normalizeTrueSpend,
+} from '@/lib/normalizers';
+import { useDataRefresh } from '@/lib/events';
+import { formatINR, formatShortName } from '@/lib/utils';
+import { routes } from '@/lib/routes';
+import CountUp from '@/components/feedback/CountUp';
+import CategoryIcon from '@/components/common/CategoryIcon';
 import SmartQuickAddBar from '@/components/expense/SmartQuickAddBar';
 import DailyPulseMeter from '@/components/dashboard/DailyPulseMeter';
 import LeakFinderCard from '@/components/dashboard/LeakFinderCard';
-import { useDataRefresh } from '@/lib/events';
-import { useGamification } from '@/lib/useGamification';
-import { formatINR } from '@/lib/utils';
-import CountUp from '@/components/feedback/CountUp';
+import { PageHeader, HeaderActionButton } from '@/components/ui/PageHeader';
+import { StatStrip } from '@/components/ui/StatStrip';
+import { ListRow, type AmountTone } from '@/components/ui/ListRow';
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+} from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorState } from '@/components/ui/ErrorState';
+import {
+  StatStripSkeleton,
+  ChartPanelSkeleton,
+  ListRowsSkeleton,
+  Skeleton,
+} from '@/components/ui/Skeletons';
 
 const CATEGORY_COLORS: Record<string, string> = {
-  FOOD: '#F59E0B',
-  TRANSPORT: '#3B82F6',
-  ENTERTAINMENT: '#8B5CF6',
-  SHOPPING: '#EC4899',
-  UTILITIES: '#EAB308',
-  RENT: '#6366F1',
-  HEALTH: '#EF4444',
-  EDUCATION: '#14B8A6',
-  TRAVEL: '#F59E0B',
-  GROCERIES: '#22C55E',
-  SUBSCRIPTIONS: '#64748B',
-  GENERAL: '#94A3B8',
-  OTHER: '#CBD5E1',
-  INSURANCE: '#D97706',
-  GIFTS: '#F43F5E',
-  DONATIONS: '#059669',
-  INVESTMENTS: '#047857',
+  FOOD: '#FB923C',
+  GROCERIES: '#10B981',
+  TRANSPORT: '#38BDF8',
+  TRAVEL: '#2DD4BF',
+  RENT: '#818CF8',
+  UTILITIES: '#FBBF24',
+  ENTERTAINMENT: '#A78BFA',
+  SHOPPING: '#F472B6',
+  HEALTH: '#FB7185',
+  SUBSCRIPTIONS: '#818CF8',
+  EDUCATION: '#2DD4BF',
+  INSURANCE: '#FBBF24',
+  GIFTS: '#F472B6',
+  DONATIONS: '#34D399',
+  INVESTMENTS: '#10B981',
   SALARY: '#10B981',
-  FREELANCE: '#34D399',
+  FREELANCE: '#2DD4BF',
+  GENERAL: '#A1A1AA',
+  OTHER: '#71717A',
 };
 
-interface DashboardData {
-  youOwe: number;
-  owedToYou: number;
-  totalBalance: number;
-  thisMonth: { total: number; count: number; change: number };
-  categoryBreakdown: Array<{ category: string; amount: number; count: number }>;
-  groupsCount: number;
-  pendingSettlements: number;
-  recentActivities: Array<any>;
+interface FlowPoint {
+  month: string;
+  shortMonth: string;
+  spending: number;
+  settled: number;
+  pending: number;
 }
 
-interface TrueSpendData {
-  totalBankOutflow: string;
-  receivableFronted: string;
-  incurredFromFriends: string;
-  trueSpend: string;
-  variableSpend: string;
-  summaryHeadline?: string;
+interface LedgerItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  category: string;
+  amountText: string;
+  amountTone: AmountTone;
+  meta: string;
+  href?: string;
+  timestamp: number;
+  isSettlement?: boolean;
 }
 
-function DashboardContent() {
-  const theme = useTheme();
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const { user, profile, loading: authLoading } = useAuth();
-  const { fairScore, streakDays, tier } = useGamification();
-  const [data, setData] = useState<DashboardData | null>(null);
-  const [trueSpend, setTrueSpend] = useState<TrueSpendData | null>(null);
-  const [trendData, setTrendData] = useState<Array<{ month: string; amount: number }>>([]);
-  const [loading, setLoading] = useState(true);
+function getGreeting(hour: number): string {
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
 
-  const tabParam = searchParams.get('tab') as 'overview' | 'breakdown' | 'balances' | 'activity' | null;
-  const [activeTab, setActiveTab] = useState<'overview' | 'breakdown' | 'balances' | 'activity'>('overview');
-  const [mounted, setMounted] = useState(false);
+function formatCompactDate(dateStr?: string | Date | null): string {
+  if (!dateStr) return '';
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+}
 
-  useEffect(() => {
-    if (tabParam && ['overview', 'breakdown', 'balances', 'activity'].includes(tabParam)) {
-      setActiveTab(tabParam);
-    }
-  }, [tabParam]);
+interface FlowTooltipProps {
+  active?: boolean;
+  payload?: Array<{ payload?: FlowPoint }>;
+}
 
-  const handleTabChange = (tab: 'overview' | 'breakdown' | 'balances' | 'activity') => {
-    setActiveTab(tab);
-    router.replace(`/dashboard?tab=${tab}`, { scroll: false });
-  };
-
-  const isLight = theme.palette.mode === 'light';
-
-  useEffect(() => {
-    setMounted(true);
-    try {
-      const saved = localStorage.getItem('fairshare_cached_summary');
-      if (saved) {
-        setData(JSON.parse(saved));
-        setLoading(false);
-      }
-      const savedTrend = localStorage.getItem('fairshare_cached_trend');
-      if (savedTrend) setTrendData(JSON.parse(savedTrend));
-    } catch {}
-  }, []);
-
-  const hasLoadedDashboardRef = React.useRef(false);
-
-  useEffect(() => {
-    if (!authLoading && !user && !profile) {
-      router.push('/auth/login');
-    }
-  }, [user?.id, profile, authLoading, router]);
-
-  useEffect(() => {
-    if ((user?.id || profile?.id) && !hasLoadedDashboardRef.current) {
-      hasLoadedDashboardRef.current = true;
-      fetchDashboard();
-    }
-  }, [user?.id, profile?.id]);
-
-  useDataRefresh(React.useCallback((detail?: any) => {
-    if (detail?.type === 'expense' && detail?.data) {
-      // Optimistically update dashboard total spend and recent activity instantly
-      setData((prev: any) => {
-        if (!prev) return prev;
-        const addedAmount = Number(detail.data.amount) || 0;
-        return {
-          ...prev,
-          totalSpend: (Number(prev.totalSpend) || 0) + addedAmount,
-          recentExpenses: [detail.data, ...(prev.recentExpenses || []).slice(0, 4)],
-        };
-      });
-    }
-    fetchDashboard(false);
-  }, []));
-
-  const fetchDashboard = async (retry = true) => {
-    try {
-      const [summaryRes, trendRes, trueSpendRes] = await Promise.allSettled([
-        dashboardApi.getSummary(),
-        dashboardApi.getSpendingTrend(),
-        dashboardApi.getTrueSpend(),
-      ]);
-
-      if (summaryRes.status === 'fulfilled' && summaryRes.value.data?.data) {
-        setData(summaryRes.value.data.data);
-        if (typeof window !== 'undefined') {
-          try {
-            localStorage.setItem('fairshare_cached_summary', JSON.stringify(summaryRes.value.data.data));
-          } catch {}
-        }
-      }
-      if (trendRes.status === 'fulfilled' && trendRes.value.data?.data) {
-        setTrendData(trendRes.value.data.data || []);
-        if (typeof window !== 'undefined') {
-          try {
-            localStorage.setItem('fairshare_cached_trend', JSON.stringify(trendRes.value.data.data));
-          } catch {}
-        }
-      }
-      if (trueSpendRes.status === 'fulfilled' && trueSpendRes.value.data?.data) {
-        setTrueSpend(trueSpendRes.value.data.data);
-      }
-
-      if (retry && (summaryRes.status === 'rejected' || trendRes.status === 'rejected')) {
-        setTimeout(() => fetchDashboard(false), 800);
-      }
-    } catch (error) {
-      console.error('Dashboard fetch error:', error);
-      if (retry) {
-        setTimeout(() => fetchDashboard(false), 800);
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const formatCurrency = (amount: number) => {
-    return formatINR(amount);
-  };
-
-
-  const totalSpent = data?.categoryBreakdown?.reduce((acc, c) => acc + c.amount, 0) || 1;
+function FlowTooltip({ active, payload }: FlowTooltipProps) {
+  if (!active || !payload || payload.length === 0) return null;
+  const point = payload[0]?.payload;
+  if (!point) return null;
 
   return (
-    <AppLayout>
-      <Box className="animate-fade-in" sx={{ pb: { xs: 8, sm: 6 }, width: '100%', maxWidth: '100%', minWidth: 0, overflowX: 'clip' }}>
-        {/* Top Header Row (Savexa & Ocupite style) */}
-        <Box
-          sx={{
-            display: 'flex',
-            flexDirection: { xs: 'column', md: 'row' },
-            justifyContent: 'space-between',
-            alignItems: { xs: 'flex-start', md: 'center' },
-            mb: 1.75,
-            gap: 1.5,
-            width: '100%',
-            maxWidth: '100%',
-          }}
-        >
-          <Box sx={{ maxWidth: '100%' }}>
-            <Typography fontWeight={700} sx={{ letterSpacing: '-0.02em', color: 'text.primary', fontSize: { xs: '1.2rem', sm: '1.45rem', md: '1.65rem' } }}>
-              Financial Overview
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, fontSize: { xs: '0.78rem', sm: '0.85rem' }, display: { xs: 'none', sm: 'block' } }}>
-              Track personal equity, shared group expenses, and settlements
-            </Typography>
-          </Box>
-
-          {/* Quick Action CTAs */}
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', width: { xs: '100%', sm: 'auto' } }}>
-            <Button
-              variant="outlined"
-              size="small"
-              component={Link}
-              href="/settlements"
-              prefetch={true}
-              data-tour="settle-up-btn"
-              startIcon={<CheckCircleOutlined fontSize="small" />}
-              className="glass-tertiary"
-              sx={{
-                flex: { xs: 1, sm: 'none' },
-                borderRadius: 2.5,
-                borderColor: isLight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.12)',
-                color: 'text.primary',
-                fontWeight: 600,
-                textTransform: 'none',
-                px: { xs: 1.5, sm: 2 },
-                py: { xs: 0.6, sm: 0.8 },
-                fontSize: { xs: '0.78rem', sm: '0.85rem' },
-                '&:hover': {
-                  borderColor: isLight ? '#059669' : '#10b981',
-                  bgcolor: isLight ? 'rgba(5, 150, 105, 0.08)' : 'rgba(16, 185, 129, 0.12)',
-                },
-              }}
-            >
-              Settle Up
-            </Button>
-            <Button
-              variant="contained"
-              size="small"
-              component={Link}
-              href="/expenses/new"
-              prefetch={true}
-              startIcon={<AddIcon fontSize="small" />}
-              sx={{
-                flex: { xs: 1, sm: 'none' },
-                borderRadius: 2.5,
-                bgcolor: isLight ? '#059669' : '#10B981',
-                color: '#FFFFFF',
-                fontWeight: 700,
-                textTransform: 'none',
-                px: { xs: 1.75, sm: 2.5 },
-                py: { xs: 0.6, sm: 0.8 },
-                fontSize: { xs: '0.78rem', sm: '0.85rem' },
-                boxShadow: '0 4px 14px rgba(16,185,129,0.3)',
-                '&:hover': {
-                  bgcolor: isLight ? '#047857' : '#059669',
-                  boxShadow: '0 6px 20px rgba(16,185,129,0.4)',
-                },
-              }}
-            >
-              Add Expense
-            </Button>
-          </Box>
-        </Box>
-
-        {/* Smart Natural Language Quick-Add Bar (Time-Saving Fast Mode) */}
-        <SmartQuickAddBar onExpenseCreated={fetchDashboard} />
-
-        {/* Live Subtractive Daily Pulse Meter */}
-        <Box sx={{ mb: { xs: 2, sm: 2.5 } }}>
-          <DailyPulseMeter />
-        </Box>
-
-        {/* Segmented Control Pills (Floating Control Capsule - Layer 2: Z2 - Centered) */}
-        <Box sx={{ display: 'flex', justifyContent: 'center', mb: { xs: 1.5, sm: 2 } }}>
-          <Box
-            className="glass-control-surface"
-            sx={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              p: { xs: 0.4, sm: 0.5 },
-              borderRadius: 9999,
-              gap: { xs: 0.25, sm: 0.4 },
-              maxWidth: '100%',
-              overflowX: 'auto',
-              WebkitOverflowScrolling: 'touch',
-              '&::-webkit-scrollbar': { display: 'none' },
-              scrollbarWidth: 'none',
-            }}
-          >
-            {(['overview', 'breakdown', 'balances', 'activity'] as const).map((tab) => {
-              const active = activeTab === tab;
-              return (
-                <Button
-                  key={tab}
-                  size="small"
-                  onClick={() => handleTabChange(tab)}
-                  sx={{
-                    flex: { xs: 1, sm: 'none' },
-                    minWidth: 0,
-                    borderRadius: 9999,
-                    px: { xs: 1.25, sm: 2.25 },
-                    py: { xs: 0.4, sm: 0.55 },
-                    fontSize: { xs: '0.72rem', sm: '0.8rem' },
-                    fontWeight: active ? 650 : 500,
-                    textTransform: 'capitalize',
-                    whiteSpace: 'nowrap',
-                    flexShrink: 0,
-                    color: active
-                      ? (isLight ? '#0F172A' : '#FFFFFF')
-                      : 'text.secondary',
-                    bgcolor: active
-                      ? (isLight ? '#FFFFFF' : 'rgba(255, 255, 255, 0.12)')
-                      : 'transparent',
-                    border: active
-                      ? `1px solid ${isLight ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.14)'}`
-                      : '1px solid transparent',
-                    boxShadow: active
-                      ? isLight
-                        ? '0 1px 3px rgba(0, 0, 0, 0.06)'
-                        : '0 2px 6px rgba(0, 0, 0, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.15)'
-                      : 'none',
-                    '&:hover': {
-                      bgcolor: active
-                        ? (isLight ? '#FFFFFF' : 'rgba(255, 255, 255, 0.15)')
-                        : isLight ? 'rgba(0,0,0,0.03)' : 'rgba(255, 255, 255, 0.04)',
-                      color: active ? (isLight ? '#0F172A' : '#FFFFFF') : 'text.primary',
-                    },
-                    transition: 'all 0.18s cubic-bezier(0.16, 1, 0.3, 1)',
-                  }}
-                >
-                  {tab}
-                </Button>
-              );
-            })}
-          </Box>
-        </Box>
-
-        {/* Financial Metrics Cards (Apple visionOS Liquid Glass Panels) */}
-        {(activeTab === 'overview' || activeTab === 'balances') && (
-        <Grid data-tour="financial-overview" container spacing={{ xs: 1.25, sm: 1.75 }} sx={{ mb: { xs: 2, sm: 2.5 } }}>
-          {/* Card 1: Net Balance (Primary Hero Metric with Ambient Emerald Reflection) */}
-          <Grid size={{ xs: 6, sm: 6, md: 3 }}>
-            <Card
-              className="glass-secondary glass-specular-top"
-              sx={{
-                p: { xs: 1.25, sm: 1.75 },
-                height: '100%',
-                borderRadius: { xs: 2.5, sm: 3 },
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-              }}
-            >
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: { xs: 0.5, sm: 1 } }}>
-                <Typography variant="caption" sx={{ fontWeight: 600, letterSpacing: '0.04em', color: 'text.secondary', textTransform: 'uppercase', fontSize: { xs: '0.62rem', sm: '0.72rem' } }}>
-                  Net Balance
-                </Typography>
-                <Box
-                  sx={{
-                    width: { xs: 24, sm: 30 },
-                    height: { xs: 24, sm: 30 },
-                    borderRadius: 2,
-                    bgcolor: isLight ? 'rgba(5, 150, 105, 0.08)' : 'rgba(16, 185, 129, 0.12)',
-                    color: isLight ? '#059669' : '#34D399',
-                    border: `1px solid ${isLight ? 'rgba(5, 150, 105, 0.15)' : 'rgba(16, 185, 129, 0.25)'}`,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <AccountBalanceWallet sx={{ fontSize: { xs: 14, sm: 17 } }} />
-                </Box>
-              </Box>
-
-              {loading ? (
-                <Skeleton width="70%" height={28} />
-              ) : (
-                <Typography
-                  variant="h5"
-                  fontWeight={700}
-                  sx={{
-                    letterSpacing: '-0.025em',
-                    fontVariantNumeric: 'tabular-nums',
-                    fontFeatureSettings: '"tnum"',
-                    fontSize: { xs: '1.1rem', sm: '1.3rem', md: '1.45rem' },
-                    color: (data?.totalBalance ?? 0) >= 0 ? (isLight ? '#059669' : '#34D399') : '#EF4444',
-                    mb: 0.25,
-                  }}
-                >
-                  <CountUp value={data?.totalBalance ?? 0} formatter={formatCurrency} />
-                </Typography>
-              )}
-
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: { xs: 0.5, sm: 1 } }}>
-                <Chip
-                  size="small"
-                  label={(data?.totalBalance ?? 0) >= 0 ? 'You are owed' : 'You owe'}
-                  sx={{
-                    height: { xs: 18, sm: 22 },
-                    fontSize: { xs: '0.62rem', sm: '0.7rem' },
-                    px: { xs: 0.5, sm: 1 },
-                    fontWeight: 700,
-                    bgcolor: (data?.totalBalance ?? 0) >= 0
-                      ? isLight ? 'rgba(5, 150, 105, 0.10)' : 'rgba(16, 185, 129, 0.14)'
-                      : 'rgba(239, 68, 68, 0.12)',
-                    color: (data?.totalBalance ?? 0) >= 0
-                      ? isLight ? '#059669' : '#34D399'
-                      : '#EF4444',
-                    border: `1px solid ${(data?.totalBalance ?? 0) >= 0 ? (isLight ? 'rgba(5, 150, 105, 0.2)' : 'rgba(16, 185, 129, 0.3)') : 'rgba(239, 68, 68, 0.25)'}`,
-                  }}
-                />
-              </Box>
-            </Card>
-          </Grid>
-
-          {/* Card 2: True Personal Spend (Real Economic Consumption Hero Metric) */}
-          <Grid size={{ xs: 6, sm: 6, md: 3 }}>
-            <Card
-              className="glass-secondary glass-specular-top"
-              sx={{
-                p: { xs: 1.25, sm: 1.75 },
-                height: '100%',
-                borderRadius: { xs: 2.5, sm: 3 },
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-              }}
-            >
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: { xs: 0.5, sm: 1 } }}>
-                <Typography variant="caption" sx={{ fontWeight: 600, letterSpacing: '0.04em', color: 'text.secondary', textTransform: 'uppercase', fontSize: { xs: '0.62rem', sm: '0.72rem' } }}>
-                  True Spend (MTD)
-                </Typography>
-                <Box
-                  sx={{
-                    width: { xs: 24, sm: 30 },
-                    height: { xs: 24, sm: 30 },
-                    borderRadius: 2,
-                    bgcolor: isLight ? 'rgba(99, 102, 241, 0.08)' : 'rgba(99, 102, 241, 0.14)',
-                    color: isLight ? '#6366F1' : '#818CF8',
-                    border: `1px solid ${isLight ? 'rgba(99, 102, 241, 0.2)' : 'rgba(99, 102, 241, 0.3)'}`,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Insights sx={{ fontSize: { xs: 14, sm: 17 } }} />
-                </Box>
-              </Box>
-
-              {loading ? (
-                <Skeleton width="60%" height={28} />
-              ) : (
-                <Typography
-                  variant="h5"
-                  fontWeight={700}
-                  sx={{
-                    letterSpacing: '-0.025em',
-                    fontVariantNumeric: 'tabular-nums',
-                    fontFeatureSettings: '"tnum"',
-                    fontSize: { xs: '1.1rem', sm: '1.3rem', md: '1.45rem' },
-                    color: isLight ? '#0F172A' : '#E6EAF2',
-                    mb: 0.25,
-                  }}
-                >
-                  <CountUp
-                    value={trueSpend ? parseFloat(trueSpend.trueSpend) : (data?.thisMonth?.total ?? 0)}
-                    formatter={formatCurrency}
-                  />
-                </Typography>
-              )}
-
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: { xs: 0.5, sm: 1 }, flexWrap: 'wrap' }}>
-                <Chip
-                  size="small"
-                  label={
-                    trueSpend && parseFloat(trueSpend.receivableFronted) > 0
-                      ? `₹${Math.round(parseFloat(trueSpend.receivableFronted))} fronted`
-                      : 'Net outflow'
-                  }
-                  sx={{
-                    height: { xs: 18, sm: 22 },
-                    fontSize: { xs: '0.62rem', sm: '0.7rem' },
-                    px: { xs: 0.5, sm: 1 },
-                    fontWeight: 700,
-                    bgcolor: isLight ? 'rgba(99, 102, 241, 0.10)' : 'rgba(99, 102, 241, 0.15)',
-                    color: isLight ? '#6366F1' : '#A5B4FC',
-                    border: `1px solid ${isLight ? 'rgba(99, 102, 241, 0.25)' : 'rgba(99, 102, 241, 0.35)'}`,
-                  }}
-                />
-              </Box>
-            </Card>
-          </Grid>
-
-          {/* Card 3: Owed to You (Subtle Emerald Liquid Glass Reflection) */}
-          <Grid size={{ xs: 6, sm: 6, md: 3 }}>
-            <Card
-              className="glass-secondary glass-specular-top"
-              sx={{
-                p: { xs: 1.25, sm: 1.75 },
-                height: '100%',
-                borderRadius: { xs: 2.5, sm: 3 },
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-              }}
-            >
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: { xs: 0.5, sm: 1 } }}>
-                <Typography variant="caption" sx={{ fontWeight: 600, letterSpacing: '0.04em', color: 'text.secondary', textTransform: 'uppercase', fontSize: { xs: '0.62rem', sm: '0.72rem' } }}>
-                  Owed to You
-                </Typography>
-                <Box
-                  sx={{
-                    width: { xs: 24, sm: 30 },
-                    height: { xs: 24, sm: 30 },
-                    borderRadius: 2,
-                    bgcolor: isLight ? 'rgba(5, 150, 105, 0.1)' : 'rgba(16, 185, 129, 0.14)',
-                    color: isLight ? '#059669' : '#34D399',
-                    border: `1px solid ${isLight ? 'rgba(5, 150, 105, 0.25)' : 'rgba(16, 185, 129, 0.3)'}`,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <CallReceived sx={{ fontSize: { xs: 14, sm: 17 } }} />
-                </Box>
-              </Box>
-
-              {loading ? (
-                <Skeleton width="60%" height={28} animation="wave" />
-              ) : (
-                <Typography
-                  variant="h5"
-                  fontWeight={700}
-                  sx={{
-                    letterSpacing: '-0.025em',
-                    fontVariantNumeric: 'tabular-nums',
-                    fontFeatureSettings: '"tnum"',
-                    fontSize: { xs: '1.1rem', sm: '1.3rem', md: '1.45rem' },
-                    color: isLight ? '#059669' : '#34D399',
-                    mb: 0.25,
-                  }}
-                >
-                  <CountUp value={data?.owedToYou ?? 0} formatter={formatCurrency} />
-                </Typography>
-              )}
-
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: { xs: 0.5, sm: 1 } }}>
-                <Chip
-                  size="small"
-                  label={(data?.owedToYou ?? 0) > 0 ? 'To collect' : 'Settled'}
-                  sx={{
-                    height: { xs: 18, sm: 22 },
-                    fontSize: { xs: '0.62rem', sm: '0.7rem' },
-                    px: { xs: 0.5, sm: 1 },
-                    fontWeight: 700,
-                    bgcolor: isLight ? 'rgba(5, 150, 105, 0.10)' : 'rgba(16, 185, 129, 0.14)',
-                    color: isLight ? '#059669' : '#34D399',
-                    border: `1px solid ${isLight ? 'rgba(5, 150, 105, 0.2)' : 'rgba(16, 185, 129, 0.28)'}`,
-                  }}
-                />
-              </Box>
-            </Card>
-          </Grid>
-
-          {/* Card 4: You Owe (Debts Pending Settlement) */}
-          <Grid size={{ xs: 6, sm: 6, md: 3 }}>
-            <Card
-              className="glass-secondary glass-specular-top"
-              sx={{
-                p: { xs: 1.25, sm: 1.75 },
-                height: '100%',
-                borderRadius: { xs: 2.5, sm: 3 },
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-              }}
-            >
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: { xs: 0.5, sm: 1 } }}>
-                <Typography variant="caption" sx={{ fontWeight: 600, letterSpacing: '0.04em', color: 'text.secondary', textTransform: 'uppercase', fontSize: { xs: '0.62rem', sm: '0.72rem' } }}>
-                  You Owe
-                </Typography>
-                <Box
-                  sx={{
-                    width: { xs: 24, sm: 30 },
-                    height: { xs: 24, sm: 30 },
-                    borderRadius: 2,
-                    bgcolor: 'rgba(239, 68, 68, 0.10)',
-                    color: '#EF4444',
-                    border: '1px solid rgba(239, 68, 68, 0.20)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <CallMade sx={{ fontSize: { xs: 14, sm: 17 } }} />
-                </Box>
-              </Box>
-
-              {loading ? (
-                <Skeleton width="60%" height={28} />
-              ) : (
-                <Typography
-                  variant="h5"
-                  fontWeight={700}
-                  sx={{
-                    letterSpacing: '-0.025em',
-                    fontVariantNumeric: 'tabular-nums',
-                    fontFeatureSettings: '"tnum"',
-                    fontSize: { xs: '1.1rem', sm: '1.3rem', md: '1.45rem' },
-                    color: '#F87171',
-                    mb: 0.25,
-                  }}
-                >
-                  <CountUp value={data?.youOwe ?? 0} formatter={formatCurrency} />
-                </Typography>
-              )}
-
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: { xs: 0.5, sm: 1 } }}>
-                <Chip
-                  size="small"
-                  label={(data?.youOwe ?? 0) > 0 ? 'To pay' : 'Settled'}
-                  sx={{
-                    height: { xs: 18, sm: 22 },
-                    fontSize: { xs: '0.62rem', sm: '0.7rem' },
-                    px: { xs: 0.5, sm: 1 },
-                    fontWeight: 700,
-                    bgcolor: (data?.youOwe ?? 0) > 0 ? 'rgba(239, 68, 68, 0.10)' : (isLight ? 'rgba(5, 150, 105, 0.10)' : 'rgba(16, 185, 129, 0.14)'),
-                    color: (data?.youOwe ?? 0) > 0 ? '#EF4444' : (isLight ? '#059669' : '#34D399'),
-                    border: `1px solid ${(data?.youOwe ?? 0) > 0 ? 'rgba(239, 68, 68, 0.22)' : (isLight ? 'rgba(5, 150, 105, 0.2)' : 'rgba(16, 185, 129, 0.28)')}`,
-                  }}
-                />
-              </Box>
-            </Card>
-          </Grid>
-        </Grid>
-        )}
-
-        {/* Balances & Settlement Action Spotlight (Liquid Glass Banner) */}
-        {activeTab === 'balances' && (
-          <Card
-            className="glass-secondary glass-specular-top glass-accent-emerald"
-            sx={{
-              p: 3,
-              mb: 4,
-              borderRadius: 4,
-              display: 'flex',
-              flexDirection: { xs: 'column', md: 'row' },
-              alignItems: { xs: 'flex-start', md: 'center' },
-              justifyContent: 'space-between',
-              gap: 2,
-            }}
-          >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-              <Box
-                sx={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: 3,
-                  bgcolor: isLight ? 'rgba(5, 150, 105, 0.10)' : 'rgba(16, 185, 129, 0.15)',
-                  color: isLight ? '#059669' : '#34D399',
-                  border: `1px solid ${isLight ? 'rgba(5, 150, 105, 0.2)' : 'rgba(16, 185, 129, 0.3)'}`,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Handshake sx={{ fontSize: 24 }} />
-              </Box>
-              <Box>
-                <Typography variant="subtitle1" fontWeight={750} sx={{ color: 'text.primary' }}>
-                  Smart Debt Simplification & Direct Settlements
-                </Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.825rem' }}>
-                  {data?.pendingSettlements || 0} pending settlements. Settle directly with UPI QR codes in 1 click without extra transactions.
-                </Typography>
-              </Box>
-            </Box>
-            <Box sx={{ display: 'flex', gap: 1.5, alignSelf: { xs: 'stretch', md: 'center' } }}>
-              <Button
-                variant="contained"
-                component={Link}
-                href="/settlements"
-                prefetch={true}
-                startIcon={<CheckCircleOutlined fontSize="small" />}
-                sx={{
-                  borderRadius: 2.5,
-                  fontWeight: 700,
-                  bgcolor: isLight ? '#059669' : '#10B981',
-                  color: '#FFFFFF',
-                  textTransform: 'none',
-                  px: 3,
-                  boxShadow: '0 4px 14px rgba(16,185,129,0.3)',
-                  '&:hover': {
-                    bgcolor: isLight ? '#047857' : '#059669',
-                    boxShadow: '0 6px 20px rgba(16,185,129,0.4)',
-                  },
-                }}
-              >
-                Review & Settle Up
-              </Button>
-            </Box>
-          </Card>
-        )}
-
-        {/* Leak Finder Aggregator Card */}
-        {activeTab === 'overview' && (
-          <Box sx={{ mb: { xs: 2, sm: 2.5 } }}>
-            <LeakFinderCard />
-          </Box>
-        )}
-
-        {/* Karma & Telemetry Spotlight */}
-        {activeTab === 'overview' && (
-        <Grid container spacing={{ xs: 1.5, sm: 2.5 }} sx={{ mb: 4 }}>
-          <Grid size={{ xs: 12, md: 8 }}>
-            <Card
-              className="glass-secondary glass-specular-top"
-              sx={{
-                p: { xs: 2, sm: 2.75 },
-                borderRadius: 4,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: 2,
-                cursor: 'pointer',
-                border: `1px solid ${isLight ? 'rgba(255, 255, 255, 0.85)' : 'rgba(255, 255, 255, 0.10)'}`,
-                '&:hover': {
-                  borderColor: isLight ? 'rgba(0, 0, 0, 0.15)' : 'rgba(255, 255, 255, 0.22)',
-                  boxShadow: isLight ? '0 12px 32px rgba(15, 23, 42, 0.08)' : '0 16px 40px -8px rgba(0, 0, 0, 0.65)',
-                },
-              }}
-              onClick={() => router.push('/fairscore')}
-            >
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                <Box
-                  sx={{
-                    width: 48,
-                    height: 48,
-                    borderRadius: 3,
-                    bgcolor: isLight ? 'rgba(5, 150, 105, 0.10)' : 'rgba(16, 185, 129, 0.15)',
-                    color: isLight ? '#059669' : '#34D399',
-                    border: `1px solid ${isLight ? 'rgba(5, 150, 105, 0.2)' : 'rgba(16, 185, 129, 0.3)'}`,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <EmojiEvents sx={{ fontSize: 24 }} />
-                </Box>
-                <Box>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Typography variant="subtitle1" fontWeight={700} sx={{ color: 'text.primary', fontSize: '0.9rem' }}>
-                      FairScore: {fairScore} / 1000
-                    </Typography>
-                    <Chip
-                      label={`${tier} Tier`}
-                      size="small"
-                      sx={{
-                        bgcolor: isLight ? 'rgba(5, 150, 105, 0.10)' : 'rgba(16, 185, 129, 0.15)',
-                        color: isLight ? '#059669' : '#34D399',
-                        fontWeight: 700,
-                        height: 20,
-                        fontSize: '0.675rem',
-                        border: `1px solid ${isLight ? 'rgba(5, 150, 105, 0.2)' : 'rgba(16, 185, 129, 0.3)'}`,
-                      }}
-                    />
-                  </Box>
-                  <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.8rem' }}>
-                    Consistent and verified settlement history.
-                  </Typography>
-                </Box>
-              </Box>
-
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                <Box sx={{ textAlign: 'right', display: { xs: 'none', sm: 'block' } }}>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', fontWeight: 600 }}>
-                    STREAK
-                  </Typography>
-                  <Typography variant="subtitle2" sx={{ color: '#F59E0B', fontWeight: 800 }}>
-                    {streakDays} Days
-                  </Typography>
-                </Box>
-                <Button
-                  size="small"
-                  variant="outlined"
-                  endIcon={<ArrowForward fontSize="small" />}
-                  className="glass-tertiary"
-                  sx={{
-                    borderColor: isLight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.12)',
-                    color: 'text.primary',
-                    borderRadius: 2,
-                    fontWeight: 600,
-                    textTransform: 'none',
-                    '&:hover': {
-                      borderColor: isLight ? '#059669' : '#10B981',
-                      bgcolor: isLight ? 'rgba(5, 150, 105, 0.08)' : 'rgba(16, 185, 129, 0.12)',
-                    },
-                  }}
-                >
-                  View FairScore
-                </Button>
-              </Box>
-            </Card>
-          </Grid>
-
-          <Grid size={{ xs: 12, md: 4 }}>
-            <Card
-              className="glass-secondary glass-specular-top"
-              sx={{
-                p: { xs: 2, sm: 2.75 },
-                borderRadius: 4,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                height: '100%',
-                cursor: 'pointer',
-                border: `1px solid ${isLight ? 'rgba(255, 255, 255, 0.85)' : 'rgba(255, 255, 255, 0.10)'}`,
-                '&:hover': {
-                  borderColor: isLight ? 'rgba(0, 0, 0, 0.15)' : 'rgba(255, 255, 255, 0.22)',
-                  boxShadow: isLight ? '0 12px 32px rgba(15, 23, 42, 0.08)' : '0 16px 40px -8px rgba(0, 0, 0, 0.65)',
-                },
-              }}
-              onClick={() => router.push('/analytics')}
-            >
-              <Box>
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                  Insights
-                </Typography>
-                <Typography variant="subtitle1" fontWeight={700} sx={{ color: 'text.primary', mt: 0.25 }}>
-                  {data?.thisMonth?.count ?? 0} Expenses
-                </Typography>
-                <Typography variant="caption" sx={{ color: isLight ? '#059669' : '#34D399', fontWeight: 700 }}>
-                  Across {data?.groupsCount ?? 0} active groups
-                </Typography>
-              </Box>
-              <Box
-                sx={{
-                  p: 1.5,
-                  borderRadius: 2.5,
-                  bgcolor: isLight ? 'rgba(5, 150, 105, 0.12)' : 'rgba(16, 185, 129, 0.15)',
-                  color: isLight ? '#059669' : '#34D399',
-                  border: `1px solid ${isLight ? 'rgba(5, 150, 105, 0.25)' : 'rgba(16, 185, 129, 0.3)'}`,
-                  display: 'flex',
-                }}
-              >
-                <Insights />
-              </Box>
-            </Card>
-          </Grid>
-        </Grid>
-        )}
-
-        {/* Charts & Analytics Row (Liquid Glass Chart Containers) */}
-        {(activeTab === 'overview' || activeTab === 'breakdown') && (
-        <Grid container spacing={{ xs: 1.5, sm: 2.5, md: 3 }} sx={{ mb: 4 }}>
-          {/* Spending Trend Chart */}
-          <Grid size={{ xs: 12, md: 7 }}>
-            <Card
-              className="glass-secondary glass-specular-top"
-              sx={{
-                height: '100%',
-                borderRadius: 4,
-                border: `1px solid ${isLight ? 'rgba(255, 255, 255, 0.85)' : 'rgba(255, 255, 255, 0.10)'}`,
-              }}
-            >
-              <CardContent sx={{ p: { xs: 2, sm: 2.5, md: 3 } }}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-                  <Box>
-                    <Typography variant="h6" fontWeight={700} sx={{ letterSpacing: '-0.01em' }}>
-                      Monthly Spending Trend
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      Monthly transaction flow & shared obligations
-                    </Typography>
-                  </Box>
-                  <Button
-                    size="small"
-                    component={Link}
-                    href="/analytics"
-                    prefetch={true}
-                    endIcon={<ArrowForward fontSize="small" />}
-                    sx={{ color: isLight ? '#059669' : '#34D399', fontWeight: 600, fontSize: '0.8rem', textTransform: 'none' }}
-                  >
-                    Deep Analytics
-                  </Button>
-                </Box>
-
-                {loading ? (
-                  <Skeleton variant="rectangular" height={280} sx={{ borderRadius: 3 }} animation="wave" />
-                ) : trendData.length === 0 ? (
-                  <Box sx={{ textAlign: 'center', py: 8, color: 'text.secondary' }}>
-                    <Receipt sx={{ fontSize: 48, opacity: 0.3, mb: 1 }} />
-                    <Typography variant="body2">No trend data available yet</Typography>
-                  </Box>
-                ) : mounted ? (
-                  <ResponsiveContainer minWidth={100} width="100%" height={280}>
-                    <AreaChart data={trendData}>
-                      <defs>
-                        <linearGradient id="spendingCurve" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor={isLight ? '#059669' : '#10B981'} stopOpacity={0.28} />
-                          <stop offset="95%" stopColor={isLight ? '#059669' : '#10B981'} stopOpacity={0.0} />
-                        </linearGradient>
-                      </defs>
-                      <CartesianGrid strokeDasharray="3 3" stroke={isLight ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.06)'} vertical={false} />
-                      <XAxis
-                        dataKey="month"
-                        tick={{ fill: theme.palette.text.secondary, fontSize: 11 }}
-                        axisLine={false}
-                        tickLine={false}
-                      />
-                      <YAxis
-                        tick={{ fill: theme.palette.text.secondary, fontSize: 11 }}
-                        axisLine={false}
-                        tickLine={false}
-                        tickFormatter={(v) => `₹${(v / 1000).toFixed(0)}k`}
-                      />
-                      <RechartsTooltip
-                        contentStyle={{
-                          background: isLight ? 'rgba(255, 255, 255, 0.94)' : 'rgba(16, 22, 32, 0.90)',
-                          backdropFilter: 'blur(20px)',
-                          WebkitBackdropFilter: 'blur(20px)',
-                          border: `1px solid ${isLight ? 'rgba(0,0,0,0.08)' : 'rgba(255, 255, 255, 0.12)'}`,
-                          borderRadius: 12,
-                          boxShadow: '0 8px 32px rgba(0,0,0,0.25)',
-                          fontSize: '0.8rem',
-                          color: isLight ? '#111827' : '#F3F4F6',
-                        }}
-                        formatter={(value: any) => [formatCurrency(Number(value) || 0), 'Amount']}
-                      />
-                      <Area
-                        type="monotone"
-                        dataKey="amount"
-                        stroke={isLight ? '#059669' : '#10B981'}
-                        strokeWidth={2.5}
-                        fillOpacity={1}
-                        fill="url(#spendingCurve)"
-                      />
-                    </AreaChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <Skeleton variant="rectangular" height={280} sx={{ borderRadius: 3 }} />
-                )}
-              </CardContent>
-            </Card>
-          </Grid>
-
-          {/* Spending Breakdown */}
-          <Grid size={{ xs: 12, md: 5 }}>
-            <Card
-              className="glass-secondary glass-specular-top"
-              sx={{
-                height: '100%',
-                borderRadius: 4,
-                border: `1px solid ${isLight ? 'rgba(255, 255, 255, 0.85)' : 'rgba(255, 255, 255, 0.10)'}`,
-              }}
-            >
-              <CardContent sx={{ p: { xs: 2, sm: 2.5, md: 3 } }}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-                  <Typography variant="h6" fontWeight={700} sx={{ letterSpacing: '-0.01em' }}>
-                    Category Breakdown
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    This Month
-                  </Typography>
-                </Box>
-
-                {loading ? (
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, py: 2 }}>
-                    {[1, 2, 3, 4].map((i) => (
-                      <Box key={i}>
-                        <Skeleton width="40%" height={20} />
-                        <Skeleton width="100%" height={10} sx={{ mt: 1, borderRadius: 2 }} />
-                      </Box>
-                    ))}
-                  </Box>
-                ) : data?.categoryBreakdown && data.categoryBreakdown.length > 0 ? (
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
-                    {data.categoryBreakdown.slice(0, 5).map((cat, i) => {
-                      const percentage = Math.round((cat.amount / totalSpent) * 100);
-                      const color = CATEGORY_COLORS[cat.category] || (isLight ? '#059669' : '#10B981');
-                      return (
-                        <Box key={i}>
-                          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.75 }}>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                              <Box
-                                sx={{
-                                  width: 8,
-                                  height: 8,
-                                  borderRadius: '50%',
-                                  bgcolor: color,
-                                }}
-                              />
-                              <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.825rem', textTransform: 'capitalize' }}>
-                                {cat.category.toLowerCase()}
-                              </Typography>
-                            </Box>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                              <Typography variant="body2" fontWeight={700} sx={{ fontSize: '0.825rem' }}>
-                                {formatCurrency(cat.amount)}
-                              </Typography>
-                              <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.75rem', minWidth: 32, textAlign: 'right' }}>
-                                {percentage}%
-                              </Typography>
-                            </Box>
-                          </Box>
-                          <LinearProgress
-                            variant="determinate"
-                            value={percentage}
-                            sx={{
-                              height: 6,
-                              borderRadius: 3,
-                              bgcolor: isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255, 255, 255, 0.08)',
-                              '& .MuiLinearProgress-bar': {
-                                bgcolor: color,
-                                borderRadius: 3,
-                              },
-                            }}
-                          />
-                        </Box>
-                      );
-                    })}
-                  </Box>
-                ) : (
-                  <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
-                    <Receipt sx={{ fontSize: 44, opacity: 0.3, mb: 1 }} />
-                    <Typography variant="body2">No category expenses yet</Typography>
-                  </Box>
-                )}
-              </CardContent>
-            </Card>
-          </Grid>
-        </Grid>
-        )}
-
-        {/* Quick Stats & Recent Activity */}
-        {(activeTab === 'overview' || activeTab === 'activity') && (
-        <Grid container spacing={{ xs: 1.5, sm: 2.5, md: 3 }}>
-          {/* Quick Metrics */}
-          {activeTab === 'overview' && (
-          <Grid size={{ xs: 12, md: 4 }}>
-            <Card
-              className="glass-secondary glass-specular-top"
-              sx={{
-                borderRadius: 4,
-                border: `1px solid ${isLight ? 'rgba(255, 255, 255, 0.85)' : 'rgba(255, 255, 255, 0.10)'}`,
-                height: '100%',
-              }}
-            >
-              <CardContent sx={{ p: { xs: 2, sm: 2.5, md: 3 } }}>
-                <Typography variant="h6" fontWeight={700} sx={{ mb: 2, letterSpacing: '-0.01em' }}>
-                  Quick Summary
-                </Typography>
-                {[
-                  { icon: <Receipt fontSize="small" />, label: 'Expenses this month', value: data?.thisMonth?.count ?? 0, color: isLight ? '#059669' : '#10B981' },
-                  { icon: <Group fontSize="small" />, label: 'Active groups', value: data?.groupsCount ?? 0, color: '#3B82F6' },
-                  { icon: <Handshake fontSize="small" />, label: 'Pending settlements', value: data?.pendingSettlements ?? 0, color: '#F59E0B' },
-                ].map((stat, i) => (
-                  <Box
-                    key={i}
-                    sx={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      py: 1.75,
-                      borderBottom: i < 2 ? `1px solid ${isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255, 255, 255, 0.08)'}` : 'none',
-                    }}
-                  >
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                      <Box
-                        sx={{
-                          width: 36,
-                          height: 36,
-                          borderRadius: 2.5,
-                          bgcolor: alpha(stat.color, 0.12),
-                          border: `1px solid ${alpha(stat.color, 0.25)}`,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          color: stat.color,
-                        }}
-                      >
-                        {stat.icon}
-                      </Box>
-                      <Typography variant="body2" color="text.secondary" fontWeight={500}>
-                        {stat.label}
-                      </Typography>
-                    </Box>
-                    <Typography variant="h6" fontWeight={700}>
-                      {loading ? <Skeleton width={28} /> : stat.value}
-                    </Typography>
-                  </Box>
-                ))}
-              </CardContent>
-            </Card>
-          </Grid>
-          )}
-
-          {/* Recent Activity */}
-          <Grid size={{ xs: 12, md: activeTab === 'activity' ? 12 : 8 }}>
-            <Card
-              className="glass-secondary glass-specular-top"
-              sx={{
-                borderRadius: 4,
-                border: `1px solid ${isLight ? 'rgba(255, 255, 255, 0.85)' : 'rgba(255, 255, 255, 0.10)'}`,
-              }}
-            >
-              <CardContent sx={{ p: { xs: 2, sm: 2.5, md: 3 } }}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-                  <Typography variant="h6" fontWeight={700} sx={{ letterSpacing: '-0.01em' }}>
-                    Recent Activity
-                  </Typography>
-                  <Button
-                    size="small"
-                    component={Link}
-                    href="/activity"
-                    prefetch={true}
-                    endIcon={<ArrowForward fontSize="small" />}
-                    sx={{ color: isLight ? '#059669' : '#34D399', fontWeight: 600, fontSize: '0.8rem', textTransform: 'none' }}
-                  >
-                    View All
-                  </Button>
-                </Box>
-
-                {loading ? (
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    {[1, 2, 3, 4].map((i) => (
-                      <Box key={i} sx={{ display: 'flex', gap: 2, py: 1, alignItems: 'center' }}>
-                        <Skeleton variant="circular" width={38} height={38} animation="wave" />
-                        <Box sx={{ flex: 1 }}>
-                          <Skeleton width="55%" height={20} animation="wave" />
-                          <Skeleton width="28%" height={14} sx={{ mt: 0.5 }} animation="wave" />
-                        </Box>
-                        <Skeleton width={50} height={18} animation="wave" />
-                      </Box>
-                    ))}
-                  </Box>
-                ) : data?.recentActivities && data.recentActivities.length > 0 ? (
-                  <List disablePadding>
-                    {data.recentActivities.map((activity: any, i: number) => (
-                      <React.Fragment key={activity.id}>
-                        <ListItem disablePadding sx={{ py: 1.25 }}>
-                          <ListItemAvatar>
-                            <Avatar
-                              src={activity.user?.avatarUrl}
-                              sx={{
-                                width: 36,
-                                height: 36,
-                                bgcolor: isLight ? 'rgba(5, 150, 105, 0.12)' : 'rgba(16, 185, 129, 0.15)',
-                                color: isLight ? '#059669' : '#34D399',
-                                border: `1px solid ${isLight ? 'rgba(5, 150, 105, 0.25)' : 'rgba(16, 185, 129, 0.3)'}`,
-                                fontSize: '0.8rem',
-                                fontWeight: 700,
-                              }}
-                            >
-                              {activity.user?.name?.charAt(0) || '?'}
-                            </Avatar>
-                          </ListItemAvatar>
-                          <ListItemText
-                            disableTypography
-                            primary={
-                              <Typography variant="body2" sx={{ color: 'text.primary' }}>
-                                <strong>{activity.user?.name}</strong> {activity.message}
-                              </Typography>
-                            }
-                            secondary={
-                              <Typography variant="caption" color="text.secondary">
-                                {activity.group?.name ? `in ${activity.group.name} • ` : ''}
-                                {new Date(activity.createdAt).toLocaleDateString('en-IN', {
-                                  day: 'numeric',
-                                  month: 'short',
-                                  hour: '2-digit',
-                                  minute: '2-digit',
-                                })}
-                              </Typography>
-                            }
-                          />
-                        </ListItem>
-                        {i < data.recentActivities.length - 1 && (
-                          <Divider component="li" sx={{ borderColor: isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255, 255, 255, 0.08)' }} />
-                        )}
-                      </React.Fragment>
-                    ))}
-                  </List>
-                ) : (
-                  <Box sx={{ textAlign: 'center', py: 5, color: 'text.secondary' }}>
-                    <Typography variant="body2">No recent transactions or activity</Typography>
-                    <Typography variant="caption">Start by creating a group or recording an expense</Typography>
-                  </Box>
-                )}
-              </CardContent>
-            </Card>
-          </Grid>
-        </Grid>
-        )}
-      </Box>
-    </AppLayout>
+    <div className="rounded-xl bg-[#101014]/95 border border-white/[0.12] px-3.5 py-2.5 shadow-[0_16px_36px_-8px_rgba(0,0,0,0.85)] backdrop-blur-xl text-xs min-w-[168px]">
+      <div className="font-semibold text-[#F5F5F7] mb-1.5">{point.month}</div>
+      <div className="space-y-1 tabular-nums">
+        <div className="flex items-center justify-between gap-4">
+          <span className="flex items-center gap-1.5 text-[#A1A1AA]">
+            <span className="w-2 h-2 rounded-full bg-[#10B981]" />
+            <span>Your Spend</span>
+          </span>
+          <span className="font-semibold text-[#34D399]">
+            {formatINR(point.spending)}
+          </span>
+        </div>
+        <div className="flex items-center justify-between gap-4">
+          <span className="flex items-center gap-1.5 text-[#A1A1AA]">
+            <span className="w-2 h-2 rounded-full bg-[#818CF8]" />
+            <span>Settled</span>
+          </span>
+          <span className="font-semibold text-[#818CF8]">
+            {formatINR(point.settled)}
+          </span>
+        </div>
+        {point.pending > 0 ? (
+          <div className="flex items-center justify-between gap-4">
+            <span className="flex items-center gap-1.5 text-[#A1A1AA]">
+              <span className="w-2 h-2 rounded-full bg-[#FBBF24]" />
+              <span>Pending</span>
+            </span>
+            <span className="font-semibold text-[#FBBF24]">
+              {formatINR(point.pending)}
+            </span>
+          </div>
+        ) : null}
+      </div>
+    </div>
   );
 }
 
 export default function DashboardPage() {
+  const { user, profile } = useAuth();
+  const queryClient = useQueryClient();
+  const userKey = profile?.id ?? user?.id ?? null;
+
+  const [mounted, setMounted] = useState(false);
+  const [greetingPrefix, setGreetingPrefix] = useState('Financial Overview');
+
+  useEffect(() => {
+    setMounted(true);
+    setGreetingPrefix(getGreeting(new Date().getHours()));
+  }, []);
+
+  const firstName = useMemo(() => {
+    const rawName =
+      profile?.name ||
+      (user?.user_metadata?.full_name as string | undefined) ||
+      (user?.user_metadata?.name as string | undefined) ||
+      '';
+    return rawName.trim().split(/\s+/)[0] || '';
+  }, [profile?.name, user?.user_metadata]);
+
+  const pageTitle = mounted
+    ? firstName
+      ? `${greetingPrefix}, ${firstName}`
+      : greetingPrefix
+    : 'Financial Overview';
+
+  const summaryQuery = useQuery({
+    queryKey: ['dashboard', 'summary', userKey],
+    enabled: Boolean(userKey),
+    staleTime: 30_000,
+    queryFn: async () => {
+      const res = await dashboardApi.getSummary();
+      return res.data?.data ?? null;
+    },
+  });
+
+  const overviewQuery = useQuery({
+    queryKey: ['dashboard', 'overview', userKey],
+    enabled: Boolean(userKey),
+    staleTime: 30_000,
+    queryFn: async () => {
+      const res = await dashboardApi.getOverview();
+      return res.data?.data ?? null;
+    },
+  });
+
+  const trendFallbackQuery = useQuery({
+    queryKey: ['dashboard', 'spending-trend', userKey],
+    enabled: Boolean(userKey) && overviewQuery.isError,
+    staleTime: 30_000,
+    queryFn: async () => {
+      const res = await dashboardApi.getSpendingTrend();
+      return (res.data?.data as Array<{ month: string; amount: number }>) ?? [];
+    },
+  });
+
+  const trueSpendFallbackQuery = useQuery({
+    queryKey: ['dashboard', 'true-spend', userKey],
+    enabled: Boolean(userKey) && overviewQuery.isError,
+    staleTime: 30_000,
+    queryFn: async () => {
+      const res = await dashboardApi.getTrueSpend();
+      return res.data?.data ?? null;
+    },
+  });
+
+  const recentExpensesQuery = useQuery({
+    queryKey: ['dashboard', 'recent-expenses', userKey],
+    enabled: Boolean(userKey),
+    staleTime: 30_000,
+    queryFn: async () => {
+      const res = await expenseApi.list({ page: 1, limit: 6, sortBy: 'date_desc' });
+      return (res.data?.data as Array<any>) ?? [];
+    },
+  });
+
+  const settlementsQuery = useQuery({
+    queryKey: ['dashboard', 'recent-settlements', userKey],
+    enabled: Boolean(userKey),
+    staleTime: 30_000,
+    queryFn: async () => {
+      const res = await settlementApi.list({ page: 1, limit: 50 });
+      return (res.data?.data as Array<any>) ?? [];
+    },
+  });
+
+  useDataRefresh(
+    useCallback(
+      (detail?: { type?: string; data?: any }) => {
+        if (!userKey) return;
+        if (detail?.type === 'expense' && detail?.data && String(detail.data.id || '').startsWith('temp_')) {
+          queryClient.setQueryData<Array<any>>(
+            ['dashboard', 'recent-expenses', userKey],
+            (prev = []) => [detail.data, ...prev.slice(0, 5)],
+          );
+          return;
+        }
+        void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      },
+      [queryClient, userKey],
+    ),
+  );
+
+  const summary = useMemo(() => {
+    const primary = summaryQuery.data;
+    const fallback = overviewQuery.data?.summary;
+    const base = normalizeDashboardSummary(primary ?? fallback);
+
+    // Only treat MoM change as real when a prior-month spending baseline actually exists
+    const overviewLastMonth = overviewQuery.data?.summary?.lastMonthSpending;
+    const hasRealBaseline =
+      typeof overviewLastMonth === 'number'
+        ? overviewLastMonth > 0
+        : base.thisMonth.change !== null && base.thisMonth.change !== 0;
+
+    return {
+      ...base,
+      thisMonth: {
+        ...base.thisMonth,
+        change: hasRealBaseline ? base.thisMonth.change : null,
+      },
+    };
+  }, [summaryQuery.data, overviewQuery.data]);
+
+  const trueSpend = useMemo(
+    () =>
+      normalizeTrueSpend(
+        overviewQuery.data?.trueSpend ?? trueSpendFallbackQuery.data,
+      ),
+    [overviewQuery.data?.trueSpend, trueSpendFallbackQuery.data],
+  );
+
+  const flowData = useMemo<FlowPoint[]>(() => {
+    const rawTrend: Array<{ month: string; amount: number }> =
+      overviewQuery.data?.trend ?? trendFallbackQuery.data ?? [];
+    const settlements = settlementsQuery.data ?? [];
+
+    const now = new Date();
+    const slots = Array.from({ length: 6 }, (_, idx) => {
+      const offset = 5 - idx;
+      const d = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+      return {
+        year: d.getFullYear(),
+        monthIdx: d.getMonth(),
+        label: d.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }),
+        shortMonth: d.toLocaleDateString('en-IN', { month: 'short' }),
+      };
+    });
+
+    const settledBySlot = new Map<string, { settled: number; pending: number }>();
+    for (const s of settlements) {
+      const rawDate = s.settledAt || s.createdAt;
+      if (!rawDate) continue;
+      const d = new Date(rawDate);
+      if (Number.isNaN(d.getTime())) continue;
+      const key = `${d.getFullYear()}-${d.getMonth()}`;
+      const prev = settledBySlot.get(key) ?? { settled: 0, pending: 0 };
+      const amt = Number(s.amount || 0);
+      if (s.status === 'CONFIRMED') {
+        prev.settled += amt;
+      } else if (s.status === 'PENDING') {
+        prev.pending += amt;
+      }
+      settledBySlot.set(key, prev);
+    }
+
+    return slots.map((slot, idx) => {
+      const trendPoint = rawTrend[idx];
+      const key = `${slot.year}-${slot.monthIdx}`;
+      const settlementTotals = settledBySlot.get(key) ?? { settled: 0, pending: 0 };
+      const monthLabel = trendPoint?.month || slot.label;
+      return {
+        month: monthLabel,
+        shortMonth: monthLabel.split(' ')[0] || slot.shortMonth,
+        spending: Math.round((Number(trendPoint?.amount || 0)) * 100) / 100,
+        settled: Math.round(settlementTotals.settled * 100) / 100,
+        pending: Math.round(settlementTotals.pending * 100) / 100,
+      };
+    });
+  }, [overviewQuery.data?.trend, trendFallbackQuery.data, settlementsQuery.data]);
+
+  const flowTotals = useMemo(() => {
+    return flowData.reduce(
+      (acc, pt) => ({
+        spending: acc.spending + pt.spending,
+        settled: acc.settled + pt.settled,
+        pending: acc.pending + pt.pending,
+      }),
+      { spending: 0, settled: 0, pending: 0 },
+    );
+  }, [flowData]);
+
+  const hasFlowValues = flowData.some((pt) => pt.spending > 0 || pt.settled > 0);
+
+  const ledgerItems = useMemo<LedgerItem[]>(() => {
+    const items: LedgerItem[] = [];
+    const expenses = recentExpensesQuery.data ?? [];
+    const settlements = settlementsQuery.data ?? [];
+
+    for (const exp of expenses) {
+      const total = Number(exp.amount || 0);
+      const isPayer = exp.paidById === userKey;
+      const userShareObj = Array.isArray(exp.shares)
+        ? exp.shares.find((s: any) => s.userId === userKey)
+        : undefined;
+      const myShare = userShareObj ? Number(userShareObj.amount || 0) : isPayer ? total : 0;
+      const othersShare = Math.max(0, total - myShare);
+
+      let amountText = formatINR(total);
+      let amountTone: AmountTone = 'default';
+      let meta = 'Personal';
+
+      if (isPayer) {
+        if (othersShare > 0.01) {
+          amountText = formatINR(total);
+          amountTone = 'emerald';
+          meta = `+${formatINR(othersShare)} lent`;
+        } else {
+          amountText = `−${formatINR(total)}`;
+          amountTone = 'default';
+          meta = exp.group?.name ? 'Your expense' : 'Personal';
+        }
+      } else if (myShare > 0.01) {
+        amountText = `−${formatINR(myShare)}`;
+        amountTone = 'rose';
+        meta = 'Your share';
+      }
+
+      const payerLabel = isPayer
+        ? 'You paid'
+        : `${formatShortName(exp.paidBy?.name) || 'Friend'} paid`;
+      const dateStr = formatCompactDate(exp.date || exp.createdAt);
+      const subParts = [exp.group?.name || 'Personal', payerLabel, dateStr].filter(Boolean);
+
+      const idStr = String(exp.id);
+      items.push({
+        id: `exp-${idStr}`,
+        title: exp.description || 'Expense',
+        subtitle: subParts.join(' · '),
+        category: exp.category || 'GENERAL',
+        amountText,
+        amountTone,
+        meta,
+        href: idStr.startsWith('temp_') ? undefined : routes.expenseDetail(idStr),
+        timestamp: new Date(exp.date || exp.createdAt || 0).getTime(),
+      });
+    }
+
+    for (const s of settlements.slice(0, 6)) {
+      const isPayee = s.payeeId === userKey;
+      const amt = Number(s.amount || 0);
+      const counterparty = isPayee
+        ? formatShortName(s.payer?.name) || 'Friend'
+        : formatShortName(s.payee?.name) || 'Friend';
+      const dateStr = formatCompactDate(s.settledAt || s.createdAt);
+
+      items.push({
+        id: `settle-${s.id}`,
+        title: isPayee ? `Received from ${counterparty}` : `Paid to ${counterparty}`,
+        subtitle: [s.group?.name || 'Direct settlement', dateStr].filter(Boolean).join(' · '),
+        category: 'GENERAL',
+        amountText: isPayee ? `+${formatINR(amt)}` : `−${formatINR(amt)}`,
+        amountTone:
+          s.status === 'PENDING' ? 'amber' : isPayee ? 'emerald' : 'default',
+        meta:
+          s.status === 'CONFIRMED'
+            ? 'Settled'
+            : s.status === 'PENDING'
+              ? 'Pending'
+              : 'Declined',
+        href: routes.settlements,
+        timestamp: new Date(s.settledAt || s.createdAt || 0).getTime(),
+        isSettlement: true,
+      });
+    }
+
+    if (items.length > 0) {
+      return items
+        .sort((a, b) => b.timestamp - a.timestamp)
+        .slice(0, 6);
+    }
+
+    // Fallback to recentActivities if expenses/settlements lists are empty
+    return (summary.recentActivities ?? []).slice(0, 6).map((act: any) => {
+      const snap = act?.metadata?.snapshot;
+      const amt = snap?.amount !== undefined ? Number(snap.amount) : undefined;
+      return {
+        id: `act-${act.id}`,
+        title: act.user?.name ? `${formatShortName(act.user.name)} ${act.message}` : act.message || 'Activity',
+        subtitle: [act.group?.name || 'Ledger', formatCompactDate(act.createdAt)]
+          .filter(Boolean)
+          .join(' · '),
+        category: snap?.category || 'GENERAL',
+        amountText: amt !== undefined && !Number.isNaN(amt) ? formatINR(amt) : '—',
+        amountTone: 'muted' as AmountTone,
+        meta: 'Activity',
+        href: routes.activity,
+        timestamp: new Date(act.createdAt || 0).getTime(),
+      };
+    });
+  }, [recentExpensesQuery.data, settlementsQuery.data, summary.recentActivities, userKey]);
+
+  const categoryTotal = useMemo(
+    () => summary.categoryBreakdown.reduce((acc, c) => acc + Number(c.amount || 0), 0),
+    [summary.categoryBreakdown],
+  );
+
+  const coreLoading =
+    !summaryQuery.data &&
+    !overviewQuery.data?.summary &&
+    (summaryQuery.isLoading || overviewQuery.isLoading);
+
+  const coreError = summaryQuery.isError && overviewQuery.isError;
+
+  const handleRetryAll = () => {
+    void summaryQuery.refetch();
+    void overviewQuery.refetch();
+    void recentExpensesQuery.refetch();
+    void settlementsQuery.refetch();
+  };
+
+  const monthChange = summary.thisMonth.change;
+  const netBalanceHint = useMemo(() => {
+    const statusText =
+      summary.totalBalance > 0
+        ? 'Net owed to you'
+        : summary.totalBalance < 0
+          ? 'Net you owe'
+          : 'All balances settled';
+
+    if (monthChange === null) return statusText;
+    const prefix = monthChange > 0 ? '+' : '';
+    return (
+      <span className="inline-flex items-center gap-1">
+        <span>{statusText}</span>
+        <span className="text-[#52525B]">·</span>
+        <span className={monthChange <= 0 ? 'text-[#34D399]' : 'text-[#FB7185]'}>
+          {prefix}
+          {monthChange}% spend MoM
+        </span>
+      </span>
+    );
+  }, [summary.totalBalance, monthChange]);
+
+  const subtitleText = useMemo(() => {
+    if (coreLoading) return 'Personal equity, shared expenses, and settlements';
+    const parts: string[] = [];
+    if (trueSpend.hasData) {
+      parts.push(`True spend MTD: ${formatINR(trueSpend.trueSpend)}`);
+    } else if (summary.thisMonth.total > 0) {
+      parts.push(`This month: ${formatINR(summary.thisMonth.total)}`);
+    }
+    if (summary.groupsCount > 0) {
+      parts.push(`${summary.groupsCount} active ${summary.groupsCount === 1 ? 'group' : 'groups'}`);
+    }
+    return parts.length > 0
+      ? parts.join(' · ')
+      : 'Personal equity, shared expenses, and settlements';
+  }, [coreLoading, trueSpend.hasData, trueSpend.trueSpend, summary.thisMonth.total, summary.groupsCount]);
+
+  if (coreError) {
+    return (
+      <AppLayout>
+        <div className="space-y-5">
+          <PageHeader
+            title={pageTitle}
+            subtitle="Personal equity, shared expenses, and settlements"
+            actions={
+              <>
+                <span data-tour="settle-up-btn">
+                  <HeaderActionButton
+                    icon={Handshake}
+                    label="Settle"
+                    href={routes.settlements}
+                    variant="secondary"
+                  />
+                </span>
+                <HeaderActionButton
+                  icon={Plus}
+                  label="Expense"
+                  href={routes.expenseNew}
+                  variant="primary"
+                />
+              </>
+            }
+          />
+          <ErrorState
+            title="Could not load dashboard"
+            message="We couldn't reach your financial overview right now. Please retry."
+            onRetry={handleRetryAll}
+          />
+        </div>
+      </AppLayout>
+    );
+  }
+
   return (
-    <Suspense fallback={<CoinSplitLoader />}>
-      <DashboardContent />
-    </Suspense>
+    <AppLayout>
+      <div className="space-y-4 sm:space-y-5">
+        {/* Top PageHeader */}
+        <PageHeader
+          title={pageTitle}
+          subtitle={subtitleText}
+          actions={
+            <>
+              <span data-tour="settle-up-btn">
+                <HeaderActionButton
+                  icon={Handshake}
+                  label="Settle"
+                  href={routes.settlements}
+                  variant="secondary"
+                />
+              </span>
+              <HeaderActionButton
+                icon={Plus}
+                label="Expense"
+                href={routes.expenseNew}
+                variant="primary"
+              />
+            </>
+          }
+        />
+
+        {/* Fast Natural-Language Quick Add */}
+        <SmartQuickAddBar />
+
+        {/* Primary 3-Column StatStrip */}
+        <div data-tour="financial-overview">
+          {coreLoading ? (
+            <StatStripSkeleton columns={3} />
+          ) : (
+            <StatStrip
+              columns={3}
+              items={[
+                {
+                  label: 'Net Balance',
+                  value: (
+                    <CountUp
+                      value={summary.totalBalance}
+                      formatter={(v) => formatINR(v, { signed: true })}
+                    />
+                  ),
+                  tone:
+                    summary.totalBalance > 0
+                      ? 'emerald'
+                      : summary.totalBalance < 0
+                        ? 'rose'
+                        : 'default',
+                  highlight: summary.totalBalance >= 0,
+                  icon: <Wallet className="h-3.5 w-3.5" />,
+                  hint: netBalanceHint,
+                },
+                {
+                  label: "You're Owed",
+                  value: <CountUp value={summary.owedToYou} formatter={formatINR} />,
+                  tone: 'emerald',
+                  icon: <ArrowDownLeft className="h-3.5 w-3.5 text-[#34D399]" />,
+                  hint:
+                    summary.owedToYou > 0
+                      ? 'Pending receivables'
+                      : 'Nothing to collect',
+                },
+                {
+                  label: 'You Owe',
+                  value: <CountUp value={summary.youOwe} formatter={formatINR} />,
+                  tone: 'rose',
+                  icon: <ArrowUpRight className="h-3.5 w-3.5 text-[#FB7185]" />,
+                  hint:
+                    summary.pendingSettlements > 0
+                      ? `${summary.pendingSettlements} pending ${
+                          summary.pendingSettlements === 1 ? 'settlement' : 'settlements'
+                        }`
+                      : summary.youOwe > 0
+                        ? 'Ready to settle'
+                        : 'Zero pending dues',
+                },
+              ]}
+            />
+          )}
+        </div>
+
+        {/* 2-Column Bento Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
+          {/* Left Main Column */}
+          <div className="lg:col-span-7 xl:col-span-8 space-y-4 sm:space-y-5">
+            {/* Monthly Spending & Settlement Flow Chart */}
+            {overviewQuery.isLoading && !overviewQuery.data && !trendFallbackQuery.data ? (
+              <ChartPanelSkeleton heightClass="h-64" />
+            ) : (
+              <Card>
+                <CardHeader className="pb-3">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <CardTitle className="flex items-center gap-2">
+                        <TrendingUp className="h-4 w-4 text-[#10B981]" />
+                        <span>Monthly Spending &amp; Settlement Flow</span>
+                      </CardTitle>
+                      <CardDescription className="mt-0.5">
+                        {trueSpend.hasData
+                          ? `True spend MTD ${formatINR(trueSpend.trueSpend)} · ${formatINR(trueSpend.owedBack)} fronted`
+                          : '6-month personal share outflow and confirmed settlements'}
+                      </CardDescription>
+                    </div>
+
+                    <Link
+                      href={routes.analytics}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#34D399] hover:text-[#10B981] transition-colors shrink-0"
+                    >
+                      <span>Analytics</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </div>
+
+                  {/* Subtle colorful semantic legend strip */}
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <Badge variant="emerald" className="tabular-nums">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+                      <span>Spend · {formatINR(flowTotals.spending, { compact: true })}</span>
+                    </Badge>
+                    <Badge variant="indigo" className="tabular-nums">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#818CF8]" />
+                      <span>Settled · {formatINR(flowTotals.settled, { compact: true })}</span>
+                    </Badge>
+                    {flowTotals.pending > 0 ? (
+                      <Badge variant="amber" className="tabular-nums">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#FBBF24]" />
+                        <span>Pending · {formatINR(flowTotals.pending, { compact: true })}</span>
+                      </Badge>
+                    ) : null}
+                    {summary.youOwe > 0 ? (
+                      <Badge variant="rose" className="tabular-nums">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#FB7185]" />
+                        <span>Due · {formatINR(summary.youOwe, { compact: true })}</span>
+                      </Badge>
+                    ) : null}
+                  </div>
+                </CardHeader>
+
+                <CardContent>
+                  {!hasFlowValues ? (
+                    <EmptyState
+                      compact
+                      icon={TrendingUp}
+                      title="No monthly flow yet"
+                      description="Log an expense above or record a settlement to visualize your 6-month trend."
+                      actionLabel="Add Expense"
+                      actionHref={routes.expenseNew}
+                      className="border-white/[0.06] bg-[#141418]/50"
+                    />
+                  ) : mounted ? (
+                    <div className="h-[248px] w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <AreaChart
+                          data={flowData}
+                          margin={{ top: 8, right: 6, left: -16, bottom: 0 }}
+                        >
+                          <defs>
+                            <linearGradient id="dashSpendFill" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stopColor="#10B981" stopOpacity={0.28} />
+                              <stop offset="100%" stopColor="#10B981" stopOpacity={0} />
+                            </linearGradient>
+                            <linearGradient id="dashSettleFill" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stopColor="#818CF8" stopOpacity={0.22} />
+                              <stop offset="100%" stopColor="#818CF8" stopOpacity={0} />
+                            </linearGradient>
+                          </defs>
+                          <CartesianGrid
+                            strokeDasharray="3 3"
+                            stroke="rgba(255,255,255,0.06)"
+                            vertical={false}
+                          />
+                          <XAxis
+                            dataKey="shortMonth"
+                            tick={{ fill: '#71717A', fontSize: 11 }}
+                            axisLine={false}
+                            tickLine={false}
+                          />
+                          <YAxis
+                            tick={{ fill: '#71717A', fontSize: 11 }}
+                            axisLine={false}
+                            tickLine={false}
+                            tickFormatter={(v: number) =>
+                              v >= 1000 ? `₹${(v / 1000).toFixed(0)}k` : `₹${v}`
+                            }
+                          />
+                          <RechartsTooltip content={<FlowTooltip />} />
+                          <Area
+                            type="monotone"
+                            dataKey="spending"
+                            name="Your Spend"
+                            stroke="#10B981"
+                            strokeWidth={2.25}
+                            fillOpacity={1}
+                            fill="url(#dashSpendFill)"
+                            activeDot={{ r: 4, fill: '#34D399', stroke: '#060608', strokeWidth: 2 }}
+                          />
+                          <Area
+                            type="monotone"
+                            dataKey="settled"
+                            name="Settled Flow"
+                            stroke="#818CF8"
+                            strokeWidth={2}
+                            fillOpacity={1}
+                            fill="url(#dashSettleFill)"
+                            activeDot={{ r: 4, fill: '#818CF8', stroke: '#060608', strokeWidth: 2 }}
+                          />
+                        </AreaChart>
+                      </ResponsiveContainer>
+                    </div>
+                  ) : (
+                    <Skeleton className="h-[248px] w-full rounded-xl" />
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Recent Ledger Activity */}
+            {recentExpensesQuery.isLoading && ledgerItems.length === 0 ? (
+              <ListRowsSkeleton rows={5} />
+            ) : (
+              <Card className="overflow-hidden">
+                <CardHeader className="pb-3 flex-row items-center justify-between space-y-0">
+                  <div>
+                    <CardTitle>Recent Ledger Activity</CardTitle>
+                    <CardDescription className="mt-0.5">
+                      {summary.thisMonth.count > 0
+                        ? `${summary.thisMonth.count} personal shares logged this month`
+                        : 'Latest expenses and settlements'}
+                    </CardDescription>
+                  </div>
+                  <Link
+                    href={routes.expenses}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#34D399] hover:text-[#10B981] transition-colors shrink-0"
+                  >
+                    <span>View all</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </CardHeader>
+
+                {ledgerItems.length === 0 ? (
+                  <CardContent>
+                    <EmptyState
+                      compact
+                      icon={Receipt}
+                      title="No ledger activity yet"
+                      description="Use Quick Add above or record a shared expense to get started."
+                      actionLabel="Add Expense"
+                      actionHref={routes.expenseNew}
+                      className="border-white/[0.06] bg-[#141418]/50"
+                    />
+                  </CardContent>
+                ) : (
+                  <div className="divide-y divide-white/[0.07] border-t border-white/[0.07]">
+                    {ledgerItems.map((item) => {
+                      const catColor = CATEGORY_COLORS[item.category] ?? '#A1A1AA';
+                      return (
+                        <ListRow
+                          key={item.id}
+                          href={item.href}
+                          showDesktopChevron={false}
+                          leading={
+                            item.isSettlement ? (
+                              <div className="h-9 w-9 rounded-xl bg-[#818CF8]/14 border border-[#818CF8]/30 text-[#818CF8] flex items-center justify-center">
+                                <Handshake className="h-4 w-4" />
+                              </div>
+                            ) : (
+                              <div
+                                className="h-9 w-9 rounded-xl border flex items-center justify-center"
+                                style={{
+                                  backgroundColor: `${catColor}18`,
+                                  borderColor: `${catColor}36`,
+                                  color: catColor,
+                                }}
+                              >
+                                <CategoryIcon category={item.category} size={16} />
+                              </div>
+                            )
+                          }
+                          title={item.title}
+                          subtitle={item.subtitle}
+                          amount={item.amountText}
+                          amountTone={item.amountTone}
+                          meta={item.meta}
+                        />
+                      );
+                    })}
+                  </div>
+                )}
+              </Card>
+            )}
+          </div>
+
+          {/* Right Side Column */}
+          <div className="lg:col-span-5 xl:col-span-4 space-y-4 sm:space-y-5">
+            {/* Category Spend Breakdown */}
+            <Card>
+              <CardHeader className="pb-3 flex-row items-center justify-between space-y-0">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <PieChartIcon className="h-4 w-4 text-[#818CF8]" />
+                    <span>Category Spend</span>
+                  </CardTitle>
+                  <CardDescription className="mt-0.5">
+                    {categoryTotal > 0
+                      ? `${formatINR(categoryTotal)} personal share this month`
+                      : 'Monthly share by category'}
+                  </CardDescription>
+                </div>
+                <Link
+                  href={routes.spending}
+                  className="text-xs font-semibold text-[#34D399] hover:text-[#10B981] transition-colors shrink-0"
+                >
+                  Details
+                </Link>
+              </CardHeader>
+
+              <CardContent>
+                {summaryQuery.isLoading && summary.categoryBreakdown.length === 0 ? (
+                  <div className="space-y-3.5">
+                    {[1, 2, 3, 4].map((i) => (
+                      <div key={i} className="space-y-1.5">
+                        <div className="flex justify-between">
+                          <Skeleton className="h-3.5 w-24 rounded" />
+                          <Skeleton className="h-3.5 w-16 rounded" />
+                        </div>
+                        <Skeleton className="h-2 w-full rounded-full" />
+                      </div>
+                    ))}
+                  </div>
+                ) : summary.categoryBreakdown.length === 0 ? (
+                  <EmptyState
+                    compact
+                    icon={PieChartIcon}
+                    title="No category spend this month"
+                    description="Expenses logged this month automatically break down by category."
+                    className="border-white/[0.06] bg-[#141418]/50"
+                  />
+                ) : (
+                  <div className="space-y-3.5">
+                    {summary.categoryBreakdown.slice(0, 5).map((cat) => {
+                      const amount = Number(cat.amount || 0);
+                      const percentage =
+                        categoryTotal > 0 ? Math.round((amount / categoryTotal) * 100) : 0;
+                      const color = CATEGORY_COLORS[cat.category] ?? '#10B981';
+                      const label =
+                        cat.category.charAt(0) + cat.category.slice(1).toLowerCase();
+
+                      return (
+                        <div key={cat.category} className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span
+                                className="w-6 h-6 rounded-lg border flex items-center justify-center shrink-0"
+                                style={{
+                                  backgroundColor: `${color}18`,
+                                  borderColor: `${color}36`,
+                                  color,
+                                }}
+                              >
+                                <CategoryIcon category={cat.category} size={13} />
+                              </span>
+                              <span className="font-medium text-[#F5F5F7] truncate">
+                                {label}
+                              </span>
+                              <span className="text-[11px] text-[#71717A] tabular-nums">
+                                ({cat.count})
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-2 shrink-0 tabular-nums">
+                              <span className="font-semibold text-[#F5F5F7]">
+                                {formatINR(amount)}
+                              </span>
+                              <span className="text-[11px] text-[#71717A] w-8 text-right">
+                                {percentage}%
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="h-1.5 w-full rounded-full bg-white/[0.06] overflow-hidden">
+                            <div
+                              className="h-full rounded-full transition-all duration-500"
+                              style={{
+                                width: `${Math.max(4, percentage)}%`,
+                                backgroundColor: color,
+                              }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Daily Pulse Meter */}
+            <DailyPulseMeter
+              initialData={overviewQuery.data?.dailyPulse}
+              parentLoading={overviewQuery.isLoading && !overviewQuery.data}
+            />
+
+            {/* Leak Finder Intelligence */}
+            <LeakFinderCard />
+          </div>
+        </div>
+      </div>
+    </AppLayout>
   );
 }

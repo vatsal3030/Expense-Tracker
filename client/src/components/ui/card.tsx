@@ -3,19 +3,38 @@
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 
-const Card = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => (
-  <div
-    ref={ref}
-    className={cn(
-      'rounded-[24px] border border-white/10 border-t-white/30 bg-gradient-to-br from-white/[0.08] via-white/[0.016] to-slate-950/70 text-slate-100 shadow-[0_20px_48px_-10px_rgba(0,0,0,0.65),inset_0_1.5px_1px_0_rgba(255,255,255,0.28),inset_0_-1.5px_2px_0_rgba(0,0,0,0.48)] backdrop-blur-2xl transition-all relative',
-      className
-    )}
-    {...props}
-  />
-));
+export type CardVariant = 'default' | 'elevated' | 'inset' | 'emerald' | 'interactive';
+
+export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
+  variant?: CardVariant;
+}
+
+const CARD_VARIANTS: Record<CardVariant, string> = {
+  default:
+    'bg-[#0D0D10] border border-white/[0.09] shadow-[0_8px_28px_-8px_rgba(0,0,0,0.65)]',
+  elevated:
+    'bg-[#141418] border border-white/[0.11] shadow-[0_14px_36px_-10px_rgba(0,0,0,0.75)]',
+  inset:
+    'bg-[#0A0A0D] border border-white/[0.07]',
+  emerald:
+    'bg-gradient-to-br from-[#0D1A15] via-[#0D0D10] to-[#0D0D10] border border-[#10B981]/30 shadow-[0_12px_32px_-8px_rgba(16,185,129,0.16)]',
+  interactive:
+    'bg-[#0D0D10] border border-white/[0.09] transition-colors duration-150 hover:bg-[#141418] hover:border-white/[0.16] cursor-pointer',
+};
+
+const Card = React.forwardRef<HTMLDivElement, CardProps>(
+  ({ className, variant = 'default', ...props }, ref) => (
+    <div
+      ref={ref}
+      className={cn(
+        'rounded-2xl text-[#F5F5F7]',
+        CARD_VARIANTS[variant],
+        className,
+      )}
+      {...props}
+    />
+  ),
+);
 Card.displayName = 'Card';
 
 const CardHeader = React.forwardRef<
@@ -24,21 +43,21 @@ const CardHeader = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn('flex flex-col space-y-1.5 p-6', className)}
+    className={cn('flex flex-col gap-1 p-4 sm:p-5', className)}
     {...props}
   />
 ));
 CardHeader.displayName = 'CardHeader';
 
 const CardTitle = React.forwardRef<
-  HTMLParagraphElement,
+  HTMLHeadingElement,
   React.HTMLAttributes<HTMLHeadingElement>
 >(({ className, ...props }, ref) => (
   <h3
     ref={ref}
     className={cn(
-      'text-lg font-bold leading-none tracking-tight text-slate-100',
-      className
+      'text-[15px] font-semibold tracking-[-0.01em] text-[#F5F5F7]',
+      className,
     )}
     {...props}
   />
@@ -51,7 +70,7 @@ const CardDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <p
     ref={ref}
-    className={cn('text-sm text-slate-400', className)}
+    className={cn('text-xs text-[#A1A1AA] leading-relaxed', className)}
     {...props}
   />
 ));
@@ -61,7 +80,7 @@ const CardContent = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => (
-  <div ref={ref} className={cn('p-6 pt-0', className)} {...props} />
+  <div ref={ref} className={cn('px-4 pb-4 sm:px-5 sm:pb-5', className)} {...props} />
 ));
 CardContent.displayName = 'CardContent';
 
@@ -71,7 +90,10 @@ const CardFooter = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn('flex items-center p-6 pt-0', className)}
+    className={cn(
+      'flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5 border-t border-white/[0.08]',
+      className,
+    )}
     {...props}
   />
 ));

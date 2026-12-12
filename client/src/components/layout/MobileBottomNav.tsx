@@ -1,140 +1,112 @@
 'use client';
 
 import React, { useState } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import {
-  LayoutDashboard,
-  Receipt,
-  Plus,
-  Users,
-  MoreHorizontal,
-} from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import { LayoutGrid, Users, Plus, Wallet, MoreHorizontal } from 'lucide-react';
+import { haptic } from '@/components/feedback/haptic';
 import AddExpenseSheet from '@/components/expense/AddExpenseSheet';
 import MoreSheet from '@/components/layout/MoreSheet';
-import { haptic } from '@/components/feedback/haptic';
 import { routes } from '@/lib/routes';
+import { cn } from '@/lib/utils';
 
 export default function MobileBottomNav() {
   const pathname = usePathname();
-  const router = useRouter();
-
   const [addSheetOpen, setAddSheetOpen] = useState(false);
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
 
-  const navItems = [
-    { label: 'Home', icon: LayoutDashboard, path: routes.dashboard },
-    { label: 'Groups', icon: Users, path: routes.groups },
-    { label: 'Add', isAction: true },
-    { label: 'Spending', icon: Receipt, path: routes.expenses },
-    { label: 'Hub', icon: MoreHorizontal, isMore: true },
-  ];
-
-  const handleTabClick = (item: (typeof navItems)[0]) => {
-    haptic('tick');
-
-    if (item.isAction) {
-      setAddSheetOpen(true);
-      return;
-    }
-
-    if (item.isMore) {
-      setMoreSheetOpen(true);
-      return;
-    }
-
-    if (item.path && pathname === item.path) {
-      // Tap active tab again = scroll to top smoothly
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  };
-
-  const isActive = (path?: string) => {
-    if (!path || !pathname) return false;
-    return pathname === path || (path !== '/dashboard' && pathname.startsWith(path));
+  const isActive = (path: string) => {
+    if (path === '/dashboard') return pathname === '/dashboard' || pathname === '/';
+    return pathname === path || pathname.startsWith(`${path}/`);
   };
 
   return (
     <>
       <nav
-        aria-label="Mobile Navigation"
-        className="mobile-bottom-nav fixed bottom-0 left-0 right-0 z-[var(--z-sticky)] md:hidden px-3 pb-[calc(env(safe-area-inset-bottom,0px)+6px)]"
+        aria-label="Mobile navigation"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-white/[0.09] bg-[#0A0A0D]/95 backdrop-blur-xl pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="h-16 mx-auto max-w-md rounded-[28px] bg-[#0C0C0D]/95 backdrop-blur-2xl border border-white/10 shadow-[0_20px_50px_-8px_rgba(0,0,0,0.9),inset_0_1px_1px_0_rgba(255,255,255,0.12)] flex items-center justify-around px-1.5 relative">
-          {navItems.map((item, index) => {
-            if (item.isAction) {
-              return (
-                <div key={index} className="relative -top-4.5 flex flex-col items-center">
-                  <button
-                    type="button"
-                    onClick={() => handleTabClick(item)}
-                    className="w-13 h-13 rounded-full bg-white text-[#0A0A0A] flex items-center justify-center shadow-[0_4px_20px_rgba(255,255,255,0.25)] border-2 border-[#050505] active:scale-92 transition-transform cursor-pointer"
-                    aria-label="Add expense"
-                  >
-                    <Plus className="w-6 h-6 stroke-[2.75]" />
-                  </button>
-                  <span className="text-[10px] font-semibold text-[#8A8A93] mt-1 select-none">
-                    Add
-                  </span>
-                </div>
-              );
-            }
+        <div className="flex items-center justify-around h-14 px-2 max-w-[460px] mx-auto">
+          <Link
+            href={routes.dashboard}
+            onClick={() => haptic('tick')}
+            className={cn(
+              'relative flex flex-col items-center justify-center min-w-[56px] h-11 rounded-xl transition-colors',
+              isActive('/dashboard') ? 'text-[#34D399]' : 'text-[#71717A]',
+            )}
+          >
+            <LayoutGrid className="h-[19px] w-[19px]" />
+            <span className="mt-0.5 text-[10px] font-medium">Home</span>
+            {isActive('/dashboard') ? (
+              <span className="absolute -bottom-0.5 h-1 w-1 rounded-full bg-[#10B981]" />
+            ) : null}
+          </Link>
 
-            const active = item.path ? isActive(item.path) : false;
-            const Icon = item.icon!;
+          <Link
+            href={routes.groups}
+            onClick={() => haptic('tick')}
+            className={cn(
+              'relative flex flex-col items-center justify-center min-w-[56px] h-11 rounded-xl transition-colors',
+              isActive('/groups') ? 'text-[#34D399]' : 'text-[#71717A]',
+            )}
+          >
+            <Users className="h-[19px] w-[19px]" />
+            <span className="mt-0.5 text-[10px] font-medium">Groups</span>
+            {isActive('/groups') ? (
+              <span className="absolute -bottom-0.5 h-1 w-1 rounded-full bg-[#10B981]" />
+            ) : null}
+          </Link>
 
-            if (item.isMore) {
-              return (
-                <button
-                  key={item.label}
-                  type="button"
-                  onClick={() => handleTabClick(item)}
-                  className="flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all cursor-pointer active:scale-95 text-[#8A8A93] hover:text-[#F5F5F5]"
-                >
-                  <Icon className="w-5 h-5" />
-                  <span className="text-[10px] font-medium mt-0.5 select-none">
-                    {item.label}
-                  </span>
-                </button>
-              );
-            }
+          <div className="flex flex-col items-center justify-center min-w-[64px]">
+            <button
+              type="button"
+              onClick={() => {
+                haptic('light');
+                setAddSheetOpen(true);
+              }}
+              aria-label="Add expense"
+              className="-mt-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#10B981] text-[#04110B] shadow-[0_6px_22px_rgba(16,185,129,0.45)] border-4 border-[#060608] active:scale-95 transition-transform cursor-pointer"
+            >
+              <Plus className="h-5 w-5 stroke-[2.75]" />
+            </button>
+            <span className="text-[10px] font-semibold text-[#A1A1AA]">Add</span>
+          </div>
 
-            return (
-              <Link
-                key={item.label}
-                href={item.path!}
-                prefetch={true}
-                onClick={() => handleTabClick(item)}
-                className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all active:scale-95 ${
-                  active
-                    ? 'text-white font-semibold'
-                    : 'text-[#8A8A93] hover:text-[#F5F5F5] font-medium'
-                }`}
-              >
-                <div
-                  className={`p-1 rounded-lg transition-all ${
-                    active ? 'text-white' : 'text-[#8A8A93]'
-                  }`}
-                >
-                  <Icon className="w-5 h-5" />
-                </div>
-                <span className="text-[10px] tracking-tight mt-0.5 select-none">
-                  {item.label}
-                </span>
-                {active && <span className="w-1 h-1 rounded-full bg-white mt-0.5" />}
-              </Link>
-            );
-          })}
+          <Link
+            href={routes.spending}
+            onClick={() => haptic('tick')}
+            className={cn(
+              'relative flex flex-col items-center justify-center min-w-[56px] h-11 rounded-xl transition-colors',
+              isActive('/spending') ? 'text-[#34D399]' : 'text-[#71717A]',
+            )}
+          >
+            <Wallet className="h-[19px] w-[19px]" />
+            <span className="mt-0.5 text-[10px] font-medium">Spending</span>
+            {isActive('/spending') ? (
+              <span className="absolute -bottom-0.5 h-1 w-1 rounded-full bg-[#10B981]" />
+            ) : null}
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => {
+              haptic('tick');
+              setMoreSheetOpen(true);
+            }}
+            aria-label="Open navigation hub"
+            className="flex flex-col items-center justify-center min-w-[56px] h-11 rounded-xl text-[#71717A] hover:text-[#F5F5F7] transition-colors cursor-pointer"
+          >
+            <MoreHorizontal className="h-[19px] w-[19px]" />
+            <span className="mt-0.5 text-[10px] font-medium">Hub</span>
+          </button>
         </div>
       </nav>
 
-      {/* Add Expense Keypad Sheet */}
       <AddExpenseSheet
         open={addSheetOpen}
         onClose={() => setAddSheetOpen(false)}
       />
 
-      {/* More Sheet */}
       <MoreSheet
         open={moreSheetOpen}
         onClose={() => setMoreSheetOpen(false)}

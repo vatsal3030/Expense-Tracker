@@ -1,487 +1,287 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
-import {
-  Box,
-  Button,
-  TextField,
-  Typography,
-  Divider,
-  IconButton,
-  InputAdornment,
-  Alert,
-  CircularProgress,
-  useTheme,
-  alpha,
-  Stack,
-  Chip,
-  Paper,
-  Avatar,
-} from '@mui/material';
-import {
-  Visibility,
-  VisibilityOff,
-  EmailOutlined,
-  LockOutlined,
-  CheckCircle,
-  SecurityOutlined,
-  ArrowForward,
-} from '@mui/icons-material';
+import React, { useState, useEffect, useMemo, Suspense } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useAuth } from '@/providers/AuthProvider';
-import BrandLogo from '@/components/brand/BrandLogo';
-import CategoryCycleLoader from '@/components/common/CategoryCycleLoader';
-import AuthPreviewCard from '@/components/auth/AuthPreviewCard';
+import {
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Lock,
+  Mail,
+} from 'lucide-react';
+import { useAuth, sanitizeInternalRedirect } from '@/providers/AuthProvider';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import {
+  AuthLoadingFallback,
+  AuthSplitShell,
+  GoogleGlyph,
+} from '@/app/auth/_components/AuthShell';
 
-function GoogleIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24">
-      <path
-        fill="#4285F4"
-        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-      />
-      <path
-        fill="#34A853"
-        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-      />
-      <path
-        fill="#EA4335"
-        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-      />
-    </svg>
-  );
+function formatOAuthQueryError(
+  errorCode: string | null,
+  errorDescription: string | null
+): string {
+  if (!errorCode) return '';
+  if (errorCode === 'access_denied') {
+    return 'Google sign-in was cancelled. You can retry Google sign-in or sign in with your email and password.';
+  }
+  if (errorCode === 'callback_failed') {
+    return errorDescription
+      ? `OAuth sign-in failed (${errorDescription}). Ensure this origin's /auth/callback URL is allowed in Supabase Auth settings, or sign in with email and password.`
+      : 'Could not verify your OAuth session. Check that this URL is listed in Supabase Redirect URLs or sign in with your email and password.';
+  }
+  if (errorDescription) {
+    return `Sign-in failed (${errorCode}): ${errorDescription}`;
+  }
+  return `Authentication returned an error (${errorCode}). Please try again or use Email & Password.`;
 }
 
 function LoginForm() {
-  const theme = useTheme();
   const router = useRouter();
   const searchParams = useSearchParams();
   const rawRedirect = searchParams.get('redirect');
-  const redirectTarget = (rawRedirect && rawRedirect !== '/' && rawRedirect !== '/#') ? rawRedirect : '/dashboard';
+  const redirectTarget = useMemo(
+    () => sanitizeInternalRedirect(rawRedirect) || '/dashboard',
+    [rawRedirect]
+  );
+
   const isVerified = searchParams.get('verified') === 'true';
   const isReset = searchParams.get('reset') === 'true';
+  const queryErrorCode = searchParams.get('error');
+  const queryErrorDesc = searchParams.get('error_description');
+
   const { signIn, signInWithGoogle, user, loading: authLoading } = useAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [error, setError] = useState(() =>
+    formatOAuthQueryError(queryErrorCode, queryErrorDesc)
+  );
 
-  const isLight = theme.palette.mode === 'light';
-
-  const getEffectiveRedirect = () => {
-    try {
-      const pendingInvite = typeof window !== 'undefined' ? localStorage.getItem('fairshare_pending_invite') : null;
-      if (pendingInvite) return `/friends?invite=${pendingInvite}`;
-    } catch {}
-    if (redirectTarget && redirectTarget !== '/' && redirectTarget !== '/#' && !redirectTarget.startsWith('/#')) {
-      return redirectTarget;
+  useEffect(() => {
+    const queryMsg = formatOAuthQueryError(queryErrorCode, queryErrorDesc);
+    if (queryMsg) {
+      setError(queryMsg);
     }
-    return '/dashboard';
-  };
+  }, [queryErrorCode, queryErrorDesc]);
+
+  const effectiveRedirect = useMemo(() => {
+    try {
+      const pendingInvite =
+        typeof window !== 'undefined'
+          ? localStorage.getItem('fairshare_pending_invite')
+          : null;
+      if (pendingInvite) return `/friends?invite=${encodeURIComponent(pendingInvite)}`;
+    } catch {}
+    return redirectTarget;
+  }, [redirectTarget]);
 
   useEffect(() => {
     if (!authLoading && user) {
-      router.push(getEffectiveRedirect());
+      router.push(effectiveRedirect);
     }
-  }, [user?.id, authLoading, router, redirectTarget]);
+  }, [user, authLoading, router, effectiveRedirect]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setLoading(true);
 
-    const result = await signIn(email, password);
+    const result = await signIn(email.trim(), password);
     if (result.error) {
       setError(result.error);
-    } else {
-      router.push(getEffectiveRedirect());
+      setLoading(false);
+      return;
     }
+
+    router.push(effectiveRedirect);
     setLoading(false);
   };
 
   const handleGoogleLogin = async () => {
-    const { error } = await signInWithGoogle();
-    if (error) setError(error);
+    setError('');
+    setGoogleLoading(true);
+    const { error: oauthErr } = await signInWithGoogle(redirectTarget);
+    if (oauthErr) {
+      setError(oauthErr);
+      setGoogleLoading(false);
+    }
   };
 
   return (
-    <Box
-      sx={{
-        minHeight: '100dvh',
-        display: 'flex',
-        flexDirection: { xs: 'column', md: 'row' },
-        bgcolor: isLight ? '#F8FAFC' : '#080C14',
-        overflowX: 'clip',
-      }}
-    >
-      {/* LEFT FORM PANEL (Compact, Natural Document Scroll) */}
-      <Box
-        sx={{
-          flex: { xs: '1 1 auto', md: '0 0 50%', lg: '0 0 46%' },
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'center',
-          alignItems: 'center',
-          px: { xs: 2.5, sm: 4, md: 5 },
-          py: { xs: 3, sm: 4 },
-          minHeight: '100dvh',
-          boxSizing: 'border-box',
-          zIndex: 2,
-        }}
-      >
-        <Box sx={{ width: '100%', maxWidth: 380 }}>
-          {/* Header Brand Bar */}
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
-            <BrandLogo size="sm" asLink={false} />
-            <Chip
-              label="v2.4 Pro"
-              size="small"
-              sx={{
-                height: 20,
-                fontSize: '0.65rem',
-                fontWeight: 700,
-                bgcolor: isLight ? 'rgba(5, 150, 105, 0.08)' : 'rgba(16, 185, 129, 0.1)',
-                color: isLight ? '#059669' : '#34D399',
-                border: `1px solid ${isLight ? 'rgba(5, 150, 105, 0.2)' : 'rgba(52, 211, 153, 0.25)'}`,
-                borderRadius: 1.5,
-              }}
-            />
-          </Box>
+    <AuthSplitShell badgeText="Free Forever">
+      <div className="mb-5">
+        <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#F5F5F7]">
+          Welcome back
+        </h1>
+        <p className="mt-1 text-xs sm:text-[13px] text-[#A1A1AA]">
+          Sign in to manage groups, splits, and direct UPI settlements.
+        </p>
+      </div>
 
-          {/* Heading */}
-          <Box sx={{ mb: 2 }}>
-            <Typography
-              variant="h5"
-              fontWeight={850}
-              sx={{
-                fontSize: { xs: '1.35rem', sm: '1.55rem' },
-                letterSpacing: '-0.025em',
-                color: 'text.primary',
-                lineHeight: 1.2,
-                mb: 0.5,
-              }}
-            >
-              Welcome back
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.82rem', lineHeight: 1.4 }}>
-              Sign in to manage groups, splits, and UPI settlements.
-            </Typography>
-          </Box>
+      {isVerified && (
+        <div
+          role="status"
+          className="mb-4 flex items-start gap-2.5 rounded-xl bg-[#10B981]/12 border border-[#10B981]/30 px-3.5 py-2.5 text-xs text-[#34D399]"
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
+          <span>Email verified. You can now sign in to your account.</span>
+        </div>
+      )}
 
-          {/* Verification & Reset Banners */}
-          {isVerified && (
-            <Alert
-              icon={<CheckCircle fontSize="inherit" />}
-              severity="success"
-              sx={{ mb: 1.75, py: 0.25, px: 1.5, borderRadius: 2, fontSize: '0.78rem' }}
-            >
-              Email verified! You can now sign in.
-            </Alert>
-          )}
+      {isReset && (
+        <div
+          role="status"
+          className="mb-4 flex items-start gap-2.5 rounded-xl bg-[#10B981]/12 border border-[#10B981]/30 px-3.5 py-2.5 text-xs text-[#34D399]"
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
+          <span>Password updated. Please sign in with your new password.</span>
+        </div>
+      )}
 
-          {isReset && (
-            <Alert
-              icon={<CheckCircle fontSize="inherit" />}
-              severity="success"
-              sx={{ mb: 1.75, py: 0.25, px: 1.5, borderRadius: 2, fontSize: '0.78rem' }}
-            >
-              Password updated! Please sign in with your new password.
-            </Alert>
-          )}
-
-          {error && (
-            <Alert
-              severity="error"
-              sx={{ mb: 1.75, py: 0.25, px: 1.5, borderRadius: 2, fontSize: '0.78rem' }}
-            >
-              {error}
-            </Alert>
-          )}
-
-          {/* One-Click Google SSO */}
-          <Button
-            fullWidth
-            variant="outlined"
-            size="small"
-            startIcon={<GoogleIcon />}
-            onClick={handleGoogleLogin}
-            sx={{
-              py: 0.85,
-              borderRadius: 2,
-              borderColor: isLight ? 'rgba(0, 0, 0, 0.14)' : 'rgba(255, 255, 255, 0.15)',
-              bgcolor: isLight ? '#FFFFFF' : 'rgba(255, 255, 255, 0.02)',
-              color: 'text.primary',
-              fontSize: '0.84rem',
-              fontWeight: 650,
-              textTransform: 'none',
-              transition: 'all 0.18s ease',
-              '&:hover': {
-                borderColor: isLight ? '#059669' : '#10B981',
-                bgcolor: isLight ? 'rgba(5, 150, 105, 0.04)' : 'rgba(16, 185, 129, 0.08)',
-              },
-            }}
+      {error && (
+        <div
+          role="alert"
+          className="mb-4 flex items-start justify-between gap-2.5 rounded-xl bg-[#FB7185]/12 border border-[#FB7185]/35 px-3.5 py-2.5 text-xs text-[#FDA4AF]"
+        >
+          <div className="flex items-start gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-[#FB7185]" />
+            <span className="leading-relaxed">{error}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setError('')}
+            aria-label="Dismiss error"
+            className="text-[11px] font-semibold text-[#FDA4AF] hover:text-white shrink-0 px-1 cursor-pointer"
           >
-            Continue with Google
-          </Button>
+            Dismiss
+          </button>
+        </div>
+      )}
 
-          {/* Divider */}
-          <Box sx={{ display: 'flex', alignItems: 'center', my: 1.75 }}>
-            <Divider sx={{ flex: 1, borderColor: isLight ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.08)' }} />
-            <Typography
-              variant="caption"
-              sx={{
-                px: 1.5,
-                fontSize: '0.68rem',
-                fontWeight: 700,
-                color: 'text.secondary',
-                letterSpacing: '0.05em',
-              }}
-            >
-              OR WITH EMAIL
-            </Typography>
-            <Divider sx={{ flex: 1, borderColor: isLight ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.08)' }} />
-          </Box>
-
-          {/* Form */}
-          <Box component="form" onSubmit={handleSubmit} noValidate>
-            <Stack spacing={1.5}>
-              <Box>
-                <Typography variant="caption" fontWeight={650} color="text.secondary" sx={{ display: 'block', mb: 0.4, fontSize: '0.75rem' }}>
-                  Email Address
-                </Typography>
-                <TextField
-                  fullWidth
-                  size="small"
-                  id="email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="name@example.com"
-                  autoFocus
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  slotProps={{
-                    input: {
-                      startAdornment: (
-                        <InputAdornment position="start">
-                          <EmailOutlined sx={{ fontSize: 17, color: 'text.secondary' }} />
-                        </InputAdornment>
-                      ),
-                    },
-                  }}
-                  sx={{
-                    '& .MuiOutlinedInput-root': {
-                      borderRadius: 2,
-                      bgcolor: isLight ? '#FFFFFF' : '#0E1420',
-                      fontSize: '0.85rem',
-                      '& fieldset': {
-                        borderColor: isLight ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.12)',
-                      },
-                    },
-                    '& input:-webkit-autofill': {
-                      WebkitBoxShadow: isLight
-                        ? '0 0 0 1000px #ffffff inset !important'
-                        : '0 0 0 1000px #0E1420 inset !important',
-                      WebkitTextFillColor: isLight ? '#0f172a !important' : '#ffffff !important',
-                      caretColor: isLight ? '#0f172a' : '#ffffff',
-                      borderRadius: 'inherit',
-                    },
-                  }}
-                />
-              </Box>
-
-              <Box>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.4 }}>
-                  <Typography variant="caption" fontWeight={650} color="text.secondary" sx={{ fontSize: '0.75rem' }}>
-                    Password
-                  </Typography>
-                  <Typography
-                    variant="caption"
-                    color="primary"
-                    sx={{
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      fontSize: '0.74rem',
-                      '&:hover': { textDecoration: 'underline' },
-                    }}
-                    onClick={() => router.push('/auth/forgot-password')}
-                  >
-                    Forgot?
-                  </Typography>
-                </Box>
-                <TextField
-                  fullWidth
-                  size="small"
-                  name="password"
-                  type={showPassword ? 'text' : 'password'}
-                  id="password"
-                  autoComplete="current-password"
-                  placeholder="••••••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  slotProps={{
-                    input: {
-                      startAdornment: (
-                        <InputAdornment position="start">
-                          <LockOutlined sx={{ fontSize: 17, color: 'text.secondary' }} />
-                        </InputAdornment>
-                      ),
-                      endAdornment: (
-                        <InputAdornment position="end">
-                          <IconButton
-                            onClick={() => setShowPassword(!showPassword)}
-                            edge="end"
-                            size="small"
-                            aria-label="toggle password visibility"
-                          >
-                            {showPassword ? <VisibilityOff sx={{ fontSize: 17 }} /> : <Visibility sx={{ fontSize: 17 }} />}
-                          </IconButton>
-                        </InputAdornment>
-                      ),
-                    },
-                  }}
-                  sx={{
-                    '& .MuiOutlinedInput-root': {
-                      borderRadius: 2,
-                      bgcolor: isLight ? '#FFFFFF' : '#0E1420',
-                      fontSize: '0.85rem',
-                      '& fieldset': {
-                        borderColor: isLight ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.12)',
-                      },
-                    },
-                    '& input:-webkit-autofill': {
-                      WebkitBoxShadow: isLight
-                        ? '0 0 0 1000px #ffffff inset !important'
-                        : '0 0 0 1000px #0E1420 inset !important',
-                      WebkitTextFillColor: isLight ? '#0f172a !important' : '#ffffff !important',
-                      caretColor: isLight ? '#0f172a' : '#ffffff',
-                      borderRadius: 'inherit',
-                    },
-                  }}
-                />
-              </Box>
-
-              {/* Submit CTA */}
-              <Button
-                fullWidth
-                type="submit"
-                variant="contained"
-                disabled={loading || !email || !password}
-                endIcon={!loading && <ArrowForward sx={{ fontSize: 17 }} />}
-                sx={{
-                  mt: 0.5,
-                  py: 1.05,
-                  borderRadius: 2,
-                  fontSize: '0.875rem',
-                  fontWeight: 750,
-                  textTransform: 'none',
-                  background: 'linear-gradient(135deg, #10B981 0%, #059669 100%)',
-                  color: '#FFFFFF',
-                  boxShadow: '0 6px 20px rgba(16, 185, 129, 0.3)',
-                  transition: 'all 0.18s ease',
-                  '&:hover': {
-                    background: 'linear-gradient(135deg, #34D399 0%, #047857 100%)',
-                    boxShadow: '0 8px 24px rgba(16, 185, 129, 0.4)',
-                  },
-                }}
-              >
-                {loading ? <CircularProgress size={20} color="inherit" /> : 'Sign In'}
-              </Button>
-            </Stack>
-          </Box>
-
-          {/* Switch to Signup */}
-          <Box sx={{ mt: 2.25, textAlign: 'center' }}>
-            <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.8rem' }}>
-              Don&apos;t have an account?{' '}
-              <Typography
-                component="span"
-                color="primary"
-                sx={{
-                  fontWeight: 750,
-                  cursor: 'pointer',
-                  '&:hover': { textDecoration: 'underline' },
-                }}
-                onClick={() =>
-                  router.push(
-                    `/auth/signup${redirectTarget !== '/dashboard' ? `?redirect=${encodeURIComponent(redirectTarget)}` : ''}`
-                  )
-                }
-              >
-                Sign up free
-              </Typography>
-            </Typography>
-          </Box>
-
-          {/* Security Note */}
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 0.75,
-              mt: 2.5,
-              pt: 2,
-              borderTop: `1px solid ${isLight ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.05)'}`,
-            }}
-          >
-            <SecurityOutlined sx={{ fontSize: 14, color: 'text.secondary', opacity: 0.7 }} />
-            <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.68rem', opacity: 0.8 }}>
-              Secured by Supabase Auth
-            </Typography>
-          </Box>
-        </Box>
-      </Box>
-
-      {/* RIGHT HERO PANEL (Glass Preview of the Application) */}
-      <Box
-        sx={{
-          display: { xs: 'none', md: 'flex' },
-          flex: { md: '0 0 50%', lg: '0 0 54%' },
-          position: 'relative',
-          flexDirection: 'column',
-          justifyContent: 'center',
-          alignItems: 'center',
-          p: { md: 5, lg: 7 },
-          minHeight: '100dvh',
-          boxSizing: 'border-box',
-          overflow: 'hidden',
-          background: isLight
-            ? 'linear-gradient(145deg, #F0FDF4 0%, #E2E8F0 50%, #ECFDF5 100%)'
-            : 'linear-gradient(145deg, #05080E 0%, #0A111E 50%, #061916 100%)',
-          borderLeft: `1px solid ${isLight ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.08)'}`,
-        }}
+      {/* Google SSO */}
+      <Button
+        type="button"
+        variant="secondary"
+        size="lg"
+        loading={googleLoading}
+        onClick={handleGoogleLogin}
+        className="w-full h-11 justify-center rounded-xl bg-[#141418] border-white/[0.12] hover:bg-[#1B1B21] hover:border-white/[0.22] text-sm font-semibold"
       >
-        {/* Subtle Ambient Vignette */}
-        <Box
-          sx={{
-            position: 'absolute',
-            width: 450,
-            height: 450,
-            borderRadius: '50%',
-            background: 'radial-gradient(circle, rgba(16, 185, 129, 0.14) 0%, transparent 70%)',
-            top: '-5%',
-            right: '-5%',
-            filter: 'blur(70px)',
-            pointerEvents: 'none',
-          }}
-        />
+        {!googleLoading && <GoogleGlyph />}
+        <span>Continue with Google</span>
+      </Button>
 
-        <AuthPreviewCard />
-      </Box>
-    </Box>
+      {/* Divider */}
+      <div className="my-5 flex items-center gap-3">
+        <div className="h-px flex-1 bg-white/[0.08]" />
+        <span className="text-[10px] font-bold uppercase tracking-wider text-[#71717A]">
+          or with email
+        </span>
+        <div className="h-px flex-1 bg-white/[0.08]" />
+      </div>
+
+      {/* Email & Password Form */}
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        <div className="space-y-1.5">
+          <label
+            htmlFor="email"
+            className="block text-xs font-semibold text-[#B4B4BC]"
+          >
+            Email address
+          </label>
+          <Input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            placeholder="name@example.com"
+            autoFocus
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            leadingIcon={<Mail className="h-4 w-4" />}
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <label
+              htmlFor="password"
+              className="block text-xs font-semibold text-[#B4B4BC]"
+            >
+              Password
+            </label>
+            <Link
+              href="/auth/forgot-password"
+              className="text-xs font-semibold text-[#34D399] hover:text-[#10B981] hover:underline py-1"
+            >
+              Forgot password?
+            </Link>
+          </div>
+          <Input
+            id="password"
+            name="password"
+            type={showPassword ? 'text' : 'password'}
+            autoComplete="current-password"
+            placeholder="••••••••••••"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            leadingIcon={<Lock className="h-4 w-4" />}
+            trailingElement={
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-[#8A8A94] hover:text-[#F5F5F7] hover:bg-white/[0.06] transition-colors cursor-pointer"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            }
+          />
+        </div>
+
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          loading={loading}
+          disabled={loading || !email.trim() || !password}
+          className="w-full h-11 rounded-xl text-sm font-bold"
+        >
+          <span>Sign In</span>
+          {!loading && <ArrowRight className="h-4 w-4" />}
+        </Button>
+      </form>
+
+      <div className="mt-5 text-center">
+        <p className="text-xs text-[#A1A1AA]">
+          Don&apos;t have an account?{' '}
+          <Link
+            href={`/auth/signup${
+              redirectTarget !== '/dashboard'
+                ? `?redirect=${encodeURIComponent(redirectTarget)}`
+                : ''
+            }`}
+            className="font-bold text-[#34D399] hover:text-[#10B981] hover:underline"
+          >
+            Sign up free
+          </Link>
+        </p>
+      </div>
+    </AuthSplitShell>
   );
 }
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<CategoryCycleLoader fullPage={true} />}>
+    <Suspense fallback={<AuthLoadingFallback />}>
       <LoginForm />
     </Suspense>
   );

@@ -1,27 +1,43 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import {
-  ArrowLeft,
-  Wallet,
-  ShieldCheck,
-  Flame,
-  Plus,
-  Trash2,
   Calendar,
-  Sparkles,
-  Info,
   Check,
+  Flame,
+  HeartPulse,
   PauseCircle,
   PlayCircle,
-  Coffee,
-  HeartPulse,
+  Plus,
+  Save,
+  ShieldCheck,
+  Sparkles,
+  Trash2,
+  Wallet,
 } from 'lucide-react';
-import { financeApi } from '@/lib/api';
+import AppLayout from '@/components/layout/AppLayout';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { StatStrip } from '@/components/ui/StatStrip';
+import { ErrorState } from '@/components/ui/ErrorState';
+import {
+  CardGridSkeleton,
+  StatStripSkeleton,
+} from '@/components/ui/Skeletons';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import CategoryIcon from '@/components/common/CategoryIcon';
 import { showToast } from '@/components/feedback/Toast';
 import { haptic } from '@/components/feedback/haptic';
+import { financeApi } from '@/lib/api';
+import { triggerDataRefresh } from '@/lib/events';
+import { cn, formatINR } from '@/lib/utils';
+import { useAuth } from '@/providers/AuthProvider';
+import { invalidateAppQueries } from '@/providers/QueryProvider';
+
+type BudgetTone = 'GENTLE' | 'STRAIGHT' | 'ROAST';
 
 interface FixedBill {
   id: string;
@@ -32,72 +48,111 @@ interface FixedBill {
   isAutoPaid: boolean;
 }
 
-export default function FinancialProfilePage() {
-  const router = useRouter();
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
+interface FinanceProfilePayload {
+  profile: {
+    monthlyIncome: string;
+    budgetCycleDay: number;
+    savingsGoalRate: number;
+    budgetTone: BudgetTone;
+    tonePausedUntil?: string | null;
+    morningBriefTime?: string;
+    nightlyVerdictTime?: string;
+  } | null;
+  fixedBills: FixedBill[];
+}
 
-  // Profile Form States
+const TONE_OPTIONS: Array<{
+  id: BudgetTone;
+  label: string;
+  desc: string;
+}> = [
+  {
+    id: 'GENTLE',
+    label: 'Gentle (Default)',
+    desc: 'Encouraging, supportive phrasing with smooth carry-over guidance.',
+  },
+  {
+    id: 'STRAIGHT',
+    label: 'Straight',
+    desc: 'Objective financial telemetry without emotional commentary.',
+  },
+  {
+    id: 'ROAST',
+    label: 'Roast (Opt-In)',
+    desc: 'Playful reality checks on impulse snacks and discretionary splurges.',
+  },
+];
+
+export default function FinancialProfilePage() {
+  const { user } = useAuth();
+  const [hydrated, setHydrated] = useState(false);
+
   const [monthlyIncome, setMonthlyIncome] = useState<string>('60000');
   const [budgetCycleDay, setBudgetCycleDay] = useState<number>(1);
   const [savingsGoalRate, setSavingsGoalRate] = useState<number>(20);
-  const [budgetTone, setBudgetTone] = useState<'GENTLE' | 'STRAIGHT' | 'ROAST'>('GENTLE');
+  const [budgetTone, setBudgetTone] = useState<BudgetTone>('GENTLE');
   const [tonePausedUntil, setTonePausedUntil] = useState<string | null>(null);
   const [morningBriefTime, setMorningBriefTime] = useState<string>('08:30');
   const [nightlyVerdictTime, setNightlyVerdictTime] = useState<string>('21:30');
 
-  // Fixed Bills
   const [fixedBills, setFixedBills] = useState<FixedBill[]>([]);
   const [newBillName, setNewBillName] = useState('');
   const [newBillAmount, setNewBillAmount] = useState('');
   const [newBillDueDay, setNewBillDueDay] = useState(1);
   const [newBillCategory, setNewBillCategory] = useState('RENT');
-  const [addingBill, setAddingBill] = useState(false);
+
+  const profileQuery = useQuery<FinanceProfilePayload>({
+    queryKey: ['finance', 'profile'],
+    enabled: Boolean(user),
+    queryFn: async () => {
+      const res = await financeApi.getProfile();
+      return (res.data?.data ?? {
+        profile: null,
+        fixedBills: [],
+      }) as FinanceProfilePayload;
+    },
+  });
 
   useEffect(() => {
-    fetchProfile();
-  }, []);
-
-  const fetchProfile = async () => {
-    try {
-      setLoading(true);
-      const res = await financeApi.getProfile();
-      const data = res.data?.data;
-      if (data?.profile) {
-        setMonthlyIncome(data.profile.monthlyIncome || '60000');
-        setBudgetCycleDay(data.profile.budgetCycleDay || 1);
-        setSavingsGoalRate(data.profile.savingsGoalRate ?? 20);
-        setBudgetTone(data.profile.budgetTone || 'GENTLE');
-        setTonePausedUntil(data.profile.tonePausedUntil || null);
-        setMorningBriefTime(data.profile.morningBriefTime || '08:30');
-        setNightlyVerdictTime(data.profile.nightlyVerdictTime || '21:30');
-      }
-      if (data?.fixedBills) {
-        setFixedBills(data.fixedBills);
-      }
-    } catch (err) {
-      console.error('Failed to load financial profile:', err);
-    } finally {
-      setLoading(false);
+    if (hydrated || !profileQuery.data) return;
+    const { profile, fixedBills: bills } = profileQuery.data;
+    if (profile) {
+      setMonthlyIncome(profile.monthlyIncome || '60000');
+      setBudgetCycleDay(profile.budgetCycleDay || 1);
+      setSavingsGoalRate(profile.savingsGoalRate ?? 20);
+      setBudgetTone(profile.budgetTone || 'GENTLE');
+      setTonePausedUntil(profile.tonePausedUntil || null);
+      setMorningBriefTime(profile.morningBriefTime || '08:30');
+      setNightlyVerdictTime(profile.nightlyVerdictTime || '21:30');
     }
-  };
+    if (Array.isArray(bills)) {
+      setFixedBills(bills);
+    }
+    setHydrated(true);
+  }, [hydrated, profileQuery.data]);
 
-  // Calculations for live preview
-  const parsedIncome = parseFloat(monthlyIncome) || 0;
-  const totalFixed = useMemo(() => {
-    return fixedBills.reduce((acc, curr) => acc + (parseFloat(curr.amount) || 0), 0);
-  }, [fixedBills]);
+  const parsedIncome = Math.max(0, parseFloat(monthlyIncome) || 0);
+  const totalFixed = useMemo(
+    () =>
+      fixedBills.reduce((acc, curr) => acc + (parseFloat(curr.amount) || 0), 0),
+    [fixedBills],
+  );
   const savingsAmount = (parsedIncome * savingsGoalRate) / 100;
-  const discretionaryPool = Math.max(0, parsedIncome - totalFixed - savingsAmount);
+  const discretionaryPool = Math.max(
+    0,
+    parsedIncome - totalFixed - savingsAmount,
+  );
   const estimatedDaily = Math.round(discretionaryPool / 30);
+  const isTonePaused = Boolean(
+    tonePausedUntil && new Date(tonePausedUntil) > new Date(),
+  );
 
-  const isTonePaused = tonePausedUntil && new Date(tonePausedUntil) > new Date();
-
-  const handleSaveProfile = async () => {
-    haptic('tick');
-    setSaving(true);
-    try {
-      await financeApi.updateProfile({
+  const saveProfileMutation = useMutation({
+    mutationFn: async () => {
+      if (parsedIncome <= 0) {
+        throw new Error('Monthly income must be greater than ₹0.');
+      }
+      return financeApi.updateProfile({
         monthlyIncome: parsedIncome,
         budgetCycleDay,
         savingsGoalRate,
@@ -105,412 +160,524 @@ export default function FinancialProfilePage() {
         morningBriefTime,
         nightlyVerdictTime,
       });
-      showToast({
-        message: 'Financial profile & Safe-to-Spend allowance updated.',
-        severity: 'success',
-      });
-      router.refresh();
-    } catch (err: any) {
-      showToast({
-        message: err?.response?.data?.error || 'Failed to update profile.',
-        severity: 'error',
-      });
-    } finally {
-      setSaving(false);
-    }
-  };
+    },
+    onSuccess: async () => {
+      await invalidateAppQueries([
+        ['finance'],
+        ['pulse'],
+        ['spending'],
+        ['dashboard'],
+      ]);
+      triggerDataRefresh({ type: 'all' });
+      showToast(
+        'Financial profile & Safe-to-Spend allowance updated.',
+        'success',
+      );
+    },
+    onError: (err: unknown) => {
+      const msg =
+        (err as { response?: { data?: { error?: string } } })?.response?.data
+          ?.error ||
+        (err instanceof Error ? err.message : 'Failed to update profile.');
+      showToast(msg, 'error');
+    },
+  });
 
-  const handleAddFixedBill = async () => {
-    const amt = parseFloat(newBillAmount);
-    if (!newBillName.trim() || isNaN(amt) || amt <= 0) {
-      showToast({ message: 'Please enter valid bill name and amount.', severity: 'error' });
-      return;
-    }
-
-    try {
-      setAddingBill(true);
+  const addBillMutation = useMutation({
+    mutationFn: async () => {
+      const amt = parseFloat(newBillAmount);
+      if (!newBillName.trim() || Number.isNaN(amt) || amt <= 0) {
+        throw new Error('Enter a valid commitment name and positive amount.');
+      }
       const res = await financeApi.createFixedBill({
         name: newBillName.trim(),
         amount: amt,
         dueDay: newBillDueDay,
         category: newBillCategory,
       });
-      if (res.data?.data) {
-        setFixedBills((prev) => [...prev, res.data.data]);
-        setNewBillName('');
-        setNewBillAmount('');
-        showToast({ message: `Added ${newBillName.trim()} to fixed commitments.`, severity: 'success' });
+      return res.data?.data as FixedBill;
+    },
+    onSuccess: async (created) => {
+      if (created) {
+        setFixedBills((prev) => [...prev, created]);
       }
-    } catch (err: any) {
-      showToast({ message: err?.response?.data?.error || 'Failed to add bill.', severity: 'error' });
-    } finally {
-      setAddingBill(false);
-    }
-  };
+      setNewBillName('');
+      setNewBillAmount('');
+      await invalidateAppQueries([['finance'], ['pulse'], ['spending']]);
+      triggerDataRefresh({ type: 'all' });
+      showToast(`Added ${created?.name || 'commitment'} to fixed bills.`, 'success');
+    },
+    onError: (err: unknown) => {
+      const msg =
+        (err as { response?: { data?: { error?: string } } })?.response?.data
+          ?.error ||
+        (err instanceof Error ? err.message : 'Failed to add fixed bill.');
+      showToast(msg, 'error');
+    },
+  });
 
-  const handleDeleteFixedBill = async (id: string, name: string) => {
-    haptic('light');
-    try {
-      await financeApi.deleteFixedBill(id);
-      setFixedBills((prev) => prev.filter((b) => b.id !== id));
-      showToast({ message: `Removed ${name} from fixed commitments.`, severity: 'info' });
-    } catch (err) {
-      showToast({ message: 'Failed to remove bill.', severity: 'error' });
-    }
-  };
+  const deleteBillMutation = useMutation({
+    mutationFn: async ({ id }: { id: string; name: string }) =>
+      financeApi.deleteFixedBill(id),
+    onSuccess: async (_, variables) => {
+      setFixedBills((prev) => prev.filter((b) => b.id !== variables.id));
+      await invalidateAppQueries([['finance'], ['pulse'], ['spending']]);
+      triggerDataRefresh({ type: 'all' });
+      showToast(`Removed ${variables.name} from fixed bills.`, 'info');
+    },
+    onError: () => {
+      showToast('Failed to remove fixed bill.', 'error');
+    },
+  });
 
-  const handleTogglePauseTone = async () => {
-    haptic('tick');
-    try {
+  const toggleToneMutation = useMutation({
+    mutationFn: async () => {
       if (isTonePaused) {
         await financeApi.resumeTone();
-        setTonePausedUntil(null);
-        showToast({ message: 'Tone resumed to your active selection.', severity: 'success' });
-      } else {
-        const res = await financeApi.pauseTone();
-        setTonePausedUntil(res.data?.data?.tonePausedUntil || new Date(Date.now() + 7 * 86400000).toISOString());
-        showToast({ message: 'Tone paused for 7 days. Gentle tone active.', severity: 'info' });
+        return null;
       }
-    } catch (err) {
-      showToast({ message: 'Failed to toggle tone pause.', severity: 'error' });
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-[#070A12] text-[#E6EAF2] flex items-center justify-center">
-        <div className="w-8 h-8 rounded-full border-2 border-emerald-500 border-t-transparent animate-spin" />
-      </div>
-    );
-  }
+      const res = await financeApi.pauseTone();
+      return (
+        (res.data?.data?.tonePausedUntil as string | undefined) ||
+        new Date(Date.now() + 7 * 86400000).toISOString()
+      );
+    },
+    onSuccess: async (nextPausedUntil) => {
+      setTonePausedUntil(nextPausedUntil);
+      await invalidateAppQueries([['finance'], ['pulse']]);
+      showToast(
+        nextPausedUntil
+          ? 'Roast tone paused for 7 days. Gentle tone active.'
+          : 'Tone resumed to your active selection.',
+        nextPausedUntil ? 'info' : 'success',
+      );
+    },
+    onError: () => {
+      showToast('Failed to update tone pause status.', 'error');
+    },
+  });
 
   return (
-    <div className="min-h-screen bg-[#070A12] text-[#E6EAF2] pb-24">
-      {/* Top Header */}
-      <header className="sticky top-0 z-30 bg-[#070A12]/85 backdrop-blur-xl border-b border-white/[0.08] px-4 py-3.5 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Link
-            href="/settings"
-            className="p-2 -ml-2 rounded-xl text-[#A3ADC2] hover:text-white hover:bg-white/[0.06] transition-colors"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </Link>
-          <div>
-            <h1 className="text-base font-bold text-white tracking-tight">Financial Profile & Budget</h1>
-            <p className="text-[11px] text-[#A3ADC2]">Safe-to-Spend Engine & Commitments</p>
+    <AppLayout>
+      <div className="max-w-3xl mx-auto space-y-5 pb-12">
+        <PageHeader
+          backHref="/settings"
+          backLabel="Settings"
+          title="Financial Profile & Safe-to-Spend"
+          subtitle="Configure monthly take-home income, fixed commitments, savings goals, and Daily Pulse verdict tone"
+          actions={
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              loading={saveProfileMutation.isPending}
+              onClick={() => {
+                haptic('tick');
+                saveProfileMutation.mutate();
+              }}
+            >
+              <Save className="h-3.5 w-3.5" />
+              <span>
+                {saveProfileMutation.isPending ? 'Saving...' : 'Save Changes'}
+              </span>
+            </Button>
+          }
+        />
+
+        {profileQuery.isLoading ? (
+          <div className="space-y-5">
+            <StatStripSkeleton columns={3} />
+            <CardGridSkeleton cards={2} />
           </div>
-        </div>
-
-        <button
-          onClick={handleSaveProfile}
-          disabled={saving}
-          className="px-4 py-1.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-[#070A12] text-xs font-bold transition-all shadow-[0_2px_12px_rgba(16,185,129,0.35)] active:scale-95 disabled:opacity-50"
-        >
-          {saving ? 'Saving…' : 'Save Changes'}
-        </button>
-      </header>
-
-      <main className="max-w-2xl mx-auto px-4 py-6 flex flex-col gap-6">
-        {/* Live Estimator Hero Card (Tier 2 Glass) */}
-        <div className="glass-t2 p-5 rounded-3xl relative overflow-hidden">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-semibold text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5" /> Live Safe-to-Spend Estimator
-            </span>
-            <span className="text-[11px] text-[#A3ADC2]">30-Day Normalized Projection</span>
-          </div>
-
-          <div className="flex items-baseline gap-2 mb-4">
-            <span className="text-3xl sm:text-4xl font-extrabold font-mono tracking-tight text-white">
-              ₹{estimatedDaily.toLocaleString('en-IN')}
-            </span>
-            <span className="text-sm font-medium text-[#A3ADC2]">/ day</span>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2.5 pt-3 border-t border-white/[0.08] text-xs">
-            <div>
-              <p className="text-[#7A859C]">Monthly Income</p>
-              <p className="font-mono font-semibold text-[#E6EAF2]">₹{parsedIncome.toLocaleString('en-IN')}</p>
-            </div>
-            <div>
-              <p className="text-[#7A859C]">Fixed Bills ({fixedBills.length})</p>
-              <p className="font-mono font-semibold text-rose-400">−₹{totalFixed.toLocaleString('en-IN')}</p>
-            </div>
-            <div>
-              <p className="text-[#7A859C]">Savings Goal ({savingsGoalRate}%)</p>
-              <p className="font-mono font-semibold text-indigo-300">−₹{Math.round(savingsAmount).toLocaleString('en-IN')}</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Section 1: Income & Cycle Day */}
-        <section className="glass-t1 p-5 rounded-3xl flex flex-col gap-4">
-          <div className="flex items-center gap-2">
-            <Wallet className="w-4 h-4 text-emerald-400" />
-            <h2 className="text-sm font-bold text-white uppercase tracking-wider">1. Monthly Income & Cycle</h2>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="text-xs font-medium text-[#A3ADC2] mb-1.5 block">
-                Net Monthly Income (Take-home)
-              </label>
-              <div className="relative">
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-[#7A859C] font-mono">₹</span>
-                <input
-                  type="number"
-                  value={monthlyIncome}
-                  onChange={(e) => setMonthlyIncome(e.target.value)}
-                  placeholder="60000"
-                  className="w-full bg-[#141C2E] border border-white/[0.10] rounded-xl pl-8 pr-3.5 py-2.5 text-sm font-mono text-white focus:outline-none focus:border-emerald-500 transition-colors"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="text-xs font-medium text-[#A3ADC2] mb-1.5 block flex items-center justify-between">
-                <span>Salary Cycle Start Day</span>
-                <span className="text-[11px] text-emerald-400">{budgetCycleDay}th of each month</span>
-              </label>
-              <select
-                value={budgetCycleDay}
-                onChange={(e) => setBudgetCycleDay(parseInt(e.target.value, 10))}
-                className="w-full bg-[#141C2E] border border-white/[0.10] rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500 transition-colors"
-              >
-                {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
-                  <option key={d} value={d}>
-                    {d}st/th of month (e.g. {d} Nov – {d === 1 ? '30 Nov' : `${d - 1} Dec`})
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-        </section>
-
-        {/* Section 2: Savings Goal Rate */}
-        <section className="glass-t1 p-5 rounded-3xl flex flex-col gap-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-indigo-400" />
-              <h2 className="text-sm font-bold text-white uppercase tracking-wider">2. Monthly Savings Goal</h2>
-            </div>
-            <span className="text-xs font-bold font-mono text-indigo-300 px-2.5 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20">
-              {savingsGoalRate}% (₹{Math.round(savingsAmount).toLocaleString('en-IN')})
-            </span>
-          </div>
-
-          <p className="text-xs text-[#A3ADC2]">
-            This portion is ring-fenced from your monthly income before calculating daily allowances, so you hit savings goals automatically.
-          </p>
-
-          <input
-            type="range"
-            min="0"
-            max="60"
-            step="5"
-            value={savingsGoalRate}
-            onChange={(e) => setSavingsGoalRate(parseInt(e.target.value, 10))}
-            className="w-full accent-indigo-500 cursor-pointer"
+        ) : profileQuery.isError ? (
+          <ErrorState
+            title="Unable to load financial profile"
+            message="Could not retrieve your Safe-to-Spend baseline and fixed bills."
+            onRetry={() => void profileQuery.refetch()}
+            retrying={profileQuery.isRefetching}
           />
+        ) : (
+          <div className="space-y-5">
+            <StatStrip
+              columns={4}
+              items={[
+                {
+                  label: 'Daily Safe-to-Spend',
+                  value: formatINR(estimatedDaily),
+                  hint: '30-day normalized',
+                  tone: 'emerald',
+                  highlight: true,
+                  icon: <Sparkles className="h-3.5 w-3.5 text-[#34D399]" />,
+                },
+                {
+                  label: 'Monthly Income',
+                  value: formatINR(parsedIncome),
+                },
+                {
+                  label: `Fixed Bills (${fixedBills.length})`,
+                  value: `−${formatINR(totalFixed)}`,
+                  tone: 'rose',
+                },
+                {
+                  label: `Savings (${savingsGoalRate}%)`,
+                  value: `−${formatINR(Math.round(savingsAmount))}`,
+                  tone: 'emerald',
+                },
+              ]}
+            />
 
-          <div className="flex justify-between text-[11px] text-[#7A859C] font-mono">
-            <span>0% (No buffer)</span>
-            <span>20% (Recommended)</span>
-            <span>40% (Aggressive)</span>
-            <span>60% (Frugal)</span>
-          </div>
-        </section>
+            {/* 1. Income & Cycle Day */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Wallet className="h-4 w-4 text-[#34D399]" />
+                  <span>1. Monthly Income &amp; Salary Cycle</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="fp-income"
+                    className="block text-xs font-medium text-[#A1A1AA]"
+                  >
+                    Net Monthly Income (Take-home ₹)
+                  </label>
+                  <Input
+                    id="fp-income"
+                    type="number"
+                    min="1"
+                    value={monthlyIncome}
+                    onChange={(e) => setMonthlyIncome(e.target.value)}
+                    placeholder="60000"
+                    className="font-mono tabular-nums"
+                  />
+                </div>
 
-        {/* Section 3: Fixed Commitments (Rent, EMI, WiFi, SIP) */}
-        <section className="glass-t1 p-5 rounded-3xl flex flex-col gap-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-rose-400" />
-              <h2 className="text-sm font-bold text-white uppercase tracking-wider">3. Fixed Commitments</h2>
-            </div>
-            <span className="text-xs text-[#A3ADC2] font-mono">Total: ₹{totalFixed.toLocaleString('en-IN')}</span>
-          </div>
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="fp-cycle-day"
+                    className="block text-xs font-medium text-[#A1A1AA]"
+                  >
+                    Salary Cycle Reset Day
+                  </label>
+                  <select
+                    id="fp-cycle-day"
+                    value={budgetCycleDay}
+                    onChange={(e) =>
+                      setBudgetCycleDay(parseInt(e.target.value, 10))
+                    }
+                    className="flex h-11 w-full rounded-xl bg-[#141418] px-3.5 text-sm text-[#F5F5F7] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none"
+                  >
+                    {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
+                      <option key={d} value={d} className="bg-[#141418]">
+                        Day {d} of each month
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </CardContent>
+            </Card>
 
-          <p className="text-xs text-[#A3ADC2]">
-            Fixed bills are isolated from variable spend. When you pay rent or EMI, it won't deplete your daily allowance twice.
-          </p>
+            {/* 2. Savings Goal Rate */}
+            <Card>
+              <CardHeader className="flex-row items-center justify-between gap-2 space-y-0">
+                <CardTitle className="flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4 text-[#34D399]" />
+                  <span>2. Monthly Savings Goal</span>
+                </CardTitle>
+                <Badge variant="emerald" className="tabular-nums">
+                  {savingsGoalRate}% ({formatINR(Math.round(savingsAmount))})
+                </Badge>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <p className="text-xs text-[#A1A1AA]">
+                  Ring-fenced from your monthly take-home pay before computing daily Safe-to-Spend caps.
+                </p>
+                <input
+                  type="range"
+                  min="0"
+                  max="60"
+                  step="5"
+                  value={savingsGoalRate}
+                  onChange={(e) =>
+                    setSavingsGoalRate(parseInt(e.target.value, 10))
+                  }
+                  aria-label="Monthly savings percentage"
+                  className="w-full accent-[#10B981] cursor-pointer"
+                />
+                <div className="flex justify-between text-[11px] text-[#71717A] tabular-nums">
+                  <span>0% (No buffer)</span>
+                  <span>20% (Recommended)</span>
+                  <span>40% (Aggressive)</span>
+                  <span>60% (Frugal)</span>
+                </div>
+              </CardContent>
+            </Card>
 
-          {/* List of existing fixed bills */}
-          <div className="flex flex-col gap-2">
-            {fixedBills.length === 0 ? (
-              <p className="text-xs text-[#7A859C] py-2 text-center">No fixed bills configured yet.</p>
-            ) : (
-              fixedBills.map((bill) => (
-                <div
-                  key={bill.id}
-                  className="flex items-center justify-between p-3 rounded-2xl bg-[#141C2E] border border-white/[0.08]"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span className="w-8 h-8 rounded-xl bg-white/[0.06] flex items-center justify-center text-xs">
-                      {bill.category === 'RENT' ? '🏠' : bill.category === 'UTILITIES' ? '⚡' : '💳'}
-                    </span>
-                    <div>
-                      <p className="text-xs font-semibold text-white">{bill.name}</p>
-                      <p className="text-[10px] text-[#7A859C]">Due {bill.dueDay}th of month • {bill.category}</p>
+            {/* 3. Fixed Commitments */}
+            <Card>
+              <CardHeader className="flex-row items-center justify-between gap-2 space-y-0">
+                <CardTitle className="flex items-center gap-2">
+                  <Calendar className="h-4 w-4 text-[#FB7185]" />
+                  <span>3. Fixed Commitments</span>
+                </CardTitle>
+                <span className="text-xs font-semibold text-[#F5F5F7] tabular-nums">
+                  Total: {formatINR(totalFixed)}
+                </span>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <p className="text-xs text-[#A1A1AA]">
+                  Fixed bills are isolated from discretionary spend so rent or EMIs never deplete your daily allowance twice.
+                </p>
+
+                {fixedBills.length === 0 ? (
+                  <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] p-4 text-center text-xs text-[#71717A]">
+                    No fixed commitments configured yet.
+                  </div>
+                ) : (
+                  <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] divide-y divide-white/[0.06] overflow-hidden">
+                    {fixedBills.map((bill) => (
+                      <div
+                        key={bill.id}
+                        className="flex items-center justify-between gap-3 px-3.5 py-3"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#141418] border border-white/[0.08] text-[#34D399]">
+                            <CategoryIcon category={bill.category} size={15} />
+                          </span>
+                          <div className="min-w-0">
+                            <div className="text-xs font-semibold text-[#F5F5F7] truncate">
+                              {bill.name}
+                            </div>
+                            <div className="text-[11px] text-[#71717A]">
+                              Due day {bill.dueDay} · {bill.category}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-3 shrink-0">
+                          <span className="text-xs font-semibold text-[#FB7185] tabular-nums">
+                            {formatINR(parseFloat(bill.amount) || 0)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              haptic('light');
+                              deleteBillMutation.mutate({
+                                id: bill.id,
+                                name: bill.name,
+                              });
+                            }}
+                            aria-label={`Remove ${bill.name}`}
+                            className="p-1.5 rounded-lg text-[#71717A] hover:text-[#FB7185] hover:bg-[#FB7185]/10 transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="pt-3 border-t border-white/[0.08] space-y-2.5">
+                  <span className="block text-xs font-semibold text-[#F5F5F7]">
+                    Add Fixed Commitment
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                    <div className="sm:col-span-4">
+                      <Input
+                        placeholder="e.g. Rent, WiFi, EMI"
+                        value={newBillName}
+                        onChange={(e) => setNewBillName(e.target.value)}
+                      />
+                    </div>
+                    <div className="sm:col-span-3">
+                      <Input
+                        type="number"
+                        min="1"
+                        placeholder="Amount ₹"
+                        value={newBillAmount}
+                        onChange={(e) => setNewBillAmount(e.target.value)}
+                        className="font-mono tabular-nums"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <select
+                        aria-label="Bill due day"
+                        value={newBillDueDay}
+                        onChange={(e) =>
+                          setNewBillDueDay(parseInt(e.target.value, 10))
+                        }
+                        className="flex h-11 w-full rounded-xl bg-[#141418] px-2.5 text-xs text-[#F5F5F7] border border-white/[0.10] focus:border-[#10B981]/60 focus:outline-none"
+                      >
+                        {Array.from({ length: 28 }, (_, i) => i + 1).map(
+                          (d) => (
+                            <option key={d} value={d} className="bg-[#141418]">
+                              Day {d}
+                            </option>
+                          ),
+                        )}
+                      </select>
+                    </div>
+                    <div className="sm:col-span-3">
+                      <select
+                        aria-label="Bill category"
+                        value={newBillCategory}
+                        onChange={(e) => setNewBillCategory(e.target.value)}
+                        className="flex h-11 w-full rounded-xl bg-[#141418] px-2.5 text-xs text-[#F5F5F7] border border-white/[0.10] focus:border-[#10B981]/60 focus:outline-none"
+                      >
+                        <option value="RENT" className="bg-[#141418]">
+                          Rent / Housing
+                        </option>
+                        <option value="UTILITIES" className="bg-[#141418]">
+                          Utilities / WiFi
+                        </option>
+                        <option value="INVESTMENTS" className="bg-[#141418]">
+                          SIP / Investments
+                        </option>
+                        <option value="INSURANCE" className="bg-[#141418]">
+                          Insurance
+                        </option>
+                        <option value="SUBSCRIPTIONS" className="bg-[#141418]">
+                          Subscriptions
+                        </option>
+                        <option value="GENERAL" className="bg-[#141418]">
+                          General Fixed
+                        </option>
+                      </select>
                     </div>
                   </div>
-
-                  <div className="flex items-center gap-3">
-                    <span className="text-xs font-mono font-bold text-rose-400">
-                      ₹{parseFloat(bill.amount).toLocaleString('en-IN')}
-                    </span>
-                    <button
-                      onClick={() => handleDeleteFixedBill(bill.id, bill.name)}
-                      className="p-1.5 text-[#7A859C] hover:text-rose-400 transition-colors"
-                      title="Remove bill"
+                  <div className="flex justify-end">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      loading={addBillMutation.isPending}
+                      onClick={() => addBillMutation.mutate()}
                     >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>Add Fixed Bill</span>
+                    </Button>
                   </div>
                 </div>
-              ))
-            )}
+              </CardContent>
+            </Card>
+
+            {/* 4. Daily Pulse & Tone Engine */}
+            <Card>
+              <CardHeader className="flex-row items-center justify-between gap-2 space-y-0">
+                <CardTitle className="flex items-center gap-2">
+                  <Flame className="h-4 w-4 text-[#FBBF24]" />
+                  <span>4. Daily Pulse &amp; Tone Selection</span>
+                </CardTitle>
+                {budgetTone === 'ROAST' ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="xs"
+                    loading={toggleToneMutation.isPending}
+                    onClick={() => {
+                      haptic('tick');
+                      toggleToneMutation.mutate();
+                    }}
+                  >
+                    {isTonePaused ? (
+                      <>
+                        <PlayCircle className="h-3.5 w-3.5 text-[#34D399]" />
+                        <span>Resume Tone</span>
+                      </>
+                    ) : (
+                      <>
+                        <PauseCircle className="h-3.5 w-3.5 text-[#FBBF24]" />
+                        <span>Pause 7 Days</span>
+                      </>
+                    )}
+                  </Button>
+                ) : null}
+              </CardHeader>
+
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {TONE_OPTIONS.map((tone) => {
+                    const selected = budgetTone === tone.id;
+                    return (
+                      <button
+                        key={tone.id}
+                        type="button"
+                        onClick={() => setBudgetTone(tone.id)}
+                        className={cn(
+                          'rounded-xl border p-3.5 text-left transition-colors cursor-pointer',
+                          selected
+                            ? 'bg-[#10B981]/12 border-[#10B981]/45'
+                            : 'bg-[#141418] border-white/[0.09] hover:border-white/[0.18]',
+                        )}
+                      >
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                          <span
+                            className={cn(
+                              'text-xs font-semibold',
+                              selected ? 'text-[#34D399]' : 'text-[#F5F5F7]',
+                            )}
+                          >
+                            {tone.label}
+                          </span>
+                          {selected ? (
+                            <Check className="h-3.5 w-3.5 text-[#34D399]" />
+                          ) : null}
+                        </div>
+                        <p className="text-[11px] text-[#A1A1AA] leading-relaxed">
+                          {tone.desc}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="fp-morning-time"
+                      className="block text-xs font-medium text-[#A1A1AA]"
+                    >
+                      Morning Brief Time
+                    </label>
+                    <Input
+                      id="fp-morning-time"
+                      type="time"
+                      value={morningBriefTime}
+                      onChange={(e) => setMorningBriefTime(e.target.value)}
+                      className="tabular-nums"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="fp-nightly-time"
+                      className="block text-xs font-medium text-[#A1A1AA]"
+                    >
+                      Nightly Verdict Time
+                    </label>
+                    <Input
+                      id="fp-nightly-time"
+                      type="time"
+                      value={nightlyVerdictTime}
+                      onChange={(e) => setNightlyVerdictTime(e.target.value)}
+                      className="tabular-nums"
+                    />
+                  </div>
+                </div>
+
+                <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] p-3 flex items-start gap-2.5 text-[11px] text-[#A1A1AA]">
+                  <HeartPulse className="h-4 w-4 text-[#34D399] shrink-0 mt-0.5" />
+                  <p>
+                    <strong className="text-[#F5F5F7]">Safety Guarantee:</strong>{' '}
+                    Medical, healthcare, rent, and emergency expenditures are exempt from humorous roasting across all tone profiles.
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
           </div>
-
-          {/* Add New Fixed Bill Form */}
-          <div className="pt-2 border-t border-white/[0.08] flex flex-col gap-3">
-            <span className="text-xs font-semibold text-[#E6EAF2]">Add Fixed Commitment</span>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <input
-                type="text"
-                placeholder="e.g. Rent, WiFi, EMI"
-                value={newBillName}
-                onChange={(e) => setNewBillName(e.target.value)}
-                className="bg-[#141C2E] border border-white/[0.10] rounded-xl px-3 py-2 text-xs text-white col-span-2 sm:col-span-1 focus:outline-none focus:border-emerald-500"
-              />
-              <div className="relative">
-                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-[#7A859C]">₹</span>
-                <input
-                  type="number"
-                  placeholder="Amount"
-                  value={newBillAmount}
-                  onChange={(e) => setNewBillAmount(e.target.value)}
-                  className="w-full bg-[#141C2E] border border-white/[0.10] rounded-xl pl-6 pr-2.5 py-2 text-xs font-mono text-white focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-              <select
-                value={newBillCategory}
-                onChange={(e) => setNewBillCategory(e.target.value)}
-                className="bg-[#141C2E] border border-white/[0.10] rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
-              >
-                <option value="RENT">Rent / Housing</option>
-                <option value="UTILITIES">Utilities / WiFi</option>
-                <option value="INVESTMENTS">SIP / Investments</option>
-                <option value="INSURANCE">Insurance</option>
-                <option value="SUBSCRIPTIONS">Subscriptions</option>
-                <option value="GENERAL">General Fixed</option>
-              </select>
-              <button
-                onClick={handleAddFixedBill}
-                disabled={addingBill}
-                className="px-3 py-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-xs font-semibold text-white flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
-              >
-                <Plus className="w-3.5 h-3.5" /> Add Bill
-              </button>
-            </div>
-          </div>
-        </section>
-
-        {/* Section 4: Daily Pulse & Tone Engine */}
-        <section className="glass-t1 p-5 rounded-3xl flex flex-col gap-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Flame className="w-4 h-4 text-amber-400" />
-              <h2 className="text-sm font-bold text-white uppercase tracking-wider">4. Daily Pulse & Tone Selection</h2>
-            </div>
-            {budgetTone === 'ROAST' && (
-              <button
-                onClick={handleTogglePauseTone}
-                className="flex items-center gap-1.5 text-xs text-amber-300 hover:underline"
-              >
-                {isTonePaused ? (
-                  <>
-                    <PlayCircle className="w-3.5 h-3.5" /> Resume Tone
-                  </>
-                ) : (
-                  <>
-                    <PauseCircle className="w-3.5 h-3.5" /> Pause Tone (7 Days)
-                  </>
-                )}
-              </button>
-            )}
-          </div>
-
-          <p className="text-xs text-[#A3ADC2]">
-            Personalizes how Owino delivers your morning brief and nightly check-in verdict.
-          </p>
-
-          {/* Tone Selector Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {/* Gentle */}
-            <div
-              onClick={() => setBudgetTone('GENTLE')}
-              className={`p-3.5 rounded-2xl border cursor-pointer transition-all ${
-                budgetTone === 'GENTLE'
-                  ? 'bg-emerald-500/10 border-emerald-500/40 text-white'
-                  : 'bg-[#141C2E] border-white/[0.08] text-[#A3ADC2] hover:border-white/20'
-              }`}
-            >
-              <div className="flex items-center justify-between mb-1.5">
-                <span className="text-xs font-bold text-white">Gentle (Default)</span>
-                {budgetTone === 'GENTLE' && <Check className="w-3.5 h-3.5 text-emerald-400" />}
-              </div>
-              <p className="text-[11px] leading-relaxed">
-                Encouraging, supportive phrasing with smooth carry-over guidance.
-              </p>
-            </div>
-
-            {/* Straight */}
-            <div
-              onClick={() => setBudgetTone('STRAIGHT')}
-              className={`p-3.5 rounded-2xl border cursor-pointer transition-all ${
-                budgetTone === 'STRAIGHT'
-                  ? 'bg-indigo-500/10 border-indigo-500/40 text-white'
-                  : 'bg-[#141C2E] border-white/[0.08] text-[#A3ADC2] hover:border-white/20'
-              }`}
-            >
-              <div className="flex items-center justify-between mb-1.5">
-                <span className="text-xs font-bold text-white">Straight</span>
-                {budgetTone === 'STRAIGHT' && <Check className="w-3.5 h-3.5 text-indigo-400" />}
-              </div>
-              <p className="text-[11px] leading-relaxed">
-                Objective financial numbers without emotional commentary.
-              </p>
-            </div>
-
-            {/* Roast */}
-            <div
-              onClick={() => setBudgetTone('ROAST')}
-              className={`p-3.5 rounded-2xl border cursor-pointer transition-all ${
-                budgetTone === 'ROAST'
-                  ? 'bg-amber-500/10 border-amber-500/40 text-white'
-                  : 'bg-[#141C2E] border-white/[0.08] text-[#A3ADC2] hover:border-white/20'
-              }`}
-            >
-              <div className="flex items-center justify-between mb-1.5">
-                <span className="text-xs font-bold text-white">Roast (Opt-In)</span>
-                {budgetTone === 'ROAST' && <Check className="w-3.5 h-3.5 text-amber-400" />}
-              </div>
-              <p className="text-[11px] leading-relaxed">
-                Witty, playful feedback on midnight snacking & coffee splurges.
-              </p>
-            </div>
-          </div>
-
-          {/* Hardcoded Safety Exemption Notice */}
-          <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/[0.06] flex items-start gap-2.5 text-xs text-[#A3ADC2]">
-            <HeartPulse className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-            <p className="text-[11px] leading-relaxed">
-              <strong className="text-white">Safety Guarantee:</strong> Medical, healthcare, rent, and emergency expenditures are strictly exempt from humorous roasting across all tone profiles.
-            </p>
-          </div>
-        </section>
-      </main>
-    </div>
+        )}
+      </div>
+    </AppLayout>
   );
 }

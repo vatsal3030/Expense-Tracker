@@ -1,6 +1,7 @@
 import { Server as HttpServer } from 'http';
 import { Server as SocketIOServer, Socket } from 'socket.io';
 import { verifyAndResolveUser } from '../middleware/auth';
+import { resolveCorsOrigin } from './cors';
 import prisma from './prisma';
 
 let ioInstance: SocketIOServer | null = null;
@@ -8,7 +9,7 @@ let ioInstance: SocketIOServer | null = null;
 export function initSocket(server: HttpServer): SocketIOServer {
   const io = new SocketIOServer(server, {
     cors: {
-      origin: process.env.CLIENT_URL || 'http://localhost:3000',
+      origin: resolveCorsOrigin(),
       credentials: true,
       methods: ['GET', 'POST'],
     },
@@ -43,9 +44,12 @@ export function initSocket(server: HttpServer): SocketIOServer {
 
       const authenticatedUser = socket.data.user;
       if (authenticatedUser) {
-        // Enforce that user can only join their own room
-        if (userId === authenticatedUser.id) {
-          socket.join(`user:${userId}`);
+        // Enforce that user can only join their own room (allow either DB user id or supabaseId)
+        if (userId === authenticatedUser.id || userId === authenticatedUser.supabaseId) {
+          socket.join(`user:${authenticatedUser.id}`);
+          if (authenticatedUser.supabaseId) {
+            socket.join(`user:${authenticatedUser.supabaseId}`);
+          }
         } else {
           console.warn(`[SOCKET_SECURITY] Blocked unauthorized join:user attempt. AuthUser: ${authenticatedUser.id}, Requested: ${userId}`);
         }

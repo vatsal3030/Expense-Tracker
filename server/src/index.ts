@@ -7,6 +7,7 @@ import rateLimit from 'express-rate-limit';
 import dotenv from 'dotenv';
 
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
+import { resolveCorsOrigin } from './lib/cors';
 import { authRouter } from './routes/auth.routes';
 import { userRouter } from './routes/user.routes';
 import { groupRouter } from './routes/group.routes';
@@ -50,7 +51,7 @@ app.use(helmet({
 }));
 
 app.use(cors({
-  origin: process.env.CLIENT_URL || 'http://localhost:3000',
+  origin: resolveCorsOrigin(),
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: [

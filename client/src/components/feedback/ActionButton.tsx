@@ -46,7 +46,7 @@ export default function ActionButton({
     };
   }, []);
 
-  const handleClick = async (e: React.MouseEvent<HTMLButtonElement>) => {
+  const handleClick = async (_e: React.MouseEvent<HTMLButtonElement>) => {
     if (state === 'pending' || disabled) return;
 
     setState('pending');
@@ -110,11 +110,11 @@ export default function ActionButton({
         position: 'relative',
         transition: 'all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)',
         bgcolor: isSuccess
-          ? '#059669 !important'
+          ? '#FFFFFF !important'
           : isError
           ? '#EF4444 !important'
           : undefined,
-        color: isSuccess || isError ? '#FFFFFF !important' : undefined,
+        color: isSuccess ? '#050505 !important' : isError ? '#FFFFFF !important' : undefined,
         borderTop: isSuccess || isError ? '1px solid rgba(255,255,255,0.3)' : undefined,
         ...sx,
       }}

@@ -1,27 +1,22 @@
 'use client';
 
 import React, { useState } from 'react';
-import {
-  Box,
-  Button,
-  TextField,
-  Typography,
-  Container,
-  Paper,
-  Alert,
-  CircularProgress,
-  useTheme,
-  Stack,
-  IconButton,
-  InputAdornment,
-} from '@mui/material';
-import { Visibility, VisibilityOff, LockReset } from '@mui/icons-material';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Lock,
+} from 'lucide-react';
 import { useAuth } from '@/providers/AuthProvider';
-import BrandLogo from '@/components/brand/BrandLogo';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { AuthCenteredShell } from '@/app/auth/_components/AuthShell';
 
 export default function ResetPasswordPage() {
-  const theme = useTheme();
   const router = useRouter();
   const { updatePassword } = useAuth();
 
@@ -31,6 +26,8 @@ export default function ResetPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
+
+  const passwordsMismatch = confirmPassword.length > 0 && password !== confirmPassword;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,150 +51,116 @@ export default function ResetPasswordPage() {
       setSuccess(true);
       setTimeout(() => {
         router.push('/auth/login?reset=true');
-      }, 2000);
+      }, 1800);
     }
     setLoading(false);
   };
 
   return (
-    <Box
-      sx={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        px: 2,
-        py: { xs: 3, sm: 2 },
-        bgcolor: 'background.default',
-        position: 'relative',
-        overflowX: 'clip',
-      }}
-    >
-      <Box
-        sx={{
-          position: 'absolute',
-          width: 450,
-          height: 450,
-          borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(16,185,129,0.08) 0%, transparent 70%)',
-          top: -150,
-          right: -80,
-          filter: 'blur(50px)',
-          pointerEvents: 'none',
-        }}
-      />
+    <AuthCenteredShell badgeText="Security Update">
+      <div className="mb-5">
+        <h1 className="text-xl font-extrabold tracking-tight text-[#F5F5F7]">
+          Set new password
+        </h1>
+        <p className="mt-1 text-xs text-[#A1A1AA]">
+          Choose a strong password of at least 8 characters.
+        </p>
+      </div>
 
-      <Container maxWidth="xs" disableGutters sx={{ position: 'relative', zIndex: 1 }}>
-        <Paper
-          elevation={0}
-          sx={{
-            p: { xs: 2.5, sm: 3.5 },
-            borderRadius: 3.5,
-            border: `1px solid ${theme.palette.divider}`,
-            bgcolor: 'background.paper',
-            boxShadow: theme.palette.mode === 'dark' ? '0 12px 36px rgba(0,0,0,0.45)' : '0 12px 36px rgba(0,0,0,0.06)',
-            width: '100%',
-          }}
+      {success ? (
+        <div
+          role="status"
+          className="flex items-start gap-2.5 rounded-xl bg-[#10B981]/12 border border-[#10B981]/30 px-4 py-3.5 text-xs text-[#34D399]"
         >
-          {/* Header */}
-          <Box sx={{ textAlign: 'center', mb: 2.5 }}>
-            <Box sx={{ display: 'inline-flex', mb: 1 }}>
-              <BrandLogo size="sm" asLink={false} />
-            </Box>
-            <Typography variant="h5" fontWeight={800} sx={{ letterSpacing: '-0.02em', mb: 0.5 }}>
-              Set New Password
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
-              Enter your new secure password below
-            </Typography>
-          </Box>
-
-          {success ? (
-            <Alert severity="success" sx={{ py: 1.5, px: 2, borderRadius: 2.5, fontSize: '0.85rem' }}>
-              Password updated successfully! Redirecting you to sign in...
-            </Alert>
-          ) : (
-            <Box component="form" onSubmit={handleSubmit} noValidate>
-              {error && (
-                <Alert severity="error" sx={{ mb: 2, py: 0.3, px: 1.5, borderRadius: 2, fontSize: '0.78rem' }}>
-                  {error}
-                </Alert>
-              )}
-
-              <Stack spacing={2}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  id="new-password"
-                  name="password"
-                  label="New Password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="new-password"
-                  autoFocus
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  slotProps={{
-                    htmlInput: { sx: { py: 1, fontSize: '0.85rem' } },
-                    inputLabel: { sx: { fontSize: '0.85rem' } },
-                    input: {
-                      endAdornment: (
-                        <InputAdornment position="end">
-                          <IconButton onClick={() => setShowPassword(!showPassword)} edge="end" size="small" aria-label="toggle password visibility">
-                            {showPassword ? <VisibilityOff sx={{ fontSize: 18 }} /> : <Visibility sx={{ fontSize: 18 }} />}
-                          </IconButton>
-                        </InputAdornment>
-                      ),
-                    },
-                  }}
-                />
-
-                <TextField
-                  fullWidth
-                  size="small"
-                  id="confirm-new-password"
-                  name="confirmPassword"
-                  label="Confirm New Password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="new-password"
-                  required
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  error={confirmPassword.length > 0 && password !== confirmPassword}
-                  helperText={confirmPassword.length > 0 && password !== confirmPassword ? 'Passwords do not match' : ''}
-                  slotProps={{
-                    htmlInput: { sx: { py: 1, fontSize: '0.85rem' } },
-                    inputLabel: { sx: { fontSize: '0.85rem' } },
-                  }}
-                />
-
-                <Button
-                  fullWidth
-                  type="submit"
-                  variant="contained"
-                  disabled={loading || !password || !confirmPassword || password !== confirmPassword}
-                  startIcon={!loading && <LockReset />}
-                  sx={{
-                    py: 1,
-                    borderRadius: 2.5,
-                    fontSize: '0.875rem',
-                    fontWeight: 700,
-                    bgcolor: '#059669',
-                    color: '#ffffff',
-                    boxShadow: '0 4px 14px rgba(5,150,105,0.25)',
-                    '&:hover': {
-                      bgcolor: '#047857',
-                      boxShadow: '0 6px 20px rgba(5,150,105,0.35)',
-                    },
-                  }}
-                >
-                  {loading ? <CircularProgress size={20} color="inherit" /> : 'Update Password'}
-                </Button>
-              </Stack>
-            </Box>
+          <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
+          <span>Password updated successfully. Redirecting you to sign in...</span>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          {error && (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-xl bg-[#FB7185]/12 border border-[#FB7185]/35 px-3.5 py-2.5 text-xs text-[#FDA4AF]"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-[#FB7185]" />
+              <span>{error}</span>
+            </div>
           )}
-        </Paper>
-      </Container>
-    </Box>
+
+          <div className="space-y-1.5">
+            <label htmlFor="new-password" className="block text-xs font-semibold text-[#B4B4BC]">
+              New password
+            </label>
+            <Input
+              id="new-password"
+              name="password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="new-password"
+              placeholder="At least 8 characters"
+              autoFocus
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              leadingIcon={<Lock className="h-4 w-4" />}
+              trailingElement={
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="flex h-9 w-9 items-center justify-center rounded-lg text-[#8A8A94] hover:text-[#F5F5F7] hover:bg-white/[0.06] transition-colors cursor-pointer"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              }
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="confirm-new-password"
+              className="block text-xs font-semibold text-[#B4B4BC]"
+            >
+              Confirm new password
+            </label>
+            <Input
+              id="confirm-new-password"
+              name="confirmPassword"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="new-password"
+              placeholder="Repeat new password"
+              required
+              error={passwordsMismatch}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              leadingIcon={<Lock className="h-4 w-4" />}
+            />
+            {passwordsMismatch && (
+              <p className="text-[11px] font-medium text-[#FB7185]">
+                Passwords do not match.
+              </p>
+            )}
+          </div>
+
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            loading={loading}
+            disabled={loading || !password || !confirmPassword || passwordsMismatch}
+            className="w-full h-11 rounded-xl text-sm font-bold"
+          >
+            {!loading && <KeyRound className="h-4 w-4" />}
+            <span>Update Password</span>
+          </Button>
+
+          <Link
+            href="/auth/login"
+            className="flex min-h-[44px] w-full items-center justify-center rounded-xl text-xs font-semibold text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.04] transition-colors"
+          >
+            Cancel and return to Sign In
+          </Link>
+        </form>
+      )}
+    </AuthCenteredShell>
   );
 }

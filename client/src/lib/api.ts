@@ -2,16 +2,24 @@ import axios from 'axios';
 import { supabase } from './supabase';
 
 export const getApiBaseUrl = (): string => {
+  const envUrl = process.env.NEXT_PUBLIC_API_URL?.trim();
   if (typeof window !== 'undefined') {
-    const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-    // If running locally in development (Next:3000), connect directly to local Monolith backend (:5000)
+    const isLocal =
+      window.location.hostname === 'localhost' ||
+      window.location.hostname === '127.0.0.1';
     if (isLocal && window.location.port === '3000') {
       return 'http://localhost:5000/api';
     }
-    // In production or behind NGINX gateway, always route through relative /api
+    if (window.location.port === '3000' && process.env.NODE_ENV === 'development') {
+      return `http://${window.location.hostname}:5000/api`;
+    }
+    if (envUrl && /^https?:\/\//i.test(envUrl)) {
+      return envUrl.replace(/\/+$/, '');
+    }
+    // In production behind NGINX gateway or Vercel rewrites, route through relative /api
     return '/api';
   }
-  return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+  return envUrl || 'http://localhost:5000/api';
 };
 
 const api = axios.create({
@@ -85,6 +93,30 @@ api.interceptors.response.use(
   }
 );
 
+// In-Flight GET Request Deduplication:
+// Merges simultaneous duplicate GET queries triggered by React mount lifecycles or parallel components
+const inFlightGetRequests = new Map<string, Promise<any>>();
+
+const originalGet = api.get.bind(api);
+(api as any).get = function (url: string, config?: any): Promise<any> {
+  const paramsKey = config?.params ? JSON.stringify(config.params) : '';
+  const requestKey = `${url}?${paramsKey}`;
+
+  if (inFlightGetRequests.has(requestKey)) {
+    return inFlightGetRequests.get(requestKey)!;
+  }
+
+  const promise = originalGet(url, config).finally(() => {
+    // Keep cached for 350ms to swallow simultaneous component mounts
+    setTimeout(() => {
+      inFlightGetRequests.delete(requestKey);
+    }, 350);
+  });
+
+  inFlightGetRequests.set(requestKey, promise);
+  return promise;
+};
+
 export default api;
 
 // ============================================================================
@@ -103,6 +135,7 @@ export const authApi = {
 
 // Dashboard
 export const dashboardApi = {
+  getOverview: () => api.get('/dashboard/overview'),
   getSummary: () => api.get('/dashboard/summary'),
   getSpendingTrend: () => api.get('/dashboard/spending-trend'),
   getTrueSpend: (params?: { startDate?: string; endDate?: string }) =>

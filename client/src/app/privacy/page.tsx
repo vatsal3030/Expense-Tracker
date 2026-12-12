@@ -3,7 +3,6 @@
 import React from 'react';
 import DocumentLayout from '@/components/docs/DocumentLayout';
 import { DocumentSection, DocumentCallout } from '@/components/docs/DocumentSection';
-import Link from 'next/link';
 
 const PRIVACY_TOC = [
   { id: 'introduction', title: '1. Introduction & Data Fiduciary Scope' },
@@ -95,34 +94,34 @@ export default function PrivacyPolicyPage() {
         <div className="overflow-x-auto my-4">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-slate-800 text-slate-400">
+              <tr className="border-b border-white/[0.09] text-[#A1A1AA]">
                 <th className="py-2.5 pr-4 font-bold">Sub-Processor</th>
                 <th className="py-2.5 pr-4 font-bold">Role / Service</th>
                 <th className="py-2.5 pr-4 font-bold">Location</th>
                 <th className="py-2.5 font-bold">Security Standard</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60 text-slate-300">
+            <tbody className="divide-y divide-white/[0.06] text-[#D4D4D8]">
               <tr>
-                <td className="py-2.5 pr-4 font-semibold text-white">Supabase / PostgreSQL</td>
+                <td className="py-2.5 pr-4 font-semibold text-[#F5F5F7]">Supabase / PostgreSQL</td>
                 <td className="py-2.5 pr-4">Auth Tokens &amp; Relational Ledger Storage</td>
                 <td className="py-2.5 pr-4">ap-southeast-2 (Sydney)</td>
                 <td className="py-2.5">SOC2 Type II, ISO 27001</td>
               </tr>
               <tr>
-                <td className="py-2.5 pr-4 font-semibold text-white">Amazon Web Services (AWS EC2)</td>
+                <td className="py-2.5 pr-4 font-semibold text-[#F5F5F7]">Amazon Web Services (AWS EC2)</td>
                 <td className="py-2.5 pr-4">API Microservices, NGINX Gateway, Next.js</td>
                 <td className="py-2.5 pr-4">eu-north-1 (Stockholm)</td>
                 <td className="py-2.5">SOC2, PCI-DSS Level 1, ISO 27001</td>
               </tr>
               <tr>
-                <td className="py-2.5 pr-4 font-semibold text-white">Upstash / Redis</td>
+                <td className="py-2.5 pr-4 font-semibold text-[#F5F5F7]">Upstash / Redis</td>
                 <td className="py-2.5 pr-4">In-Memory Cache &amp; Rate Limiting</td>
                 <td className="py-2.5 pr-4">Multi-Region Cloud</td>
                 <td className="py-2.5">TLS In-Flight &amp; At-Rest Encryption</td>
               </tr>
               <tr>
-                <td className="py-2.5 pr-4 font-semibold text-white">Frankfurter FX API</td>
+                <td className="py-2.5 pr-4 font-semibold text-[#F5F5F7]">Frankfurter FX API</td>
                 <td className="py-2.5 pr-4">Read-Only Real-time Currency Exchange Rates</td>
                 <td className="py-2.5 pr-4">European Union</td>
                 <td className="py-2.5">Public Open API (Zero PII Transmitted)</td>
@@ -192,7 +191,7 @@ export default function PrivacyPolicyPage() {
       {/* 8. Erasure & Account Deletion Requests */}
       <DocumentSection id="erasure-workflow" title="8. Erasure & Account Deletion Requests">
         <p>
-          To exercise your right of erasure, navigate to <strong>Settings → Account Preferences → Delete Account</strong> or transmit a formal deletion request to <a href="mailto:support@fairshare.io" className="text-emerald-400 hover:underline">support@fairshare.io</a> using your registered email address.
+          To exercise your right of erasure, navigate to <strong>Settings → Account Preferences → Delete Account</strong> or transmit a formal deletion request to <a href="mailto:support@owino.app" className="text-white hover:underline">support@owino.app</a> using your registered email address.
         </p>
         <p>
           Account deletion requests are reviewed and fulfilled within 7 business days following authentication confirmation.
@@ -223,7 +222,7 @@ export default function PrivacyPolicyPage() {
             <p><strong>Designation:</strong> Data Protection &amp; Grievance Officer</p>
             <p><strong>Entity:</strong> Owino FairShare Technologies Private Limited</p>
             <p><strong>Address:</strong> FinTech Innovation Hub, 4th Block Koramangala, Bengaluru, Karnataka 560034, India</p>
-            <p><strong>Official Email:</strong> <a href="mailto:support@fairshare.io" className="text-emerald-400 underline">support@fairshare.io</a></p>
+            <p><strong>Official Email:</strong> <a href="mailto:support@owino.app" className="text-white underline">support@owino.app</a></p>
             <p><strong>Response Turnaround:</strong> Maximum 15 business days as stipulated by applicable statutory guidelines.</p>
           </div>
         </DocumentCallout>
@@ -234,7 +233,7 @@ export default function PrivacyPolicyPage() {
         <p>
           We reserve the right to periodically update this Policy to reflect evolving product capabilities, statutory rulemaking, or regulatory directives. Significant updates impacting user rights will be highlighted through in-app notices or direct email communication prior to the revised policy becoming effective.
         </p>
-        <p className="text-xs text-slate-500 font-mono pt-4 border-t border-slate-800">
+        <p className="text-xs text-[#8A8A94] font-mono pt-4 border-t border-white/[0.08]">
           Document Identifier: FS-LEGAL-DPDP-2026-V2.4 • Effective Date: October 28, 2026 • Verified for Production
         </p>
       </DocumentSection>

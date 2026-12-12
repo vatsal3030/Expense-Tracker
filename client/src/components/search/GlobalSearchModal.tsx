@@ -1,175 +1,195 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useTransition } from 'react';
-import {
-  Dialog,
-  DialogContent,
-  Box,
-  Typography,
-  InputBase,
-  Chip,
-  IconButton,
-  List,
-  ListItemButton,
-  ListItemIcon,
-  ListItemText,
-  CircularProgress,
-  useTheme,
-  alpha,
-  Divider,
-} from '@mui/material';
-import {
-  Search as SearchIcon,
-  Close as CloseIcon,
-  Receipt as ExpenseIcon,
-  Group as GroupIcon,
-  People as FriendsIcon,
-  Savings as BudgetIcon,
-  AccountBalanceWallet as SettlementIcon,
-  Dashboard as DashboardIcon,
-  Insights as AnalyticsIcon,
-  EmojiEvents as FairScoreIcon,
-  Settings as SettingsIcon,
-  Add as AddIcon,
-  NorthWest as EnterIcon,
-} from '@mui/icons-material';
+import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
+import {
+  Search,
+  X,
+  Plus,
+  LayoutGrid,
+  Receipt,
+  Users,
+  Target,
+  Handshake,
+  TrendingUp,
+  Award,
+  UserCheck,
+  Settings,
+  CornerDownLeft,
+  Loader2,
+  type LucideIcon,
+} from 'lucide-react';
 import { expenseApi, groupApi, friendApi } from '@/lib/api';
+import { routes } from '@/lib/routes';
+import { formatINR, cn } from '@/lib/utils';
+
+type SearchTab = 'all' | 'expenses' | 'groups' | 'friends' | 'actions';
 
 interface SearchResultItem {
   id: string;
   title: string;
   subtitle: string;
-  category: 'expenses' | 'groups' | 'friends' | 'navigation' | 'actions';
-  icon: React.ReactElement;
+  category: 'expenses' | 'groups' | 'friends' | 'actions' | 'navigation';
+  icon: LucideIcon;
+  tone: 'emerald' | 'indigo' | 'amber' | 'default';
   href: string;
-  badge?: string;
   amount?: string;
+  badge?: string;
 }
 
 const STATIC_ACTIONS: SearchResultItem[] = [
   {
-    id: 'act-new-expense',
+    id: 'act-add-expense',
     title: 'Add New Expense',
-    subtitle: 'Create a split expense or record a receipt',
+    subtitle: 'Create a split expense or log personal spend',
     category: 'actions',
-    icon: <AddIcon sx={{ color: '#10B981' }} />,
-    href: '/expenses?new=true',
+    icon: Plus,
+    tone: 'emerald',
+    href: routes.expenseNew,
     badge: 'Action',
   },
   {
     id: 'nav-dashboard',
-    title: 'Dashboard Overview',
-    subtitle: 'Track your balance, monthly spend, and settlements',
+    title: 'Home Dashboard',
+    subtitle: 'Balances, monthly spend, and pending settlements',
     category: 'navigation',
-    icon: <DashboardIcon sx={{ color: '#0EA5E9' }} />,
-    href: '/dashboard',
+    icon: LayoutGrid,
+    tone: 'default',
+    href: routes.dashboard,
     badge: 'Page',
   },
   {
     id: 'nav-expenses',
     title: 'All Expenses',
-    subtitle: 'Filter, sort, and manage transactions',
+    subtitle: 'Filter, sort, and inspect transactions',
     category: 'navigation',
-    icon: <ExpenseIcon sx={{ color: '#10B981' }} />,
-    href: '/expenses',
+    icon: Receipt,
+    tone: 'default',
+    href: routes.expenses,
     badge: 'Page',
   },
   {
     id: 'nav-groups',
     title: 'Shared Groups',
-    subtitle: 'Trip, roommate, and project ledgers',
+    subtitle: 'Trip, roommate, and team ledgers',
     category: 'navigation',
-    icon: <GroupIcon sx={{ color: '#8B5CF6' }} />,
-    href: '/groups',
+    icon: Users,
+    tone: 'indigo',
+    href: routes.groups,
     badge: 'Page',
   },
   {
     id: 'nav-budgets',
     title: 'Monthly Budgets',
-    subtitle: 'Category limits and threshold alert trackers',
+    subtitle: 'Category spending limits & pace alerts',
     category: 'navigation',
-    icon: <BudgetIcon sx={{ color: '#F59E0B' }} />,
-    href: '/budgets',
+    icon: Target,
+    tone: 'emerald',
+    href: routes.budgets,
     badge: 'Page',
   },
   {
     id: 'nav-settlements',
-    title: 'UPI Settlements',
-    subtitle: 'Simplified debt transactions and QR codes',
+    title: 'Settlements & UPI QR',
+    subtitle: 'Simplified debt payouts and payment confirmation',
     category: 'navigation',
-    icon: <SettlementIcon sx={{ color: '#06B6D4' }} />,
-    href: '/settlements',
+    icon: Handshake,
+    tone: 'emerald',
+    href: routes.settlements,
     badge: 'Page',
   },
   {
     id: 'nav-analytics',
     title: 'Financial Analytics',
-    subtitle: 'Breakdown reports and spending patterns',
+    subtitle: 'Spending trends and category breakdowns',
     category: 'navigation',
-    icon: <AnalyticsIcon sx={{ color: '#EC4899' }} />,
-    href: '/analytics',
+    icon: TrendingUp,
+    tone: 'indigo',
+    href: routes.analytics,
     badge: 'Page',
   },
   {
     id: 'nav-fairscore',
-    title: 'FairScore Reputation',
-    subtitle: 'Reliability tier and timely settlement score',
+    title: 'FairScore Index',
+    subtitle: 'Timely settlement score and reliability tier',
     category: 'navigation',
-    icon: <FairScoreIcon sx={{ color: '#EAB308' }} />,
-    href: '/fairscore',
-    badge: 'PRO',
+    icon: Award,
+    tone: 'amber',
+    href: routes.fairscore,
+    badge: 'Page',
   },
   {
     id: 'nav-friends',
     title: 'Friends & Payees',
-    subtitle: 'Direct balances and UPI settlement targets',
+    subtitle: 'Direct bilateral balances and invites',
     category: 'navigation',
-    icon: <FriendsIcon sx={{ color: '#6366F1' }} />,
-    href: '/friends',
+    icon: UserCheck,
+    tone: 'indigo',
+    href: routes.friends,
     badge: 'Page',
   },
   {
     id: 'nav-settings',
-    title: 'Account Settings',
-    subtitle: 'Profile, default currency, and appearance',
+    title: 'Settings & UPI VPA',
+    subtitle: 'Profile, currency, and security preferences',
     category: 'navigation',
-    icon: <SettingsIcon sx={{ color: '#94A3B8' }} />,
-    href: '/settings',
+    icon: Settings,
+    tone: 'default',
+    href: routes.settings(),
     badge: 'Page',
   },
 ];
 
-interface GlobalSearchModalProps {
+const TABS: ReadonlyArray<{ id: SearchTab; label: string }> = [
+  { id: 'all', label: 'All' },
+  { id: 'expenses', label: 'Expenses' },
+  { id: 'groups', label: 'Groups' },
+  { id: 'friends', label: 'Friends' },
+  { id: 'actions', label: 'Actions' },
+];
+
+const TONE_BADGES = {
+  emerald: 'bg-[#10B981]/14 text-[#34D399] border-[#10B981]/30',
+  indigo: 'bg-[#818CF8]/14 text-[#818CF8] border-[#818CF8]/30',
+  amber: 'bg-[#FBBF24]/14 text-[#FBBF24] border-[#FBBF24]/30',
+  default: 'bg-white/[0.06] text-[#A1A1AA] border-white/[0.10]',
+};
+
+export interface GlobalSearchModalProps {
   open: boolean;
   onClose: () => void;
 }
 
-export default function GlobalSearchModal({ open, onClose }: GlobalSearchModalProps) {
-  const theme = useTheme();
+export default function GlobalSearchModal({
+  open,
+  onClose,
+}: GlobalSearchModalProps) {
   const router = useRouter();
-  const isLight = theme.palette.mode === 'light';
-
-  const [query, setQuery] = useState('');
-  const [activeTab, setActiveTab] = useState<'all' | 'expenses' | 'groups' | 'friends' | 'actions'>('all');
-  const [loading, setLoading] = useState(false);
-  const [results, setResults] = useState<SearchResultItem[]>([]);
-  const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Focus input on open
-  useEffect(() => {
-    if (open) {
-      setQuery('');
-      setSelectedIndex(0);
-      setTimeout(() => inputRef.current?.focus(), 50);
-    }
-  }, [open]);
+  const [mounted, setMounted] = useState(false);
+  const [query, setQuery] = useState('');
+  const [activeTab, setActiveTab] = useState<SearchTab>('all');
+  const [loading, setLoading] = useState(false);
+  const [results, setResults] = useState<SearchResultItem[]>(STATIC_ACTIONS);
+  const [selectedIndex, setSelectedIndex] = useState(0);
 
-  // Search effect with debouncing
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   useEffect(() => {
     if (!open) return;
+    setQuery('');
+    setSelectedIndex(0);
+    setActiveTab('all');
+    const id = setTimeout(() => inputRef.current?.focus(), 40);
+    return () => clearTimeout(id);
+  }, [open]);
 
+  useEffect(() => {
+    if (!open) return;
     const trimmed = query.trim().toLowerCase();
     if (!trimmed) {
       setResults(STATIC_ACTIONS);
@@ -181,10 +201,11 @@ export default function GlobalSearchModal({ open, onClose }: GlobalSearchModalPr
     const timer = setTimeout(async () => {
       try {
         const matchingActions = STATIC_ACTIONS.filter(
-          (a) => a.title.toLowerCase().includes(trimmed) || a.subtitle.toLowerCase().includes(trimmed)
+          (a) =>
+            a.title.toLowerCase().includes(trimmed) ||
+            a.subtitle.toLowerCase().includes(trimmed),
         );
 
-        // Fetch dynamic matches in parallel with error fallbacks
         const [expensesRes, groupsRes, friendsRes] = await Promise.allSettled([
           expenseApi.list({ search: trimmed, limit: 6 }),
           groupApi.list(),
@@ -193,62 +214,89 @@ export default function GlobalSearchModal({ open, onClose }: GlobalSearchModalPr
 
         const items: SearchResultItem[] = [...matchingActions];
 
-        // Process expenses
-        if (expensesRes.status === 'fulfilled' && expensesRes.value?.data?.data) {
-          const expenseList = Array.isArray(expensesRes.value.data.data) ? expensesRes.value.data.data : [];
-          expenseList.forEach((exp: any) => {
+        if (expensesRes.status === 'fulfilled') {
+          const list = Array.isArray(expensesRes.value?.data?.data)
+            ? expensesRes.value.data.data
+            : [];
+          list.forEach((exp: Record<string, unknown>) => {
+            const group = exp.group as { name?: string } | undefined;
+            const dateStr = exp.date
+              ? new Date(String(exp.date)).toLocaleDateString('en-IN', {
+                  day: 'numeric',
+                  month: 'short',
+                })
+              : '';
             items.push({
-              id: `exp-${exp.id}`,
-              title: exp.description || 'Expense',
-              subtitle: `${exp.group ? `${exp.group.name} • ` : ''}${new Date(exp.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`,
+              id: `exp-${String(exp.id)}`,
+              title: String(exp.description ?? 'Expense'),
+              subtitle: `${group?.name ? `${group.name} • ` : ''}${dateStr}`,
               category: 'expenses',
-              icon: <ExpenseIcon sx={{ color: '#10B981' }} />,
-              href: `/expenses?id=${exp.id}`,
-              amount: `₹${Number(exp.amount).toLocaleString('en-IN')}`,
-              badge: exp.category || 'EXPENSE',
+              icon: Receipt,
+              tone: 'emerald',
+              href: `${routes.expenses}?id=${String(exp.id)}`,
+              amount: formatINR(Number(exp.amount ?? 0)),
+              badge: String(exp.category ?? 'Expense'),
             });
           });
         }
 
-        // Process groups
-        if (groupsRes.status === 'fulfilled' && groupsRes.value?.data?.data) {
-          const groupList = Array.isArray(groupsRes.value.data.data) ? groupsRes.value.data.data : [];
-          groupList
-            .filter((g: any) => g.name?.toLowerCase().includes(trimmed) || g.description?.toLowerCase().includes(trimmed))
+        if (groupsRes.status === 'fulfilled') {
+          const list = Array.isArray(groupsRes.value?.data?.data)
+            ? groupsRes.value.data.data
+            : [];
+          list
+            .filter(
+              (g: Record<string, unknown>) =>
+                String(g.name ?? '')
+                  .toLowerCase()
+                  .includes(trimmed) ||
+                String(g.description ?? '')
+                  .toLowerCase()
+                  .includes(trimmed),
+            )
             .slice(0, 5)
-            .forEach((g: any) => {
+            .forEach((g: Record<string, unknown>) => {
+              const members = Array.isArray(g.members) ? g.members.length : 1;
               items.push({
-                id: `grp-${g.id}`,
-                title: g.name,
-                subtitle: `${g.members?.length || 1} members • ${g.category || 'Group'}`,
+                id: `grp-${String(g.id)}`,
+                title: String(g.name ?? 'Group'),
+                subtitle: `${members} ${members === 1 ? 'member' : 'members'} • ${String(g.category ?? 'Shared')}`,
                 category: 'groups',
-                icon: <GroupIcon sx={{ color: '#8B5CF6' }} />,
-                href: `/groups/${g.id}`,
+                icon: Users,
+                tone: 'indigo',
+                href: routes.groupDetail(String(g.id)),
                 badge: 'Group',
               });
             });
         }
 
-        // Process friends
-        if (friendsRes.status === 'fulfilled' && friendsRes.value?.data?.data) {
-          const friendList = Array.isArray(friendsRes.value.data.data) ? friendsRes.value.data.data : [];
-          friendList
-            .filter((f: any) => {
-              const name = f.friend?.name || f.name || '';
-              const email = f.friend?.email || f.email || '';
-              return name.toLowerCase().includes(trimmed) || email.toLowerCase().includes(trimmed);
+        if (friendsRes.status === 'fulfilled') {
+          const list = Array.isArray(friendsRes.value?.data?.data)
+            ? friendsRes.value.data.data
+            : [];
+          list
+            .filter((f: Record<string, unknown>) => {
+              const nested = f.friend as { name?: string; email?: string } | undefined;
+              const name = String(nested?.name ?? f.name ?? '');
+              const email = String(nested?.email ?? f.email ?? '');
+              return (
+                name.toLowerCase().includes(trimmed) ||
+                email.toLowerCase().includes(trimmed)
+              );
             })
             .slice(0, 5)
-            .forEach((f: any) => {
-              const name = f.friend?.name || f.name || 'Friend';
-              const email = f.friend?.email || f.email || '';
+            .forEach((f: Record<string, unknown>) => {
+              const nested = f.friend as { name?: string; email?: string } | undefined;
+              const name = String(nested?.name ?? f.name ?? 'Friend');
+              const email = String(nested?.email ?? f.email ?? '');
               items.push({
-                id: `frnd-${f.id}`,
+                id: `frnd-${String(f.id)}`,
                 title: name,
                 subtitle: email || 'Friend connection',
                 category: 'friends',
-                icon: <FriendsIcon sx={{ color: '#6366F1' }} />,
-                href: `/friends`,
+                icon: UserCheck,
+                tone: 'indigo',
+                href: routes.friends,
                 badge: 'Friend',
               });
             });
@@ -256,8 +304,8 @@ export default function GlobalSearchModal({ open, onClose }: GlobalSearchModalPr
 
         setResults(items);
         setSelectedIndex(0);
-      } catch (err) {
-        console.error('Search error:', err);
+      } catch {
+        setResults([]);
       } finally {
         setLoading(false);
       }
@@ -266,14 +314,14 @@ export default function GlobalSearchModal({ open, onClose }: GlobalSearchModalPr
     return () => clearTimeout(timer);
   }, [query, open]);
 
-  // Filtered by tab
+  if (!mounted || !open) return null;
+
   const filteredResults = results.filter((item) => {
     if (activeTab === 'all') return true;
-    if (activeTab === 'expenses') return item.category === 'expenses';
-    if (activeTab === 'groups') return item.category === 'groups';
-    if (activeTab === 'friends') return item.category === 'friends';
-    if (activeTab === 'actions') return item.category === 'actions' || item.category === 'navigation';
-    return true;
+    if (activeTab === 'actions') {
+      return item.category === 'actions' || item.category === 'navigation';
+    }
+    return item.category === activeTab;
   });
 
   const handleSelect = (item: SearchResultItem) => {
@@ -281,313 +329,185 @@ export default function GlobalSearchModal({ open, onClose }: GlobalSearchModalPr
     router.push(item.href);
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setSelectedIndex((prev) => (prev + 1 < filteredResults.length ? prev + 1 : 0));
+      if (filteredResults.length > 0) {
+        setSelectedIndex((prev) => (prev + 1) % filteredResults.length);
+      }
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setSelectedIndex((prev) => (prev > 0 ? prev - 1 : filteredResults.length - 1));
+      if (filteredResults.length > 0) {
+        setSelectedIndex(
+          (prev) => (prev - 1 + filteredResults.length) % filteredResults.length,
+        );
+      }
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      if (filteredResults[selectedIndex]) {
-        handleSelect(filteredResults[selectedIndex]);
-      }
+      const chosen = filteredResults[selectedIndex];
+      if (chosen) handleSelect(chosen);
     } else if (e.key === 'Escape') {
       e.preventDefault();
       onClose();
     }
   };
 
-  return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      maxWidth="sm"
-      fullWidth
-      slotProps={{
-        backdrop: {
-          sx: {
-            bgcolor: 'rgba(0, 0, 0, 0.7)',
-            backdropFilter: 'none !important',
-            WebkitBackdropFilter: 'none !important',
-          },
-        },
-        paper: {
-          className: 'glass-modal glass-specular-top',
-          sx: {
-            borderRadius: { xs: 3, sm: 4 },
-            bgcolor: isLight ? 'rgba(255, 255, 255, 0.94)' : 'rgba(16, 22, 34, 0.90)',
-            backdropFilter: 'blur(30px) saturate(190%)',
-            border: `1px solid ${isLight ? 'rgba(255, 255, 255, 0.9)' : 'rgba(255, 255, 255, 0.14)'}`,
-            boxShadow: '0 25px 60px -15px rgba(0, 0, 0, 0.55)',
-            overflow: 'hidden',
-            m: { xs: 1.5, sm: 3 },
-            width: { xs: 'calc(100% - 24px)', sm: '100%' },
-            maxWidth: { xs: 'calc(100% - 24px)', sm: '600px' },
-          },
-        },
-      }}
+  const overlayRoot =
+    document.getElementById('overlay-root') ?? document.body;
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center pt-[10vh] sm:pt-[12vh] px-3 bg-black/70 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Global search"
+      onClick={onClose}
     >
-      <DialogContent sx={{ p: 0 }}>
-        {/* Search Header Bar */}
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            px: { xs: 1.5, sm: 2.5 },
-            py: { xs: 1.25, sm: 1.75 },
-            borderBottom: `1px solid ${isLight ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.08)'}`,
-            gap: 1.5,
-          }}
-        >
-          <SearchIcon sx={{ color: isLight ? '#059669' : '#10B981', fontSize: { xs: 22, sm: 24 } }} />
-          <InputBase
-            inputRef={inputRef}
-            fullWidth
-            placeholder="Search expenses, groups, friends..."
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-[580px] rounded-2xl bg-[#101014] border border-white/[0.14] shadow-[0_28px_64px_-12px_rgba(0,0,0,0.88)] overflow-hidden"
+      >
+        {/* Search Input Header */}
+        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-white/[0.08]">
+          <Search className="h-4.5 w-4.5 text-[#71717A] shrink-0" />
+          <input
+            ref={inputRef}
+            type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
-            sx={{
-              fontSize: { xs: '0.9rem', sm: '1rem' },
-              fontWeight: 500,
-              color: 'text.primary',
-            }}
+            placeholder="Search expenses, groups, friends..."
+            className="flex-1 min-w-0 bg-transparent text-sm text-[#F5F5F7] placeholder:text-[#71717A] focus:outline-none"
           />
           {loading ? (
-            <CircularProgress size={20} sx={{ color: 'primary.main' }} />
+            <Loader2 className="h-4 w-4 animate-spin text-[#34D399] shrink-0" />
           ) : query ? (
-            <IconButton size="small" onClick={() => setQuery('')}>
-              <CloseIcon sx={{ fontSize: 18 }} />
-            </IconButton>
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              aria-label="Clear search query"
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-[#71717A] hover:text-[#F5F5F7] hover:bg-white/[0.06] cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
           ) : (
-            <Chip
-              label="ESC"
-              size="small"
+            <button
+              type="button"
               onClick={onClose}
-              sx={{
-                height: 22,
-                fontSize: '0.65rem',
-                fontWeight: 700,
-                bgcolor: isLight ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.08)',
-                color: 'text.secondary',
-                border: `1px solid ${isLight ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.12)'}`,
-                cursor: 'pointer',
-              }}
-            />
+              className="rounded-md border border-white/[0.12] bg-white/[0.05] px-2 py-0.5 text-[10px] font-mono text-[#A1A1AA] hover:text-[#F5F5F7] cursor-pointer"
+            >
+              ESC
+            </button>
           )}
-        </Box>
+        </div>
 
-        {/* Filter Category Tabs */}
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 1,
-            px: { xs: 1.5, sm: 2.5 },
-            py: 1.25,
-            bgcolor: isLight ? 'rgba(0, 0, 0, 0.02)' : 'rgba(255, 255, 255, 0.02)',
-            borderBottom: `1px solid ${isLight ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.06)'}`,
-            overflowX: 'auto',
-            WebkitOverflowScrolling: 'touch',
-            '&::-webkit-scrollbar': { display: 'none' },
-            scrollbarWidth: 'none',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {[
-            { id: 'all', label: 'All Results' },
-            { id: 'expenses', label: 'Expenses' },
-            { id: 'groups', label: 'Groups' },
-            { id: 'friends', label: 'Friends' },
-            { id: 'actions', label: 'Navigation & Actions' },
-          ].map((tab) => {
+        {/* Category Filter Tabs */}
+        <div className="flex items-center gap-1.5 px-4 py-2.5 border-b border-white/[0.07] overflow-x-auto no-scrollbar bg-[#0B0B0E]">
+          {TABS.map((tab) => {
             const active = activeTab === tab.id;
             return (
-              <Chip
+              <button
                 key={tab.id}
-                label={tab.label}
-                size="small"
-                clickable
+                type="button"
                 onClick={() => {
-                  setActiveTab(tab.id as any);
+                  setActiveTab(tab.id);
                   setSelectedIndex(0);
                 }}
-                sx={{
-                  flexShrink: 0,
-                  fontWeight: active ? 700 : 500,
-                  fontSize: '0.75rem',
-                  bgcolor: active
-                    ? isLight
-                      ? 'rgba(5, 150, 105, 0.12)'
-                      : 'rgba(16, 185, 129, 0.18)'
-                    : 'transparent',
-                  color: active ? (isLight ? '#059669' : '#10B981') : 'text.secondary',
-                  border: `1px solid ${
-                    active
-                      ? isLight
-                        ? 'rgba(5, 150, 105, 0.25)'
-                        : 'rgba(16, 185, 129, 0.35)'
-                      : isLight
-                      ? 'rgba(0, 0, 0, 0.06)'
-                      : 'rgba(255, 255, 255, 0.08)'
-                  }`,
-                }}
-              />
+                className={cn(
+                  'rounded-full px-3 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer border',
+                  active
+                    ? 'bg-[#10B981]/16 border-[#10B981]/40 text-[#34D399] font-semibold'
+                    : 'bg-transparent border-white/[0.08] text-[#A1A1AA] hover:text-[#F5F5F7]',
+                )}
+              >
+                {tab.label}
+              </button>
             );
           })}
-        </Box>
+        </div>
 
-        {/* Search Results List */}
-        <List sx={{ maxHeight: 360, overflowY: 'auto', py: 1, px: 1 }}>
+        {/* Result List */}
+        <div className="max-h-80 overflow-y-auto p-2 space-y-1">
           {filteredResults.length === 0 ? (
-            <Box sx={{ py: 6, textAlign: 'center', color: 'text.secondary' }}>
-              <SearchIcon sx={{ fontSize: 40, opacity: 0.35, mb: 1 }} />
-              <Typography variant="body2" fontWeight={600}>
-                No results found for &ldquo;{query}&rdquo;
-              </Typography>
-              <Typography variant="caption" sx={{ mt: 0.5, display: 'block', opacity: 0.7 }}>
-                Try searching for an expense name, group title, payee, or command
-              </Typography>
-            </Box>
+            <div className="py-10 px-4 text-center">
+              <Search className="h-8 w-8 mx-auto text-[#52525B] mb-2" />
+              <div className="text-sm font-medium text-[#F5F5F7]">
+                No matches for &ldquo;{query}&rdquo;
+              </div>
+              <p className="mt-1 text-xs text-[#71717A]">
+                Try an expense description, group name, friend, or action.
+              </p>
+            </div>
           ) : (
             filteredResults.map((item, idx) => {
-              const isSelected = idx === selectedIndex;
+              const Icon = item.icon;
+              const selected = idx === selectedIndex;
               return (
-                <ListItemButton
+                <button
                   key={item.id}
+                  type="button"
                   onClick={() => handleSelect(item)}
-                  selected={isSelected}
-                  sx={{
-                    borderRadius: 2.5,
-                    my: 0.5,
-                    px: 1.75,
-                    py: 1,
-                    transition: 'all 0.12s ease',
-                    bgcolor: isSelected
-                      ? isLight
-                        ? 'rgba(5, 150, 105, 0.08)'
-                        : 'rgba(16, 185, 129, 0.12)'
-                      : 'transparent',
-                    border: `1px solid ${
-                      isSelected
-                        ? isLight
-                          ? 'rgba(5, 150, 105, 0.20)'
-                          : 'rgba(16, 185, 129, 0.25)'
-                        : 'transparent'
-                    }`,
-                    '&:hover': {
-                      bgcolor: isLight ? 'rgba(0, 0, 0, 0.04)' : 'rgba(255, 255, 255, 0.05)',
-                    },
-                  }}
-                >
-                  <ListItemIcon sx={{ minWidth: 38 }}>{item.icon}</ListItemIcon>
-                  <ListItemText
-                    disableTypography
-                    primary={
-                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <Typography variant="body2" fontWeight={600} sx={{ color: 'text.primary' }}>
-                          {item.title}
-                        </Typography>
-                        {item.amount && (
-                          <Typography
-                            variant="body2"
-                            fontWeight={700}
-                            sx={{ color: isLight ? '#059669' : '#10B981', ml: 1 }}
-                          >
-                            {item.amount}
-                          </Typography>
-                        )}
-                      </Box>
-                    }
-                    secondary={
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.3 }}>
-                        {item.badge && (
-                          <Chip
-                            label={item.badge}
-                            size="small"
-                            sx={{
-                              height: 18,
-                              fontSize: '0.625rem',
-                              fontWeight: 700,
-                              bgcolor: isLight ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.08)',
-                              color: 'text.secondary',
-                            }}
-                          />
-                        )}
-                        <Typography
-                          variant="caption"
-                          sx={{
-                            color: 'text.secondary',
-                            fontSize: '0.75rem',
-                            textOverflow: 'ellipsis',
-                            overflow: 'hidden',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          {item.subtitle}
-                        </Typography>
-                      </Box>
-                    }
-                  />
-                  {isSelected && (
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, ml: 1 }}>
-                      <EnterIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
-                    </Box>
+                  className={cn(
+                    'w-full flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition-colors cursor-pointer border',
+                    selected
+                      ? 'bg-[#10B981]/12 border-[#10B981]/30'
+                      : 'bg-transparent border-transparent hover:bg-white/[0.04]',
                   )}
-                </ListItemButton>
+                >
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <div
+                      className={cn(
+                        'flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border',
+                        TONE_BADGES[item.tone],
+                      )}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[13.5px] font-medium text-[#F5F5F7] truncate">
+                        {item.title}
+                      </div>
+                      <div className="flex items-center gap-2 mt-0.5 min-w-0">
+                        {item.badge ? (
+                          <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-medium text-[#A1A1AA] shrink-0">
+                            {item.badge}
+                          </span>
+                        ) : null}
+                        <span className="text-[11px] text-[#71717A] truncate">
+                          {item.subtitle}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    {item.amount ? (
+                      <span className="text-xs font-semibold text-[#F5F5F7] tabular-nums">
+                        {item.amount}
+                      </span>
+                    ) : null}
+                    {selected ? (
+                      <CornerDownLeft className="h-3.5 w-3.5 text-[#34D399]" />
+                    ) : null}
+                  </div>
+                </button>
               );
             })
           )}
-        </List>
+        </div>
 
-        {/* Footer shortcuts hint */}
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            px: { xs: 1.5, sm: 2.5 },
-            py: 1.25,
-            bgcolor: isLight ? 'rgba(0, 0, 0, 0.03)' : 'rgba(255, 255, 255, 0.03)',
-            borderTop: `1px solid ${isLight ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.06)'}`,
-          }}
-        >
-          <Box sx={{ display: { xs: 'none', sm: 'flex' }, alignItems: 'center', gap: 2 }}>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.7rem' }}>
-              <strong style={{ color: 'inherit' }}>↑↓</strong> to navigate
-            </Typography>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.7rem' }}>
-              <strong style={{ color: 'inherit' }}>ENTER</strong> to select
-            </Typography>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.7rem' }}>
-              <strong style={{ color: 'inherit' }}>ESC</strong> to close
-            </Typography>
-          </Box>
-          <Typography
-            variant="caption"
-            sx={{
-              display: { xs: 'block', sm: 'none' },
-              color: 'text.secondary',
-              fontSize: '0.72rem',
-            }}
-          >
-            Tap result to open
-          </Typography>
-          <Typography
-            variant="caption"
-            sx={{
-              color: isLight ? '#059669' : '#10B981',
-              fontWeight: 700,
-              fontSize: '0.7rem',
-              letterSpacing: '0.04em',
-            }}
-          >
-            Owino Elastic Search
-          </Typography>
-        </Box>
-      </DialogContent>
-    </Dialog>
+        {/* Footer Hints */}
+        <div className="flex items-center justify-between px-4 py-2.5 border-t border-white/[0.07] bg-[#0B0B0E] text-[11px] text-[#71717A]">
+          <div className="hidden sm:flex items-center gap-4">
+            <span>↑↓ Navigate</span>
+            <span>Enter Open</span>
+            <span>ESC Close</span>
+          </div>
+          <span className="sm:hidden">Tap item to open</span>
+          <span className="font-semibold text-[#A1A1AA]">Owino Search</span>
+        </div>
+      </div>
+    </div>,
+    overlayRoot,
   );
 }

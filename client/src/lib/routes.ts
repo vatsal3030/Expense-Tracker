@@ -6,6 +6,10 @@
 export const routes = {
   home: '/',
   dashboard: '/dashboard',
+  spending: '/spending',
+  pulse: '/pulse',
+  pulseSetup: '/pulse/setup',
+  leaks: '/spending/leaks',
   expenses: '/expenses',
   expenseNew: '/expenses/new',
   expenseDetail: (id: string) => `/expenses/${id}`,
@@ -25,6 +29,7 @@ export const routes = {
   currency: '/currency',
   activity: '/activity',
   notifications: '/notifications',
+  onboarding: '/onboarding',
   settings: (tab?: string) => (tab ? `/settings?tab=${tab}` : '/settings'),
   auth: {
     login: '/auth/login',

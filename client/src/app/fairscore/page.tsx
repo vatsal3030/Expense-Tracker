@@ -1,580 +1,723 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Box,
-  Typography,
-  Card,
-  Grid,
-  Button,
-  Chip,
-  Skeleton,
-  LinearProgress,
-  Avatar,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  useTheme,
-  alpha,
-} from '@mui/material';
-import {
-  EmojiEvents,
-  LocalFireDepartment,
-  Bolt,
-  Shield,
-  Flight,
-  Star,
-  MilitaryTech,
-  CheckCircle,
+  Award,
+  CheckCircle2,
+  Crown,
+  Flame,
   Lock,
-  Share,
-} from '@mui/icons-material';
+  Plane,
+  Scale,
+  Share2,
+  Shield,
+  Sparkles,
+  Target,
+  Users,
+  Zap,
+  type LucideIcon,
+} from 'lucide-react';
 import AppLayout from '@/components/layout/AppLayout';
+import { PageHeader, HeaderActionButton } from '@/components/ui/PageHeader';
+import { StatStrip } from '@/components/ui/StatStrip';
+import { ListRow } from '@/components/ui/ListRow';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorState } from '@/components/ui/ErrorState';
+import {
+  PageHeaderSkeleton,
+  StatStripSkeleton,
+  CardGridSkeleton,
+} from '@/components/ui/Skeletons';
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+} from '@/components/ui/card';
+import { Badge, type BadgeVariant } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { showToast } from '@/components/feedback/Toast';
 import { useAuth } from '@/providers/AuthProvider';
-import { useGamification } from '@/lib/useGamification';
 import api from '@/lib/api';
+import { useDataRefresh } from '@/lib/events';
+import { routes } from '@/lib/routes';
+import { cn, shortName } from '@/lib/utils';
 
-const BADGE_ICONS: Record<string, React.ReactNode> = {
-  Zap: <Bolt />,
-  Plane: <Flight />,
-  Shield: <Shield />,
-  Crown: <MilitaryTech />,
-  Scale: <EmojiEvents />,
-  Target: <Star />,
+interface ScoreBreakdown {
+  settlementDiscipline?: number;
+  transparency?: number;
+  collaboration?: number;
+  consistency?: number;
+}
+
+interface FairScoreBadgeItem {
+  id: string;
+  name: string;
+  description: string;
+  icon?: string;
+  unlocked: boolean;
+  progress?: number;
+  current?: number;
+  max?: number;
+  points?: number;
+}
+
+interface LeaderboardRow {
+  rank: number;
+  name: string;
+  score: number;
+  tier: string;
+  isCurrentUser?: boolean;
+  avatarUrl?: string | null;
+  streak: number;
+}
+
+interface GamificationPayload {
+  fairScore: number;
+  streakDays: number;
+  tier: string;
+  scoreBreakdown?: ScoreBreakdown;
+  badges?: FairScoreBadgeItem[];
+  leaderboard?: LeaderboardRow[];
+}
+
+const BADGE_ICON_MAP: Record<string, LucideIcon> = {
+  Zap,
+  Plane,
+  Shield,
+  Crown,
+  Scale,
+  Target,
+  Sparkles,
 };
 
-const TIER_COLORS: Record<string, { bg: string; text: string; border: string }> = {
-  Diamond: { bg: 'rgba(6, 182, 212, 0.15)', text: '#06B6D4', border: '#06B6D4' },
-  Platinum: { bg: 'rgba(16, 185, 129, 0.15)', text: '#10B981', border: '#10B981' },
-  Gold: { bg: 'rgba(245, 158, 11, 0.12)', text: '#D97706', border: '#D97706' },
-  Silver: { bg: 'rgba(59, 130, 246, 0.12)', text: '#3B82F6', border: '#3B82F6' },
-  Bronze: { bg: 'rgba(100, 116, 139, 0.12)', text: '#64748B', border: '#64748B' },
+const TIER_VARIANT_MAP: Record<string, BadgeVariant> = {
+  Diamond: 'emerald',
+  Platinum: 'emerald',
+  Gold: 'amber',
+  Silver: 'indigo',
+  Bronze: 'secondary',
 };
+
+const WEEK_DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'] as const;
 
 export default function FairScorePage() {
-  const theme = useTheme();
-  const isLight = theme.palette.mode === 'light';
-  const { session } = useAuth();
-  const { fairScore, streakDays, tier, data: gamificationData, loading: gamificationLoading } = useGamification();
+  const queryClient = useQueryClient();
+  const { user, profile } = useAuth();
+  const userKey = profile?.id ?? user?.id ?? null;
+
   const [cheered, setCheered] = useState<Record<string, boolean>>({});
 
-  const data = gamificationData;
-  const loading = gamificationLoading;
+  const gamificationQuery = useQuery<GamificationPayload | null>({
+    queryKey: ['fairscore', 'gamification', userKey],
+    enabled: Boolean(userKey),
+    staleTime: 60_000,
+    queryFn: async () => {
+      const res = await api.get('/dashboard/gamification');
+      return (res.data?.data ?? null) as GamificationPayload | null;
+    },
+  });
+
+  useDataRefresh(
+    useCallback(
+      (detail?: { type?: string }) => {
+        if (
+          !detail?.type ||
+          detail.type === 'expense' ||
+          detail.type === 'settlement' ||
+          detail.type === 'all'
+        ) {
+          void queryClient.invalidateQueries({ queryKey: ['fairscore'] });
+        }
+      },
+      [queryClient],
+    ),
+  );
+
+  const data = gamificationQuery.data;
+  const fairScore = Math.min(1000, Math.max(0, Number(data?.fairScore ?? 0)));
+  const streakDays = Math.max(0, Number(data?.streakDays ?? 0));
+  const tier = data?.tier || 'Silver';
+  const tierVariant = TIER_VARIANT_MAP[tier] ?? 'secondary';
+
+  const badges = useMemo(() => data?.badges ?? [], [data?.badges]);
+  const leaderboard = useMemo(() => data?.leaderboard ?? [], [data?.leaderboard]);
+  const unlockedCount = useMemo(
+    () => badges.filter((b) => b.unlocked).length,
+    [badges],
+  );
+
+  const scoreFactors = useMemo(() => {
+    const bd = data?.scoreBreakdown;
+    return [
+      {
+        title: 'Settlement Speed',
+        score: Math.min(300, Number(bd?.settlementDiscipline ?? 0)),
+        max: 300,
+        desc: 'How quickly you settle and confirm balances',
+        barColor: '#10B981',
+      },
+      {
+        title: 'Expense Transparency',
+        score: Math.min(300, Number(bd?.transparency ?? 0)),
+        max: 300,
+        desc: 'Detailed splits and logged ledger entries',
+        barColor: '#818CF8',
+      },
+      {
+        title: 'Group Collaboration',
+        score: Math.min(200, Number(bd?.collaboration ?? 0)),
+        max: 200,
+        desc: 'Active shared groups and trip ledgers',
+        barColor: '#FBBF24',
+      },
+      {
+        title: 'Consistency Streak',
+        score: Math.min(200, Number(bd?.consistency ?? 0)),
+        max: 200,
+        desc: 'Regular activity and zero overdue balances',
+        barColor: '#34D399',
+      },
+    ];
+  }, [data?.scoreBreakdown]);
+
+  const handleShareScore = async () => {
+    const text = `My FairScore on Owino is ${fairScore}/1000 (${tier} Tier · ${streakDays}d streak)!`;
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast('FairScore summary copied to clipboard.', 'success');
+    } catch {
+      showToast('Unable to copy FairScore to clipboard.', 'error');
+    }
+  };
 
   const handleCheer = (name: string) => {
     setCheered((prev) => ({ ...prev, [name]: true }));
-    setTimeout(() => {
-      setCheered((prev) => ({ ...prev, [name]: false }));
-    }, 2500);
+    showToast(`Sent a cheer to ${shortName(name) || name}!`, 'success');
   };
 
-  const score = fairScore;
-  const tierStyle = TIER_COLORS[tier] || TIER_COLORS.Gold;
-  const strokeDashoffset = 440 - (440 * score) / 1000;
+  // SVG Circular Score Ring geometry (radius = 66, circumference = 2 * pi * 66)
+  const radius = 66;
+  const circumference = 2 * Math.PI * radius;
+  const strokeDashoffset = circumference - (circumference * fairScore) / 1000;
+  const activeWeekSlots = Math.min(7, streakDays);
+
+  if (gamificationQuery.isLoading && !data) {
+    return (
+      <AppLayout>
+        <div className="space-y-4 sm:space-y-5">
+          <PageHeaderSkeleton />
+          <StatStripSkeleton columns={3} />
+          <CardGridSkeleton cards={4} />
+        </div>
+      </AppLayout>
+    );
+  }
 
   return (
     <AppLayout>
-      <Box sx={{ pb: { xs: 4, sm: 4 }, width: '100%', maxWidth: '100%', minWidth: 0, overflowX: 'clip' }}>
-        {/* Header */}
-        <Box sx={{ mb: { xs: 1.5, sm: 2 } }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-            <Box
-              sx={{
-                p: { xs: 0.75, sm: 1 },
-                borderRadius: 2.5,
-                bgcolor: isLight ? 'rgba(5, 150, 105, 0.12)' : 'rgba(16, 185, 129, 0.15)',
-                color: isLight ? '#059669' : '#34D399',
-                border: `1px solid ${isLight ? 'rgba(5, 150, 105, 0.25)' : 'rgba(16, 185, 129, 0.3)'}`,
-                display: 'flex',
-                flexShrink: 0,
-              }}
-            >
-              <EmojiEvents fontSize="small" />
-            </Box>
-            <Typography variant="h4" fontWeight={800} sx={{ color: 'text.primary', letterSpacing: '-0.02em', fontSize: { xs: '1.25rem', sm: '1.85rem', md: '2.125rem' } }}>
-              FairScore
-            </Typography>
-          </Box>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, ml: { xs: 0, sm: 5.5 }, fontSize: { xs: '0.78rem', sm: '0.875rem' }, display: { xs: 'none', sm: 'block' } }}>
-            Earn reliability reputation, build streak momentum, and unlock FinTech achievements with your group
-          </Typography>
-        </Box>
+      <div className="space-y-4 sm:space-y-5">
+        <PageHeader
+          title="FairScore"
+          subtitle="Reliability rating, streak momentum, and shared ledger achievements"
+          badge={<Badge variant={tierVariant}>{tier} Tier</Badge>}
+          actions={
+            <HeaderActionButton
+              icon={Share2}
+              label="Share Score"
+              variant="secondary"
+              hideLabelOnMobile
+              disabled={!data}
+              onClick={() => void handleShareScore()}
+            />
+          }
+        />
 
-        {/* Hero Score Gauge & Streak Row */}
-        <Grid container spacing={{ xs: 1.5, sm: 2.5, md: 3 }} sx={{ mb: { xs: 2.5, sm: 4 } }}>
-          {/* Main FairScore Gauge */}
-          <Grid size={{ xs: 12, md: 7 }}>
-            <Card
-              className="glass-secondary glass-specular-top glass-emerald-ambient"
-              sx={{
-                borderRadius: { xs: 2.5, sm: 3 },
-                boxShadow: isLight ? '0 4px 16px rgba(0,0,0,0.03)' : '0 12px 30px rgba(0,0,0,0.35)',
-                p: { xs: 1.5, sm: 2.5 },
-                position: 'relative',
-                overflow: 'hidden',
-              }}
-            >
-              <Grid container spacing={{ xs: 1.5, sm: 2.5 }} sx={{ alignItems: 'center' }}>
-                <Grid size={{ xs: 12, sm: 5 }} sx={{ textAlign: 'center' }}>
-                  {/* Circular SVG Gauge with liquid glow - Compact Sizing */}
-                  <Box sx={{ position: 'relative', width: { xs: 110, sm: 135 }, height: { xs: 110, sm: 135 }, mx: 'auto' }}>
-                    <svg width="100%" height="100%" viewBox="0 0 160 160" style={{ transform: 'rotate(-90deg)' }}>
+        {gamificationQuery.isError ? (
+          <ErrorState
+            title="Unable to load FairScore"
+            message="We couldn't retrieve your reliability metrics and badges right now."
+            onRetry={() => void gamificationQuery.refetch()}
+            retrying={gamificationQuery.isRefetching}
+          />
+        ) : !data ? (
+          <EmptyState
+            icon={Award}
+            title="FairScore is warming up"
+            description="Log your first shared expense or settle a group balance to unlock your FairScore reliability index."
+            actionLabel="Add Expense"
+            actionHref={routes.expenseNew}
+            secondaryLabel="View Groups"
+            secondaryHref={routes.groups}
+          />
+        ) : (
+          <>
+            {/* 3-Column Telemetry Strip */}
+            <StatStrip
+              columns={3}
+              items={[
+                {
+                  label: 'FairScore Index',
+                  value: `${fairScore} / 1000`,
+                  tone: 'emerald',
+                  highlight: true,
+                  icon: <Award className="h-3.5 w-3.5 text-[#34D399]" />,
+                  hint: `${tier} reliability tier`,
+                },
+                {
+                  label: 'Clarity Streak',
+                  value: `${streakDays} ${streakDays === 1 ? 'day' : 'days'}`,
+                  tone: 'amber',
+                  icon: <Flame className="h-3.5 w-3.5 text-[#FBBF24]" />,
+                  hint:
+                    streakDays >= 7
+                      ? 'Strong daily consistency'
+                      : 'Active ledger momentum',
+                },
+                {
+                  label: 'Achievements',
+                  value: `${unlockedCount} / ${badges.length || 6}`,
+                  tone: 'indigo',
+                  icon: <Sparkles className="h-3.5 w-3.5 text-[#818CF8]" />,
+                  hint: 'Unlocked financial milestones',
+                },
+              ]}
+            />
+
+            {/* Hero Gauge + Streak Row */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
+              {/* SVG Circular Emerald Score Ring */}
+              <Card variant="emerald" className="lg:col-span-7 p-5 sm:p-6">
+                <div className="flex flex-col sm:flex-row items-center gap-6">
+                  <div className="relative w-40 h-40 shrink-0">
+                    <svg
+                      width="100%"
+                      height="100%"
+                      viewBox="0 0 160 160"
+                      className="-rotate-90"
+                      role="img"
+                      aria-label={`FairScore ${fairScore} out of 1000`}
+                    >
                       <circle
                         cx="80"
                         cy="80"
-                        r="70"
-                        stroke={isLight ? '#E9ECEF' : 'rgba(255, 255, 255, 0.08)'}
+                        r={radius}
+                        stroke="rgba(255, 255, 255, 0.08)"
                         strokeWidth="12"
                         fill="transparent"
                       />
                       <circle
                         cx="80"
                         cy="80"
-                        r="70"
+                        r={radius}
                         stroke="#10B981"
                         strokeWidth="12"
-                        strokeDasharray={440}
-                        strokeDashoffset={loading ? 440 : strokeDashoffset}
+                        strokeDasharray={circumference}
+                        strokeDashoffset={strokeDashoffset}
                         strokeLinecap="round"
                         fill="transparent"
                         style={{
-                          transition: 'stroke-dashoffset 1.2s cubic-bezier(0.16, 1, 0.3, 1)',
-                          filter: 'drop-shadow(0 0 8px rgba(16, 185, 129, 0.5))',
+                          transition: 'stroke-dashoffset 1s cubic-bezier(0.16, 1, 0.3, 1)',
+                          filter: 'drop-shadow(0 0 10px rgba(16, 185, 129, 0.45))',
                         }}
                       />
                     </svg>
 
-                    <Box
-                      sx={{
-                        position: 'absolute',
-                        top: 0,
-                        left: 0,
-                        width: '100%',
-                        height: '100%',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      <Typography variant="h4" fontWeight={800} sx={{ color: theme.palette.mode === 'dark' ? '#10B981' : 'text.primary', lineHeight: 1, fontSize: { xs: '1.45rem', sm: '2.1rem' } }}>
-                        {loading ? <Skeleton width={50} /> : score}
-                      </Typography>
-                      <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, mt: 0.25, fontSize: '0.7rem' }}>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                      <span className="text-3xl font-bold tracking-[-0.03em] text-[#F5F5F7] tabular-nums">
+                        {fairScore}
+                      </span>
+                      <span className="text-[11px] font-medium text-[#A1A1AA] mt-0.5">
                         out of 1000
-                      </Typography>
-                    </Box>
-                  </Box>
-                </Grid>
+                      </span>
+                    </div>
+                  </div>
 
-                <Grid size={{ xs: 12, sm: 7 }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                    <Chip
-                      label={`${tier} Tier`}
-                      size="small"
-                      sx={{
-                        bgcolor: tierStyle.bg,
-                        color: tierStyle.text,
-                        border: `1px solid ${tierStyle.border}`,
-                        fontWeight: 700,
-                        fontSize: '0.75rem',
-                      }}
-                    />
-                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-                      Verified Status
-                    </Typography>
-                  </Box>
-
-                  <Typography variant="h6" fontWeight={750} sx={{ color: 'text.primary', mb: 1 }}>
-                    Reliability Rating
-                  </Typography>
-
-                  <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.6, mb: 2, fontSize: '0.825rem' }}>
-                    Your high score means friends trust you to front bills and settle balances fast. Settle all pending debts to unlock Diamond status!
-                  </Typography>
-
-                  <Box sx={{ display: 'flex', gap: 1.5 }}>
-                    <Button
-                      variant="outlined"
-                      size="small"
-                      startIcon={<Share fontSize="small" />}
-                      onClick={() => navigator.clipboard.writeText(`My FairScore on Owino is ${score} (${tier} Tier)!`)}
-                      className="glass-tertiary"
-                      sx={{
-                        color: 'text.primary',
-                        borderRadius: 2.5,
-                        fontWeight: 600,
-                        fontSize: '0.75rem',
-                        textTransform: 'none',
-                        '&:hover': { borderColor: '#10B981', bgcolor: alpha('#10B981', 0.08) },
-                      }}
-                    >
-                      Share Score
-                    </Button>
-                  </Box>
-                </Grid>
-              </Grid>
-            </Card>
-          </Grid>
-
-          {/* Active Streak Card */}
-          <Grid size={{ xs: 12, md: 5 }}>
-            <Card
-              className="glass-secondary glass-specular-top"
-              sx={{
-                borderRadius: { xs: 2.5, sm: 3 },
-                boxShadow: isLight ? '0 4px 16px rgba(0,0,0,0.03)' : '0 12px 30px rgba(0,0,0,0.35)',
-                p: { xs: 2, sm: 2.5 },
-                height: '100%',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-              }}
-            >
-              <Box>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <LocalFireDepartment sx={{ color: '#F59E0B', fontSize: 24 }} />
-                    <Typography variant="subtitle1" fontWeight={750} sx={{ color: 'text.primary', fontSize: '0.95rem' }}>
-                      Clarity Streak
-                    </Typography>
-                  </Box>
-                  <Chip
-                    label="Active"
-                    size="small"
-                    sx={{ bgcolor: alpha('#F59E0B', 0.15), color: '#FBBF24', border: '1px solid rgba(245, 158, 11, 0.3)', fontWeight: 700, height: 22 }}
-                  />
-                </Box>
-
-                <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, mb: 0.75 }}>
-                  <Typography variant="h3" fontWeight={800} sx={{ color: '#F59E0B', lineHeight: 1, fontSize: { xs: '1.75rem', sm: '2.25rem' } }}>
-                    {streakDays}
-                  </Typography>
-                  <Typography variant="subtitle2" fontWeight={600} color="text.secondary">
-                    consecutive days
-                  </Typography>
-                </Box>
-
-                <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.5, mb: 2, fontSize: '0.8rem' }}>
-                  {streakDays >= 7
-                    ? 'Outstanding consistency! You have logged and verified group expenses on time.'
-                    : streakDays > 0
-                    ? 'Active daily momentum! Keep logging and confirming shared expenses.'
-                    : 'Log or confirm an expense today to start your streak!'}
-                </Typography>
-              </Box>
-
-              {/* 7-Day Dot Progress */}
-              <Box>
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, display: 'block', mb: 1 }}>
-                  THIS WEEK&apos;S STREAK LOG
-                </Typography>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}>
-                  {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, idx) => (
-                    <Box
-                      key={idx}
-                      className={idx < 6 ? "glass-emerald-active" : undefined}
-                      sx={{
-                        flex: 1,
-                        py: 1,
-                        borderRadius: 2,
-                        bgcolor: idx < 6 ? (isLight ? '#059669' : '#10B981') : isLight ? '#E9ECEF' : 'rgba(255, 255, 255, 0.08)',
-                        color: idx < 6 ? '#FFFFFF' : 'text.secondary',
-                        textAlign: 'center',
-                        fontWeight: 700,
-                        fontSize: '0.75rem',
-                      }}
-                    >
-                      {day}
-                    </Box>
-                  ))}
-                </Box>
-              </Box>
-            </Card>
-          </Grid>
-        </Grid>
-
-        {/* 4 Score Pillars */}
-        <Typography variant="h6" fontWeight={800} sx={{ color: 'text.primary', mb: 2 }}>
-          FairScore Factors Breakdown
-        </Typography>
-
-        <Grid container spacing={2.5} sx={{ mb: 5 }}>
-          {[
-            {
-              title: 'Settlement Speed',
-              score: data?.scoreBreakdown?.settlementDiscipline || 260,
-              max: 300,
-              desc: 'How quickly you confirm payments when requested',
-              color: isLight ? '#059669' : '#10B981',
-            },
-            {
-              title: 'Expense Transparency',
-              score: data?.scoreBreakdown?.transparency || 270,
-              max: 300,
-              desc: 'Receipt attachments, itemized split accuracy',
-              color: '#3B82F6',
-            },
-            {
-              title: 'Group Collaboration',
-              score: data?.scoreBreakdown?.collaboration || 170,
-              max: 200,
-              desc: 'Active shared ledgers and balanced contributions',
-              color: '#F59E0B',
-            },
-            {
-              title: 'Zero Overdue Balance',
-              score: data?.scoreBreakdown?.consistency || 180,
-              max: 200,
-              desc: 'No unsettled balance older than 7 days',
-              color: '#10B981',
-            },
-          ].map((pillar, idx) => (
-            <Grid size={{ xs: 12, sm: 6, lg: 3 }} key={idx}>
-              <Card
-                className="glass-secondary glass-specular-top"
-                sx={{
-                  borderRadius: 3.5,
-                  boxShadow: isLight ? '0 4px 16px rgba(0,0,0,0.03)' : '0 12px 30px rgba(0,0,0,0.35)',
-                  p: 2.5,
-                  transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
-                  '&:hover': {
-                    borderColor: 'rgba(16, 185, 129, 0.4) !important',
-                  },
-                }}
-              >
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-                  <Typography variant="subtitle2" fontWeight={750} sx={{ color: 'text.primary' }}>
-                    {pillar.title}
-                  </Typography>
-                  <Typography variant="caption" fontWeight={700} sx={{ color: pillar.color }}>
-                    {pillar.score}/{pillar.max}
-                  </Typography>
-                </Box>
-                <LinearProgress
-                  variant="determinate"
-                  value={(pillar.score / pillar.max) * 100}
-                  sx={{
-                    height: 6,
-                    borderRadius: 3,
-                    bgcolor: isLight ? '#E9ECEF' : 'rgba(255, 255, 255, 0.08)',
-                    my: 1.5,
-                    '& .MuiLinearProgress-bar': {
-                      bgcolor: pillar.color,
-                      borderRadius: 3,
-                    },
-                  }}
-                />
-                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.4 }}>
-                  {pillar.desc}
-                </Typography>
+                  <div className="flex-1 text-center sm:text-left space-y-2.5">
+                    <div className="flex items-center justify-center sm:justify-start gap-2">
+                      <Badge variant={tierVariant}>{tier} Tier</Badge>
+                      <span className="text-xs text-[#A1A1AA]">Verified Rating</span>
+                    </div>
+                    <h2 className="text-lg font-semibold text-[#F5F5F7]">
+                      Reliability Rating
+                    </h2>
+                    <p className="text-xs sm:text-[13px] text-[#A1A1AA] leading-relaxed">
+                      Your score reflects prompt settlements, clean itemized splits, and
+                      consistent group participation. Keep pending dues minimal to reach
+                      Diamond status (850+).
+                    </p>
+                  </div>
+                </div>
               </Card>
-            </Grid>
-          ))}
-        </Grid>
 
-        {/* Achievement Badges Showcase */}
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2.5 }}>
-          <Box>
-            <Typography variant="h6" fontWeight={800} sx={{ color: 'text.primary' }}>
-              Financial Badges & Achievements
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
-              Milestones unlocked through healthy shared expense habits
-            </Typography>
-          </Box>
-          <Chip
-            label={`${(data?.badges || []).filter((b: any) => b.unlocked).length}/6 Unlocked`}
-            size="small"
-            sx={{ bgcolor: 'rgba(16, 185, 129, 0.15)', color: '#34D399', border: '1px solid rgba(16, 185, 129, 0.3)', fontWeight: 700 }}
-          />
-        </Box>
+              {/* Active Streak Card */}
+              <Card className="lg:col-span-5 p-5 sm:p-6 flex flex-col justify-between gap-4">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Flame className="h-4 w-4 text-[#FBBF24]" />
+                      <h2 className="text-sm font-semibold text-[#F5F5F7]">
+                        Clarity Streak
+                      </h2>
+                    </div>
+                    <Badge variant="amber">Active</Badge>
+                  </div>
 
-        <Grid container spacing={2.5} sx={{ mb: 5 }}>
-          {(data?.badges || []).map((badge: any) => (
-            <Grid size={{ xs: 12, sm: 6, lg: 4 }} key={badge.id}>
-              <Card
-                className={badge.unlocked ? "glass-secondary glass-specular-top" : "glass-tertiary"}
-                sx={{
-                  borderRadius: 3.5,
-                  boxShadow: isLight ? '0 4px 16px rgba(0,0,0,0.03)' : '0 12px 30px rgba(0,0,0,0.35)',
-                  p: 3,
-                  position: 'relative',
-                  opacity: badge.unlocked ? 1 : 0.65,
-                  transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
-                  border: badge.unlocked ? undefined : `1px dashed ${theme.palette.divider}`,
-                  '&:hover': {
-                    borderColor: badge.unlocked ? 'rgba(16, 185, 129, 0.5) !important' : undefined,
-                  },
-                }}
-              >
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
-                  <Box
-                    className="glass-tertiary"
-                    sx={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: 2.5,
-                      bgcolor: badge.unlocked ? 'rgba(16, 185, 129, 0.15)' : alpha(theme.palette.text.secondary, 0.08),
-                      border: badge.unlocked ? '1px solid rgba(16, 185, 129, 0.3)' : undefined,
-                      color: badge.unlocked ? '#10B981' : 'text.secondary',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    {BADGE_ICONS[badge.icon] || <Star />}
-                  </Box>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-3xl font-bold text-[#FBBF24] tabular-nums">
+                      {streakDays}
+                    </span>
+                    <span className="text-xs font-medium text-[#A1A1AA]">
+                      consecutive {streakDays === 1 ? 'day' : 'days'}
+                    </span>
+                  </div>
 
-                  <Chip
-                    label={badge.unlocked ? `${badge.points} PTS` : 'LOCKED'}
-                    size="small"
-                    icon={badge.unlocked ? <CheckCircle sx={{ '&&': { fontSize: 13, color: '#34D399' } }} /> : <Lock sx={{ '&&': { fontSize: 13, color: 'text.secondary' } }} />}
-                    sx={{
-                      bgcolor: badge.unlocked ? 'rgba(16, 185, 129, 0.15)' : alpha(theme.palette.text.secondary, 0.08),
-                      color: badge.unlocked ? '#34D399' : 'text.secondary',
-                      border: badge.unlocked ? '1px solid rgba(16, 185, 129, 0.3)' : undefined,
-                      fontWeight: 700,
-                      fontSize: '0.65rem',
-                    }}
-                  />
-                </Box>
+                  <p className="text-xs text-[#A1A1AA] leading-relaxed">
+                    {streakDays >= 7
+                      ? 'Consistent ledger hygiene across an entire week of shared activity.'
+                      : streakDays > 0
+                        ? 'Active momentum. Keep logging or confirming shared expenses.'
+                        : 'Log or confirm an expense today to begin your streak.'}
+                  </p>
+                </div>
 
-                <Typography variant="subtitle2" fontWeight={750} sx={{ color: 'text.primary', mb: 0.5 }}>
-                  {badge.name}
-                </Typography>
-                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 2, minHeight: 32 }}>
-                  {badge.description}
-                </Typography>
-
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
-                  <Typography variant="caption" color="text.secondary">
-                    Progress
-                  </Typography>
-                  <Typography variant="caption" fontWeight={600} sx={{ color: badge.unlocked ? '#10B981' : 'text.secondary' }}>
-                    {badge.current}/{badge.max}
-                  </Typography>
-                </Box>
-                <LinearProgress
-                  variant="determinate"
-                  value={badge.progress}
-                  sx={{
-                    height: 5,
-                    borderRadius: 3,
-                    bgcolor: isLight ? '#E9ECEF' : 'rgba(255, 255, 255, 0.08)',
-                    '& .MuiLinearProgress-bar': {
-                      bgcolor: badge.unlocked ? '#10B981' : '#64748B',
-                      borderRadius: 3,
-                    },
-                  }}
-                />
-              </Card>
-            </Grid>
-          ))}
-        </Grid>
-
-        {/* Friend Reliability Leaderboard */}
-        <Typography variant="h6" fontWeight={800} sx={{ color: 'text.primary', mb: 2 }}>
-          Friend Group Leaderboard
-        </Typography>
-
-        <Card
-          className="glass-secondary glass-specular-top"
-          sx={{
-            borderRadius: 3.5,
-            boxShadow: isLight ? '0 4px 16px rgba(0,0,0,0.03)' : '0 12px 30px rgba(0,0,0,0.35)',
-            overflow: 'hidden',
-          }}
-        >
-          <TableContainer>
-            <Table>
-              <TableHead sx={{ bgcolor: isLight ? '#F9FAFB' : 'rgba(255, 255, 255, 0.02)' }}>
-                <TableRow>
-                  <TableCell sx={{ color: 'text.secondary', fontWeight: 700, fontSize: '0.75rem', py: 1.5 }}>RANK</TableCell>
-                  <TableCell sx={{ color: 'text.secondary', fontWeight: 700, fontSize: '0.75rem', py: 1.5 }}>MEMBER</TableCell>
-                  <TableCell sx={{ color: 'text.secondary', fontWeight: 700, fontSize: '0.75rem', py: 1.5 }}>FAIRSCORE</TableCell>
-                  <TableCell sx={{ color: 'text.secondary', fontWeight: 700, fontSize: '0.75rem', py: 1.5 }}>TIER</TableCell>
-                  <TableCell sx={{ color: 'text.secondary', fontWeight: 700, fontSize: '0.75rem', py: 1.5 }}>STREAK</TableCell>
-                  <TableCell align="right" sx={{ color: 'text.secondary', fontWeight: 700, fontSize: '0.75rem', py: 1.5 }}>ACTION</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {(data?.leaderboard || []).map((row: any) => (
-                  <TableRow
-                    key={row.rank}
-                    sx={{
-                      bgcolor: row.isCurrentUser ? 'rgba(16, 185, 129, 0.08)' : 'transparent',
-                      '&:hover': { bgcolor: alpha(theme.palette.text.primary, 0.04) },
-                    }}
-                  >
-                    <TableCell sx={{ color: row.rank === 1 ? '#F59E0B' : 'text.secondary', fontWeight: 700 }}>
-                      #{row.rank}
-                    </TableCell>
-                    <TableCell>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                        <Avatar
-                          src={row.avatarUrl || undefined}
-                          className="glass-tertiary"
-                          sx={{ width: 32, height: 32, bgcolor: 'rgba(16, 185, 129, 0.15)', border: '1px solid rgba(16, 185, 129, 0.3)', color: '#10B981', fontSize: '0.85rem' }}
+                <div className="space-y-2">
+                  <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
+                    7-Day Activity Window
+                  </div>
+                  <div className="grid grid-cols-7 gap-1.5">
+                    {WEEK_DAYS.map((day, idx) => {
+                      const active = idx < activeWeekSlots;
+                      return (
+                        <div
+                          key={idx}
+                          className={cn(
+                            'py-2 rounded-xl text-center text-xs font-semibold border transition-colors',
+                            active
+                              ? 'bg-[#10B981]/16 border-[#10B981]/40 text-[#34D399]'
+                              : 'bg-[#141418] border-white/[0.08] text-[#71717A]',
+                          )}
                         >
-                          {row.name.charAt(0)}
-                        </Avatar>
-                        <Typography variant="body2" fontWeight={600} sx={{ color: row.isCurrentUser ? '#10B981' : 'text.primary' }}>
-                          {row.name} {row.isCurrentUser && '(You)'}
-                        </Typography>
-                      </Box>
-                    </TableCell>
-                    <TableCell sx={{ color: 'text.primary', fontWeight: 700, fontSize: '0.825rem', py: 1.25 }}>
-                      {row.isCurrentUser ? score : row.score}
-                    </TableCell>
-                    <TableCell sx={{ py: 1.25 }}>
-                      <Chip
-                        label={row.isCurrentUser ? tier : row.tier}
-                        size="small"
-                        sx={{
-                          bgcolor: (TIER_COLORS[row.isCurrentUser ? tier : row.tier] || TIER_COLORS.Gold).bg,
-                          color: (TIER_COLORS[row.isCurrentUser ? tier : row.tier] || TIER_COLORS.Gold).text,
-                          fontWeight: 700,
-                          fontSize: '0.675rem',
-                          height: 20,
-                        }}
-                      />
-                    </TableCell>
-                    <TableCell sx={{ color: '#F59E0B', fontWeight: 700, fontSize: '0.825rem', py: 1.25 }}>
-                      {row.isCurrentUser ? streakDays : row.streak}d
-                    </TableCell>
-                    <TableCell align="right">
-                      {!row.isCurrentUser && (
-                        <Button
-                          size="small"
-                          variant="outlined"
-                          onClick={() => handleCheer(row.name)}
-                          className="glass-tertiary"
-                          sx={{
-                            borderRadius: 2,
-                            color: cheered[row.name] ? '#10B981' : 'text.primary',
-                            fontSize: '0.75rem',
-                            fontWeight: 600,
-                            py: 0.5,
-                            px: 1.5,
-                            textTransform: 'none',
-                            '&:hover': { borderColor: '#10B981', bgcolor: alpha('#10B981', 0.08) },
+                          {day}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </Card>
+            </div>
+
+            {/* 4 Score Factors */}
+            <div className="space-y-3">
+              <h2 className="text-sm font-semibold text-[#F5F5F7]">
+                Score Factors Breakdown
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                {scoreFactors.map((factor) => {
+                  const pct = Math.min(
+                    100,
+                    Math.max(4, Math.round((factor.score / factor.max) * 100)),
+                  );
+                  return (
+                    <Card key={factor.title} className="p-4 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-xs font-semibold text-[#F5F5F7] truncate">
+                          {factor.title}
+                        </h3>
+                        <span
+                          className="text-xs font-bold tabular-nums shrink-0"
+                          style={{ color: factor.barColor }}
+                        >
+                          {factor.score}/{factor.max}
+                        </span>
+                      </div>
+
+                      <div className="w-full h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
+                        <div
+                          className="h-full rounded-full transition-all duration-500"
+                          style={{
+                            width: `${pct}%`,
+                            backgroundColor: factor.barColor,
                           }}
-                        >
-                          {cheered[row.name] ? 'Cheered' : 'Cheer'}
-                        </Button>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        </Card>
-      </Box>
+                        />
+                      </div>
+
+                      <p className="text-[11px] text-[#71717A] leading-relaxed">
+                        {factor.desc}
+                      </p>
+                    </Card>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Achievements Showcase */}
+            {badges.length > 0 ? (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-sm font-semibold text-[#F5F5F7]">
+                      Badges &amp; Milestones
+                    </h2>
+                    <p className="text-xs text-[#71717A]">
+                      Unlocked through timely settlements and transparent group splits
+                    </p>
+                  </div>
+                  <Badge variant="emerald" className="tabular-nums">
+                    {unlockedCount}/{badges.length} Unlocked
+                  </Badge>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                  {badges.map((badge) => {
+                    const IconComp = BADGE_ICON_MAP[badge.icon || ''] || Sparkles;
+                    const progressPct = Math.min(
+                      100,
+                      Math.max(0, Number(badge.progress ?? (badge.unlocked ? 100 : 0))),
+                    );
+
+                    return (
+                      <Card
+                        key={badge.id}
+                        className={cn(
+                          'p-4 sm:p-5 space-y-3 transition-opacity',
+                          !badge.unlocked && 'opacity-70 border-dashed',
+                        )}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div
+                            className={cn(
+                              'flex h-10 w-10 items-center justify-center rounded-xl border',
+                              badge.unlocked
+                                ? 'bg-[#10B981]/12 border-[#10B981]/30 text-[#34D399]'
+                                : 'bg-white/[0.05] border-white/[0.10] text-[#71717A]',
+                            )}
+                          >
+                            <IconComp className="h-4 w-4" />
+                          </div>
+
+                          <Badge variant={badge.unlocked ? 'emerald' : 'outline'}>
+                            {badge.unlocked ? (
+                              <>
+                                <CheckCircle2 className="h-3 w-3" />
+                                <span>{badge.points ?? 100} PTS</span>
+                              </>
+                            ) : (
+                              <>
+                                <Lock className="h-3 w-3" />
+                                <span>Locked</span>
+                              </>
+                            )}
+                          </Badge>
+                        </div>
+
+                        <div>
+                          <h3 className="text-sm font-semibold text-[#F5F5F7]">
+                            {badge.name}
+                          </h3>
+                          <p className="mt-1 text-xs text-[#A1A1AA] leading-relaxed">
+                            {badge.description}
+                          </p>
+                        </div>
+
+                        <div className="space-y-1.5 pt-1">
+                          <div className="flex items-center justify-between text-[11px] text-[#71717A] tabular-nums">
+                            <span>Progress</span>
+                            <span>
+                              {badge.current !== undefined && badge.max !== undefined
+                                ? `${badge.current}/${badge.max}`
+                                : `${progressPct}%`}
+                            </span>
+                          </div>
+                          <div className="w-full h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
+                            <div
+                              className={cn(
+                                'h-full rounded-full transition-all duration-500',
+                                badge.unlocked ? 'bg-[#10B981]' : 'bg-[#71717A]',
+                              )}
+                              style={{ width: `${progressPct}%` }}
+                            />
+                          </div>
+                        </div>
+                      </Card>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
+
+            {/* Friend Leaderboard */}
+            <Card className="overflow-hidden">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-2">
+                  <Users className="h-4 w-4 text-[#10B981]" />
+                  <span>Circle Reliability Leaderboard</span>
+                </CardTitle>
+                <CardDescription>
+                  Compare FairScore ratings and active streaks with your group circle
+                </CardDescription>
+              </CardHeader>
+
+              <CardContent className="p-0 border-t border-white/[0.07]">
+                {leaderboard.length === 0 ? (
+                  <div className="p-4">
+                    <EmptyState
+                      compact
+                      tone="neutral"
+                      icon={Users}
+                      title="No circle members ranked yet"
+                      description="Invite friends or join a shared group to compare FairScore reliability streaks."
+                      actionLabel="Explore Friends"
+                      actionHref={routes.friends}
+                    />
+                  </div>
+                ) : (
+                  <>
+                    {/* Mobile Compact Rows */}
+                    <div className="sm:hidden divide-y divide-white/[0.07]">
+                      {leaderboard.map((row) => {
+                        const rowScore = row.isCurrentUser ? fairScore : row.score;
+                        const rowTier = row.isCurrentUser ? tier : row.tier;
+                        const rowStreak = row.isCurrentUser ? streakDays : row.streak;
+
+                        return (
+                          <ListRow
+                            key={row.rank}
+                            accent={row.isCurrentUser ? 'emerald' : 'default'}
+                            leading={
+                              <span
+                                className={cn(
+                                  'flex h-8 w-8 items-center justify-center rounded-full border text-xs font-bold tabular-nums',
+                                  row.rank === 1
+                                    ? 'bg-[#FBBF24]/15 border-[#FBBF24]/35 text-[#FBBF24]'
+                                    : 'bg-[#141418] border-white/[0.12] text-[#A1A1AA]',
+                                )}
+                              >
+                                #{row.rank}
+                              </span>
+                            }
+                            title={
+                              row.isCurrentUser
+                                ? `${shortName(row.name) || 'You'} (You)`
+                                : shortName(row.name) || 'Member'
+                            }
+                            badges={
+                              <Badge variant={TIER_VARIANT_MAP[rowTier] ?? 'secondary'}>
+                                {rowTier}
+                              </Badge>
+                            }
+                            subtitle={`${rowStreak}d streak`}
+                            amount={rowScore}
+                            amountTone={row.isCurrentUser ? 'emerald' : 'default'}
+                            trailing={
+                              !row.isCurrentUser ? (
+                                <Button
+                                  variant={cheered[row.name] ? 'emerald-outline' : 'secondary'}
+                                  size="xs"
+                                  onClick={() => handleCheer(row.name)}
+                                >
+                                  {cheered[row.name] ? 'Cheered' : 'Cheer'}
+                                </Button>
+                              ) : undefined
+                            }
+                          />
+                        );
+                      })}
+                    </div>
+
+                    {/* Desktop Table */}
+                    <div className="hidden sm:block overflow-x-auto">
+                      <table className="w-full text-left border-collapse">
+                        <thead>
+                          <tr className="bg-[#141418]/80 border-b border-white/[0.08] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
+                            <th className="py-3 px-4">Rank</th>
+                            <th className="py-3 px-4">Member</th>
+                            <th className="py-3 px-4">FairScore</th>
+                            <th className="py-3 px-4">Tier</th>
+                            <th className="py-3 px-4">Streak</th>
+                            <th className="py-3 px-4 text-right">Action</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/[0.06] text-[13px]">
+                          {leaderboard.map((row) => {
+                            const rowScore = row.isCurrentUser ? fairScore : row.score;
+                            const rowTier = row.isCurrentUser ? tier : row.tier;
+                            const rowStreak = row.isCurrentUser ? streakDays : row.streak;
+                            const initial =
+                              (row.name || 'M').trim().charAt(0).toUpperCase() || 'M';
+
+                            return (
+                              <tr
+                                key={row.rank}
+                                className={cn(
+                                  'transition-colors hover:bg-white/[0.03]',
+                                  row.isCurrentUser && 'bg-[#10B981]/[0.06]',
+                                )}
+                              >
+                                <td
+                                  className={cn(
+                                    'py-3 px-4 font-bold tabular-nums',
+                                    row.rank === 1 ? 'text-[#FBBF24]' : 'text-[#A1A1AA]',
+                                  )}
+                                >
+                                  #{row.rank}
+                                </td>
+                                <td className="py-3 px-4">
+                                  <div className="flex items-center gap-2.5">
+                                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#141418] border border-white/[0.12] text-xs font-semibold text-[#F5F5F7]">
+                                      {initial}
+                                    </span>
+                                    <span className="font-medium text-[#F5F5F7]">
+                                      {row.name}
+                                      {row.isCurrentUser ? (
+                                        <span className="ml-1.5 text-xs text-[#34D399]">
+                                          (You)
+                                        </span>
+                                      ) : null}
+                                    </span>
+                                  </div>
+                                </td>
+                                <td className="py-3 px-4 font-semibold text-[#F5F5F7] tabular-nums">
+                                  {rowScore}
+                                </td>
+                                <td className="py-3 px-4">
+                                  <Badge variant={TIER_VARIANT_MAP[rowTier] ?? 'secondary'}>
+                                    {rowTier}
+                                  </Badge>
+                                </td>
+                                <td className="py-3 px-4 font-semibold text-[#FBBF24] tabular-nums">
+                                  {rowStreak}d
+                                </td>
+                                <td className="py-3 px-4 text-right">
+                                  {!row.isCurrentUser ? (
+                                    <Button
+                                      variant={
+                                        cheered[row.name] ? 'emerald-outline' : 'secondary'
+                                      }
+                                      size="xs"
+                                      onClick={() => handleCheer(row.name)}
+                                    >
+                                      {cheered[row.name] ? 'Cheered' : 'Cheer'}
+                                    </Button>
+                                  ) : (
+                                    <span className="text-xs text-[#71717A]">You</span>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
+                )}
+              </CardContent>
+            </Card>
+          </>
+        )}
+      </div>
     </AppLayout>
   );
 }

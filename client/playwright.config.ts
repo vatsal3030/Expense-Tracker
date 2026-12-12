@@ -16,15 +16,24 @@ export default defineConfig({
   projects: [
     {
       name: 'Desktop Chrome',
-      use: { ...devices['Desktop Chrome'] },
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1440, height: 900 },
+      },
     },
     {
-      name: 'Mobile Safari',
-      use: { ...devices['iPhone SE'] },
+      name: 'Mobile Chrome',
+      use: {
+        ...devices['Pixel 5'],
+        viewport: { width: 390, height: 844 },
+      },
     },
     {
-      name: 'Tablet iPad',
-      use: { ...devices['iPad Mini'] },
+      name: 'Tablet Chrome',
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 768, height: 1024 },
+      },
     },
   ],
   webServer: {

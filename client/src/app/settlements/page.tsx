@@ -1,791 +1,1283 @@
 'use client';
 
-import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  Box,
-  Typography,
-  Card,
-  CardContent,
-  Button,
-  List,
-  ListItem,
-  ListItemAvatar,
-  ListItemText,
-  Avatar,
-  Chip,
-  Skeleton,
-  useTheme,
-  useMediaQuery,
-  alpha,
-  IconButton,
-  Divider,
-  Tabs,
-  Tab,
-  Pagination,
-  Grid,
-} from '@mui/material';
-import {
+  ArrowRight,
   Check,
-  Close,
-  ArrowForward,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  GitMerge,
   Handshake,
-  QrCode2,
-  AutoAwesome,
-  TrendingFlat,
-  WhatsApp,
-} from '@mui/icons-material';
+  MessageCircle,
+  QrCode,
+  RefreshCw,
+  ShieldCheck,
+  Sparkles,
+  X,
+  XCircle,
+} from 'lucide-react';
 import AppLayout from '@/components/layout/AppLayout';
-import { useAuth } from '@/providers/AuthProvider';
-import { settlementApi } from '@/lib/api';
-import { formatShortName, formatINR } from '@/lib/utils';
-import { useRouter } from 'next/navigation';
+import { PageHeader, HeaderActionButton } from '@/components/ui/PageHeader';
+import { StatStrip } from '@/components/ui/StatStrip';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { ListRow } from '@/components/ui/ListRow';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorState } from '@/components/ui/ErrorState';
+import {
+  StatStripSkeleton,
+  ListRowsSkeleton,
+  Skeleton,
+} from '@/components/ui/Skeletons';
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+} from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import Sheet from '@/components/ui/Sheet';
 import UpiPaymentModal from '@/components/settlement/UpiPaymentModal';
+import { showToast } from '@/components/feedback/Toast';
+import { useAuth } from '@/providers/AuthProvider';
+import { invalidateAppQueries } from '@/providers/QueryProvider';
+import { settlementApi } from '@/lib/api';
+import { useDataRefresh, triggerDataRefresh, type DataRefreshDetail } from '@/lib/events';
+import { cn, formatINR, shortName } from '@/lib/utils';
+
+interface SettlementParty {
+  id: string;
+  name: string;
+  avatarUrl?: string | null;
+}
+
+interface SimplifiedDebt {
+  from: SettlementParty;
+  to: SettlementParty;
+  amount: number;
+  groupId?: string;
+  groupName?: string;
+}
+
+interface SimplifiedBalancesData {
+  simplifiedDebts: SimplifiedDebt[];
+  currentUserBalance: number;
+  savingsCount: number;
+  computedAt?: string;
+}
+
+interface SettlementRecord {
+  id: string;
+  groupId?: string | null;
+  payerId: string;
+  payeeId: string;
+  amount: number | string;
+  currency?: string;
+  status: 'PENDING' | 'CONFIRMED' | 'REJECTED';
+  notes?: string | null;
+  settledAt?: string | null;
+  createdAt: string;
+  payer?: SettlementParty | null;
+  payee?: SettlementParty | null;
+  group?: { id: string; name: string } | null;
+}
+
+interface SettlementListPayload {
+  items: SettlementRecord[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
+
+type StatusTab = 'ALL' | 'PENDING' | 'CONFIRMED';
+type DebtFilter = 'me' | 'all';
+
+interface UpiModalState {
+  open: boolean;
+  payeeName: string;
+  payeeId?: string;
+  payeeUpiId?: string;
+  amount: number;
+  groupId?: string;
+  groupName?: string;
+  settlementId?: string;
+  isLastDebt?: boolean;
+}
+
+type DestructiveActionState = {
+  kind: 'reject' | 'cancel';
+  settlement: SettlementRecord;
+} | null;
+
+const round2 = (value: number): number => Math.round(value * 100) / 100;
+
+function isCurrentUserParty(
+  party: { id?: string; name?: string } | null | undefined,
+  profileId?: string,
+  supabaseId?: string,
+  myName?: string,
+): boolean {
+  if (!party) return false;
+  if (profileId && party.id) {
+    return party.id === profileId || (Boolean(supabaseId) && party.id === supabaseId);
+  }
+  if (supabaseId && party.id === supabaseId) return true;
+  const partyName = party.name?.trim().toLowerCase();
+  if (partyName === 'you') return true;
+  if (myName && partyName === myName.trim().toLowerCase()) return true;
+  return false;
+}
+
+const DEBT_FILTER_OPTIONS = [
+  { value: 'me' as const, label: 'Your Debts' },
+  { value: 'all' as const, label: 'All' },
+];
+
+const STATUS_TAB_OPTIONS = [
+  { value: 'ALL' as const, label: 'All' },
+  { value: 'PENDING' as const, label: 'Pending' },
+  { value: 'CONFIRMED' as const, label: 'Confirmed' },
+];
 
 export default function SettlementsPage() {
-  const theme = useTheme();
-  const isLight = theme.palette.mode === 'light';
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-  const router = useRouter();
+  const queryClient = useQueryClient();
   const { user, profile, loading: authLoading } = useAuth();
-  const [settlements, setSettlements] = useState<any[]>([]);
-  const [simplifiedData, setSimplifiedData] = useState<{
-    simplifiedDebts: Array<{ from: any; to: any; amount: number }>;
-    currentUserBalance: number;
-    savingsCount: number;
-  } | null>(null);
-  const [simplifiedLoading, setSimplifiedLoading] = useState(true);
-  const [debtFilter, setDebtFilter] = useState<'me' | 'all'>('me');
-  const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState(0);
+
+  const [debtFilter, setDebtFilter] = useState<DebtFilter>('me');
+  const [statusTab, setStatusTab] = useState<StatusTab>('ALL');
   const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [upiModal, setUpiModal] = useState<{
-    open: boolean;
-    payeeName: string;
-    amount: number;
-    settlementId?: string;
-  }>({
+  const [confirmAction, setConfirmAction] = useState<DestructiveActionState>(null);
+  const [upiModal, setUpiModal] = useState<UpiModalState>({
     open: false,
     payeeName: '',
     amount: 0,
   });
 
-  const hasLoadedSettlementsRef = React.useRef(false);
+  const profileId = profile?.id;
+  const supabaseId = user?.id;
+  const myDisplayName =
+    profile?.name ||
+    (user?.user_metadata as Record<string, string> | undefined)?.name;
 
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem('fairshare_cached_settlements');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setSettlements(parsed);
-          setLoading(false);
-          hasLoadedSettlementsRef.current = true;
+  const simplifiedQuery = useQuery<SimplifiedBalancesData>({
+    queryKey: ['settlements', 'simplified', profileId],
+    enabled: Boolean(profileId),
+    staleTime: 30_000,
+    queryFn: async () => {
+      const res = await settlementApi.getSimplified();
+      return (
+        res.data?.data ?? {
+          simplifiedDebts: [],
+          currentUserBalance: 0,
+          savingsCount: 0,
         }
-      }
-    } catch {}
-  }, []);
+      );
+    },
+  });
 
-  useEffect(() => {
-    if (!authLoading && !user) router.push('/auth/login');
-  }, [user?.id, authLoading, router]);
-
-  const isFetchingSettlementsRef = useRef(false);
-
-  const fetchSettlements = useCallback(async () => {
-    if (isFetchingSettlementsRef.current) return;
-    isFetchingSettlementsRef.current = true;
-    try {
-      if (!hasLoadedSettlementsRef.current && settlements.length === 0) {
-        setLoading(true);
+  const settlementsQuery = useQuery<SettlementListPayload>({
+    queryKey: ['settlements', 'list', profileId, statusTab, page],
+    enabled: Boolean(profileId),
+    staleTime: 30_000,
+    queryFn: async () => {
+      const params: Record<string, string | number> = { page, limit: 50 };
+      if (statusTab !== 'ALL') {
+        params.status = statusTab;
       }
-      if (!simplifiedData) {
-        setSimplifiedLoading(true);
-      }
-      const params: Record<string, any> = { page, limit: 50 };
+      const res = await settlementApi.list(params);
+      const items = Array.isArray(res.data?.data) ? res.data.data : [];
+      const pagination = res.data?.pagination ?? {
+        page,
+        limit: 50,
+        total: items.length,
+        totalPages: 1,
+      };
+      return { items, pagination };
+    },
+  });
 
-      const [listRes, simplifiedRes] = await Promise.allSettled([
-        settlementApi.list(params),
-        settlementApi.getSimplified(),
-      ]);
+  // Refresh settlements automatically on local or Socket.io events
+  const handleDataRefresh = useCallback(
+    (detail?: DataRefreshDetail) => {
+      if (
+        !detail?.type ||
+        detail.type === 'settlement' ||
+        detail.type === 'expense' ||
+        detail.type === 'group'
+      ) {
+        void queryClient.invalidateQueries({ queryKey: ['settlements'] });
+      }
+    },
+    [queryClient],
+  );
+  useDataRefresh(handleDataRefresh);
 
-      if (listRes.status === 'fulfilled') {
-        const data = listRes.value.data?.data || [];
-        setSettlements(data);
-        setTotalPages(listRes.value.data?.pagination?.totalPages || 1);
-        if (typeof window !== 'undefined') {
-          try {
-            localStorage.setItem('fairshare_cached_settlements', JSON.stringify(data));
-          } catch {}
-        }
+  const confirmMutation = useMutation({
+    mutationFn: (id: string) => settlementApi.confirm(id),
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: ['settlements', 'list', profileId] });
+      const previous = queryClient.getQueriesData<SettlementListPayload>({
+        queryKey: ['settlements', 'list', profileId],
+      });
+      queryClient.setQueriesData<SettlementListPayload>(
+        { queryKey: ['settlements', 'list', profileId] },
+        (old) => {
+          if (!old) return old;
+          return {
+            ...old,
+            items: old.items.map((item) =>
+              item.id === id
+                ? { ...item, status: 'CONFIRMED', settledAt: new Date().toISOString() }
+                : item,
+            ),
+          };
+        },
+      );
+      return { previous };
+    },
+    onError: (error: any, _id, context) => {
+      if (context?.previous) {
+        context.previous.forEach(([key, data]) => {
+          queryClient.setQueryData(key, data);
+        });
       }
-      if (simplifiedRes.status === 'fulfilled') {
-        setSimplifiedData(simplifiedRes.value.data?.data || null);
-      }
-      hasLoadedSettlementsRef.current = true;
-    } catch (error) {
-      console.error('Fetch settlements error:', error);
-    } finally {
-      isFetchingSettlementsRef.current = false;
-      setLoading(false);
-      setSimplifiedLoading(false);
+      showToast(
+        error?.response?.data?.error || 'Could not confirm settlement.',
+        'error',
+      );
+    },
+    onSuccess: async () => {
+      triggerDataRefresh({ type: 'settlement' });
+      await invalidateAppQueries();
+      showToast('Settlement confirmed and balance updated.', 'success');
+    },
+  });
+
+  const rejectMutation = useMutation({
+    mutationFn: (id: string) => settlementApi.reject(id),
+    onError: (error: any) => {
+      showToast(
+        error?.response?.data?.error || 'Could not reject settlement.',
+        'error',
+      );
+    },
+    onSuccess: async () => {
+      setConfirmAction(null);
+      triggerDataRefresh({ type: 'settlement' });
+      await invalidateAppQueries();
+      showToast('Settlement request rejected.', 'success');
+    },
+  });
+
+  const cancelMutation = useMutation({
+    mutationFn: (id: string) => settlementApi.cancel(id),
+    onError: (error: any) => {
+      showToast(
+        error?.response?.data?.error || 'Could not cancel settlement.',
+        'error',
+      );
+    },
+    onSuccess: async () => {
+      setConfirmAction(null);
+      triggerDataRefresh({ type: 'settlement' });
+      await invalidateAppQueries();
+      showToast('Pending settlement cancelled.', 'success');
+    },
+  });
+
+  const allSimplifiedDebts = useMemo(
+    () => simplifiedQuery.data?.simplifiedDebts ?? [],
+    [simplifiedQuery.data],
+  );
+
+  const { userSimplifiedDebts, outgoingDebts, incomingDebts } = useMemo(() => {
+    const outgoing: SimplifiedDebt[] = [];
+    const incoming: SimplifiedDebt[] = [];
+    const mine: SimplifiedDebt[] = [];
+
+    for (const debt of allSimplifiedDebts) {
+      const paying = isCurrentUserParty(debt.from, profileId, supabaseId, myDisplayName);
+      const receiving = isCurrentUserParty(debt.to, profileId, supabaseId, myDisplayName);
+      if (paying) outgoing.push(debt);
+      if (receiving) incoming.push(debt);
+      if (paying || receiving) mine.push(debt);
     }
-  }, [page, settlements.length]);
 
-  useEffect(() => {
-    if (user?.id) fetchSettlements();
-  }, [user?.id, fetchSettlements]);
+    return {
+      userSimplifiedDebts: mine,
+      outgoingDebts: outgoing,
+      incomingDebts: incoming,
+    };
+  }, [allSimplifiedDebts, profileId, supabaseId, myDisplayName]);
 
-  // Instant 0ms Tab Filtering
-  const displayedSettlements = useMemo(() => {
-    if (tab === 1) return settlements.filter((s) => s.status === 'PENDING');
-    if (tab === 2) return settlements.filter((s) => s.status === 'CONFIRMED');
-    return settlements;
-  }, [settlements, tab]);
-
-  const allSimplifiedDebts = useMemo(() => simplifiedData?.simplifiedDebts || [], [simplifiedData]);
-  const userSimplifiedDebts = useMemo(() => {
-    const dbId = profile?.id;
-    const sbId = user?.id;
-    const myName = (profile?.name || (user?.user_metadata as any)?.name)?.toLowerCase();
-
-    return allSimplifiedDebts.filter((d) => {
-      if (dbId && (d.from.id === dbId || d.to.id === dbId)) return true;
-      if (sbId && (d.from.id === sbId || d.to.id === sbId)) return true;
-      if (d.from.name?.toLowerCase() === 'you' || d.to.name?.toLowerCase() === 'you') return true;
-      if (myName && (d.from.name?.toLowerCase() === myName || d.to.name?.toLowerCase() === myName)) return true;
-      return false;
-    });
-  }, [allSimplifiedDebts, profile?.id, profile?.name, user?.id, (user?.user_metadata as any)?.name]);
   const activeDebts = debtFilter === 'me' ? userSimplifiedDebts : allSimplifiedDebts;
 
-  // Fast optimistic confirmation (0ms UI lag)
-  const handleConfirm = async (id: string) => {
-    const previousSnapshot = [...settlements];
-    setSettlements((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, status: 'CONFIRMED' } : s))
-    );
+  const youOwe = useMemo(
+    () => round2(outgoingDebts.reduce((sum, d) => sum + Number(d.amount || 0), 0)),
+    [outgoingDebts],
+  );
+  const owedToYou = useMemo(
+    () => round2(incomingDebts.reduce((sum, d) => sum + Number(d.amount || 0), 0)),
+    [incomingDebts],
+  );
+  const simplifiedNet =
+    simplifiedQuery.data?.currentUserBalance !== undefined
+      ? round2(simplifiedQuery.data.currentUserBalance)
+      : round2(owedToYou - youOwe);
+  const savingsCount = simplifiedQuery.data?.savingsCount ?? 0;
 
-    try {
-      await settlementApi.confirm(id);
-    } catch (error) {
-      console.error('Confirm error:', error);
-      setSettlements(previousSnapshot);
+  const settlements = useMemo(
+    () => settlementsQuery.data?.items ?? [],
+    [settlementsQuery.data],
+  );
+  const totalPages = settlementsQuery.data?.pagination?.totalPages ?? 1;
+
+  // Compute pending incoming/outgoing stats from loaded settlements (or ALL tab cache)
+  const pendingMetrics = useMemo(() => {
+    const allCached = queryClient.getQueryData<SettlementListPayload>([
+      'settlements',
+      'list',
+      profileId,
+      'ALL',
+      1,
+    ]);
+    const source =
+      settlements.length > 0 && statusTab !== 'CONFIRMED'
+        ? settlements
+        : allCached?.items ?? settlements;
+
+    let incomingCount = 0;
+    let incomingTotal = 0;
+    let outgoingCount = 0;
+    let outgoingTotal = 0;
+
+    for (const item of source) {
+      if (item.status !== 'PENDING') continue;
+      const amt = Number(item.amount) || 0;
+      if (profileId && item.payeeId === profileId) {
+        incomingCount += 1;
+        incomingTotal += amt;
+      } else if (profileId && item.payerId === profileId) {
+        outgoingCount += 1;
+        outgoingTotal += amt;
+      }
     }
+
+    return {
+      incomingCount,
+      incomingTotal: round2(incomingTotal),
+      outgoingCount,
+      outgoingTotal: round2(outgoingTotal),
+    };
+  }, [settlements, statusTab, profileId, queryClient]);
+
+  const openPayForDebt = (debt: SimplifiedDebt) => {
+    setUpiModal({
+      open: true,
+      payeeId: debt.to.id,
+      payeeName: debt.to.name,
+      amount: debt.amount,
+      groupId: debt.groupId,
+      groupName: debt.groupName,
+      isLastDebt: outgoingDebts.length === 1,
+    });
   };
 
-  // Fast optimistic rejection
-  const handleReject = async (id: string) => {
-    const previousSnapshot = [...settlements];
-    setSettlements((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, status: 'REJECTED' } : s))
+  const openPayForPendingSettlement = (s: SettlementRecord) => {
+    setUpiModal({
+      open: true,
+      settlementId: s.id,
+      payeeId: s.payeeId,
+      payeeName: s.payee?.name || 'Member',
+      amount: Number(s.amount),
+      groupId: s.groupId ?? undefined,
+      groupName: s.group?.name ?? undefined,
+      isLastDebt: false,
+    });
+  };
+
+  const handleWhatsAppRemind = (debt: SimplifiedDebt) => {
+    const fromShort = shortName(debt.from.name) || 'friend';
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const shareText = encodeURIComponent(
+      `Hi ${fromShort}, friendly reminder to settle ${formatINR(debt.amount)} on Owino: ${origin}/settlements`,
     );
-
-    try {
-      await settlementApi.reject(id);
-    } catch (error) {
-      console.error('Reject error:', error);
-      setSettlements(previousSnapshot);
-    }
+    window.open(`https://wa.me/?text=${shareText}`, '_blank', 'noopener,noreferrer');
   };
 
-  const formatCurrency = (amount: number) => formatINR(amount);
-
-  const statusConfig: Record<string, { color: 'warning' | 'success' | 'error'; label: string }> = {
-    PENDING: { color: 'warning', label: 'Pending' },
-    CONFIRMED: { color: 'success', label: 'Confirmed' },
-    REJECTED: { color: 'error', label: 'Rejected' },
+  const handleRefreshAll = () => {
+    void queryClient.invalidateQueries({ queryKey: ['settlements'] });
   };
 
+  const isBooting = authLoading || (Boolean(user) && !profileId);
+  const isInitialLoading =
+    isBooting || (simplifiedQuery.isLoading && settlementsQuery.isLoading);
+  const isBothErrored = simplifiedQuery.isError && settlementsQuery.isError;
+  const isRefreshing = simplifiedQuery.isFetching || settlementsQuery.isFetching;
+  const topOutgoingDebt = outgoingDebts[0];
+  const isDestructivePending =
+    rejectMutation.isPending || cancelMutation.isPending;
 
   return (
     <AppLayout>
-      <Box sx={{ pb: { xs: 4, sm: 4 }, width: '100%', maxWidth: '100%', minWidth: 0, overflowX: 'clip' }}>
+      <div className="space-y-5 sm:space-y-6">
         {/* Page Header */}
-        <Box sx={{ mb: { xs: 1.25, sm: 1.75 } }}>
-          <Typography fontWeight={700} sx={{ letterSpacing: '-0.02em', color: 'text.primary', fontSize: { xs: '1.2rem', sm: '1.45rem', md: '1.65rem' } }}>
-            Settlements & Debt Simplification
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, fontSize: { xs: '0.78rem', sm: '0.85rem' }, display: { xs: 'none', sm: 'block' } }}>
-            Verify completed UPI payments and eliminate redundant group transfers
-          </Typography>
-        </Box>
+        <PageHeader
+          title="Settlements"
+          subtitle="Clear simplified debts via UPI QR and verify incoming transfers."
+          badge={
+            pendingMetrics.incomingCount > 0 ? (
+              <Badge variant="amber">
+                {pendingMetrics.incomingCount} to confirm
+              </Badge>
+            ) : undefined
+          }
+          actions={
+            <HeaderActionButton
+              icon={RefreshCw}
+              label="Refresh"
+              variant="secondary"
+              onClick={handleRefreshAll}
+              disabled={isRefreshing}
+              className={isRefreshing ? '[&_svg]:animate-spin' : undefined}
+            />
+          }
+        />
 
-        {/* Splitwise-style Debt Simplification Spotlight Card */}
-        <Card
-          className="glass-secondary glass-specular-top glass-emerald-ambient"
-          sx={{
-            mb: { xs: 1.5, sm: 2 },
-            borderRadius: 2.5,
-            p: { xs: 1.25, sm: 2 },
-            display: (allSimplifiedDebts.length > 0) ? 'block' : { xs: 'none', md: 'block' },
-          }}
-        >
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.25, flexWrap: 'wrap', gap: 1 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Box
-                className="glass-tertiary"
-                sx={{
-                  width: { xs: 28, sm: 34 },
-                  height: { xs: 28, sm: 34 },
-                  borderRadius: 1.5,
-                  bgcolor: 'rgba(16, 185, 129, 0.15)',
-                  border: '1px solid rgba(16, 185, 129, 0.3)',
-                  color: '#10B981',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                }}
-              >
-                <AutoAwesome sx={{ fontSize: { xs: 16, sm: 18 } }} />
-              </Box>
-              <Box>
-                <Typography variant="subtitle2" fontWeight={750} sx={{ color: 'text.primary', fontSize: { xs: '0.84rem', sm: '0.95rem' } }}>
-                  Debt Simplification
-                </Typography>
-                {simplifiedLoading ? (
-                  <Skeleton width={140} height={14} animation="wave" />
-                ) : (
-                  <Typography variant="caption" sx={{ color: 'text.secondary', display: { xs: 'none', sm: 'block' }, fontSize: '0.72rem' }}>
-                    {simplifiedData?.savingsCount || 0} redundant group transfers eliminated
-                  </Typography>
-                )}
-              </Box>
-            </Box>
-
-            {/* Filter Toggle: Only User Debts (Default) vs All Group Debts */}
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.6 }}>
-              <Chip
-                label="Your Debts"
-                size="small"
-                onClick={() => setDebtFilter('me')}
-                sx={{
-                  height: 24,
-                  fontSize: '0.68rem',
-                  fontWeight: debtFilter === 'me' ? 750 : 550,
-                  cursor: 'pointer',
-                  borderRadius: 1.25,
-                  bgcolor: debtFilter === 'me' ? 'rgba(16, 185, 129, 0.22)' : 'rgba(255, 255, 255, 0.04)',
-                  color: debtFilter === 'me' ? '#34D399' : 'text.secondary',
-                  border: `1px solid ${debtFilter === 'me' ? 'rgba(16, 185, 129, 0.4)' : 'rgba(255, 255, 255, 0.08)'}`,
-                  transition: 'all 0.15s ease',
-                }}
-              />
-              <Chip
-                label="All"
-                size="small"
-                onClick={() => setDebtFilter('all')}
-                sx={{
-                  height: 24,
-                  fontSize: '0.68rem',
-                  fontWeight: debtFilter === 'all' ? 750 : 550,
-                  cursor: 'pointer',
-                  borderRadius: 1.25,
-                  bgcolor: debtFilter === 'all' ? 'rgba(16, 185, 129, 0.22)' : 'rgba(255, 255, 255, 0.04)',
-                  color: debtFilter === 'all' ? '#34D399' : 'text.secondary',
-                  border: `1px solid ${debtFilter === 'all' ? 'rgba(16, 185, 129, 0.4)' : 'rgba(255, 255, 255, 0.08)'}`,
-                  transition: 'all 0.15s ease',
-                }}
-              />
-            </Box>
-          </Box>
-
-          {simplifiedLoading ? (
-            <Grid container spacing={1}>
-              {[1, 2, 3, 4].map((i) => (
-                <Grid size={{ xs: 12, md: 6 }} key={i}>
-                  <Box
-                    className="glass-tertiary"
-                    sx={{
-                      px: 1.25,
-                      py: 1,
-                      borderRadius: 1.5,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: 1,
-                      minHeight: 52,
-                    }}
-                  >
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flex: 1 }}>
-                      <Skeleton variant="circular" width={30} height={30} animation="wave" />
-                      <Box sx={{ flex: 1 }}>
-                        <Skeleton width="50%" height={16} animation="wave" />
-                        <Skeleton width="35%" height={12} sx={{ mt: 0.5 }} animation="wave" />
-                      </Box>
-                    </Box>
-                    <Skeleton variant="rounded" width={55} height={20} sx={{ borderRadius: 1 }} animation="wave" />
-                  </Box>
-                </Grid>
-              ))}
-            </Grid>
-          ) : activeDebts.length > 0 ? (
-            <Grid container spacing={1}>
-              {activeDebts.map((debt, idx) => {
-                const dbId = profile?.id;
-                const sbId = user?.id;
-                const myName = (profile?.name || (user?.user_metadata as any)?.name)?.toLowerCase();
-                const isUserPaying = Boolean(
-                  (dbId && debt.from.id === dbId) ||
-                  (sbId && debt.from.id === sbId) ||
-                  debt.from.name?.toLowerCase() === 'you' ||
-                  (myName && debt.from.name?.toLowerCase() === myName)
-                );
-                const isUserReceiving = Boolean(
-                  (dbId && debt.to.id === dbId) ||
-                  (sbId && debt.to.id === sbId) ||
-                  debt.to.name?.toLowerCase() === 'you' ||
-                  (myName && debt.to.name?.toLowerCase() === myName)
-                );
-                const fromShort = formatShortName(debt.from.name);
-                const toShort = formatShortName(debt.to.name);
-
-                return (
-                  <Grid size={{ xs: 12, md: 6 }} key={idx}>
-                    <Box
-                      className="glass-tertiary"
-                      sx={{
-                        px: { xs: 1, sm: 1.25 },
-                        py: { xs: 0.65, sm: 0.85 },
-                        borderRadius: 1.5,
-                        border: '1px solid',
-                        borderColor: isUserPaying ? 'rgba(239, 68, 68, 0.35) !important' : isUserReceiving ? 'rgba(16, 185, 129, 0.35) !important' : 'rgba(255, 255, 255, 0.08) !important',
-                        bgcolor: isUserPaying ? 'rgba(239, 68, 68, 0.06)' : isUserReceiving ? 'rgba(16, 185, 129, 0.06)' : 'rgba(255, 255, 255, 0.02)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 1,
-                        minHeight: { xs: 42, sm: 46 },
-                      }}
-                    >
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0, flex: 1 }}>
-                        <Avatar
-                          sx={{
-                            width: 26,
-                            height: 26,
-                            bgcolor: isUserPaying ? 'rgba(239, 68, 68, 0.2)' : isUserReceiving ? 'rgba(16, 185, 129, 0.2)' : 'rgba(148, 163, 184, 0.15)',
-                            color: isUserPaying ? '#EF4444' : isUserReceiving ? '#10B981' : '#94A3B8',
-                            fontSize: '0.7rem',
-                            fontWeight: 700,
-                            flexShrink: 0,
-                          }}
-                        >
-                          {debt.from.name.charAt(0)}
-                        </Avatar>
-                        <Box sx={{ minWidth: 0, flex: 1 }}>
-                          <Typography
-                            noWrap
-                            variant="body2"
-                            fontWeight={650}
-                            sx={{ color: 'text.primary', fontSize: { xs: '0.78rem', sm: '0.82rem' }, lineHeight: 1.2 }}
-                          >
-                            {fromShort} {isUserPaying && '(You)'}
-                          </Typography>
-                          <Typography
-                            noWrap
-                            variant="caption"
-                            color="text.secondary"
-                            sx={{ fontSize: { xs: '0.64rem', sm: '0.68rem' }, display: 'block' }}
-                          >
-                            {isUserPaying ? 'owe' : 'owes'} {toShort} {isUserReceiving && '(You)'}
-                          </Typography>
-                        </Box>
-                      </Box>
-
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexShrink: 0 }}>
-                        <Typography
-                          variant="body2"
-                          fontWeight={800}
-                          sx={{
-                            color: isUserPaying ? '#EF4444' : isUserReceiving ? '#10B981' : 'text.primary',
-                            fontSize: { xs: '0.82rem', sm: '0.88rem' },
-                            fontVariantNumeric: 'tabular-nums',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          {isUserPaying ? `-${formatCurrency(debt.amount)}` : isUserReceiving ? `+${formatCurrency(debt.amount)}` : formatCurrency(debt.amount)}
-                        </Typography>
-                        {isUserPaying && (
-                          <Button
-                            size="small"
-                            variant="contained"
-                            startIcon={<QrCode2 sx={{ fontSize: 12 }} />}
-                            onClick={() =>
-                              setUpiModal({
-                                open: true,
-                                payeeName: debt.to.name,
-                                amount: debt.amount,
-                              })
-                            }
-                            sx={{
-                              bgcolor: isLight ? '#059669' : '#10B981',
-                              color: '#FFFFFF',
-                              textTransform: 'none',
-                              fontSize: '0.66rem',
-                              fontWeight: 700,
-                              borderRadius: 1.25,
-                              py: 0.15,
-                              px: 0.75,
-                              minHeight: 24,
-                              boxShadow: '0 2px 6px rgba(16,185,129,0.3)',
-                              '&:hover': { bgcolor: isLight ? '#047857' : '#059669' },
-                            }}
-                          >
-                            Pay
-                          </Button>
-                        )}
-                        {isUserReceiving && (
-                          <Button
-                            size="small"
-                            variant="outlined"
-                            startIcon={<WhatsApp sx={{ fontSize: 12, color: '#25D366' }} />}
-                            onClick={() => {
-                              const shareText = encodeURIComponent(
-                                `Hi ${fromShort}, friendly reminder to settle the balance of ₹${debt.amount} on FairShare: ${typeof window !== 'undefined' ? window.location.origin : ''}/settlements`
-                              );
-                              window.open(`https://wa.me/?text=${shareText}`, '_blank');
-                            }}
-                            sx={{
-                              borderColor: 'rgba(37, 211, 102, 0.4)',
-                              color: '#25D366',
-                              textTransform: 'none',
-                              fontSize: '0.66rem',
-                              fontWeight: 600,
-                              borderRadius: 1.25,
-                              py: 0.15,
-                              px: 0.75,
-                              minHeight: 24,
-                              '&:hover': {
-                                bgcolor: 'rgba(37, 211, 102, 0.1)',
-                                borderColor: '#25D366',
-                              },
-                            }}
-                          >
-                            Remind
-                          </Button>
-                        )}
-                      </Box>
-                    </Box>
-                  </Grid>
-                );
-              })}
-            </Grid>
-          ) : (
-            <Box sx={{ py: 1.5, textAlign: 'center' }}>
-              <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.8rem' }}>
-                {debtFilter === 'me'
-                  ? 'You are completely settled up! No active debts involving you.'
-                  : 'All group balances are settled. No simplified debts.'}
-              </Typography>
-              {debtFilter === 'me' && allSimplifiedDebts.length > 0 && (
-                <Button
-                  size="small"
-                  onClick={() => setDebtFilter('all')}
-                  sx={{ mt: 0.5, fontSize: '0.72rem', textTransform: 'none', color: '#10B981' }}
-                >
-                  View all other group debts ({allSimplifiedDebts.length})
-                </Button>
-              )}
-            </Box>
-          )}
-        </Card>
-
-        {/* Tab Filter — Single Word Tabs for Perfect Mobile Fit */}
-        <Box sx={{ width: '100%', mb: { xs: 1.25, sm: 2 }, display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-          <Box
-            className="glass-control-surface"
-            sx={{
-              borderRadius: 2,
-              p: 0.35,
-              display: 'inline-flex',
-              mx: 'auto',
-              width: { xs: '100%', sm: 360 },
-              maxWidth: '100%',
-              justifyContent: 'center',
-            }}
-          >
-            <Tabs
-              value={tab}
-              onChange={(_, v) => {
-                setTab(v);
-                setPage(1);
-              }}
-              variant="fullWidth"
-              sx={{
-                minHeight: 34,
-                width: '100%',
-                '& .MuiTabs-indicator': {
-                  height: '100%',
-                  borderRadius: 1.5,
-                  bgcolor: theme.palette.mode === 'dark' ? 'rgba(16, 185, 129, 0.22)' : 'rgba(14, 98, 69, 0.1)',
-                  border: '1px solid rgba(16, 185, 129, 0.4)',
-                  zIndex: 0,
+        {/* Booting / Initial Skeleton */}
+        {isInitialLoading ? (
+          <div className="space-y-5">
+            <StatStripSkeleton columns={3} />
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6">
+              <div className="lg:col-span-8 space-y-5">
+                <ListRowsSkeleton rows={3} />
+                <ListRowsSkeleton rows={4} />
+              </div>
+              <div className="lg:col-span-4 space-y-4">
+                <div className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-5 space-y-3">
+                  <Skeleton className="h-4 w-32" />
+                  <Skeleton className="h-16 w-full" />
+                  <Skeleton className="h-9 w-full rounded-xl" />
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : isBothErrored ? (
+          <ErrorState
+            title="Unable to load settlements"
+            message="We couldn't fetch your simplified balances or settlement history."
+            onRetry={handleRefreshAll}
+            retrying={isRefreshing}
+          />
+        ) : (
+          <>
+            {/* 3-Stat Obsidian Strip */}
+            <StatStrip
+              columns={3}
+              items={[
+                {
+                  label: 'You Owe',
+                  value: formatINR(youOwe),
+                  tone: youOwe > 0 ? 'rose' : 'muted',
+                  hint:
+                    outgoingDebts.length > 0
+                      ? `${outgoingDebts.length} ${
+                          outgoingDebts.length === 1 ? 'transfer' : 'transfers'
+                        } pending`
+                      : 'No outgoing dues',
                 },
-                '& .MuiTab-root': {
-                  textTransform: 'none',
-                  fontWeight: 700,
-                  fontSize: { xs: '0.76rem', sm: '0.825rem' },
-                  minWidth: 0,
-                  px: { xs: 1, sm: 1.5 },
-                  minHeight: 32,
-                  py: 0.5,
-                  zIndex: 1,
-                  borderRadius: 1.5,
-                  transition: 'all 0.15s ease',
-                  color: 'text.secondary',
-                  '&.Mui-selected': {
-                    color: theme.palette.mode === 'dark' ? '#34D399' : '#059669',
-                  },
+                {
+                  label: 'Owed to You',
+                  value: formatINR(owedToYou),
+                  tone: owedToYou > 0 ? 'emerald' : 'muted',
+                  hint:
+                    incomingDebts.length > 0
+                      ? `${incomingDebts.length} ${
+                          incomingDebts.length === 1 ? 'person owes' : 'people owe'
+                        } you`
+                      : 'No incoming dues',
                 },
-              }}
-            >
-              <Tab label="All" />
-              <Tab label="Pending" />
-              <Tab label="Confirmed" />
-            </Tabs>
-          </Box>
-        </Box>
+                {
+                  label: 'Simplified Net',
+                  value: formatINR(simplifiedNet, { signed: true }),
+                  tone:
+                    simplifiedNet > 0.01
+                      ? 'emerald'
+                      : simplifiedNet < -0.01
+                      ? 'rose'
+                      : 'default',
+                  highlight: Math.abs(simplifiedNet) > 0.01,
+                  hint:
+                    savingsCount > 0
+                      ? `${savingsCount} redundant transfers eliminated`
+                      : 'Net zero conserved',
+                },
+              ]}
+            />
 
-        {/* Settlements Log */}
-        <Card
-          className="glass-secondary glass-specular-top"
-          sx={{
-            borderRadius: 2.5,
-            boxShadow: isLight ? '0 4px 16px rgba(0,0,0,0.03)' : '0 12px 30px rgba(0,0,0,0.35)',
-            overflow: 'hidden',
-          }}
-        >
-          <CardContent sx={{ p: 0 }}>
-            {loading && settlements.length === 0 ? (
-              <Box sx={{ p: { xs: 1.5, sm: 2.5 } }}>
-                {[1, 2, 3, 4].map((i) => (
-                  <Box
-                    key={i}
-                    sx={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      py: 1.5,
-                      px: 1,
-                      borderBottom: `1px solid ${theme.palette.divider}`,
-                    }}
-                  >
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flex: 1 }}>
-                      <Skeleton variant="circular" width={34} height={34} animation="wave" />
-                      <Box sx={{ flex: 1 }}>
-                        <Skeleton width="45%" height={18} animation="wave" />
-                        <Skeleton width="30%" height={14} sx={{ mt: 0.5 }} animation="wave" />
-                      </Box>
-                    </Box>
-                    <Skeleton variant="rounded" width={70} height={26} sx={{ borderRadius: 1.5 }} animation="wave" />
-                  </Box>
-                ))}
-              </Box>
-            ) : displayedSettlements.length === 0 ? (
-              <Box sx={{ textAlign: 'center', py: 6 }}>
-                <Handshake sx={{ fontSize: 48, color: 'text.secondary', opacity: 0.3, mb: 1.5 }} />
-                <Typography variant="subtitle1" fontWeight={650} color="text.secondary">
-                  No settlements found
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  Record payments to balance out group or friend ledgers.
-                </Typography>
-              </Box>
-            ) : (
-              <List disablePadding>
-                {displayedSettlements.map((s: any, i: number) => {
-                  const isPayee = s.payeeId === (profile?.id || user?.id);
-                  const isPayer = s.payerId === (profile?.id || user?.id);
-                  const canConfirm = isPayee && s.status === 'PENDING';
-                  const cfg = statusConfig[s.status] || statusConfig.PENDING;
+            {/* Crisp List (Left 8 cols) + Desktop Summary Rail (Right 4 cols) */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+              {/* Left Main Column */}
+              <div className="lg:col-span-8 space-y-5 min-w-0">
+                {/* Recommended Simplified Transfers */}
+                <Card>
+                  <CardHeader className="pb-3 border-b border-white/[0.07]">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="h-9 w-9 rounded-xl bg-[#10B981]/12 border border-[#10B981]/30 text-[#34D399] flex items-center justify-center shrink-0">
+                          <Sparkles className="h-4 w-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <CardTitle>Recommended Transfers</CardTitle>
+                          <CardDescription className="truncate">
+                            {savingsCount > 0
+                              ? `${savingsCount} redundant group transfers eliminated`
+                              : 'Minimum-transfer payout plan'}
+                          </CardDescription>
+                        </div>
+                      </div>
 
-                  return (
-                    <React.Fragment key={s.id}>
-                      <ListItem
-                        sx={{
-                          px: { xs: 1.5, sm: 2.5 },
-                          py: { xs: 1.1, sm: 1.35 },
-                          display: 'flex',
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: { xs: 1, sm: 1.5 },
-                          transition: 'all 0.15s ease',
-                          '&:hover': {
-                            bgcolor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.02)',
-                          },
-                        }}
-                      >
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0, flex: 1 }}>
-                          <ListItemAvatar sx={{ minWidth: { xs: 34, sm: 42 } }}>
-                            <Avatar
-                              className="glass-tertiary"
-                              sx={{
-                                width: { xs: 32, sm: 38 },
-                                height: { xs: 32, sm: 38 },
-                                bgcolor: 'rgba(16, 185, 129, 0.15)',
-                                border: '1px solid rgba(16, 185, 129, 0.3)',
-                                color: '#10B981',
-                              }}
-                            >
-                              <Handshake sx={{ fontSize: { xs: 16, sm: 19 } }} />
-                            </Avatar>
-                          </ListItemAvatar>
+                      <SegmentedControl
+                        size="sm"
+                        aria-label="Filter simplified debts"
+                        options={DEBT_FILTER_OPTIONS}
+                        value={debtFilter}
+                        onChange={setDebtFilter}
+                      />
+                    </div>
+                  </CardHeader>
 
-                          <ListItemText
-                            sx={{ m: 0, minWidth: 0 }}
-                            disableTypography
-                            primary={
-                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'nowrap', overflow: 'hidden' }}>
-                                <Typography noWrap variant="body2" fontWeight={650} sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' }, color: 'text.primary' }}>
-                                  {formatShortName(s.payer?.name)} {isPayer && '(You)'}
-                                </Typography>
-                                <ArrowForward sx={{ fontSize: 13, color: 'text.secondary', flexShrink: 0 }} />
-                                <Typography noWrap variant="body2" fontWeight={650} sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' }, color: 'text.primary' }}>
-                                  {formatShortName(s.payee?.name)} {isPayee && '(You)'}
-                                </Typography>
-                                <Chip
-                                  label={cfg.label}
-                                  size="small"
-                                  sx={{
-                                    height: 18,
-                                    fontSize: '0.62rem',
-                                    fontWeight: 700,
-                                    flexShrink: 0,
-                                    bgcolor:
-                                      s.status === 'CONFIRMED'
-                                        ? isLight ? alpha('#059669', 0.12) : alpha('#10B981', 0.15)
-                                        : s.status === 'PENDING'
-                                        ? alpha('#F59E0B', 0.1)
-                                        : alpha('#EF4444', 0.1),
-                                    color:
-                                      s.status === 'CONFIRMED'
-                                        ? isLight ? '#059669' : '#34D399'
-                                        : s.status === 'PENDING'
-                                        ? '#D97706'
-                                        : '#EF4444',
-                                  }}
-                                />
-                              </Box>
-                            }
-                            secondary={
-                              <Typography noWrap variant="caption" color="text.secondary" sx={{ fontSize: { xs: '0.68rem', sm: '0.73rem' }, display: 'block', mt: 0.2 }}>
-                                {s.group?.name ? `${s.group.name} • ` : ''}
-                                {new Date(s.createdAt).toLocaleDateString('en-IN', {
-                                  day: 'numeric',
-                                  month: 'short',
-                                  year: 'numeric',
-                                })}
-                                {s.notes ? ` • ${s.notes}` : ''}
-                              </Typography>
-                            }
-                          />
-                        </Box>
-
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
-                          <Typography
-                            variant="body2"
-                            fontWeight={750}
-                            sx={{
-                              color: isPayer ? '#EF4444' : isPayee ? '#10B981' : 'text.primary',
-                              fontSize: { xs: '0.86rem', sm: '0.96rem' },
-                              fontVariantNumeric: 'tabular-nums',
-                              whiteSpace: 'nowrap',
-                            }}
+                  <CardContent className="p-0">
+                    {simplifiedQuery.isLoading ? (
+                      <div className="divide-y divide-white/[0.07]">
+                        {[1, 2, 3].map((idx) => (
+                          <div
+                            key={idx}
+                            className="flex items-center justify-between gap-3 px-4 py-3.5"
                           >
-                            {isPayer ? `-${formatCurrency(Number(s.amount))}` : isPayee ? `+${formatCurrency(Number(s.amount))}` : formatCurrency(Number(s.amount))}
-                          </Typography>
+                            <div className="flex items-center gap-3 flex-1 min-w-0">
+                              <Skeleton className="h-9 w-9 rounded-full shrink-0" />
+                              <div className="space-y-1.5 flex-1">
+                                <Skeleton className="h-3.5 w-36 rounded" />
+                                <Skeleton className="h-3 w-24 rounded" />
+                              </div>
+                            </div>
+                            <Skeleton className="h-8 w-20 rounded-full shrink-0" />
+                          </div>
+                        ))}
+                      </div>
+                    ) : simplifiedQuery.isError ? (
+                      <div className="p-4">
+                        <ErrorState
+                          compact
+                          title="Couldn't load simplified transfers"
+                          message="Tap retry to recalculate your optimal payout graph."
+                          onRetry={() => void simplifiedQuery.refetch()}
+                          retrying={simplifiedQuery.isFetching}
+                        />
+                      </div>
+                    ) : activeDebts.length === 0 ? (
+                      <div className="p-4">
+                        <EmptyState
+                          compact
+                          tone="emerald"
+                          icon={CheckCircle2}
+                          title={
+                            debtFilter === 'me'
+                              ? "You're all settled up"
+                              : 'All group balances are clear'
+                          }
+                          description={
+                            debtFilter === 'me'
+                              ? 'No active simplified transfers involve you right now.'
+                              : 'Zero unsettled transfers across your shared groups.'
+                          }
+                          actionLabel={
+                            debtFilter === 'me' && allSimplifiedDebts.length > 0
+                              ? `View all group debts (${allSimplifiedDebts.length})`
+                              : undefined
+                          }
+                          onAction={
+                            debtFilter === 'me' && allSimplifiedDebts.length > 0
+                              ? () => setDebtFilter('all')
+                              : undefined
+                          }
+                        />
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-white/[0.07]">
+                        {activeDebts.map((debt, idx) => {
+                          const isUserPaying = isCurrentUserParty(
+                            debt.from,
+                            profileId,
+                            supabaseId,
+                            myDisplayName,
+                          );
+                          const isUserReceiving = isCurrentUserParty(
+                            debt.to,
+                            profileId,
+                            supabaseId,
+                            myDisplayName,
+                          );
 
-                          {s.status === 'PENDING' && isPayer && (
-                            <Button
-                              size="small"
-                              variant="contained"
-                              startIcon={<QrCode2 sx={{ fontSize: 13 }} />}
-                              onClick={() =>
-                                setUpiModal({
-                                  open: true,
-                                  payeeName: s.payee?.name || 'Friend',
-                                  amount: Number(s.amount),
-                                  settlementId: s.id,
-                                })
+                          const fromLabel = isUserPaying
+                            ? 'You'
+                            : shortName(debt.from.name) || 'Member';
+                          const toLabel = isUserReceiving
+                            ? 'You'
+                            : shortName(debt.to.name) || 'Member';
+                          const avatarInitial =
+                            (shortName(debt.from.name) || debt.from.name || 'M')
+                              .charAt(0)
+                              .toUpperCase();
+
+                          return (
+                            <ListRow
+                              key={`${debt.from.id}-${debt.to.id}-${idx}`}
+                              accent={
+                                isUserPaying
+                                  ? 'rose'
+                                  : isUserReceiving
+                                  ? 'emerald'
+                                  : 'default'
                               }
-                              sx={{
-                                borderRadius: 1.5,
-                                fontWeight: 700,
-                                fontSize: '0.7rem',
-                                textTransform: 'none',
-                                py: 0.25,
-                                px: 1,
-                                minHeight: 26,
-                                bgcolor: isLight ? '#059669' : '#10B981',
-                                color: '#ffffff',
-                                boxShadow: '0 2px 6px rgba(16, 185, 129, 0.3)',
-                                '&:hover': { bgcolor: isLight ? '#047857' : '#059669' },
-                              }}
-                            >
-                              Pay
-                            </Button>
-                          )}
+                              leading={
+                                <div
+                                  className={cn(
+                                    'h-9 w-9 rounded-full flex items-center justify-center text-xs font-bold border',
+                                    isUserPaying
+                                      ? 'bg-[#FB7185]/12 border-[#FB7185]/30 text-[#FB7185]'
+                                      : isUserReceiving
+                                      ? 'bg-[#10B981]/12 border-[#10B981]/30 text-[#34D399]'
+                                      : 'bg-[#141418] border-white/[0.10] text-[#A1A1AA]',
+                                  )}
+                                >
+                                  {avatarInitial}
+                                </div>
+                              }
+                              title={
+                                <span className="inline-flex items-center gap-1.5 min-w-0 max-w-full">
+                                  <span className="truncate">{fromLabel}</span>
+                                  <ArrowRight
+                                    className="h-3.5 w-3.5 text-[#71717A] shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                  <span className="truncate">{toLabel}</span>
+                                </span>
+                              }
+                              subtitle={
+                                isUserPaying
+                                  ? `You pay ${toLabel}${
+                                      debt.groupName ? ` · ${debt.groupName}` : ''
+                                    }`
+                                  : isUserReceiving
+                                  ? `${fromLabel} owes you${
+                                      debt.groupName ? ` · ${debt.groupName}` : ''
+                                    }`
+                                  : `${fromLabel} owes ${toLabel}`
+                              }
+                              amount={
+                                isUserPaying
+                                  ? `-${formatINR(debt.amount)}`
+                                  : isUserReceiving
+                                  ? `+${formatINR(debt.amount)}`
+                                  : formatINR(debt.amount)
+                              }
+                              amountTone={
+                                isUserPaying
+                                  ? 'rose'
+                                  : isUserReceiving
+                                  ? 'emerald'
+                                  : 'default'
+                              }
+                              trailing={
+                                isUserPaying ? (
+                                  <Button
+                                    variant="primary"
+                                    size="xs"
+                                    onClick={() => openPayForDebt(debt)}
+                                    aria-label={`Pay ${toLabel} via UPI QR`}
+                                    title={`Pay ${toLabel} via UPI QR`}
+                                    className="h-8 w-8 px-0 sm:h-8 sm:w-auto sm:px-3 rounded-full shrink-0"
+                                  >
+                                    <QrCode className="h-3.5 w-3.5 shrink-0" />
+                                    <span className="hidden sm:inline">Pay</span>
+                                  </Button>
+                                ) : isUserReceiving ? (
+                                  <Button
+                                    variant="emerald-outline"
+                                    size="xs"
+                                    onClick={() => handleWhatsAppRemind(debt)}
+                                    aria-label={`Remind ${fromLabel} on WhatsApp`}
+                                    title={`Remind ${fromLabel} on WhatsApp`}
+                                    className="h-8 w-8 px-0 sm:h-8 sm:w-auto sm:px-3 rounded-full shrink-0"
+                                  >
+                                    <MessageCircle className="h-3.5 w-3.5 shrink-0" />
+                                    <span className="hidden sm:inline">Remind</span>
+                                  </Button>
+                                ) : undefined
+                              }
+                            />
+                          );
+                        })}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
 
-                          {canConfirm && (
-                            <Box sx={{ display: 'flex', gap: 0.5 }}>
-                              <IconButton
-                                size="small"
-                                onClick={() => handleConfirm(s.id)}
-                                sx={{
-                                  width: 28,
-                                  height: 28,
-                                  color: isLight ? '#059669' : '#34D399',
-                                  bgcolor: isLight ? alpha('#059669', 0.12) : alpha('#10B981', 0.15),
-                                }}
+                {/* Settlement History / Logs */}
+                <Card>
+                  <CardHeader className="pb-3 border-b border-white/[0.07]">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <CardTitle>Settlement History</CardTitle>
+                        <CardDescription>
+                          Audit log of direct transfers and recipient confirmations
+                        </CardDescription>
+                      </div>
+
+                      <SegmentedControl
+                        size="sm"
+                        aria-label="Filter settlement history"
+                        options={STATUS_TAB_OPTIONS}
+                        value={statusTab}
+                        onChange={(next) => {
+                          setStatusTab(next);
+                          setPage(1);
+                        }}
+                      />
+                    </div>
+                  </CardHeader>
+
+                  <CardContent className="p-0">
+                    {settlementsQuery.isLoading ? (
+                      <div className="divide-y divide-white/[0.07]">
+                        {[1, 2, 3, 4].map((idx) => (
+                          <div
+                            key={idx}
+                            className="flex items-center justify-between gap-3 px-4 py-3.5"
+                          >
+                            <div className="flex items-center gap-3 flex-1 min-w-0">
+                              <Skeleton className="h-9 w-9 rounded-full shrink-0" />
+                              <div className="space-y-1.5 flex-1">
+                                <Skeleton className="h-3.5 w-44 rounded" />
+                                <Skeleton className="h-3 w-32 rounded" />
+                              </div>
+                            </div>
+                            <Skeleton className="h-5 w-16 rounded shrink-0" />
+                          </div>
+                        ))}
+                      </div>
+                    ) : settlementsQuery.isError ? (
+                      <div className="p-4">
+                        <ErrorState
+                          compact
+                          title="Couldn't load settlement logs"
+                          message="Tap retry to fetch your latest settlement history."
+                          onRetry={() => void settlementsQuery.refetch()}
+                          retrying={settlementsQuery.isFetching}
+                        />
+                      </div>
+                    ) : settlements.length === 0 ? (
+                      <div className="p-4">
+                        <EmptyState
+                          compact
+                          tone="neutral"
+                          icon={Handshake}
+                          title={
+                            statusTab === 'PENDING'
+                              ? 'No pending settlements'
+                              : statusTab === 'CONFIRMED'
+                              ? 'No confirmed settlements yet'
+                              : 'No settlements recorded'
+                          }
+                          description="Payments you record via UPI QR or direct transfer will appear here."
+                        />
+                      </div>
+                    ) : (
+                      <>
+                        <div className="divide-y divide-white/[0.07]">
+                          {settlements.map((s) => {
+                            const isPayee = Boolean(
+                              (profileId && s.payeeId === profileId) ||
+                                (supabaseId && s.payeeId === supabaseId),
+                            );
+                            const isPayer = Boolean(
+                              (profileId && s.payerId === profileId) ||
+                                (supabaseId && s.payerId === supabaseId),
+                            );
+                            const isConfirmed = s.status === 'CONFIRMED';
+                            const isPending = s.status === 'PENDING';
+                            const isRejected = s.status === 'REJECTED';
+                            const canConfirm = isPayee && isPending;
+
+                            const payerLabel = isPayer
+                              ? 'You'
+                              : shortName(s.payer?.name) || 'Member';
+                            const payeeLabel = isPayee
+                              ? 'You'
+                              : shortName(s.payee?.name) || 'Member';
+
+                            const numericAmount = Number(s.amount) || 0;
+                            const formattedDate = new Date(
+                              s.createdAt,
+                            ).toLocaleDateString('en-IN', {
+                              day: 'numeric',
+                              month: 'short',
+                              year: 'numeric',
+                            });
+
+                            const subtitleParts = [
+                              s.group?.name,
+                              formattedDate,
+                              s.notes,
+                            ].filter(Boolean);
+
+                            return (
+                              <ListRow
+                                key={s.id}
+                                accent={
+                                  isConfirmed
+                                    ? 'emerald'
+                                    : isPending
+                                    ? 'amber'
+                                    : 'rose'
+                                }
+                                leading={
+                                  <div
+                                    className={cn(
+                                      'h-9 w-9 rounded-full flex items-center justify-center border',
+                                      isConfirmed
+                                        ? 'bg-[#10B981]/12 border-[#10B981]/30 text-[#34D399]'
+                                        : isPending
+                                        ? 'bg-[#FBBF24]/12 border-[#FBBF24]/30 text-[#FBBF24]'
+                                        : 'bg-[#FB7185]/12 border-[#FB7185]/30 text-[#FB7185]',
+                                    )}
+                                  >
+                                    {isConfirmed ? (
+                                      <Handshake className="h-4 w-4" />
+                                    ) : isPending ? (
+                                      <Clock className="h-4 w-4" />
+                                    ) : (
+                                      <XCircle className="h-4 w-4" />
+                                    )}
+                                  </div>
+                                }
+                                title={
+                                  <span className="inline-flex items-center gap-1.5 min-w-0 max-w-full">
+                                    <span className="truncate">{payerLabel}</span>
+                                    <ArrowRight
+                                      className="h-3.5 w-3.5 text-[#71717A] shrink-0"
+                                      aria-hidden="true"
+                                    />
+                                    <span className="truncate">{payeeLabel}</span>
+                                    {isConfirmed ? (
+                                      <CheckCircle2
+                                        className="h-3.5 w-3.5 text-[#34D399] shrink-0"
+                                        aria-label="Confirmed settlement"
+                                      />
+                                    ) : null}
+                                  </span>
+                                }
+                                badges={
+                                  isPending ? (
+                                    <Badge variant="amber">Pending</Badge>
+                                  ) : isRejected ? (
+                                    <Badge variant="rose">Rejected</Badge>
+                                  ) : undefined
+                                }
+                                subtitle={subtitleParts.join(' · ')}
+                                amount={
+                                  isPayer
+                                    ? `-${formatINR(numericAmount)}`
+                                    : isPayee
+                                    ? `+${formatINR(numericAmount)}`
+                                    : formatINR(numericAmount)
+                                }
+                                amountTone={
+                                  isRejected
+                                    ? 'muted'
+                                    : isPayer
+                                    ? 'rose'
+                                    : isPayee
+                                    ? 'emerald'
+                                    : 'default'
+                                }
+                                trailing={
+                                  isPending ? (
+                                    <div className="flex items-center gap-1.5">
+                                      {isPayer && (
+                                        <>
+                                          <Button
+                                            variant="primary"
+                                            size="xs"
+                                            onClick={() => openPayForPendingSettlement(s)}
+                                            aria-label={`Pay ${payeeLabel} via UPI QR`}
+                                            title={`Pay ${payeeLabel} via UPI QR`}
+                                            className="h-8 w-8 px-0 sm:h-8 sm:w-auto sm:px-2.5 rounded-full shrink-0"
+                                          >
+                                            <QrCode className="h-3.5 w-3.5 shrink-0" />
+                                            <span className="hidden sm:inline">Pay</span>
+                                          </Button>
+                                          <Button
+                                            variant="outline"
+                                            size="xs"
+                                            onClick={() =>
+                                              setConfirmAction({
+                                                kind: 'cancel',
+                                                settlement: s,
+                                              })
+                                            }
+                                            aria-label="Cancel pending settlement"
+                                            title="Cancel pending settlement"
+                                            className="h-8 w-8 px-0 rounded-full text-[#A1A1AA] hover:text-[#FB7185] hover:border-[#FB7185]/40 shrink-0"
+                                          >
+                                            <X className="h-3.5 w-3.5" />
+                                          </Button>
+                                        </>
+                                      )}
+
+                                      {canConfirm && (
+                                        <>
+                                          <Button
+                                            variant="emerald-outline"
+                                            size="xs"
+                                            loading={
+                                              confirmMutation.isPending &&
+                                              confirmMutation.variables === s.id
+                                            }
+                                            onClick={() => confirmMutation.mutate(s.id)}
+                                            aria-label={`Confirm ${formatINR(numericAmount)} from ${payerLabel}`}
+                                            title="Confirm settlement"
+                                            className="h-8 w-8 px-0 sm:h-8 sm:w-auto sm:px-2.5 rounded-full shrink-0"
+                                          >
+                                            {!(
+                                              confirmMutation.isPending &&
+                                              confirmMutation.variables === s.id
+                                            ) ? (
+                                              <Check className="h-3.5 w-3.5 shrink-0" />
+                                            ) : null}
+                                            <span className="hidden sm:inline">
+                                              Confirm
+                                            </span>
+                                          </Button>
+                                          <Button
+                                            variant="destructive"
+                                            size="xs"
+                                            onClick={() =>
+                                              setConfirmAction({
+                                                kind: 'reject',
+                                                settlement: s,
+                                              })
+                                            }
+                                            aria-label={`Reject settlement from ${payerLabel}`}
+                                            title="Reject settlement"
+                                            className="h-8 w-8 px-0 rounded-full shrink-0"
+                                          >
+                                            <X className="h-3.5 w-3.5" />
+                                          </Button>
+                                        </>
+                                      )}
+                                    </div>
+                                  ) : undefined
+                                }
+                              />
+                            );
+                          })}
+                        </div>
+
+                        {totalPages > 1 && (
+                          <div className="flex items-center justify-between px-4 py-3 border-t border-white/[0.07]">
+                            <span className="text-xs text-[#71717A] tabular-nums">
+                              Page {page} of {totalPages}
+                            </span>
+                            <div className="flex items-center gap-2">
+                              <Button
+                                variant="secondary"
+                                size="xs"
+                                disabled={page <= 1}
+                                onClick={() => setPage((p) => Math.max(1, p - 1))}
                               >
-                                <Check sx={{ fontSize: 15 }} />
-                              </IconButton>
-                              <IconButton
-                                size="small"
-                                onClick={() => handleReject(s.id)}
-                                sx={{
-                                  width: 28,
-                                  height: 28,
-                                  color: '#EF4444',
-                                  bgcolor: alpha('#EF4444', 0.1),
-                                }}
+                                <ChevronLeft className="h-3.5 w-3.5" />
+                                <span>Prev</span>
+                              </Button>
+                              <Button
+                                variant="secondary"
+                                size="xs"
+                                disabled={page >= totalPages}
+                                onClick={() =>
+                                  setPage((p) => Math.min(totalPages, p + 1))
+                                }
                               >
-                                <Close sx={{ fontSize: 15 }} />
-                              </IconButton>
-                            </Box>
+                                <span>Next</span>
+                                <ChevronRight className="h-3.5 w-3.5" />
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Right Desktop Summary Rail */}
+              <aside className="lg:col-span-4 space-y-4 lg:sticky lg:top-20">
+                {/* Payout Summary Card */}
+                <Card variant={youOwe === 0 && owedToYou > 0 ? 'emerald' : 'default'}>
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <CardTitle>Payout Summary</CardTitle>
+                      {pendingMetrics.incomingCount > 0 ? (
+                        <Badge variant="amber">
+                          {pendingMetrics.incomingCount} awaiting you
+                        </Badge>
+                      ) : youOwe === 0 && owedToYou === 0 ? (
+                        <Badge variant="emerald">Balanced</Badge>
+                      ) : null}
+                    </div>
+                    <CardDescription>
+                      Live settlement queue across groups and friends
+                    </CardDescription>
+                  </CardHeader>
+
+                  <CardContent className="space-y-3">
+                    <div className="rounded-xl bg-[#141418] border border-white/[0.08] divide-y divide-white/[0.07]">
+                      <div className="flex items-center justify-between px-3.5 py-2.5 text-xs">
+                        <span className="text-[#A1A1AA]">Outgoing due</span>
+                        <span
+                          className={cn(
+                            'font-semibold tabular-nums',
+                            youOwe > 0 ? 'text-[#FB7185]' : 'text-[#71717A]',
                           )}
-                        </Box>
-                      </ListItem>
-                      {i < displayedSettlements.length - 1 && <Divider component="li" sx={{ borderColor: theme.palette.divider }} />}
-                    </React.Fragment>
-                  );
-                })}
-              </List>
-            )}
+                        >
+                          {formatINR(youOwe)}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between px-3.5 py-2.5 text-xs">
+                        <span className="text-[#A1A1AA]">Incoming due</span>
+                        <span
+                          className={cn(
+                            'font-semibold tabular-nums',
+                            owedToYou > 0 ? 'text-[#34D399]' : 'text-[#71717A]',
+                          )}
+                        >
+                          {formatINR(owedToYou)}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between px-3.5 py-2.5 text-xs">
+                        <span className="text-[#A1A1AA]">Awaiting your confirm</span>
+                        <span className="font-semibold text-[#FBBF24] tabular-nums">
+                          {pendingMetrics.incomingCount > 0
+                            ? `${pendingMetrics.incomingCount} · ${formatINR(
+                                pendingMetrics.incomingTotal,
+                              )}`
+                            : '0'}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between px-3.5 py-2.5 text-xs">
+                        <span className="text-[#A1A1AA]">Sent &amp; awaiting payee</span>
+                        <span className="font-semibold text-[#F5F5F7] tabular-nums">
+                          {pendingMetrics.outgoingCount > 0
+                            ? `${pendingMetrics.outgoingCount} · ${formatINR(
+                                pendingMetrics.outgoingTotal,
+                              )}`
+                            : '0'}
+                        </span>
+                      </div>
+                    </div>
 
-            {totalPages > 1 && (
-              <Box sx={{ display: 'flex', justifyContent: 'center', py: 2, borderTop: `1px solid ${theme.palette.divider}` }}>
-                <Pagination count={totalPages} page={page} onChange={(_, p) => setPage(p)} color="primary" shape="rounded" />
-              </Box>
-            )}
-          </CardContent>
-        </Card>
+                    {topOutgoingDebt ? (
+                      <Button
+                        variant="primary"
+                        size="md"
+                        className="w-full rounded-full"
+                        onClick={() => openPayForDebt(topOutgoingDebt)}
+                      >
+                        <QrCode className="h-4 w-4 shrink-0" />
+                        <span className="truncate">
+                          Pay {shortName(topOutgoingDebt.to.name)} ·{' '}
+                          {formatINR(topOutgoingDebt.amount)}
+                        </span>
+                      </Button>
+                    ) : (
+                      <div className="flex items-center gap-2 rounded-xl bg-[#10B981]/10 border border-[#10B981]/25 px-3 py-2.5 text-xs text-[#34D399]">
+                        <CheckCircle2 className="h-4 w-4 shrink-0" />
+                        <span>No outgoing UPI payments due right now.</span>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
 
-        {/* UPI Payment Modal */}
+                {/* Debt Simplification Explanation Card */}
+                <Card variant="inset">
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <CardTitle className="flex items-center gap-2">
+                        <GitMerge className="h-4 w-4 text-[#34D399]" />
+                        <span>Debt Simplification</span>
+                      </CardTitle>
+                      {savingsCount > 0 && (
+                        <Badge variant="emerald">{savingsCount} saved</Badge>
+                      )}
+                    </div>
+                    <CardDescription>
+                      How Owino minimizes cross-group transfers
+                    </CardDescription>
+                  </CardHeader>
+
+                  <CardContent className="space-y-3 text-xs text-[#A1A1AA] leading-relaxed">
+                    <div className="space-y-2.5">
+                      <div className="flex items-start gap-2.5">
+                        <span className="h-5 w-5 rounded-full bg-white/[0.06] border border-white/[0.10] text-[11px] font-semibold text-[#F5F5F7] flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
+                          1
+                        </span>
+                        <p>
+                          <strong className="text-[#F5F5F7] font-medium">
+                            Net ledger first:
+                          </strong>{' '}
+                          Every expense and confirmed settlement is folded into one net balance per participant.
+                        </p>
+                      </div>
+                      <div className="flex items-start gap-2.5">
+                        <span className="h-5 w-5 rounded-full bg-white/[0.06] border border-white/[0.10] text-[11px] font-semibold text-[#F5F5F7] flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
+                          2
+                        </span>
+                        <p>
+                          <strong className="text-[#F5F5F7] font-medium">
+                            Greedy DAG matching:
+                          </strong>{' '}
+                          Largest debtors settle directly with largest creditors, cutting circular transfers.
+                        </p>
+                      </div>
+                      <div className="flex items-start gap-2.5">
+                        <span className="h-5 w-5 rounded-full bg-white/[0.06] border border-white/[0.10] text-[11px] font-semibold text-[#F5F5F7] flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
+                          3
+                        </span>
+                        <p>
+                          <strong className="text-[#F5F5F7] font-medium">
+                            Zero-sum invariant:
+                          </strong>{' '}
+                          Total credits always equal total debits across your simplified graph.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="pt-2.5 border-t border-white/[0.07] flex items-center gap-2 text-[11px] text-[#71717A]">
+                      <ShieldCheck className="h-3.5 w-3.5 text-[#34D399] shrink-0" />
+                      <span>Direct peer-to-peer UPI · Zero custody or platform fees</span>
+                    </div>
+                  </CardContent>
+                </Card>
+              </aside>
+            </div>
+          </>
+        )}
+
+        {/* Destructive Reject / Cancel Safeguard Sheet */}
+        <Sheet
+          open={Boolean(confirmAction)}
+          onClose={() => {
+            if (!isDestructivePending) setConfirmAction(null);
+          }}
+          title={
+            confirmAction?.kind === 'reject'
+              ? 'Reject settlement request?'
+              : 'Cancel pending settlement?'
+          }
+          subtitle={
+            confirmAction?.kind === 'reject'
+              ? 'Balances will remain open until settled again.'
+              : 'This removes the pending payment record.'
+          }
+          maxWidth={440}
+        >
+          {confirmAction ? (
+            <div className="space-y-4">
+              <div className="p-3.5 rounded-xl bg-[#141418] border border-white/[0.09] space-y-1.5">
+                <div className="flex items-center justify-between text-xs text-[#A1A1AA]">
+                  <span>
+                    {confirmAction.kind === 'reject' ? 'From' : 'To'}
+                  </span>
+                  <span className="font-medium text-[#F5F5F7]">
+                    {confirmAction.kind === 'reject'
+                      ? shortName(confirmAction.settlement.payer?.name) || 'Member'
+                      : shortName(confirmAction.settlement.payee?.name) || 'Member'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-xs text-[#A1A1AA]">
+                  <span>Amount</span>
+                  <span className="font-semibold text-[#F5F5F7] tabular-nums">
+                    {formatINR(Number(confirmAction.settlement.amount) || 0)}
+                  </span>
+                </div>
+                {confirmAction.settlement.group?.name && (
+                  <div className="flex items-center justify-between text-xs text-[#A1A1AA]">
+                    <span>Group</span>
+                    <span className="font-medium text-[#F5F5F7] truncate max-w-[60%]">
+                      {confirmAction.settlement.group.name}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <p className="text-xs text-[#A1A1AA] leading-relaxed">
+                {confirmAction.kind === 'reject'
+                  ? 'Only reject if you did not receive this payment. The sender will be able to initiate a new settlement.'
+                  : 'Are you sure you want to withdraw this pending settlement request?'}
+              </p>
+
+              <div className="flex items-center justify-end gap-2.5 pt-1">
+                <Button
+                  variant="secondary"
+                  size="md"
+                  disabled={isDestructivePending}
+                  onClick={() => setConfirmAction(null)}
+                >
+                  Keep Pending
+                </Button>
+                <Button
+                  variant="destructive"
+                  size="md"
+                  loading={isDestructivePending}
+                  onClick={() => {
+                    if (confirmAction.kind === 'reject') {
+                      rejectMutation.mutate(confirmAction.settlement.id);
+                    } else {
+                      cancelMutation.mutate(confirmAction.settlement.id);
+                    }
+                  }}
+                >
+                  {confirmAction.kind === 'reject'
+                    ? 'Reject Settlement'
+                    : 'Cancel Settlement'}
+                </Button>
+              </div>
+            </div>
+          ) : null}
+        </Sheet>
+
+        {/* UPI Payment Sheet Modal */}
         <UpiPaymentModal
           open={upiModal.open}
           onClose={() => setUpiModal((prev) => ({ ...prev, open: false }))}
           payeeName={upiModal.payeeName}
+          payeeId={upiModal.payeeId}
+          payeeUpiId={upiModal.payeeUpiId}
           amount={upiModal.amount}
-          onConfirmSettlement={() => {
-            if (upiModal.settlementId) {
-              handleConfirm(upiModal.settlementId);
-            }
-          }}
+          groupId={upiModal.groupId}
+          groupName={upiModal.groupName}
+          settlementId={upiModal.settlementId}
+          isLastDebt={upiModal.isLastDebt}
         />
-      </Box>
+      </div>
     </AppLayout>
   );
 }

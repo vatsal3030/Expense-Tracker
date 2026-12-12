@@ -1,15 +1,20 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { ThemeProvider } from '@/providers/ThemeProvider';
+import { QueryProvider } from '@/providers/QueryProvider';
 import { AuthProvider } from '@/providers/AuthProvider';
 import { SocketProvider } from '@/providers/SocketProvider';
 import { OnboardingProvider } from '@/providers/OnboardingProvider';
 import GuidedTourOverlay from '@/components/onboarding/GuidedTourOverlay';
 import CookieConsentBanner from '@/components/common/CookieConsentBanner';
 import { MobileMotionProvider } from '@/providers/MobileMotionProvider';
+import { Toaster } from 'sonner';
+
+const APP_BASE_URL =
+  process.env.NEXT_PUBLIC_APP_URL || 'https://owino-app.vercel.app';
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://16.192.15.202.sslip.io'),
+  metadataBase: new URL(APP_BASE_URL),
   title: {
     default: 'Owino FairShare | Smart Expense Splitting & Debt Minimization',
     template: '%s | Owino FairShare',
@@ -44,10 +49,10 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    url: 'https://16.192.15.202.sslip.io',
+    url: APP_BASE_URL,
     title: 'Owino FairShare — Smart Group Expense Splitting with Debt Minimization',
     description:
-      'Settle group expenses fairly and minimize bilateral debts by up to 90%. Instant dynamic UPI 2.0 QR payments, itemized restaurant splitter, zero daily limits, and 1-click Splitwise migration.',
+      'Settle group expenses fairly and cut bilateral transfers by up to 70%. Instant dynamic UPI 2.0 QR payments, itemized restaurant splitter, zero daily limits, and 1-click Splitwise migration.',
     siteName: 'Owino FairShare',
   },
   twitter: {
@@ -57,7 +62,7 @@ export const metadata: Metadata = {
       'The 100% free, open-architecture alternative to Splitwise. Greedy DAG debt minimization, UPI QR settlements, zero ads.',
   },
   alternates: {
-    canonical: 'https://16.192.15.202.sslip.io',
+    canonical: APP_BASE_URL,
   },
 };
 
@@ -81,7 +86,7 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap"
           rel="stylesheet"
         />
         <script
@@ -92,11 +97,11 @@ export default function RootLayout({
               '@graph': [
                 {
                   '@type': 'Organization',
-                  '@id': 'https://16.192.15.202.sslip.io/#organization',
+                  '@id': `${APP_BASE_URL}/#organization`,
                   name: 'Owino FairShare Inc.',
                   alternateName: ['FairShare', 'Owino Expense Tracker'],
-                  url: 'https://16.192.15.202.sslip.io',
-                  logo: 'https://16.192.15.202.sslip.io/icon.svg',
+                  url: APP_BASE_URL,
+                  logo: `${APP_BASE_URL}/icon.svg`,
                   foundingDate: '2026',
                   founder: {
                     '@type': 'Person',
@@ -125,11 +130,11 @@ export default function RootLayout({
                 },
                 {
                   '@type': 'SoftwareApplication',
-                  '@id': 'https://16.192.15.202.sslip.io/#application',
+                  '@id': `${APP_BASE_URL}/#application`,
                   name: 'Owino FairShare',
                   applicationCategory: 'FinanceApplication',
                   operatingSystem: 'All modern web browsers, Android, iOS (PWA)',
-                  url: 'https://16.192.15.202.sslip.io',
+                  url: APP_BASE_URL,
                   offers: {
                     '@type': 'Offer',
                     price: '0',
@@ -158,19 +163,36 @@ export default function RootLayout({
         />
       </head>
       <body>
-        <ThemeProvider>
-          <AuthProvider>
-            <SocketProvider>
-              <OnboardingProvider>
-                <MobileMotionProvider>
-                  {children}
-                  <GuidedTourOverlay />
-                  <CookieConsentBanner />
-                </MobileMotionProvider>
-              </OnboardingProvider>
-            </SocketProvider>
-          </AuthProvider>
-        </ThemeProvider>
+        <QueryProvider>
+          <ThemeProvider>
+            <AuthProvider>
+              <SocketProvider>
+                <OnboardingProvider>
+                  <MobileMotionProvider>
+                    {children}
+                    <GuidedTourOverlay />
+                    <CookieConsentBanner />
+                    <Toaster
+                      position="top-right"
+                      theme="dark"
+                      toastOptions={{
+                        style: {
+                          background: 'rgba(16, 16, 20, 0.96)',
+                          border: '1px solid rgba(255, 255, 255, 0.14)',
+                          color: '#F5F5F7',
+                          borderRadius: '12px',
+                          fontSize: '0.8125rem',
+                          boxShadow: '0 12px 32px -4px rgba(0, 0, 0, 0.78)',
+                          backdropFilter: 'blur(20px)',
+                        },
+                      }}
+                    />
+                  </MobileMotionProvider>
+                </OnboardingProvider>
+              </SocketProvider>
+            </AuthProvider>
+          </ThemeProvider>
+        </QueryProvider>
         <div id="overlay-root"></div>
       </body>
     </html>

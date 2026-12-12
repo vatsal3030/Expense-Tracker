@@ -92,8 +92,16 @@ export async function runDailyPulseScheduler(): Promise<{ morningCount: number; 
     }
 
     return { morningCount, nightlyCount };
-  } catch (error) {
-    console.error('Daily pulse scheduler error:', error);
+  } catch (error: any) {
+    if (
+      error?.name === 'PrismaClientInitializationError' ||
+      error?.message?.includes('Can\'t reach database server') ||
+      error?.message?.includes('ConnectionReset')
+    ) {
+      console.warn('⚠️ [Daily Pulse] Database warming up or unreachable, skipping this scheduler cycle.');
+    } else {
+      console.error('Daily pulse scheduler error:', error);
+    }
     return { morningCount: 0, nightlyCount: 0 };
   } finally {
     if (lockAcquired) {

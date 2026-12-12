@@ -1,10 +1,12 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import BrandLoader from '@/components/common/BrandLoader';
+import AppLayout from '@/components/layout/AppLayout';
+import { ListRowsSkeleton, PageHeaderSkeleton } from '@/components/ui/Skeletons';
+import { routes } from '@/lib/routes';
 
-export default function ExpenseEditRedirectPage() {
+function ExpenseEditRedirectContent() {
   const params = useParams();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -13,12 +15,35 @@ export default function ExpenseEditRedirectPage() {
 
   useEffect(() => {
     if (id) {
-      const url = groupId
-        ? `/expenses/new?edit=${id}&groupId=${groupId}`
-        : `/expenses/new?edit=${id}`;
-      router.replace(url);
+      const qs = new URLSearchParams({ edit: id });
+      if (groupId) qs.set('groupId', groupId);
+      router.replace(`${routes.expenseNew}?${qs.toString()}`);
     }
   }, [id, groupId, router]);
 
-  return <BrandLoader statusText="Opening expense editor..." />;
+  return (
+    <AppLayout>
+      <div className="space-y-4">
+        <PageHeaderSkeleton hasActions={false} />
+        <ListRowsSkeleton rows={3} />
+      </div>
+    </AppLayout>
+  );
+}
+
+export default function ExpenseEditRedirectPage() {
+  return (
+    <Suspense
+      fallback={
+        <AppLayout>
+          <div className="space-y-4">
+            <PageHeaderSkeleton hasActions={false} />
+            <ListRowsSkeleton rows={3} />
+          </div>
+        </AppLayout>
+      }
+    >
+      <ExpenseEditRedirectContent />
+    </Suspense>
+  );
 }

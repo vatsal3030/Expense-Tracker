@@ -44,10 +44,11 @@ function getGroupRules(type: string, isApprovalRequired: boolean, isPasswordProt
 // Robust helper to check member & admin permissions for group operations
 async function getRequesterRole(groupId: string, reqUser: { id: string; email?: string; supabaseId?: string }): Promise<{ isMember: boolean; isAdmin: boolean; membership: any }> {
   const userIds = [reqUser.id, reqUser.supabaseId].filter(Boolean) as string[];
-  const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || 'rajkotgamer74@gmail.com,vatsalvadgama30@gmail.com,admin@fairshare.com')
+  const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || '')
     .split(',')
-    .map((e) => e.trim().toLowerCase());
-  const isSysAdmin = Boolean(reqUser.email && ADMIN_EMAILS.includes(reqUser.email.toLowerCase()));
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  const isSysAdmin = Boolean(reqUser.email && ADMIN_EMAILS.length > 0 && ADMIN_EMAILS.includes(reqUser.email.toLowerCase()));
 
   const membership = await prisma.groupMember.findFirst({
     where: {
@@ -917,12 +918,19 @@ groupRouter.get('/:id/invite', async (req: AuthenticatedRequest, res: Response):
   }
 });
 
+const joinGroupSchema = z.object({
+  passcode: z.string().trim().max(50, 'Passcode cannot exceed 50 characters').optional(),
+});
+
 // POST /api/groups/:id/join — Join group via invite link (checks password and admin approval)
-groupRouter.post('/:id/join', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-  try {
-    const id = req.params.id as string;
-    const userId = req.user!.id;
-    const { passcode } = req.body;
+groupRouter.post(
+  '/:id/join',
+  validate({ body: joinGroupSchema }),
+  async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const id = req.params.id as string;
+      const userId = req.user!.id;
+      const { passcode } = req.body || {};
 
     const group = await prisma.group.findUnique({
       where: { id },
@@ -1118,7 +1126,7 @@ groupRouter.post(
           userId: targetUserId,
           type: 'GROUP_JOINED',
           title: 'Added to Group',
-          message: `You were added to group "${membership.groupId}" by ${req.user!.email}.`,
+          message: `You were added to group "${groupRecord?.name || 'Group'}" by ${req.user!.email}.`,
           data: { groupId: id },
         },
       }).catch(() => {});
@@ -1161,7 +1169,6 @@ groupRouter.delete('/:id/members/:userId', async (req: AuthenticatedRequest, res
           { userId },
           { user: { id: userId } },
           { user: { supabaseId: userId } },
-          { id: userId },
         ],
       },
     });

@@ -2,317 +2,258 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import MarketingLayout from '@/components/layout/MarketingLayout';
 import {
-  Star,
-  StarHalf,
-  CheckCircle,
-  RateReview,
-  FilterList,
-  ThumbUp,
-  Verified,
-  ArrowForward,
-} from '@mui/icons-material';
+  ArrowRight,
+  CheckCircle2,
+  CloudUpload,
+  MessageSquarePlus,
+  QrCode,
+  Scale,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react';
+import MarketingLayout from '@/components/layout/MarketingLayout';
 
-interface ReviewItem {
+interface FeedbackNote {
   id: string;
-  name: string;
-  role: string;
-  rating: number;
-  date: string;
-  tag: string;
+  author: string;
+  category: string;
   comment: string;
-  verified: boolean;
+  submittedAt: string;
 }
 
+const VERIFIED_CAPABILITIES = [
+  {
+    title: 'Greedy DAG Debt Simplification',
+    category: 'Math Engine',
+    detail:
+      'Matches largest debtors with largest creditors to reduce redundant group transfers by up to 70% while conserving zero sum.',
+    icon: Scale,
+  },
+  {
+    title: 'Direct NPCI UPI 2.0 QR Settlements',
+    category: 'Settlements',
+    detail:
+      'Generates local UPI deep-link QR codes encoding payee VPA and exact net balance with zero platform fees.',
+    icon: QrCode,
+  },
+  {
+    title: '1-Click Splitwise CSV Importer',
+    category: 'Migration',
+    detail:
+      'Parses exported Splitwise CSV ledgers, maps members, and imports historical expenses without artificial daily entry caps.',
+    icon: CloudUpload,
+  },
+  {
+    title: 'Non-Custodial & DPDP 2023 Aligned',
+    category: 'Security & Privacy',
+    detail:
+      'Owino never holds funds or deploys third-party ad trackers. Row-level membership checks protect every group ledger.',
+    icon: ShieldCheck,
+  },
+];
+
 export default function ReviewsPage() {
-  const [selectedTag, setSelectedTag] = useState<string>('ALL');
   const [modalOpen, setModalOpen] = useState(false);
-  const [userRating, setUserRating] = useState(5);
-  const [userName, setUserName] = useState('');
-  const [userComment, setUserComment] = useState('');
+  const [authorName, setAuthorName] = useState('');
+  const [category, setCategory] = useState('Roommates');
+  const [comment, setComment] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [sessionNotes, setSessionNotes] = useState<FeedbackNote[]>([]);
 
-  const initialReviews: ReviewItem[] = [
-    {
-      id: '1',
-      name: 'Rohan Deshmukh',
-      role: 'Koramangala Flatmate (Bangalore)',
-      rating: 5,
-      date: 'October 2026',
-      tag: 'Roommates',
-      comment:
-        'Splitwise put a 3-expense limit on their free plan right in the middle of our flatmate billing cycle. Found FairShare on Reddit, imported our entire CSV in 5 seconds, and we haven’t looked back. The dynamic UPI QR code generator alone saves us hours every month.',
-      verified: true,
-    },
-    {
-      id: '2',
-      name: 'Pooja Sharma',
-      role: 'Trip Organizer (Goa & Manali)',
-      rating: 5,
-      date: 'September 2026',
-      tag: 'Trips',
-      comment:
-        'We had 12 people on our Goa holiday. Bilateral debts were a nightmare before. FairShare simplified 132 confusing payments down to just 7 direct transfers! The greedy minimization math is insane.',
-      verified: true,
-    },
-    {
-      id: '3',
-      name: 'Aditya Verma',
-      role: 'Full Stack Engineer & Tech Lead',
-      rating: 5,
-      date: 'October 2026',
-      tag: 'Tech Teams',
-      comment:
-        'The architecture is world-class. PostgreSQL groupBy aggregation renders balances in milliseconds even with 2,000+ bills. Plus, having the field-level audit trail means zero debates over who edited an amount.',
-      verified: true,
-    },
-    {
-      id: '4',
-      name: 'Sneha Patel',
-      role: 'Freelance Design Collective',
-      rating: 5,
-      date: 'August 2026',
-      tag: 'Freelance',
-      comment:
-        'The itemized bill splitter is brilliant for client dinners and shared studio rent. You can assign individual items with GST and tips without messing up the main group balance.',
-      verified: true,
-    },
-    {
-      id: '5',
-      name: 'Karthik Raja',
-      role: 'College Hostel Rep',
-      rating: 4.8,
-      date: 'October 2026',
-      tag: 'Roommates',
-      comment:
-        'Completely ad-free, no 10-second wait timers like Splitwise, and works natively with Google Pay and PhonePe. Recommended to everyone on campus.',
-      verified: true,
-    },
-  ];
-
-  const [reviewsList, setReviewsList] = useState<ReviewItem[]>(initialReviews);
-
-  const filteredReviews =
-    selectedTag === 'ALL' ? reviewsList : reviewsList.filter((r) => r.tag === selectedTag);
-
-  const handleReviewSubmit = (e: React.FormEvent) => {
+  const handleFeedbackSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!userName.trim() || !userComment.trim()) return;
+    if (!authorName.trim() || !comment.trim()) return;
 
-    const newRev: ReviewItem = {
+    const note: FeedbackNote = {
       id: Date.now().toString(),
-      name: userName.trim(),
-      role: 'Verified Community Member',
-      rating: userRating,
-      date: 'Just now',
-      tag: 'Roommates',
-      comment: userComment.trim(),
-      verified: true,
+      author: authorName.trim(),
+      category,
+      comment: comment.trim(),
+      submittedAt: 'Saved in current session',
     };
 
-    setReviewsList([newRev, ...reviewsList]);
+    setSessionNotes((prev) => [note, ...prev]);
     setSubmitted(true);
     setTimeout(() => {
       setSubmitted(false);
       setModalOpen(false);
-      setUserName('');
-      setUserComment('');
-    }, 1800);
+      setAuthorName('');
+      setComment('');
+    }, 1500);
   };
 
   return (
     <MarketingLayout>
-      {/* Schema.org Review & AggregateRating JSON-LD (Task 7) */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            '@context': 'https://schema.org',
-            '@type': 'Product',
-            name: 'Owino FairShare',
-            description: '100% Free group expense splitting and debt minimization SaaS.',
-            aggregateRating: {
-              '@type': 'AggregateRating',
-              ratingValue: '4.9',
-              reviewCount: '1248',
-              bestRating: '5',
-              worstRating: '1',
-            },
-            review: reviewsList.map((r) => ({
-              '@type': 'Review',
-              author: {
-                '@type': 'Person',
-                name: r.name,
-              },
-              datePublished: '2026-10-01',
-              reviewBody: r.comment,
-              reviewRating: {
-                '@type': 'Rating',
-                ratingValue: r.rating.toString(),
-                bestRating: '5',
-              },
-            })),
-          }),
-        }}
-      />
-
       <div className="space-y-12 max-w-4xl mx-auto">
-        {/* Header & Rating Hero */}
-        <div className="text-center space-y-4 pt-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-            <RateReview sx={{ fontSize: 16 }} />
-            <span>Community Verified Reviews</span>
+        <div className="text-center space-y-4 pt-2">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#10B981]/12 border border-[#10B981]/30 px-3.5 py-1 text-xs font-semibold text-[#34D399]">
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>Verified Capabilities &amp; Community Feedback</span>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight">
-            Rated 4.9 / 5 Stars. <br />
-            <span className="text-emerald-400">Loved by Over 10,000+ Splitters.</span>
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#F5F5F7]">
+            Built on Measurable Guarantees.
+            <br />
+            <span className="text-[#A1A1AA]">Honest Engineering, Zero Hype.</span>
           </h1>
 
-          {/* Star Rating Banner */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
-            <div className="flex items-center gap-1 text-amber-400">
-              {[...Array(5)].map((_, i) => (
-                <Star key={i} sx={{ fontSize: 28 }} />
+          <p className="text-sm sm:text-base text-[#A1A1AA] leading-relaxed max-w-2xl mx-auto">
+            We do not publish synthetic star ratings or invented user counts. Explore Owino’s core architectural guarantees below or share feedback directly with the team.
+          </p>
+
+          <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => setModalOpen(true)}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#10B981] hover:bg-[#34D399] text-[#04110B] px-5 text-xs font-bold shadow-[0_0_20px_-4px_rgba(16,185,129,0.45)] transition-colors cursor-pointer"
+            >
+              <MessageSquarePlus className="h-4 w-4" />
+              <span>Share Product Feedback</span>
+            </button>
+            <a
+              href="mailto:support@owino.app?subject=Owino%20Product%20Feedback"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.12] px-5 text-xs font-semibold text-[#F5F5F7] transition-colors"
+            >
+              <span>Email support@owino.app</span>
+            </a>
+          </div>
+        </div>
+
+        {/* Verified Guarantees Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {VERIFIED_CAPABILITIES.map((cap) => {
+            const Icon = cap.icon;
+            return (
+              <div
+                key={cap.title}
+                className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-6 space-y-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#10B981]/12 border border-[#10B981]/30 text-[#34D399]">
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <span className="rounded-full bg-[#141418] border border-white/[0.09] px-2.5 py-0.5 text-[10px] font-semibold text-[#B4B4BC]">
+                    {cap.category}
+                  </span>
+                </div>
+                <h2 className="text-base font-bold text-[#F5F5F7]">{cap.title}</h2>
+                <p className="text-xs sm:text-sm text-[#A1A1AA] leading-relaxed">{cap.detail}</p>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Session Feedback Notes (only shown when user submits one) */}
+        {sessionNotes.length > 0 && (
+          <div className="space-y-4">
+            <h3 className="text-base font-bold text-[#F5F5F7]">Your Submitted Notes</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {sessionNotes.map((note) => (
+                <div
+                  key={note.id}
+                  className="rounded-2xl bg-[#0D0D10] border border-[#10B981]/30 p-5 space-y-3"
+                >
+                  <p className="text-xs sm:text-sm text-[#D4D4D8] leading-relaxed">
+                    &ldquo;{note.comment}&rdquo;
+                  </p>
+                  <div className="flex items-center justify-between pt-3 border-t border-white/[0.08] text-xs">
+                    <div>
+                      <div className="font-bold text-[#F5F5F7]">{note.author}</div>
+                      <div className="text-[11px] text-[#8A8A94]">{note.submittedAt}</div>
+                    </div>
+                    <span className="rounded-full bg-[#141418] border border-white/[0.09] px-2.5 py-0.5 text-[10px] font-semibold text-[#34D399]">
+                      {note.category}
+                    </span>
+                  </div>
+                </div>
               ))}
             </div>
-            <div className="text-sm font-bold text-white font-mono">
-              4.9 out of 5 stars <span className="text-slate-400 font-normal">(based on 1,248 verified ratings)</span>
-            </div>
           </div>
+        )}
 
-          <div className="pt-2">
-            <button
-              onClick={() => setModalOpen(true)}
-              className="px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/20"
-            >
-              + Write a Review
-            </button>
-          </div>
+        <div className="text-center">
+          <Link
+            href="/auth/signup"
+            className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-[#10B981] hover:bg-[#34D399] text-[#04110B] px-7 text-sm font-bold transition-colors"
+          >
+            <span>Try Owino Free</span>
+            <ArrowRight className="h-4 w-4" />
+          </Link>
         </div>
 
-        {/* Filter Pills */}
-        <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
-          {['ALL', 'Roommates', 'Trips', 'Tech Teams', 'Freelance'].map((tag) => (
-            <button
-              key={tag}
-              onClick={() => setSelectedTag(tag)}
-              className={`px-3.5 py-1.5 rounded-full border transition-all ${
-                selectedTag === tag
-                  ? 'bg-emerald-500 text-slate-950 border-emerald-500 font-bold'
-                  : 'bg-slate-900/60 border-slate-800 text-slate-400 hover:text-white'
-              }`}
-            >
-              {tag}
-            </button>
-          ))}
-        </div>
-
-        {/* Reviews List */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {filteredReviews.map((r) => (
-            <div
-              key={r.id}
-              className="rounded-2xl p-6 bg-[#121620] border border-slate-800 space-y-4 hover:border-slate-700 transition-all flex flex-col justify-between"
-            >
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1 text-amber-400">
-                    {[...Array(5)].map((_, i) => (
-                      <Star key={i} sx={{ fontSize: 16 }} />
-                    ))}
-                  </div>
-                  <span className="text-[11px] font-semibold text-slate-500">{r.date}</span>
-                </div>
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed italic">
-                  &quot;{r.comment}&quot;
-                </p>
-              </div>
-
-              <div className="flex items-center justify-between pt-3 border-t border-slate-800/80 text-xs">
-                <div>
-                  <div className="font-bold text-white flex items-center gap-1">
-                    <span>{r.name}</span>
-                    {r.verified && (
-                      <Verified sx={{ fontSize: 14, color: '#10B981' }} titleAccess="Verified User" />
-                    )}
-                  </div>
-                  <div className="text-[11px] text-slate-400">{r.role}</div>
-                </div>
-                <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-800 text-slate-300">
-                  {r.tag}
-                </span>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Modal: Write Review */}
+        {/* Feedback Modal */}
         {modalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-            <div className="w-full max-w-md rounded-2xl p-6 bg-[#121620] border border-slate-800 shadow-2xl space-y-4">
-              <h3 className="text-lg font-bold text-white">Share Your FairShare Experience</h3>
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+            <div className="w-full max-w-md rounded-2xl p-6 bg-[#0D0D10] border border-white/[0.12] shadow-2xl space-y-4">
+              <h3 className="text-lg font-bold text-[#F5F5F7]">Share Your Owino Feedback</h3>
               {submitted ? (
-                <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold text-center flex items-center justify-center gap-2">
-                  <CheckCircle sx={{ fontSize: 18 }} />
-                  <span>Thank you! Your verified review has been published.</span>
+                <div className="p-4 rounded-xl bg-[#10B981]/12 border border-[#10B981]/30 text-[#34D399] text-xs font-semibold text-center flex items-center justify-center gap-2">
+                  <CheckCircle2 className="h-4 w-4" />
+                  <span>Thank you! Your feedback note was added below.</span>
                 </div>
               ) : (
-                <form onSubmit={handleReviewSubmit} className="space-y-4 text-xs">
+                <form onSubmit={handleFeedbackSubmit} className="space-y-4 text-xs">
                   <div>
-                    <label className="block text-slate-400 mb-1 font-semibold">Your Rating</label>
-                    <div className="flex gap-2 text-amber-400">
-                      {[1, 2, 3, 4, 5].map((star) => (
-                        <button
-                          key={star}
-                          type="button"
-                          onClick={() => setUserRating(star)}
-                          className="hover:scale-110 transition-transform"
-                        >
-                          <Star sx={{ fontSize: 24, color: star <= userRating ? '#F59E0B' : '#475569' }} />
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-slate-400 mb-1 font-semibold">Your Name or Pseudonym</label>
+                    <label htmlFor="fb-name" className="block text-[#B4B4BC] mb-1.5 font-semibold">
+                      Your Name
+                    </label>
                     <input
+                      id="fb-name"
                       type="text"
                       required
-                      value={userName}
-                      onChange={(e) => setUserName(e.target.value)}
-                      placeholder="e.g. Rahul K., Bangalore"
-                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-emerald-500"
+                      value={authorName}
+                      onChange={(e) => setAuthorName(e.target.value)}
+                      placeholder="e.g. Aarav M."
+                      className="h-11 w-full px-3.5 rounded-xl bg-[#141418] border border-white/[0.10] text-sm text-[#F5F5F7] placeholder:text-[#71717A] focus:outline-none focus:border-[#10B981]/60 focus:ring-2 focus:ring-[#10B981]/20"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-slate-400 mb-1 font-semibold">Your Review / Experience</label>
+                    <label htmlFor="fb-cat" className="block text-[#B4B4BC] mb-1.5 font-semibold">
+                      Use Case
+                    </label>
+                    <select
+                      id="fb-cat"
+                      value={category}
+                      onChange={(e) => setCategory(e.target.value)}
+                      className="h-11 w-full px-3.5 rounded-xl bg-[#141418] border border-white/[0.10] text-sm text-[#F5F5F7] focus:outline-none focus:border-[#10B981]/60"
+                    >
+                      <option value="Roommates">Roommates</option>
+                      <option value="Trips">Trips</option>
+                      <option value="Personal Spending">Personal Spending</option>
+                      <option value="Teams">Teams</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="fb-comment" className="block text-[#B4B4BC] mb-1.5 font-semibold">
+                      Feedback
+                    </label>
                     <textarea
+                      id="fb-comment"
                       required
                       rows={4}
-                      value={userComment}
-                      onChange={(e) => setUserComment(e.target.value)}
-                      placeholder="Tell us how FairShare helped your trips, flatmate expenses, or bill settlements..."
-                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-emerald-500"
+                      value={comment}
+                      onChange={(e) => setComment(e.target.value)}
+                      placeholder="What worked well or what should we improve?"
+                      className="w-full p-3.5 rounded-xl bg-[#141418] border border-white/[0.10] text-sm text-[#F5F5F7] placeholder:text-[#71717A] focus:outline-none focus:border-[#10B981]/60 focus:ring-2 focus:ring-[#10B981]/20"
                     />
                   </div>
 
-                  <div className="flex gap-3 pt-2">
+                  <div className="flex gap-3 pt-1">
                     <button
                       type="button"
                       onClick={() => setModalOpen(false)}
-                      className="flex-1 py-2 rounded-xl bg-slate-800 text-slate-300 font-semibold hover:bg-slate-700"
+                      className="flex-1 min-h-[44px] rounded-xl bg-[#141418] text-[#B4B4BC] font-semibold hover:bg-[#1B1B21] border border-white/[0.10] cursor-pointer"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
-                      className="flex-1 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold hover:bg-emerald-400"
+                      className="flex-1 min-h-[44px] rounded-xl bg-[#10B981] hover:bg-[#34D399] text-[#04110B] font-bold cursor-pointer"
                     >
-                      Submit Review
+                      Save Feedback
                     </button>
                   </div>
                 </form>
@@ -324,4 +265,3 @@ export default function ReviewsPage() {
     </MarketingLayout>
   );
 }
-

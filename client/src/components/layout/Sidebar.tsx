@@ -1,58 +1,46 @@
 'use client';
 
 import React from 'react';
-import {
-  Drawer,
-  List,
-  ListItemButton,
-  ListItemIcon,
-  ListItemText,
-  Box,
-  Typography,
-  Avatar,
-  Divider,
-  Tooltip,
-  IconButton,
-  Chip,
-  useMediaQuery,
-  useTheme,
-  alpha,
-} from '@mui/material';
-import {
-  Dashboard as DashboardIcon,
-  Receipt as ExpenseIcon,
-  Group as GroupIcon,
-  AccountBalanceWallet as SettlementIcon,
-  Savings as BudgetIcon,
-  Timeline as ActivityIcon,
-  People as FriendsIcon,
-  Settings as SettingsIcon,
-  ChevronLeft as CollapseIcon,
-  ChevronRight as ExpandIcon,
-  Insights as AnalyticsIcon,
-  EmojiEvents as FairScoreIcon,
-  AdminPanelSettings as AdminIcon,
-  Repeat as RecurringIcon,
-  CurrencyExchange as CurrencyIcon,
-  Assessment as ReportsIcon,
-} from '@mui/icons-material';
-import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useAuth } from '@/providers/AuthProvider';
+import { usePathname, useRouter } from 'next/navigation';
+import {
+  LayoutGrid,
+  Users,
+  Wallet,
+  Handshake,
+  UserCheck,
+  Activity,
+  Target,
+  Repeat,
+  BarChart3,
+  TrendingUp,
+  Shield,
+  Sparkles,
+  Settings,
+  Plus,
+  ChevronLeft,
+  ChevronRight,
+  type LucideIcon,
+} from 'lucide-react';
 import BrandLogo from '@/components/brand/BrandLogo';
+import { useAuth } from '@/providers/AuthProvider';
 import { routes } from '@/lib/routes';
+import { cn } from '@/lib/utils';
 
-// Persistent scroll memory for the sidebar across route changes
-let globalSidebarScrollTop = 0;
+export const DRAWER_WIDTH = 228;
+export const COLLAPSED_WIDTH = 72;
 
-const DRAWER_WIDTH = 260;
-const DRAWER_COLLAPSED_WIDTH = 76;
+export interface SidebarProps {
+  open: boolean;
+  onClose: () => void;
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
+}
 
 interface NavItem {
   label: string;
-  icon: React.ReactElement;
+  icon: LucideIcon;
   path: string;
-  badge?: string;
 }
 
 interface NavSection {
@@ -60,453 +48,202 @@ interface NavSection {
   items: NavItem[];
 }
 
-const navSections: NavSection[] = [
+const NAV_SECTIONS: NavSection[] = [
   {
     title: 'MAIN MENU',
     items: [
-      { label: 'Dashboard', icon: <DashboardIcon sx={{ fontSize: 20 }} />, path: '/dashboard' },
-      { label: 'Expenses', icon: <ExpenseIcon sx={{ fontSize: 20 }} />, path: '/expenses' },
-      { label: 'Groups', icon: <GroupIcon sx={{ fontSize: 20 }} />, path: '/groups' },
-      { label: 'Analytics', icon: <AnalyticsIcon sx={{ fontSize: 20 }} />, path: '/analytics' },
-      { label: 'FairScore', icon: <FairScoreIcon sx={{ fontSize: 20 }} />, path: '/fairscore' },
+      { label: 'Home', icon: LayoutGrid, path: routes.dashboard },
+      { label: 'Groups', icon: Users, path: routes.groups },
+      { label: 'Spending', icon: Wallet, path: routes.spending },
+      { label: 'Settlements', icon: Handshake, path: routes.settlements },
     ],
   },
   {
-    title: 'FINANCES',
+    title: 'PEOPLE & ACTIVITY',
     items: [
-      { label: 'Settlements', icon: <SettlementIcon sx={{ fontSize: 20 }} />, path: '/settlements' },
-      { label: 'Budgets', icon: <BudgetIcon sx={{ fontSize: 20 }} />, path: '/budgets' },
-      { label: 'Recurring', icon: <RecurringIcon sx={{ fontSize: 20 }} />, path: '/recurring' },
-      { label: 'Currency', icon: <CurrencyIcon sx={{ fontSize: 20 }} />, path: '/currency' },
+      { label: 'Friends', icon: UserCheck, path: routes.friends },
+      { label: 'Activity', icon: Activity, path: routes.activity },
     ],
   },
   {
-    title: 'CONNECTIONS',
+    title: 'PLANNING & TOOLS',
     items: [
-      { label: 'Friends', icon: <FriendsIcon sx={{ fontSize: 20 }} />, path: '/friends' },
-      { label: 'Activity', icon: <ActivityIcon sx={{ fontSize: 20 }} />, path: '/activity' },
-    ],
-  },
-  {
-    title: 'TOOLS',
-    items: [
-      { label: 'Reports', icon: <ReportsIcon sx={{ fontSize: 20 }} />, path: '/reports' },
+      { label: 'Budgets', icon: Target, path: routes.budgets },
+      { label: 'Recurring', icon: Repeat, path: routes.recurring },
+      { label: 'Reports', icon: BarChart3, path: routes.reports },
+      { label: 'Analytics', icon: TrendingUp, path: routes.analytics },
     ],
   },
 ];
 
-const bottomNavItems: NavItem[] = [
-  { label: 'Admin Portal', icon: <AdminIcon sx={{ fontSize: 20 }} />, path: '/admin' },
-  { label: 'Settings', icon: <SettingsIcon sx={{ fontSize: 20 }} />, path: '/settings' },
+const BOTTOM_NAV_ITEMS: NavItem[] = [
+  { label: 'Admin Portal', icon: Shield, path: '/admin' },
+  { label: 'Setup Wizard', icon: Sparkles, path: routes.onboarding },
+  { label: 'Settings', icon: Settings, path: routes.settings() },
 ];
 
-interface SidebarProps {
-  open: boolean;
-  onClose: () => void;
-  collapsed: boolean;
-  onToggleCollapse: () => void;
-}
-
-export default function Sidebar({ open, onClose, collapsed, onToggleCollapse }: SidebarProps) {
-  const theme = useTheme();
+export default function Sidebar({
+  open: _open,
+  onClose,
+  collapsed = false,
+  onToggleCollapse,
+}: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const { profile } = useAuth();
-  const isLight = theme.palette.mode === 'light';
-  const drawerWidth = collapsed && !isMobile ? DRAWER_COLLAPSED_WIDTH : DRAWER_WIDTH;
-
-  const currentPath = pathname;
-
-  const scrollContainerRef = React.useRef<HTMLDivElement | null>(null);
-
-  // Restore scroll on navigation without jumping to top
-  React.useEffect(() => {
-    if (scrollContainerRef.current && globalSidebarScrollTop > 0) {
-      scrollContainerRef.current.scrollTop = globalSidebarScrollTop;
-    }
-  }, [pathname]);
-
-  const handleSidebarScroll = (e: React.UIEvent<HTMLDivElement>) => {
-    globalSidebarScrollTop = e.currentTarget.scrollTop;
-  };
 
   const isActive = (path: string) => {
-    if (!currentPath) return false;
-    if (currentPath === path) return true;
-    if (path === '/dashboard') return false;
-    return currentPath.startsWith(path + '/');
+    const clean = path.split('?')[0];
+    if (clean === '/dashboard') {
+      return pathname === '/dashboard' || pathname === '/';
+    }
+    return pathname === clean || pathname.startsWith(`${clean}/`);
   };
 
-  const drawerContent = (
-    <Box
-      sx={{
-        height: '100%',
-        display: 'flex',
-        flexDirection: 'column',
-        overflow: 'hidden',
-        bgcolor: 'transparent',
-        position: 'relative',
-      }}
+  return (
+    <aside
+      aria-label="Primary navigation"
+      style={{ width: collapsed ? COLLAPSED_WIDTH : DRAWER_WIDTH }}
+      className={cn(
+        'hidden md:flex flex-col fixed inset-y-0 left-0 z-40',
+        'bg-[#09090C] border-r border-white/[0.08] transition-[width] duration-200 ease-out select-none',
+      )}
     >
-      {/* Specular Edge Line */}
-      <Box
-        role="presentation"
-        sx={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          height: '1px',
-          background: isLight
-            ? 'linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.9), transparent)'
-            : 'linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent)',
-          pointerEvents: 'none',
-          zIndex: 10,
-        }}
-      />
-
-      {/* Brand Header */}
-      <Box
-        sx={{
-          px: collapsed && !isMobile ? 1.25 : { xs: 1.5, sm: 2 },
-          py: { xs: 1, sm: 1.25 },
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: collapsed && !isMobile ? 'center' : 'space-between',
-          minHeight: collapsed && !isMobile ? 56 : { xs: 52, sm: 56 },
-          borderBottom: `1px solid ${isLight ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.07)'}`,
-        }}
+      {/* Top Brand Header & Collapse Toggle */}
+      <div
+        className={cn(
+          'h-16 flex items-center shrink-0 border-b border-white/[0.07] px-3',
+          collapsed ? 'justify-center gap-1' : 'justify-between px-4',
+        )}
       >
         <BrandLogo
-          size={collapsed && !isMobile ? 'sm' : 'md'}
-          showText={!collapsed || isMobile}
+          size={collapsed ? 'sm' : 'md'}
+          showText={!collapsed}
           asLink={true}
-          href="/"
+          href={routes.dashboard}
         />
-        {!isMobile && (
-          <IconButton
+        {onToggleCollapse ? (
+          <button
+            type="button"
             onClick={onToggleCollapse}
-            size="small"
-            sx={{
-              color: 'text.secondary',
-              p: 0.4,
-              borderRadius: 1.75,
-              bgcolor: isLight ? 'rgba(0, 0, 0, 0.03)' : 'rgba(255, 255, 255, 0.04)',
-              border: `1px solid ${isLight ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.08)'}`,
-              '&:hover': {
-                bgcolor: isLight ? 'rgba(5, 150, 105, 0.08)' : 'rgba(16, 185, 129, 0.12)',
-                color: isLight ? '#059669' : '#34D399',
-                borderColor: isLight ? 'rgba(5, 150, 105, 0.2)' : 'rgba(16, 185, 129, 0.3)',
-              },
-            }}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-[#71717A] hover:text-[#F5F5F7] hover:bg-white/[0.07] transition-colors cursor-pointer"
           >
-            {collapsed ? <ExpandIcon sx={{ fontSize: 16 }} /> : <CollapseIcon sx={{ fontSize: 16 }} />}
-          </IconButton>
-        )}
-      </Box>
-
-      {/* Navigation Groups */}
-      <Box
-        ref={scrollContainerRef}
-        onScroll={handleSidebarScroll}
-        data-tour="sidebar-nav"
-        sx={{ flex: 1, py: { xs: 0.5, sm: 0.85 }, overflowY: 'auto', overflowX: 'hidden' }}
-      >
-        {navSections.map((section, sIdx) => (
-          <Box key={section.title} sx={{ mb: { xs: 0.45, sm: 0.75 } }}>
-            {(!collapsed || isMobile) && (
-              <Typography
-                variant="caption"
-                sx={{
-                  px: { xs: 1.75, sm: 2 },
-                  pt: sIdx === 0 ? 0.25 : { xs: 0.6, sm: 0.8 },
-                  pb: 0.2,
-                  display: 'block',
-                  fontSize: '0.675rem',
-                  fontWeight: 700,
-                  letterSpacing: '0.08em',
-                  color: isLight ? '#9CA3AF' : '#6B7280',
-                  textTransform: 'uppercase',
-                }}
-              >
-                {section.title}
-              </Typography>
+            {collapsed ? (
+              <ChevronRight className="h-3.5 w-3.5" />
+            ) : (
+              <ChevronLeft className="h-3.5 w-3.5" />
             )}
+          </button>
+        ) : null}
+      </div>
 
-            <List disablePadding sx={{ px: collapsed && !isMobile ? 0.75 : { xs: 0.85, sm: 1.15 } }}>
+      {/* Primary Quick Action */}
+      <div className={cn('px-3 pt-3', collapsed && 'px-2.5')}>
+        <Link
+          href={routes.expenseNew}
+          onClick={onClose}
+          title={collapsed ? 'Add Expense' : undefined}
+          className={cn(
+            'flex items-center justify-center gap-2 rounded-xl font-semibold transition-all duration-150',
+            'bg-[#10B981] text-[#04110B] hover:bg-[#34D399] shadow-[0_0_20px_-6px_rgba(16,185,129,0.5)]',
+            collapsed ? 'h-10 w-10 mx-auto' : 'h-10 w-full px-3.5 text-[13px]',
+          )}
+        >
+          <Plus className="h-4 w-4 stroke-[2.5] shrink-0" />
+          {!collapsed ? <span>Add Expense</span> : null}
+        </Link>
+      </div>
+
+      {/* Navigation Sections */}
+      <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-4">
+        {NAV_SECTIONS.map((section) => (
+          <div key={section.title}>
+            {!collapsed ? (
+              <div className="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.09em] text-[#52525B]">
+                {section.title}
+              </div>
+            ) : (
+              <div className="mx-3 my-1.5 h-px bg-white/[0.06]" />
+            )}
+            <ul className="space-y-0.5">
               {section.items.map((item) => {
+                const Icon = item.icon;
                 const active = isActive(item.path);
                 return (
-                  <Tooltip
-                    key={item.path}
-                    title={collapsed && !isMobile ? item.label : ''}
-                    placement="right"
-                    arrow
-                  >
-                    <ListItemButton
-                      component={Link}
+                  <li key={item.path}>
+                    <Link
                       href={item.path}
                       scroll={false}
                       prefetch={true}
                       onMouseEnter={() => {
                         try {
                           router.prefetch(item.path);
-                        } catch {}
+                        } catch {
+                          // Prefetch fallback ignored cleanly
+                        }
                       }}
-                      onClick={() => {
-                        if (isMobile) onClose();
-                      }}
-                      sx={{
-                        minHeight: { xs: 34, sm: 38 },
-                        px: collapsed && !isMobile ? 1 : { xs: 1.15, sm: 1.4 },
-                        py: { xs: 0.45, sm: 0.55 },
-                        my: 0.18,
-                        borderRadius: 1,
-                        position: 'relative',
-                        justifyContent: collapsed && !isMobile ? 'center' : 'flex-start',
-                        bgcolor: active
-                          ? isLight
-                            ? 'rgba(5, 150, 105, 0.08)'
-                            : 'rgba(16, 185, 129, 0.12)'
-                          : 'transparent',
-                        color: active
-                          ? isLight
-                            ? '#059669'
-                            : '#34D399'
-                          : 'text.secondary',
-                        border: active
-                          ? `1px solid ${isLight ? 'rgba(5, 150, 105, 0.22)' : 'rgba(16, 185, 129, 0.28)'}`
-                          : '1px solid transparent',
-                        boxShadow: active
-                          ? isLight
-                            ? 'inset 0 1px 1px rgba(255, 255, 255, 0.8), 0 1px 4px rgba(5, 150, 105, 0.06)'
-                            : 'inset 0 1px 1px rgba(255, 255, 255, 0.15), 0 2px 6px rgba(0, 0, 0, 0.25)'
-                          : 'none',
-                        '&:hover': {
-                          bgcolor: active
-                            ? isLight
-                              ? 'rgba(5, 150, 105, 0.12)'
-                              : 'rgba(16, 185, 129, 0.20)'
-                            : isLight
-                            ? 'rgba(0, 0, 0, 0.03)'
-                            : 'rgba(255, 255, 255, 0.04)',
-                          color: active
-                            ? isLight
-                              ? '#059669'
-                              : '#34D399'
-                            : isLight
-                            ? '#1E293B'
-                            : '#E2E8F0',
-                        },
-                        '&.Mui-focusVisible, &:focus-visible': {
-                          outline: 'none',
-                          bgcolor: active
-                            ? (isLight ? 'rgba(5, 150, 105, 0.12)' : 'rgba(16, 185, 129, 0.20)')
-                            : 'transparent',
-                        },
-                        transition: 'all 0.15s cubic-bezier(0.16, 1, 0.3, 1)',
-                      }}
-                    >
-                      <ListItemIcon
-                        sx={{
-                          minWidth: collapsed && !isMobile ? 0 : { xs: 28, sm: 32 },
-                          justifyContent: 'center',
-                          color: active ? (isLight ? '#059669' : '#34D399') : 'inherit',
-                          '& .MuiSvgIcon-root': { fontSize: { xs: 18, sm: 19 } },
-                        }}
-                      >
-                        {item.icon}
-                      </ListItemIcon>
-
-                      {(!collapsed || isMobile) && (
-                        <ListItemText
-                          primary={
-                            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                              <Typography
-                                sx={{
-                                  fontWeight: active ? 600 : 500,
-                                  fontSize: { xs: '0.8rem', sm: '0.84rem' },
-                                  color: 'inherit',
-                                  letterSpacing: '-0.01em',
-                                  fontVariantNumeric: 'tabular-nums',
-                                }}
-                              >
-                                {item.label}
-                              </Typography>
-                              {item.badge && (
-                                <Chip
-                                  label={item.badge}
-                                  size="small"
-                                  sx={{
-                                    height: { xs: 15, sm: 16 },
-                                    fontSize: { xs: '0.55rem', sm: '0.6rem' },
-                                    fontWeight: 700,
-                                    bgcolor: isLight ? 'rgba(5, 150, 105, 0.1)' : 'rgba(16, 185, 129, 0.15)',
-                                    color: isLight ? '#059669' : '#10B981',
-                                    borderRadius: 1,
-                                    px: 0.4,
-                                  }}
-                                />
-                              )}
-                            </Box>
-                          }
-                        />
+                      title={collapsed ? item.label : undefined}
+                      className={cn(
+                        'flex items-center gap-3 rounded-xl px-2.5 py-2 text-[13.5px] transition-all duration-150 border',
+                        collapsed && 'justify-center px-0 h-10 w-10 mx-auto',
+                        active
+                          ? 'bg-[#10B981]/14 border-[#10B981]/40 text-[#34D399] font-semibold shadow-[0_0_16px_-6px_rgba(16,185,129,0.45)]'
+                          : 'border-transparent text-[#A1A1AA] font-medium hover:text-[#F5F5F7] hover:bg-white/[0.045]',
                       )}
-                    </ListItemButton>
-                  </Tooltip>
+                    >
+                      <Icon
+                        className={cn(
+                          'h-[18px] w-[18px] shrink-0',
+                          active ? 'text-[#34D399]' : 'text-[#71717A]',
+                        )}
+                      />
+                      {!collapsed ? (
+                        <span className="truncate">{item.label}</span>
+                      ) : null}
+                    </Link>
+                  </li>
                 );
               })}
-            </List>
-          </Box>
+            </ul>
+          </div>
         ))}
-      </Box>
+      </nav>
 
-      {/* Settings & Bottom Items */}
-      <Box sx={{ p: collapsed && !isMobile ? 0.75 : { xs: 0.75, sm: 1 }, borderTop: `1px solid ${theme.palette.divider}` }}>
-        <List disablePadding>
-          {bottomNavItems
-            .filter((item) => item.path !== '/admin' || (profile as any)?.isAdmin)
-            .map((item) => {
-            const active = isActive(item.path);
-            return (
-              <ListItemButton
-                key={item.path}
-                component={Link}
-                href={item.path}
-                scroll={false}
-                prefetch={true}
-                onMouseEnter={() => {
-                  try {
-                    router.prefetch(item.path);
-                  } catch {}
-                }}
-                onClick={() => {
-                  if (isMobile) onClose();
-                }}
-                sx={{
-                  minHeight: { xs: 34, sm: 38 },
-                  px: collapsed && !isMobile ? 1 : { xs: 1.15, sm: 1.4 },
-                  py: { xs: 0.45, sm: 0.55 },
-                  my: 0.18,
-                  borderRadius: 1,
-                  position: 'relative',
-                  justifyContent: collapsed && !isMobile ? 'center' : 'flex-start',
-                  color: active
-                    ? isLight
-                      ? '#059669'
-                      : '#34D399'
-                    : 'text.secondary',
-                  bgcolor: active
-                    ? isLight
-                      ? 'rgba(5, 150, 105, 0.08)'
-                      : 'rgba(16, 185, 129, 0.12)'
-                    : 'transparent',
-                  border: active
-                    ? `1px solid ${isLight ? 'rgba(5, 150, 105, 0.22)' : 'rgba(16, 185, 129, 0.28)'}`
-                    : '1px solid transparent',
-                  boxShadow: active
-                    ? isLight
-                      ? 'inset 0 1px 1px rgba(255, 255, 255, 0.8), 0 1px 4px rgba(5, 150, 105, 0.06)'
-                      : 'inset 0 1px 1px rgba(255, 255, 255, 0.15), 0 2px 6px rgba(0, 0, 0, 0.25)'
-                    : 'none',
-                  '&:hover': {
-                    bgcolor: active
-                      ? isLight
-                        ? 'rgba(5, 150, 105, 0.12)'
-                        : 'rgba(16, 185, 129, 0.20)'
-                      : isLight
-                      ? 'rgba(0, 0, 0, 0.03)'
-                      : 'rgba(255, 255, 255, 0.04)',
-                    color: active ? (isLight ? '#059669' : '#34D399') : (isLight ? '#1E293B' : '#E2E8F0'),
-                  },
-                  '&.Mui-focusVisible, &:focus-visible': {
-                    outline: 'none',
-                    bgcolor: active
-                      ? (isLight ? 'rgba(5, 150, 105, 0.12)' : 'rgba(16, 185, 129, 0.20)')
-                      : 'transparent',
-                  },
-                  transition: 'all 0.15s cubic-bezier(0.16, 1, 0.3, 1)',
-                }}
-              >
-                <ListItemIcon
-                  sx={{
-                    minWidth: collapsed && !isMobile ? 0 : { xs: 26, sm: 30 },
-                    justifyContent: 'center',
-                    color: active ? (isLight ? '#059669' : '#34D399') : 'inherit',
-                    '& .MuiSvgIcon-root': { fontSize: { xs: 17, sm: 18 } },
-                  }}
-                >
-                  {item.icon}
-                </ListItemIcon>
-                {(!collapsed || isMobile) && (
-                  <ListItemText
-                    primary={
-                      <Typography sx={{ fontWeight: active ? 600 : 500, fontSize: { xs: '0.76rem', sm: '0.8125rem' }, color: 'inherit' }}>
-                        {item.label}
-                      </Typography>
-                    }
-                  />
+      {/* Bottom Utility Links */}
+      <div className="p-2.5 border-t border-white/[0.08] space-y-0.5">
+        {BOTTOM_NAV_ITEMS.filter(
+          (item) => item.path !== '/admin' || Boolean(profile?.isAdmin),
+        ).map((item) => {
+          const Icon = item.icon;
+          const active = isActive(item.path);
+          return (
+            <Link
+              key={item.path}
+              href={item.path}
+              scroll={false}
+              prefetch={true}
+              title={collapsed ? item.label : undefined}
+              className={cn(
+                'flex items-center gap-3 rounded-xl px-2.5 py-2 text-[13px] transition-all duration-150 border',
+                collapsed && 'justify-center px-0 h-10 w-10 mx-auto',
+                active
+                  ? 'bg-[#10B981]/14 border-[#10B981]/40 text-[#34D399] font-semibold'
+                  : 'border-transparent text-[#A1A1AA] font-medium hover:text-[#F5F5F7] hover:bg-white/[0.045]',
+              )}
+            >
+              <Icon
+                className={cn(
+                  'h-[17px] w-[17px] shrink-0',
+                  active ? 'text-[#34D399]' : 'text-[#71717A]',
                 )}
-              </ListItemButton>
-            );
-          })}
-        </List>
-      </Box>
-    </Box>
-  );
-
-  return (
-    <>
-      {/* Mobile Drawer */}
-      {isMobile && (
-        <Drawer
-          variant="temporary"
-          open={open}
-          onClose={onClose}
-          autoFocus={false}
-          disableAutoFocus={true}
-          disableEnforceFocus={true}
-          ModalProps={{
-            keepMounted: true,
-            disableRestoreFocus: true,
-            disableAutoFocus: true,
-            disableEnforceFocus: true,
-          }}
-          sx={{
-            display: { xs: 'block', md: 'none' },
-            '& .MuiDrawer-paper': {
-              width: DRAWER_WIDTH,
-              boxSizing: 'border-box',
-            },
-          }}
-        >
-          {drawerContent}
-        </Drawer>
-      )}
-
-      {/* Desktop Drawer */}
-      {!isMobile && (
-        <Drawer
-          variant="permanent"
-          sx={{
-            display: { xs: 'none', md: 'block' },
-            '& .MuiDrawer-paper': {
-              width: drawerWidth,
-              boxSizing: 'border-box',
-              transition: theme.transitions.create('width', {
-                easing: theme.transitions.easing.sharp,
-                duration: theme.transitions.duration.enteringScreen,
-              }),
-              overflowX: 'clip',
-            },
-          }}
-        >
-          {drawerContent}
-        </Drawer>
-      )}
-    </>
+              />
+              {!collapsed ? <span className="truncate">{item.label}</span> : null}
+            </Link>
+          );
+        })}
+      </div>
+    </aside>
   );
 }
-
-export { DRAWER_WIDTH, DRAWER_COLLAPSED_WIDTH };

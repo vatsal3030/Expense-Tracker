@@ -375,55 +375,62 @@ settlementRouter.get('/', async (req: AuthenticatedRequest, res: Response): Prom
 settlementRouter.patch('/:id/confirm', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const id = req.params.id as string;
-    const settlement = await prisma.settlement.findFirst({
+
+    // Atomically transition status from PENDING to CONFIRMED with concurrency guard
+    const updateResult = await prisma.settlement.updateMany({
       where: { id, payeeId: req.user!.id, status: 'PENDING' },
+      data: { status: 'CONFIRMED', settledAt: new Date() },
     });
 
-    if (!settlement) {
+    if (updateResult.count === 0) {
       res.status(404).json({ success: false, error: 'Settlement not found or already processed.' });
       return;
     }
 
-    const updated = await prisma.settlement.update({
+    const updated = await prisma.settlement.findUnique({
       where: { id },
-      data: { status: 'CONFIRMED', settledAt: new Date() },
       include: {
         payer: { select: { id: true, name: true, avatarUrl: true } },
         payee: { select: { id: true, name: true, avatarUrl: true } },
       },
     });
 
+    if (!updated) {
+      res.status(404).json({ success: false, error: 'Settlement not found.' });
+      return;
+    }
+
     // Notify payer
     await prisma.notification.create({
       data: {
-        userId: settlement.payerId,
+        userId: updated.payerId,
         type: 'SETTLEMENT_CONFIRMED',
         title: 'Settlement Confirmed',
-        message: `${updated.payee.name} confirmed your payment of ₹${Number(settlement.amount).toFixed(2)}.`,
-        data: { settlementId: settlement.id },
+        message: `${updated.payee.name} confirmed your payment of ₹${Number(updated.amount).toFixed(2)}.`,
+        data: { settlementId: updated.id },
       },
     });
 
     await prisma.activity.create({
       data: {
         userId: req.user!.id,
-        groupId: settlement.groupId,
+        groupId: updated.groupId,
         type: 'SETTLEMENT_CONFIRMED',
-        message: `confirmed settlement of ₹${Number(settlement.amount).toFixed(2)} from ${updated.payer.name}`,
+        message: `confirmed settlement of ₹${Number(updated.amount).toFixed(2)} from ${updated.payer.name}`,
       },
     });
 
     appCache.invalidatePrefix('dashboard:');
     appCache.invalidatePrefix('settlements:');
-    if (settlement.groupId) {
-      appCache.invalidatePrefix(`group:${settlement.groupId}`);
+    if (updated.groupId) {
+      appCache.invalidatePrefix(`group:${updated.groupId}`);
       appCache.invalidatePrefix('groups:list');
-      emitToGroup(settlement.groupId, 'settlement:confirmed', updated);
+      emitToGroup(updated.groupId, 'settlement:confirmed', updated);
     }
-    emitToUser(settlement.payerId, 'settlement:confirmed', updated);
+    emitToUser(updated.payerId, 'settlement:confirmed', updated);
     emitToUser(req.user!.id, 'settlement:confirmed', updated);
 
-    invalidateAndPrecomputeSimplifiedBalances([settlement.payerId, req.user!.id]);
+    invalidateAndPrecomputeSimplifiedBalances([updated.payerId, req.user!.id]);
 
     res.json({ success: true, data: updated });
   } catch (error: any) {
@@ -436,25 +443,30 @@ settlementRouter.patch('/:id/confirm', async (req: AuthenticatedRequest, res: Re
 settlementRouter.patch('/:id/reject', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const id = req.params.id as string;
-    const settlement = await prisma.settlement.findFirst({
+    const updateResult = await prisma.settlement.updateMany({
       where: { id, payeeId: req.user!.id, status: 'PENDING' },
+      data: { status: 'REJECTED' },
     });
 
-    if (!settlement) {
+    if (updateResult.count === 0) {
       res.status(404).json({ success: false, error: 'Settlement not found or already processed.' });
       return;
     }
 
-    const updated = await prisma.settlement.update({
+    const updated = await prisma.settlement.findUnique({
       where: { id },
-      data: { status: 'REJECTED' },
       include: {
         payer: { select: { id: true, name: true } },
         payee: { select: { id: true, name: true } },
       },
     });
 
-    invalidateAndPrecomputeSimplifiedBalances([settlement.payerId, req.user!.id]);
+    if (!updated) {
+      res.status(404).json({ success: false, error: 'Settlement not found.' });
+      return;
+    }
+
+    invalidateAndPrecomputeSimplifiedBalances([updated.payerId, req.user!.id]);
 
     res.json({ success: true, data: updated });
   } catch (error: any) {
@@ -476,7 +488,14 @@ settlementRouter.delete('/:id', async (req: AuthenticatedRequest, res: Response)
       return;
     }
 
-    await prisma.settlement.delete({ where: { id } });
+    const deleteResult = await prisma.settlement.deleteMany({
+      where: { id, payerId: req.user!.id, status: 'PENDING' },
+    });
+
+    if (deleteResult.count === 0) {
+      res.status(404).json({ success: false, error: 'Pending settlement not found or already processed.' });
+      return;
+    }
 
     appCache.invalidatePrefix('dashboard:');
     appCache.invalidatePrefix('settlements:');

@@ -21,6 +21,7 @@ export default function SwipeRow({
 }: SwipeRowProps) {
   const [translateX, setTranslateX] = useState(0);
   const [isSwiping, setIsSwiping] = useState(false);
+  const [rowWidth, setRowWidth] = useState(360);
   const startXRef = useRef(0);
   const startYRef = useRef(0);
   const rowWidthRef = useRef(360);
@@ -31,7 +32,9 @@ export default function SwipeRow({
     if (disabled) return;
     startXRef.current = e.clientX;
     startYRef.current = e.clientY;
-    rowWidthRef.current = e.currentTarget.offsetWidth || 360;
+    const width = e.currentTarget.offsetWidth || 360;
+    rowWidthRef.current = width;
+    setRowWidth(width);
     isCapturedRef.current = false;
     hasTriggeredTickRef.current = false;
   };
@@ -42,7 +45,6 @@ export default function SwipeRow({
     const dy = e.clientY - startYRef.current;
 
     if (!isCapturedRef.current) {
-      // Must be a distinct horizontal drag to capture
       if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
         isCapturedRef.current = true;
         setIsSwiping(true);
@@ -54,15 +56,12 @@ export default function SwipeRow({
       }
     }
 
-    // Constrain swipe: if no onEdit, no right swipe; if no onDelete, no left swipe
     if ((dx > 0 && !onEdit) || (dx < 0 && !onDelete)) {
-      setTranslateX(dx * 0.15); // resistance
+      setTranslateX(dx * 0.15);
       return;
     }
 
-    const width = rowWidthRef.current;
-    const ratio = Math.abs(dx) / width;
-
+    const ratio = Math.abs(dx) / rowWidthRef.current;
     if (ratio > 0.4 && !hasTriggeredTickRef.current) {
       haptic('tick');
       hasTriggeredTickRef.current = true;
@@ -83,9 +82,7 @@ export default function SwipeRow({
       }
     } catch {}
 
-    const width = rowWidthRef.current;
-    const ratio = Math.abs(translateX) / width;
-
+    const ratio = Math.abs(translateX) / rowWidthRef.current;
     if (ratio >= 0.65) {
       if (translateX < 0 && onDelete) {
         haptic('medium');
@@ -96,9 +93,10 @@ export default function SwipeRow({
       }
     }
 
-    // Snap back
     setTranslateX(0);
   };
+
+  const ratio = Math.abs(translateX) / Math.max(rowWidth, 1);
 
   return (
     <div
@@ -118,7 +116,6 @@ export default function SwipeRow({
         setTranslateX(0);
       }}
     >
-      {/* Background Action Underlays */}
       {onEdit && (
         <div
           style={{
@@ -130,20 +127,18 @@ export default function SwipeRow({
             display: translateX > 20 ? 'flex' : 'none',
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: 'rgba(30, 41, 59, 0.85)',
-            borderRight: '1px solid rgba(255, 255, 255, 0.1)',
+            backgroundColor: 'rgba(16, 185, 129, 0.16)',
+            borderRight: '1px solid rgba(16, 185, 129, 0.28)',
             zIndex: 0,
             opacity: Math.min(1, Math.max(0, (translateX - 20) / 40)),
           }}
         >
           <div
             className="flex flex-col items-center gap-1 transition-transform"
-            style={{
-              transform: `scale(${Math.abs(translateX) / rowWidthRef.current > 0.4 ? 1.15 : 1})`,
-            }}
+            style={{ transform: `scale(${ratio > 0.4 ? 1.12 : 1})` }}
           >
             <Edit className="w-5 h-5 text-emerald-400" />
-            <span className="text-[10px] font-semibold text-white">Edit</span>
+            <span className="text-[10px] font-semibold text-emerald-300">Edit</span>
           </div>
         </div>
       )}
@@ -159,17 +154,15 @@ export default function SwipeRow({
             display: translateX < -20 ? 'flex' : 'none',
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: 'rgba(76, 5, 25, 0.85)',
-            borderLeft: '1px solid rgba(244, 63, 94, 0.3)',
+            backgroundColor: 'rgba(225, 29, 72, 0.22)',
+            borderLeft: '1px solid rgba(251, 113, 133, 0.30)',
             zIndex: 0,
             opacity: Math.min(1, Math.max(0, (-translateX - 20) / 40)),
           }}
         >
           <div
             className="flex flex-col items-center gap-1 transition-transform"
-            style={{
-              transform: `scale(${Math.abs(translateX) / rowWidthRef.current > 0.4 ? 1.15 : 1})`,
-            }}
+            style={{ transform: `scale(${ratio > 0.4 ? 1.12 : 1})` }}
           >
             <Trash2 className="w-5 h-5 text-rose-400" />
             <span className="text-[10px] font-semibold text-rose-200">Delete</span>
@@ -177,14 +170,13 @@ export default function SwipeRow({
         </div>
       )}
 
-      {/* Main Row Content */}
       <div
         style={{
           position: 'relative',
           zIndex: 1,
           width: '100%',
           transform: `translateX(${translateX}px)`,
-          transition: isSwiping ? 'none' : 'transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1)',
+          transition: isSwiping ? 'none' : 'transform 220ms cubic-bezier(0.16, 1, 0.3, 1)',
         }}
       >
         {children}

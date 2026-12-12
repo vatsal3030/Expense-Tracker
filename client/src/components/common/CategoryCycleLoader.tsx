@@ -60,7 +60,7 @@ const CATEGORIES: CategoryItem[] = [
   {
     name: 'Splits & Cash',
     icon: <AttachMoney sx={{ fontSize: 34 }} />,
-    color: '#10B981',
+    color: '#FFFFFF',
     tagline: 'Balancing equal & exact splits...',
   },
   {
@@ -84,7 +84,7 @@ const CATEGORIES: CategoryItem[] = [
   {
     name: 'Groceries & Mart',
     icon: <ShoppingCart sx={{ fontSize: 34 }} />,
-    color: '#10B981',
+    color: '#FFFFFF',
     tagline: 'Zeroing cart & pantry splits...',
   },
   {
@@ -200,7 +200,7 @@ export default function CategoryCycleLoader({
             width: circleSize,
             height: circleSize,
             borderRadius: '50%',
-            bgcolor: isLight ? '#FFFFFF' : '#121620',
+            bgcolor: isLight ? '#FFFFFF' : '#101014',
             border: `2px solid ${alpha(current.color, isLight ? 0.5 : 0.7)}`,
             boxShadow: isLight
               ? `0 10px 28px -4px ${alpha(current.color, 0.35)}, inset 0 1px 0 rgba(255,255,255,1)`

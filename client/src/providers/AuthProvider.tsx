@@ -4,6 +4,8 @@ import React, { createContext, useContext, useEffect, useState, useCallback, use
 import { User, Session } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { getApiBaseUrl } from '@/lib/api';
+import { clearAllUserCaches } from '@/lib/normalizers';
+import { getQueryClient } from '@/providers/QueryProvider';
 
 interface UserProfile {
   id: string;
@@ -14,6 +16,7 @@ interface UserProfile {
   phone: string | null;
   defaultCurrency: string;
   timezone: string;
+  isAdmin?: boolean;
 }
 
 interface AuthContextType {
@@ -23,8 +26,8 @@ interface AuthContextType {
   loading: boolean;
   signUp: (email: string, password: string, name: string, meta?: { agreedToTerms?: boolean }) => Promise<{ error: string | null }>;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
-  signInWithGoogle: () => Promise<{ error: string | null }>;
-  signInWithGithub: () => Promise<{ error: string | null }>;
+  signInWithGoogle: (redirectPath?: string) => Promise<{ error: string | null }>;
+  signInWithGithub: (redirectPath?: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
   resetPasswordForEmail: (email: string) => Promise<{ error: string | null }>;
@@ -33,19 +36,50 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+export const AUTH_REDIRECT_STORAGE_KEY = 'fairshare_auth_redirect';
+export const OAUTH_ORIGIN_STORAGE_KEY = 'fairshare_oauth_origin';
+
+/**
+ * Validates that a post-auth redirect target is strictly a safe app-internal path.
+ */
+export function sanitizeInternalRedirect(raw?: string | null): string | null {
+  if (!raw || typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.startsWith('/\\')) {
+    return null;
+  }
+  if (trimmed === '/' || trimmed.startsWith('/#') || trimmed.startsWith('/auth')) {
+    return null;
+  }
+  return trimmed;
+}
+
+function syncAuthCookie(token: string | null, expiresIn = 3600 * 24 * 7) {
+  if (typeof document === 'undefined') return;
+  if (token) {
+    document.cookie = `sb-auth-token=${encodeURIComponent(token)}; path=/; max-age=${expiresIn}; SameSite=Lax`;
+  } else {
+    document.cookie = 'sb-auth-token=; path=/; max-age=0; SameSite=Lax';
+  }
+}
+
 export const getCanonicalOrigin = (): string => {
   if (typeof window !== 'undefined') {
-    // If developing on localhost or 127.0.0.1, always preserve the exact local port & origin
-    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-      return window.location.origin;
+    if (window.location.hostname === '13.60.225.165') {
+      return 'https://13-60-225-165.sslip.io';
     }
-    // If user accessed via raw EC2 IP address, enforce the SSL domain
     if (window.location.hostname === '16.192.15.202') {
       return 'https://16.192.15.202.sslip.io';
     }
+    // Preserve exact localhost, 127.0.0.1, LAN dev IP, or production origin (e.g. Vercel)
     return window.location.origin;
   }
-  return process.env.NEXT_PUBLIC_APP_URL || (process.env.NODE_ENV === 'development' ? 'http://localhost:3000' : 'https://16.192.15.202.sslip.io');
+  return (
+    process.env.NEXT_PUBLIC_APP_URL ||
+    (process.env.NODE_ENV === 'development'
+      ? 'http://localhost:3000'
+      : 'https://13-60-225-165.sslip.io')
+  );
 };
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -79,8 +113,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     // Enforce canonical domain if accessed directly via raw IP address
-    if (typeof window !== 'undefined' && window.location.hostname === '16.192.15.202') {
-      const canonicalUrl = `https://16.192.15.202.sslip.io${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (typeof window !== 'undefined' && window.location.hostname === '13.60.225.165') {
+      const canonicalUrl = `https://13-60-225-165.sslip.io${window.location.pathname}${window.location.search}${window.location.hash}`;
       window.location.replace(canonicalUrl);
       return;
     }
@@ -99,6 +133,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setSession(currentSession);
         userRef.current = currentSession?.user ?? null;
         setUser(currentSession?.user ?? null);
+        syncAuthCookie(currentSession?.access_token || null, currentSession?.expires_in);
 
         // Fetch fresh profile in the background without blocking UI initialization
         if (currentSession?.access_token) {
@@ -121,6 +156,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         // User signed out
         if (event === 'SIGNED_OUT' || !nextUserId) {
+          syncAuthCookie(null);
+          clearAllUserCaches();
+          getQueryClient()?.clear();
           userRef.current = null;
           sessionRef.current = null;
           setUser(null);
@@ -135,6 +173,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // Keep current session token fresh in state & ref
         sessionRef.current = newSession;
         setSession(newSession);
+        syncAuthCookie(newSession?.access_token || null, newSession?.expires_in);
 
         // If the user identity is the same (e.g. tab switch, window focus, periodic token refresh)
         if (prevUserId === nextUserId) {
@@ -228,7 +267,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const signInWithGoogle = async () => {
+  const signInWithOAuthProvider = async (
+    provider: 'google' | 'github',
+    redirectPath?: string
+  ): Promise<{ error: string | null }> => {
+    const providerLabel = provider === 'google' ? 'Google' : 'GitHub';
     if (!isSupabaseConfigured()) {
       return {
         error:
@@ -236,69 +279,49 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       };
     }
     try {
-      const origin = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-        ? window.location.origin
-        : getCanonicalOrigin();
-      
+      let origin = getCanonicalOrigin();
       if (typeof window !== 'undefined') {
-        localStorage.setItem('fairshare_oauth_origin', origin);
+        const currentOrigin = window.location.origin;
+        origin =
+          window.location.hostname === '13.60.225.165'
+            ? 'https://13-60-225-165.sslip.io'
+            : currentOrigin;
+
+        try {
+          localStorage.setItem(OAUTH_ORIGIN_STORAGE_KEY, currentOrigin);
+          const candidate =
+            redirectPath ?? new URLSearchParams(window.location.search).get('redirect');
+          const safeRedirect = sanitizeInternalRedirect(candidate);
+          if (safeRedirect) {
+            localStorage.setItem(AUTH_REDIRECT_STORAGE_KEY, safeRedirect);
+          } else {
+            localStorage.removeItem(AUTH_REDIRECT_STORAGE_KEY);
+          }
+        } catch {}
       }
 
       const redirectUrl = `${origin}/auth/callback`;
       const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
+        provider,
         options: { redirectTo: redirectUrl },
       });
       if (error) {
         if (error.message.includes('not enabled') || error.message.includes('validation_failed')) {
           return {
-            error:
-              'Google Sign-in is not enabled in your Supabase project. In Supabase Dashboard, go to Authentication > Sign In / Providers > Google, enable it, or use Email & Password instead.',
+            error: `${providerLabel} Sign-in is not enabled or ${redirectUrl} is not configured in Supabase Redirect URLs. Verify Authentication > Providers > ${providerLabel} and URL Configuration, or use Email & Password instead.`,
           };
         }
         return { error: error.message };
       }
       return { error: null };
     } catch {
-      return { error: 'Google sign-in failed. Please use Email & Password.' };
+      return { error: `${providerLabel} sign-in failed. Please use Email & Password.` };
     }
   };
 
-  const signInWithGithub = async () => {
-    if (!isSupabaseConfigured()) {
-      return {
-        error:
-          'Supabase API key is missing. Please copy your anon public key from Supabase Dashboard (Project Settings > API) and paste it into client/.env.local.',
-      };
-    }
-    try {
-      const origin = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-        ? window.location.origin
-        : getCanonicalOrigin();
+  const signInWithGoogle = (redirectPath?: string) => signInWithOAuthProvider('google', redirectPath);
 
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('fairshare_oauth_origin', origin);
-      }
-
-      const redirectUrl = `${origin}/auth/callback`;
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'github',
-        options: { redirectTo: redirectUrl },
-      });
-      if (error) {
-        if (error.message.includes('not enabled') || error.message.includes('validation_failed')) {
-          return {
-            error:
-              'GitHub Sign-in is not enabled in your Supabase project. In Supabase Dashboard, go to Authentication > Sign In / Providers > GitHub, enable it, or use Email & Password instead.',
-          };
-        }
-        return { error: error.message };
-      }
-      return { error: null };
-    } catch {
-      return { error: 'GitHub sign-in failed. Please use Email & Password.' };
-    }
-  };
+  const signInWithGithub = (redirectPath?: string) => signInWithOAuthProvider('github', redirectPath);
 
   const resetPasswordForEmail = async (email: string) => {
     if (!isSupabaseConfigured()) {
@@ -316,8 +339,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
       if (error) return { error: error.message };
       return { error: null };
-    } catch (err: any) {
-      return { error: err?.message || 'Failed to send password reset email.' };
+    } catch (err: unknown) {
+      return { error: err instanceof Error ? err.message : 'Failed to send password reset email.' };
     }
   };
 
@@ -332,12 +355,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const { error } = await supabase.auth.updateUser({ password });
       if (error) return { error: error.message };
       return { error: null };
-    } catch (err: any) {
-      return { error: err?.message || 'Failed to update password.' };
+    } catch (err: unknown) {
+      return { error: err instanceof Error ? err.message : 'Failed to update password.' };
     }
   };
 
   const signOut = async () => {
+    syncAuthCookie(null);
+    clearAllUserCaches();
+    getQueryClient()?.clear();
     await supabase.auth.signOut();
     setUser(null);
     setProfile(null);

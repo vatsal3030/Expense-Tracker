@@ -31,11 +31,11 @@ export default function CoinSplitLoader({
   message = 'Calculating fair splits...',
   size = 'md',
 }: CoinSplitLoaderProps) {
+  const theme = useTheme();
+
   if (fullPage) {
     return <BrandLoader statusText={message !== 'Calculating fair splits...' ? message : undefined} />;
   }
-
-  const theme = useTheme();
 
   const dimensions = {
     sm: { size: 44, stroke: 2.5, fontSize: '0.8rem' },
@@ -43,7 +43,7 @@ export default function CoinSplitLoader({
     lg: { size: 92, stroke: 3.5, fontSize: '1rem' },
   }[size];
 
-  const primaryColor = theme.palette.mode === 'light' ? '#059669' : '#10B981';
+  const primaryColor = '#FFFFFF';
 
   const content = (
     <Box

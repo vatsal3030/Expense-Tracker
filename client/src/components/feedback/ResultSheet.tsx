@@ -63,7 +63,6 @@ export default function ResultSheet({
 
   const isSuccess = status === 'success';
   const isError = status === 'error';
-  const isPending = status === 'pending';
 
   return (
     <>
@@ -98,12 +97,12 @@ export default function ResultSheet({
           {/* Amount Metric (if provided) */}
           {typeof amount === 'number' && (
             <div className="my-2">
-              <span className="text-3xl sm:text-4xl font-extrabold font-mono tracking-tight text-slate-100">
+              <span className="text-3xl sm:text-4xl font-extrabold font-mono tracking-tight text-[#F5F5F7]">
                 {isSuccess ? <CountUp value={amount} /> : formatINR(amount)}
               </span>
               {payeeName && (
-                <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
-                  to <span className="font-semibold text-slate-200">{payeeName}</span>
+                <p className="text-xs sm:text-sm text-[#A1A1AA] mt-0.5">
+                  to <span className="font-semibold text-[#F5F5F7]">{payeeName}</span>
                 </p>
               )}
             </div>
@@ -111,7 +110,7 @@ export default function ResultSheet({
 
           {/* Subtitle / Explanation */}
           {subtitle && (
-            <p className="text-xs sm:text-sm text-slate-400 max-w-xs mx-auto mb-4">
+            <p className="text-xs sm:text-sm text-[#A1A1AA] max-w-xs mx-auto mb-4">
               {subtitle}
             </p>
           )}
@@ -119,13 +118,13 @@ export default function ResultSheet({
           {/* Receipt Breakdown Card */}
           {receiptRows.length > 0 && (
             <div className="w-full my-3 p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 text-left text-xs space-y-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#A1A1AA] block mb-1">
                 Transaction Receipt
               </span>
               {receiptRows.map((row, idx) => (
                 <div key={idx} className="flex justify-between items-center py-0.5">
-                  <span className="text-slate-400">{row.label}</span>
-                  <span className="font-medium text-slate-200">{row.value}</span>
+                  <span className="text-[#A1A1AA]">{row.label}</span>
+                  <span className="font-medium text-[#F5F5F7]">{row.value}</span>
                 </div>
               ))}
             </div>
@@ -140,18 +139,18 @@ export default function ResultSheet({
                 onClick={primaryAction.onClick}
                 sx={{
                   py: 1.15,
-                  borderRadius: 2,
-                  bgcolor: isError ? '#EF4444' : '#10B981',
-                  color: '#FFFFFF',
+                  borderRadius: 9999,
+                  bgcolor: isError ? '#EF4444' : '#FFFFFF',
+                  color: isError ? '#FFFFFF' : '#050505',
                   fontWeight: 700,
                   fontSize: '0.875rem',
                   textTransform: 'none',
                   borderTop: '1px solid rgba(255,255,255,0.3)',
                   boxShadow: isError
                     ? '0 4px 14px rgba(239,68,68,0.35)'
-                    : '0 4px 14px rgba(16,185,129,0.35)',
+                    : '0 4px 14px rgba(0,0,0,0.45)',
                   '&:hover': {
-                    bgcolor: isError ? '#DC2626' : '#059669',
+                    bgcolor: isError ? '#DC2626' : '#F0F0F0',
                   },
                 }}
               >

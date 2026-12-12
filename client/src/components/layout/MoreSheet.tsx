@@ -1,424 +1,318 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import Sheet from '@/components/ui/Sheet';
-import { useAuth } from '@/providers/AuthProvider';
-import { useGamification } from '@/lib/useGamification';
-import { dashboardApi, financeApi } from '@/lib/api';
+import { useQuery } from '@tanstack/react-query';
 import {
+  Plus,
   Handshake,
-  PiggyBank,
-  Coins,
-  Users,
-  History,
+  Target,
   Repeat,
+  TrendingUp,
+  BarChart3,
   Award,
+  Coins,
+  UserCheck,
+  Activity,
+  Bell,
   FileSpreadsheet,
-  Shield,
+  Settings,
+  Trash2,
   LogOut,
   ChevronRight,
-  Sparkles,
+  type LucideIcon,
 } from 'lucide-react';
-import { Avatar } from '@mui/material';
+import Sheet from '@/components/ui/Sheet';
+import { useAuth } from '@/providers/AuthProvider';
+import { dashboardApi } from '@/lib/api';
+import { normalizeDashboardSummary } from '@/lib/normalizers';
 import { routes } from '@/lib/routes';
 import { haptic } from '@/components/feedback/haptic';
+import { cn } from '@/lib/utils';
 
 interface MoreSheetProps {
   open: boolean;
   onClose: () => void;
 }
 
+interface HubLinkItem {
+  label: string;
+  description: string;
+  href: string;
+  icon: LucideIcon;
+  tone?: 'default' | 'emerald' | 'rose' | 'indigo' | 'amber';
+  count?: number;
+}
+
+const ICON_TONES = {
+  default: 'bg-white/[0.06] text-[#A1A1AA] border-white/[0.08]',
+  emerald: 'bg-[#10B981]/14 text-[#34D399] border-[#10B981]/30',
+  rose: 'bg-[#FB7185]/14 text-[#FB7185] border-[#FB7185]/30',
+  indigo: 'bg-[#818CF8]/14 text-[#818CF8] border-[#818CF8]/30',
+  amber: 'bg-[#FBBF24]/14 text-[#FBBF24] border-[#FBBF24]/30',
+};
+
 export default function MoreSheet({ open, onClose }: MoreSheetProps) {
   const { user, profile, signOut } = useAuth();
-  const { fairScore } = useGamification();
   const router = useRouter();
 
-  const [stats, setStats] = useState<{
-    pendingSettlements?: number;
-    friendsCount?: number;
-    recurringCount?: number;
-    safeToSpend?: { spentToday?: string; dailyAllowance?: string };
-  }>({});
+  const { data: stats } = useQuery({
+    queryKey: ['more-sheet-summary', profile?.id],
+    enabled: open && Boolean(profile?.id),
+    staleTime: 60_000,
+    queryFn: async () => {
+      const res = await dashboardApi.getOverview();
+      const summary = normalizeDashboardSummary(res.data?.data);
+      return {
+        groupsCount: summary.groupsCount,
+        settlementsCount: summary.pendingSettlements,
+      };
+    },
+  });
 
-  useEffect(() => {
-    if (!open) return;
-    let isMounted = true;
-
-    async function loadStats() {
-      try {
-        const [summaryRes, pulseRes] = await Promise.allSettled([
-          dashboardApi.getSummary(),
-          dashboardApi.getDailyPulseToday(),
-        ]);
-
-        if (isMounted) {
-          const newStats: typeof stats = {};
-          if (summaryRes.status === 'fulfilled' && summaryRes.value.data?.data) {
-            const data = summaryRes.value.data.data;
-            newStats.pendingSettlements = data.pendingSettlements ?? 0;
-            newStats.friendsCount = data.friendsCount ?? 12;
-            newStats.recurringCount = data.recurringCount ?? 3;
-          }
-          if (pulseRes.status === 'fulfilled' && pulseRes.value.data?.data?.safeToSpend) {
-            newStats.safeToSpend = pulseRes.value.data.data.safeToSpend;
-          }
-          setStats(newStats);
-        }
-      } catch {
-        // Fallback to defaults
-      }
-    }
-
-    loadStats();
-    return () => {
-      isMounted = false;
-    };
-  }, [open]);
-
-  const handleSignOut = async () => {
+  const handleLogout = async () => {
     haptic('medium');
     onClose();
     await signOut();
-    router.push('/auth/login');
+    router.replace(routes.auth.login);
   };
 
-  const displayName = profile?.name || user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Vatsal Vadgama';
-  const displayEmail = user?.email || profile?.email || 'vatsal@owino.app';
-  const initials = displayName
-    .split(' ')
-    .map((n: string) => n[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase() || 'OW';
+  const displayName =
+    profile?.name || user?.email?.split('@')[0] || 'Account';
+  const displayEmail = profile?.email || user?.email || '';
+  const initial = displayName.charAt(0).toUpperCase() || 'O';
 
-  const currencyCode = (profile as any)?.currency || 'INR';
+  const sections: Array<{ title: string; items: HubLinkItem[] }> = [
+    {
+      title: 'PLANNING & INSIGHTS',
+      items: [
+        {
+          label: 'Budgets',
+          description: 'Monthly caps & spending alerts',
+          href: routes.budgets,
+          icon: Target,
+          tone: 'emerald',
+        },
+        {
+          label: 'Recurring Expenses',
+          description: 'Subscriptions & fixed bills',
+          href: routes.recurring,
+          icon: Repeat,
+          tone: 'indigo',
+        },
+        {
+          label: 'Analytics',
+          description: 'Category trends & velocity',
+          href: routes.analytics,
+          icon: TrendingUp,
+          tone: 'emerald',
+        },
+        {
+          label: 'Reports & Exports',
+          description: 'CSV ledgers & printable sheets',
+          href: routes.reports,
+          icon: BarChart3,
+          tone: 'default',
+        },
+        {
+          label: 'FairScore',
+          description: 'Reliability index & streak',
+          href: routes.fairscore,
+          icon: Award,
+          tone: 'amber',
+        },
+        {
+          label: 'Multi-Currency',
+          description: 'Live INR FX conversion rates',
+          href: routes.currency,
+          icon: Coins,
+          tone: 'default',
+        },
+      ],
+    },
+    {
+      title: 'LEDGER & SOCIAL',
+      items: [
+        {
+          label: 'Settlements',
+          description: 'Simplified payouts & UPI QR',
+          href: routes.settlements,
+          icon: Handshake,
+          tone: 'emerald',
+          count:
+            stats && stats.settlementsCount > 0
+              ? stats.settlementsCount
+              : undefined,
+        },
+        {
+          label: 'Friends',
+          description: 'Direct balances & invites',
+          href: routes.friends,
+          icon: UserCheck,
+          tone: 'indigo',
+        },
+        {
+          label: 'Activity Feed',
+          description: 'Audit trail of shared edits',
+          href: routes.activity,
+          icon: Activity,
+          tone: 'default',
+        },
+        {
+          label: 'Notifications',
+          description: 'Settlement & group updates',
+          href: routes.notifications,
+          icon: Bell,
+          tone: 'amber',
+        },
+      ],
+    },
+    {
+      title: 'ACCOUNT & DATA',
+      items: [
+        {
+          label: 'Splitwise Migration',
+          description: 'Import CSV exports cleanly',
+          href: routes.settings('migration/splitwise'),
+          icon: FileSpreadsheet,
+          tone: 'emerald',
+        },
+        {
+          label: 'App Settings & Security',
+          description: 'UPI VPA, currency & profile',
+          href: routes.settings(),
+          icon: Settings,
+          tone: 'default',
+        },
+        {
+          label: 'Delete Account & Data',
+          description: 'Permanent erasure controls',
+          href: routes.settings('delete'),
+          icon: Trash2,
+          tone: 'rose',
+        },
+      ],
+    },
+  ];
 
   return (
-    <Sheet
-      open={open}
-      onClose={onClose}
-      snapPoint="90%"
-      dragHandle={true}
-      title="Hub & Account Settings"
-      maxWidth={520}
-      className="!bg-[#070A12] border-t border-white/[0.08]"
-    >
-      <div className="flex flex-col gap-5 pb-6 pt-1 text-[#E6EAF2]">
-        {/* User Profile Card */}
+    <Sheet open={open} onClose={onClose} title="Hub" snapPoint="90%">
+      <div className="space-y-5 pb-4">
+        {/* Profile Header */}
         <Link
-          href="/settings"
+          href={routes.settings()}
           onClick={() => {
-            haptic('light');
+            haptic('tick');
             onClose();
           }}
-          className="p-3.5 rounded-2xl bg-[#0D1321] hover:bg-[#121A2E] border border-white/[0.06] transition-all flex items-center justify-between group active:scale-[0.99]"
+          className="flex items-center justify-between gap-3 rounded-2xl bg-[#141418] border border-white/[0.09] p-3.5 hover:border-white/[0.16] transition-colors"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className="relative">
-              <Avatar
-                src={profile?.avatarUrl || user?.user_metadata?.avatar_url || undefined}
-                sx={{
-                  width: 44,
-                  height: 44,
-                  bgcolor: '#0E2822',
-                  color: '#34D399',
-                  border: '1.5px solid rgba(52, 211, 153, 0.4)',
-                  fontWeight: 700,
-                  fontSize: '0.95rem',
-                }}
-              >
-                {initials}
-              </Avatar>
-              <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#070A12]" />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#10B981]/18 border border-[#10B981]/35 text-sm font-bold text-[#34D399]">
+              {initial}
             </div>
-
             <div className="min-w-0">
-              <span className="text-sm font-bold text-white block tracking-tight truncate">
+              <div className="text-sm font-semibold text-[#F5F5F7] truncate">
                 {displayName}
-              </span>
-              <span className="text-xs text-[#7A859C] block truncate">
-                {displayEmail}
-              </span>
+              </div>
+              {displayEmail ? (
+                <div className="text-xs text-[#71717A] truncate">
+                  {displayEmail}
+                </div>
+              ) : null}
             </div>
           </div>
-
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 tracking-wider">
-              PRO
-            </span>
-            <ChevronRight className="w-4 h-4 text-[#7A859C] group-hover:text-white transition-colors" />
-          </div>
+          <ChevronRight className="h-4 w-4 text-[#52525B] shrink-0" />
         </Link>
 
-        {/* SECTION 1: FINANCES */}
-        <div className="flex flex-col gap-2">
-          <p className="text-[11px] font-bold tracking-wider uppercase text-[#7A859C] px-1">
-            Finances
-          </p>
-
-          <div className="rounded-2xl bg-[#0D1321] border border-white/[0.06] divide-y divide-white/[0.04] overflow-hidden">
-            {/* Settlements & UPI */}
-            <Link
-              href={routes.settlements}
-              onClick={() => {
-                haptic('light');
-                onClose();
-              }}
-              className="p-3.5 flex items-center justify-between hover:bg-white/[0.03] transition-colors group"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
-                  <Handshake className="w-4 h-4" />
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-white tracking-tight">Settlements & UPI</p>
-                  <p className="text-[11px] text-[#7A859C]">Instant NPCI vPA clearance</p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                {(stats.pendingSettlements ?? 0) > 0 ? (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-400 whitespace-nowrap">
-                    {stats.pendingSettlements} pending clearance
-                  </span>
-                ) : (
-                  <span className="text-[10px] font-semibold text-[#7A859C]">All clear</span>
-                )}
-                <ChevronRight className="w-4 h-4 text-[#7A859C] group-hover:text-white transition-colors" />
-              </div>
-            </Link>
-
-            {/* Budgets & Limits */}
-            <Link
-              href="/settings/financial-profile"
-              onClick={() => {
-                haptic('light');
-                onClose();
-              }}
-              className="p-3.5 flex items-center justify-between hover:bg-white/[0.03] transition-colors group"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center shrink-0">
-                  <PiggyBank className="w-4 h-4" />
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-white tracking-tight">Budgets & Limits</p>
-                  <p className="text-[11px] text-[#7A859C]">Monthly discretionary pool</p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-mono font-medium text-slate-300">
-                  {stats.safeToSpend
-                    ? `₹${Math.round(parseFloat(stats.safeToSpend.spentToday || '0')).toLocaleString('en-IN')} / ₹${Math.round(parseFloat(stats.safeToSpend.dailyAllowance || '0')).toLocaleString('en-IN')}`
-                    : 'Configure >'}
-                </span>
-                <ChevronRight className="w-4 h-4 text-[#7A859C] group-hover:text-white transition-colors" />
-              </div>
-            </Link>
-
-            {/* Currency & FX Rates */}
-            <Link
-              href={routes.currency}
-              onClick={() => {
-                haptic('light');
-                onClose();
-              }}
-              className="p-3.5 flex items-center justify-between hover:bg-white/[0.03] transition-colors group"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
-                  <Coins className="w-4 h-4" />
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-white tracking-tight">Currency & FX Rates</p>
-                  <p className="text-[11px] text-[#7A859C]">Live mid-market conversion</p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-slate-300 font-medium">
-                  {currencyCode} ({currencyCode === 'INR' ? '₹' : '$'}) Base
-                </span>
-                <ChevronRight className="w-4 h-4 text-[#7A859C] group-hover:text-white transition-colors" />
-              </div>
-            </Link>
-          </div>
+        {/* Primary Two-Action Row */}
+        <div className="grid grid-cols-2 gap-2.5">
+          <Link
+            href={routes.expenseNew}
+            onClick={() => {
+              haptic('light');
+              onClose();
+            }}
+            className="flex items-center justify-center gap-2 h-11 rounded-xl bg-[#10B981] text-[#04110B] text-xs font-semibold hover:bg-[#34D399] transition-colors"
+          >
+            <Plus className="h-4 w-4 stroke-[2.5]" />
+            <span>Add Expense</span>
+          </Link>
+          <Link
+            href={routes.settlements}
+            onClick={() => {
+              haptic('light');
+              onClose();
+            }}
+            className="flex items-center justify-center gap-2 h-11 rounded-xl bg-[#141418] border border-white/[0.12] text-[#F5F5F7] text-xs font-medium hover:bg-[#1B1B21] transition-colors"
+          >
+            <Handshake className="h-4 w-4 text-[#34D399]" />
+            <span>Settle Debts</span>
+          </Link>
         </div>
 
-        {/* SECTION 2: CONNECTIONS & TOOLS */}
-        <div className="flex flex-col gap-2">
-          <p className="text-[11px] font-bold tracking-wider uppercase text-[#7A859C] px-1">
-            Connections & Tools
-          </p>
+        {/* Navigation Sections */}
+        {sections.map((section) => (
+          <div key={section.title} className="space-y-2">
+            <div className="px-1 text-[10px] font-semibold uppercase tracking-[0.09em] text-[#71717A]">
+              {section.title}
+            </div>
+            <div className="rounded-2xl bg-[#141418] border border-white/[0.09] divide-y divide-white/[0.07] overflow-hidden">
+              {section.items.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href + item.label}
+                    href={item.href}
+                    onClick={() => {
+                      haptic('tick');
+                      onClose();
+                    }}
+                    className="flex items-center justify-between gap-3 px-3.5 py-3 hover:bg-white/[0.04] transition-colors"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div
+                        className={cn(
+                          'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border',
+                          ICON_TONES[item.tone ?? 'default'],
+                        )}
+                      >
+                        <Icon className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-[13.5px] font-medium text-[#F5F5F7] truncate">
+                          {item.label}
+                        </div>
+                        <div className="text-[11px] text-[#71717A] truncate">
+                          {item.description}
+                        </div>
+                      </div>
+                    </div>
 
-          <div className="rounded-2xl bg-[#0D1321] border border-white/[0.06] divide-y divide-white/[0.04] overflow-hidden">
-            {/* Friends & Direct Balances */}
-            <Link
-              href={routes.friends}
-              onClick={() => {
-                haptic('light');
-                onClose();
-              }}
-              className="p-3.5 flex items-center justify-between hover:bg-white/[0.03] transition-colors group"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 flex items-center justify-center shrink-0">
-                  <Users className="w-4 h-4" />
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-white tracking-tight">Friends & Direct Balances</p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-slate-300 font-medium">
-                  {stats.friendsCount ?? 12} connected
-                </span>
-                <ChevronRight className="w-4 h-4 text-[#7A859C] group-hover:text-white transition-colors" />
-              </div>
-            </Link>
-
-            {/* Activity & Audit Trail */}
-            <Link
-              href={routes.activity}
-              onClick={() => {
-                haptic('light');
-                onClose();
-              }}
-              className="p-3.5 flex items-center justify-between hover:bg-white/[0.03] transition-colors group"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center shrink-0">
-                  <History className="w-4 h-4" />
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-white tracking-tight">Activity & Audit Trail</p>
-                  <p className="text-[11px] text-[#7A859C]">Real-time feed</p>
-                </div>
-              </div>
-
-              <ChevronRight className="w-4 h-4 text-[#7A859C] group-hover:text-white transition-colors" />
-            </Link>
-
-            {/* Recurring Expenses */}
-            <Link
-              href={routes.recurring}
-              onClick={() => {
-                haptic('light');
-                onClose();
-              }}
-              className="p-3.5 flex items-center justify-between hover:bg-white/[0.03] transition-colors group"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
-                  <Repeat className="w-4 h-4" />
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-white tracking-tight">Recurring Expenses</p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-slate-300 font-medium">
-                  {stats.recurringCount ?? 3} automated
-                </span>
-                <ChevronRight className="w-4 h-4 text-[#7A859C] group-hover:text-white transition-colors" />
-              </div>
-            </Link>
-
-            {/* FairScore Trust Index */}
-            <Link
-              href={routes.fairscore}
-              onClick={() => {
-                haptic('light');
-                onClose();
-              }}
-              className="p-3.5 flex items-center justify-between hover:bg-white/[0.03] transition-colors group"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
-                  <Award className="w-4 h-4" />
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-white tracking-tight">FairScore™ Trust Index</p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-mono font-medium text-slate-300">
-                  {fairScore ?? 842} / 900 (Excellent)
-                </span>
-                <ChevronRight className="w-4 h-4 text-[#7A859C] group-hover:text-white transition-colors" />
-              </div>
-            </Link>
-
-            {/* Financial Reports & Export */}
-            <Link
-              href={routes.reports}
-              onClick={() => {
-                haptic('light');
-                onClose();
-              }}
-              className="p-3.5 flex items-center justify-between hover:bg-white/[0.03] transition-colors group"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-400 flex items-center justify-center shrink-0">
-                  <FileSpreadsheet className="w-4 h-4" />
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-white tracking-tight">Financial Reports & Export</p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-slate-300 font-medium">CSV / PDF</span>
-                <ChevronRight className="w-4 h-4 text-[#7A859C] group-hover:text-white transition-colors" />
-              </div>
-            </Link>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {item.count !== undefined ? (
+                        <span className="rounded-full bg-[#10B981]/15 border border-[#10B981]/30 px-2 py-0.5 text-[10px] font-semibold text-[#34D399] tabular-nums">
+                          {item.count}
+                        </span>
+                      ) : null}
+                      <ChevronRight className="h-4 w-4 text-[#52525B]" />
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
           </div>
-        </div>
+        ))}
 
-        {/* SECTION 3: PREFERENCES & SECURITY */}
-        <div className="flex flex-col gap-2">
-          <p className="text-[11px] font-bold tracking-wider uppercase text-[#7A859C] px-1">
-            Preferences & Security
-          </p>
-
-          <div className="rounded-2xl bg-[#0D1321] border border-white/[0.06] overflow-hidden">
-            <Link
-              href="/settings"
-              onClick={() => {
-                haptic('light');
-                onClose();
-              }}
-              className="p-3.5 flex items-center justify-between hover:bg-white/[0.03] transition-colors group"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-slate-500/10 border border-slate-500/20 text-slate-300 flex items-center justify-center shrink-0">
-                  <Shield className="w-4 h-4" />
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-white tracking-tight">App Settings & Security</p>
-                  <p className="text-[11px] text-[#7A859C]">Biometrics, theme & session keys</p>
-                </div>
-              </div>
-
-              <ChevronRight className="w-4 h-4 text-[#7A859C] group-hover:text-white transition-colors" />
-            </Link>
-          </div>
-        </div>
-
-        {/* Log out Button */}
+        {/* Sign Out */}
         <button
           type="button"
-          onClick={handleSignOut}
-          className="w-full mt-2 py-3 px-4 rounded-2xl bg-gradient-to-r from-rose-950/25 via-rose-900/35 to-rose-950/25 hover:from-rose-950/40 hover:to-rose-950/40 border border-rose-500/25 active:scale-[0.99] transition-all flex items-center justify-center gap-2 text-rose-400 font-semibold text-xs tracking-wide cursor-pointer"
+          onClick={handleLogout}
+          className="flex w-full items-center justify-center gap-2 h-11 rounded-full border border-[#FB7185]/35 bg-[#FB7185]/10 text-[#FB7185] text-xs font-semibold hover:bg-[#FB7185]/18 transition-colors cursor-pointer"
         >
-          <LogOut className="w-4 h-4 text-rose-400" />
-          <span>Log out of Owino</span>
+          <LogOut className="h-4 w-4" />
+          <span>Sign out of Owino</span>
         </button>
       </div>
     </Sheet>

@@ -4,7 +4,6 @@ import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
-import { useAuth } from '@/providers/AuthProvider';
 
 interface BrandLogoProps {
   size?: 'sm' | 'md' | 'lg' | 'xl';
@@ -24,7 +23,6 @@ export default function BrandLogo({
   href,
 }: BrandLogoProps) {
   const router = useRouter();
-  const { user } = useAuth();
   const targetHref = href !== undefined ? href : '/';
   const iconDimensions = {
     sm: { width: 28, height: 28, stroke: 2.2 },
@@ -51,13 +49,13 @@ export default function BrandLogo({
         className="transition-transform duration-300 group-hover:scale-105"
       >
         <defs>
-          <linearGradient id="emeraldArc" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#34d399" />
-            <stop offset="1" stopColor="#059669" />
+          <linearGradient id="monochromeArc" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+            <stop stopColor="#FFFFFF" />
+            <stop offset="1" stopColor="rgba(255, 255, 255, 0.45)" />
           </linearGradient>
           <linearGradient id="slateArc" x1="44" y1="4" x2="4" y2="44" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#94a3b8" />
-            <stop offset="1" stopColor="#334155" />
+            <stop stopColor="rgba(255, 255, 255, 0.35)" />
+            <stop offset="1" stopColor="rgba(255, 255, 255, 0.10)" />
           </linearGradient>
           <linearGradient id="coinFill" x1="12" y1="12" x2="36" y2="36" gradientUnits="userSpaceOnUse">
             <stop stopColor="#16181D" />
@@ -73,19 +71,19 @@ export default function BrandLogo({
           height="42"
           rx="12"
           fill="url(#coinFill)"
-          stroke="#1D1F24"
+          stroke="rgba(255, 255, 255, 0.14)"
           strokeWidth="1.5"
         />
 
-        {/* Intersecting Arc 1: Primary Emerald Division */}
+        {/* Intersecting Arc 1: Primary Precision Division */}
         <path
           d="M14 24C14 18.4772 18.4772 14 24 14C29.5228 14 34 18.4772 34 24"
-          stroke="url(#emeraldArc)"
+          stroke="url(#monochromeArc)"
           strokeWidth={iconDimensions.stroke}
           strokeLinecap="round"
         />
 
-        {/* Intersecting Arc 2: Secondary Slate Balance */}
+        {/* Intersecting Arc 2: Secondary Precision Balance */}
         <path
           d="M34 24C34 29.5228 29.5228 34 24 34C18.4772 34 14 29.5228 14 24"
           stroke="url(#slateArc)"
@@ -99,12 +97,12 @@ export default function BrandLogo({
           y1="24"
           x2="30"
           y2="24"
-          stroke="#10b981"
+          stroke="#FFFFFF"
           strokeWidth="2.5"
           strokeLinecap="round"
         />
-        <circle cx="20" cy="19" r="2" fill="#34d399" />
-        <circle cx="28" cy="29" r="2" fill="#94a3b8" />
+        <circle cx="20" cy="19" r="2" fill="#FFFFFF" />
+        <circle cx="28" cy="29" r="2" fill="rgba(255, 255, 255, 0.45)" />
       </svg>
     </div>
   );
@@ -113,7 +111,7 @@ export default function BrandLogo({
     <div className={cn("inline-flex items-center gap-2.5 group select-none cursor-pointer", className)}>
       {logoMark}
       {showText && (
-        <span className={cn("font-heading font-extrabold tracking-tight", textStyles, textColor || "text-slate-900 dark:text-slate-100")}>
+        <span className={cn("font-heading font-extrabold tracking-tight", textStyles, textColor || "text-[#F5F5F7]")}>
           Owino
         </span>
       )}
@@ -124,7 +122,7 @@ export default function BrandLogo({
     return (
       <Link
         href={targetHref}
-        onClick={(e) => {
+        onClick={() => {
           // Direct navigation guarantees redirect even if event bubbling is delayed
           router.push(targetHref);
         }}

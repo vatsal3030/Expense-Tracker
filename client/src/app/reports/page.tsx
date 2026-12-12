@@ -1,164 +1,328 @@
 'use client';
 
-import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
-import {
-  Box, Typography, Card, CardContent, Grid, Button, TextField,
-  MenuItem, useTheme, alpha, Skeleton, Chip, Divider,
-  LinearProgress, Table, TableBody, TableCell, TableContainer,
-  TableHead, TableRow, Paper, Stack,
-} from '@mui/material';
-import {
-  FileDownload, Description, BarChart, CalendarMonth,
-  TableChart, Assessment, LocalFireDepartment, TrendingDown,
-  Print, ArrowDownward,
-} from '@mui/icons-material';
-import AppLayout from '@/components/layout/AppLayout';
-import { useAuth } from '@/providers/AuthProvider';
-import { exportApi, groupApi } from '@/lib/api';
-import { formatINR } from '@/lib/utils';
-import CategoryIcon from '@/components/common/CategoryIcon';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  ExternalLink,
+  FileSpreadsheet,
+  Handshake,
+  Printer,
+  Receipt,
+  RotateCcw,
+} from 'lucide-react';
+import AppLayout from '@/components/layout/AppLayout';
+import { PageHeader, HeaderActionButton } from '@/components/ui/PageHeader';
+import { StatStrip } from '@/components/ui/StatStrip';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { ListRow } from '@/components/ui/ListRow';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorState } from '@/components/ui/ErrorState';
+import {
+  PageHeaderSkeleton,
+  StatStripSkeleton,
+  ListRowsSkeleton,
+} from '@/components/ui/Skeletons';
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+} from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import CategoryIcon from '@/components/common/CategoryIcon';
+import { showToast } from '@/components/feedback/Toast';
+import { useAuth } from '@/providers/AuthProvider';
+import { exportApi, groupApi, settlementApi } from '@/lib/api';
+import { useDataRefresh } from '@/lib/events';
+import { routes } from '@/lib/routes';
+import { cn, formatINR, shortName, sortGroups } from '@/lib/utils';
+
+type PeriodPreset = 'last30' | 'thisMonth' | 'lastMonth' | 'thisYear' | 'allTime' | 'custom';
+
+interface ReportShare {
+  userId: string;
+  name?: string;
+  email?: string;
+  amount: number;
+}
+
+interface ReportExpense {
+  id: string;
+  date: string;
+  description: string;
+  category: string;
+  amount: number;
+  totalBill?: number;
+  userShare?: number;
+  isSplit?: boolean;
+  splitCount?: number;
+  currency?: string;
+  paidBy?: string;
+  paidById?: string;
+  isPaidByMe?: boolean;
+  group?: string;
+  groupId?: string | null;
+  shares?: ReportShare[];
+}
+
+interface ReportPayload {
+  reportDate?: string;
+  period?: { from?: string | null; to?: string | null };
+  summary?: {
+    totalExpenses: number;
+    totalAmount: number;
+    averagePerExpense: number;
+    categoryBreakdown?: Record<string, number>;
+    monthlyBreakdown?: Record<string, number>;
+  };
+  expenses?: ReportExpense[];
+}
+
+interface GroupOption {
+  id: string;
+  name: string;
+  type?: string;
+  isPersonal?: boolean;
+  lastActivityAt?: string;
+  updatedAt?: string;
+  createdAt?: string;
+}
+
+interface SettlementRow {
+  id: string;
+  groupId?: string | null;
+  amount: number | string;
+  status: string;
+  settledAt?: string | null;
+  createdAt?: string;
+}
+
+const PERIOD_OPTIONS = [
+  { value: 'last30', label: '30D' },
+  { value: 'thisMonth', label: 'Month' },
+  { value: 'lastMonth', label: 'Last Mo' },
+  { value: 'thisYear', label: 'Year' },
+  { value: 'allTime', label: 'All' },
+] as const;
+
+const CATEGORY_OPTIONS = [
+  { value: 'ALL', label: 'All Categories' },
+  { value: 'FOOD', label: 'Food & Dining' },
+  { value: 'GROCERIES', label: 'Groceries' },
+  { value: 'TRANSPORT', label: 'Transportation' },
+  { value: 'SHOPPING', label: 'Shopping' },
+  { value: 'ENTERTAINMENT', label: 'Entertainment' },
+  { value: 'UTILITIES', label: 'Utilities' },
+  { value: 'RENT', label: 'Rent & Housing' },
+  { value: 'HEALTH', label: 'Healthcare' },
+  { value: 'TRAVEL', label: 'Travel' },
+  { value: 'EDUCATION', label: 'Education' },
+  { value: 'SUBSCRIPTIONS', label: 'Subscriptions' },
+  { value: 'GENERAL', label: 'General' },
+  { value: 'OTHER', label: 'Other' },
+] as const;
+
+const CHART_PALETTE = [
+  '#10B981',
+  '#818CF8',
+  '#FBBF24',
+  '#FB7185',
+  '#38BDF8',
+  '#A78BFA',
+] as const;
+
+function toLocalDateStr(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getPresetRange(preset: Exclude<PeriodPreset, 'custom'>): { from: string; to: string } {
+  if (preset === 'allTime') {
+    return { from: '', to: '' };
+  }
+  const now = new Date();
+  let from = new Date(now);
+  let to = new Date(now);
+
+  if (preset === 'thisMonth') {
+    from = new Date(now.getFullYear(), now.getMonth(), 1);
+  } else if (preset === 'last30') {
+    from.setDate(now.getDate() - 30);
+  } else if (preset === 'lastMonth') {
+    from = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    to = new Date(now.getFullYear(), now.getMonth(), 0);
+  } else if (preset === 'thisYear') {
+    from = new Date(now.getFullYear(), 0, 1);
+  }
+
+  return { from: toLocalDateStr(from), to: toLocalDateStr(to) };
+}
+
+function formatCategoryLabel(category?: string | null): string {
+  const norm = (category || 'GENERAL').toUpperCase();
+  const found = CATEGORY_OPTIONS.find((c) => c.value === norm);
+  if (found) return found.label;
+  return norm.charAt(0) + norm.slice(1).toLowerCase();
+}
+
+function formatShortDate(dateStr?: string | null): string {
+  if (!dateStr) return '—';
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+}
 
 export default function ReportsPage() {
-  const theme = useTheme();
-  const isLight = theme.palette.mode === 'light';
   const router = useRouter();
-  const { user, profile, loading: authLoading } = useAuth();
+  const queryClient = useQueryClient();
+  const { user, profile } = useAuth();
+  const userKey = profile?.id ?? user?.id ?? null;
 
-  const [groups, setGroups] = useState<any[]>([]);
-  const [report, setReport] = useState<any>(null);
-  const [loading, setLoading] = useState(false);
-  const [downloading, setDownloading] = useState(false);
-
-  const [selectedGroup, setSelectedGroup] = useState('personal');
-  const [dateFrom, setDateFrom] = useState(() => {
-    const d = new Date();
-    d.setMonth(d.getMonth() - 1);
-    return d.toISOString().slice(0, 10);
-  });
-  const [dateTo, setDateTo] = useState(new Date().toISOString().slice(0, 10));
+  const [periodPreset, setPeriodPreset] = useState<PeriodPreset>('last30');
+  const [dateFrom, setDateFrom] = useState<string>(() => getPresetRange('last30').from);
+  const [dateTo, setDateTo] = useState<string>(() => getPresetRange('last30').to);
+  const [selectedGroup, setSelectedGroup] = useState<string>('personal');
+  const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
+  const [reportPage, setReportPage] = useState<number>(1);
+  const [rowsPerPage, setRowsPerPage] = useState<number | 'all'>(25);
+  const [downloading, setDownloading] = useState<boolean>(false);
+  const [printDateLabel, setPrintDateLabel] = useState<string>('');
 
   useEffect(() => {
-    try {
-      const savedReport = localStorage.getItem('fairshare_cached_report');
-      if (savedReport) {
-        const parsed = JSON.parse(savedReport);
-        if (parsed) setReport(parsed);
-      }
-      const savedGroups = localStorage.getItem('fairshare_cached_groups');
-      if (savedGroups) {
-        const parsedGroups = JSON.parse(savedGroups);
-        if (Array.isArray(parsedGroups) && parsedGroups.length > 0) setGroups(parsedGroups);
-      }
-    } catch {}
+    setPrintDateLabel(
+      new Date().toLocaleDateString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      }),
+    );
   }, []);
 
-  useEffect(() => {
-    if (!authLoading && !user) router.push('/auth/login');
-  }, [user?.id, authLoading, router]);
+  const groupsQuery = useQuery<GroupOption[]>({
+    queryKey: ['reports', 'groups', userKey],
+    enabled: Boolean(userKey),
+    staleTime: 60_000,
+    queryFn: async () => {
+      const res = await groupApi.list();
+      const raw: GroupOption[] = Array.isArray(res.data?.data) ? res.data.data : [];
+      return sortGroups(
+        raw.map((g) => ({
+          ...g,
+          isPersonal:
+            g.isPersonal ??
+            (g.type === 'PERSONAL' || g.name?.toLowerCase() === 'personal'),
+          lastActivityAt: g.lastActivityAt ?? g.updatedAt ?? g.createdAt,
+        })),
+      );
+    },
+  });
 
-  // Fetch groups
-  useEffect(() => {
-    if (user?.id) {
-      groupApi.list().then((res) => {
-        const data = res.data?.data || [];
-        setGroups(data);
-        if (typeof window !== 'undefined') {
-          try {
-            localStorage.setItem('fairshare_cached_groups', JSON.stringify(data));
-          } catch {}
-        }
-      }).catch(() => {});
-    }
-  }, [user?.id]);
-
-  const [reportPage, setReportPage] = useState(1);
-  const [rowsPerPage, setRowsPerPage] = useState<number | 'all'>(50);
-
-  const isFetchingRef = useRef(false);
-
-  const fetchReport = useCallback(async () => {
-    if (isFetchingRef.current) return;
-    isFetchingRef.current = true;
-    if (!report) setLoading(true);
-    try {
-      const params: any = {};
+  const reportQuery = useQuery<ReportPayload>({
+    queryKey: ['reports', 'statement', userKey, selectedGroup, dateFrom, dateTo],
+    enabled: Boolean(userKey),
+    staleTime: 30_000,
+    queryFn: async () => {
+      const params: { from?: string; to?: string; groupId?: string } = {};
       if (dateFrom) params.from = dateFrom;
       if (dateTo) params.to = dateTo;
       if (selectedGroup !== 'personal') params.groupId = selectedGroup;
 
       const res = await exportApi.report(params);
-      const data = res.data.data;
-      setReport(data);
-      setReportPage(1);
-      if (typeof window !== 'undefined') {
-        try {
-          localStorage.setItem('fairshare_cached_report', JSON.stringify(data));
-        } catch {}
+      const data = res.data?.data as ReportPayload | undefined;
+      if (!data || typeof data !== 'object') {
+        return {
+          summary: {
+            totalExpenses: 0,
+            totalAmount: 0,
+            averagePerExpense: 0,
+            categoryBreakdown: {},
+          },
+          expenses: [],
+        };
       }
-    } catch (error) {
-      console.error('Fetch report error:', error);
-    } finally {
-      isFetchingRef.current = false;
-      setLoading(false);
-    }
-  }, [dateFrom, dateTo, selectedGroup]);
+      return {
+        ...data,
+        expenses: Array.isArray(data.expenses) ? data.expenses : [],
+      };
+    },
+  });
 
-  useEffect(() => {
-    if (user?.id) fetchReport();
-  }, [user?.id, fetchReport]);
+  const settlementsQuery = useQuery<SettlementRow[]>({
+    queryKey: ['reports', 'settlements', userKey, selectedGroup],
+    enabled: Boolean(userKey),
+    staleTime: 30_000,
+    queryFn: async () => {
+      const res = await settlementApi.list({
+        status: 'CONFIRMED',
+        limit: 50,
+        ...(selectedGroup !== 'personal' ? { groupId: selectedGroup } : {}),
+      });
+      return Array.isArray(res.data?.data) ? res.data.data : [];
+    },
+  });
 
-  const handleApplyPreset = (preset: 'thisMonth' | 'last30' | 'lastMonth' | 'thisYear' | 'allTime') => {
-    if (preset === 'allTime') {
-      setDateFrom('');
-      setDateTo('');
-      return;
-    }
+  useDataRefresh(
+    useCallback(() => {
+      void queryClient.invalidateQueries({ queryKey: ['reports'] });
+    }, [queryClient]),
+  );
 
-    const now = new Date();
-    let from = new Date();
-    let to = new Date();
+  const handlePresetChange = (next: string) => {
+    const preset = next as Exclude<PeriodPreset, 'custom'>;
+    const range = getPresetRange(preset);
+    setPeriodPreset(preset);
+    setDateFrom(range.from);
+    setDateTo(range.to);
+    setReportPage(1);
+  };
 
-    if (preset === 'thisMonth') {
-      from = new Date(now.getFullYear(), now.getMonth(), 1);
-      to = now;
-    } else if (preset === 'last30') {
-      from.setDate(now.getDate() - 30);
-      to = now;
-    } else if (preset === 'lastMonth') {
-      from = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-      to = new Date(now.getFullYear(), now.getMonth(), 0);
-    } else if (preset === 'thisYear') {
-      from = new Date(now.getFullYear(), 0, 1);
-      to = now;
-    }
-
-    setDateFrom(from.toISOString().slice(0, 10));
-    setDateTo(to.toISOString().slice(0, 10));
+  const handleResetFilters = () => {
+    const range = getPresetRange('last30');
+    setPeriodPreset('last30');
+    setDateFrom(range.from);
+    setDateTo(range.to);
+    setSelectedGroup('personal');
+    setSelectedCategory('ALL');
+    setReportPage(1);
   };
 
   const handleDownloadCsv = async () => {
     setDownloading(true);
     try {
-      let response;
-      if (selectedGroup !== 'personal') {
-        response = await exportApi.groupCsv(selectedGroup);
-      } else {
-        response = await exportApi.personalCsv({ from: dateFrom, to: dateTo });
-      }
+      const response =
+        selectedGroup !== 'personal'
+          ? await exportApi.groupCsv(selectedGroup)
+          : await exportApi.personalCsv({
+              ...(dateFrom ? { from: dateFrom } : {}),
+              ...(dateTo ? { to: dateTo } : {}),
+            });
 
-      const blob = new Blob([response.data], { type: 'text/csv' });
+      const blob = new Blob([response.data], { type: 'text/csv;charset=utf-8;' });
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `expense_report_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `owino_report_${toLocalDateStr(new Date())}.csv`;
       document.body.appendChild(a);
       a.click();
       a.remove();
       window.URL.revokeObjectURL(url);
-    } catch (error) {
-      console.error('Download error:', error);
-      alert('Failed to download report.');
+      showToast('Report CSV exported successfully.', 'success');
+    } catch {
+      showToast('Failed to export report CSV.', 'error');
     } finally {
       setDownloading(false);
     }
@@ -168,840 +332,728 @@ export default function ReportsPage() {
     window.print();
   };
 
-  const formatCurrency = (amount: number) => formatINR(amount);
-
-  const rawExpenses: any[] = report?.expenses || [];
-  // Ensure only expenses where the user is directly involved (paid or has a positive share) are included.
-  // The user's directive: personal reports must never show rows where user is not involved.
+  // Filter strictly to bills where the authenticated user paid or holds a positive split share
   const expensesList = useMemo(() => {
-    return rawExpenses.filter((exp: any) => {
-      const dbId = profile?.id;
-      const sbId = user?.id;
-      const userEmail = (user?.email || profile?.email)?.toLowerCase();
+    const rawExpenses = reportQuery.data?.expenses ?? [];
+    const dbId = profile?.id;
+    const sbId = user?.id;
+    const userEmail = (user?.email || profile?.email)?.toLowerCase();
 
+    return rawExpenses.filter((exp) => {
       const isPaidByMe = Boolean(
         exp.isPaidByMe ||
-        (dbId && exp.paidById === dbId) ||
-        (sbId && exp.paidById === sbId)
+          (dbId && exp.paidById === dbId) ||
+          (sbId && exp.paidById === sbId),
       );
-
       const userShareNum = Number(exp.userShare || 0);
-      const hasPositiveShare = userShareNum > 0 || Boolean(
-        exp.shares?.some((s: any) => {
-          const sAmt = Number(s.amount || 0);
-          if (sAmt <= 0) return false;
-          if (dbId && s.userId === dbId) return true;
-          if (sbId && s.userId === sbId) return true;
-          if (userEmail && s.email && s.email.toLowerCase() === userEmail) return true;
-          return false;
-        })
-      );
-
+      const hasPositiveShare =
+        userShareNum > 0 ||
+        Boolean(
+          exp.shares?.some((s) => {
+            const sAmt = Number(s.amount || 0);
+            if (sAmt <= 0) return false;
+            if (dbId && s.userId === dbId) return true;
+            if (sbId && s.userId === sbId) return true;
+            if (userEmail && s.email && s.email.toLowerCase() === userEmail) return true;
+            return false;
+          }),
+        );
       return isPaidByMe || hasPositiveShare;
     });
-  }, [rawExpenses, user?.id, user?.email, profile?.id, profile?.email]);
+  }, [reportQuery.data?.expenses, profile?.id, profile?.email, user?.id, user?.email]);
+
+  const filteredExpensesList = useMemo(() => {
+    if (selectedCategory === 'ALL') return expensesList;
+    return expensesList.filter(
+      (exp) => (exp.category || 'GENERAL').toUpperCase() === selectedCategory.toUpperCase(),
+    );
+  }, [expensesList, selectedCategory]);
 
   const summary = useMemo(() => {
-    if (!report?.summary) return null;
     let totalAmount = 0;
     const catBreakdown: Record<string, number> = {};
-    for (const exp of expensesList) {
-      const amt = Number(exp.userShare !== undefined && Number(exp.userShare) > 0 ? exp.userShare : exp.amount);
+
+    for (const exp of filteredExpensesList) {
+      const share = Number(exp.userShare ?? 0);
+      const amt =
+        exp.userShare !== undefined && share > 0
+          ? share
+          : Number(exp.amount || 0);
       totalAmount += amt;
-      const cat = exp.category || 'GENERAL';
+      const cat = (exp.category || 'GENERAL').toUpperCase();
       catBreakdown[cat] = (catBreakdown[cat] || 0) + amt;
     }
+
+    const totalExpenses = filteredExpensesList.length;
     return {
-      ...report.summary,
-      totalExpenses: expensesList.length,
-      totalAmount,
-      averagePerExpense: expensesList.length > 0 ? Math.round(totalAmount / expensesList.length) : 0,
+      totalExpenses,
+      totalAmount: Math.round(totalAmount * 100) / 100,
+      averagePerExpense: totalExpenses > 0 ? Math.round(totalAmount / totalExpenses) : 0,
       categoryBreakdown: catBreakdown,
     };
-  }, [report?.summary, expensesList, selectedGroup]);
+  }, [filteredExpensesList]);
+
+  const categoryEntries = useMemo(() => {
+    return Object.entries(summary.categoryBreakdown)
+      .sort(([, a], [, b]) => b - a)
+      .map(([cat, amount], index) => ({
+        category: cat,
+        label: formatCategoryLabel(cat),
+        amount,
+        pct: summary.totalAmount > 0 ? (amount / summary.totalAmount) * 100 : 0,
+        color: CHART_PALETTE[index % CHART_PALETTE.length],
+      }));
+  }, [summary.categoryBreakdown, summary.totalAmount]);
+
+  const maxCategoryAmount = categoryEntries[0]?.amount || 1;
+
+  const analytics = useMemo(() => {
+    const startTs = dateFrom ? new Date(dateFrom).getTime() : NaN;
+    const endTs = dateTo ? new Date(dateTo).getTime() : NaN;
+
+    let diffDays = 1;
+    if (!Number.isNaN(startTs) && !Number.isNaN(endTs)) {
+      diffDays = Math.max(1, Math.round(Math.abs(endTs - startTs) / 86_400_000) + 1);
+    } else if (filteredExpensesList.length >= 2) {
+      const timestamps = filteredExpensesList
+        .map((e) => new Date(e.date).getTime())
+        .filter((t) => !Number.isNaN(t));
+      if (timestamps.length >= 2) {
+        const minTs = Math.min(...timestamps);
+        const maxTs = Math.max(...timestamps);
+        diffDays = Math.max(1, Math.round((maxTs - minTs) / 86_400_000) + 1);
+      }
+    }
+
+    const dailyBurnRate = Math.round(summary.totalAmount / diffDays);
+    return { diffDays, dailyBurnRate };
+  }, [dateFrom, dateTo, filteredExpensesList, summary.totalAmount]);
+
+  const settlementMetrics = useMemo(() => {
+    const rows = settlementsQuery.data ?? [];
+    const fromBoundary = dateFrom ? new Date(`${dateFrom}T00:00:00`).getTime() : null;
+    const toBoundary = dateTo ? new Date(`${dateTo}T23:59:59.999`).getTime() : null;
+
+    let confirmedTotal = 0;
+    let confirmedCount = 0;
+
+    for (const row of rows) {
+      if (selectedGroup !== 'personal' && row.groupId !== selectedGroup) continue;
+      if (selectedGroup === 'personal' && !row.groupId) continue;
+
+      const dateVal = row.settledAt || row.createdAt;
+      if (dateVal && (fromBoundary || toBoundary)) {
+        const ts = new Date(dateVal).getTime();
+        if (!Number.isNaN(ts)) {
+          if (fromBoundary && ts < fromBoundary) continue;
+          if (toBoundary && ts > toBoundary) continue;
+        }
+      }
+      confirmedTotal += Number(row.amount || 0);
+      confirmedCount += 1;
+    }
+
+    return {
+      confirmedTotal: Math.round(confirmedTotal * 100) / 100,
+      confirmedCount,
+    };
+  }, [settlementsQuery.data, dateFrom, dateTo, selectedGroup]);
+
+  const totalPages =
+    rowsPerPage === 'all'
+      ? 1
+      : Math.max(1, Math.ceil(filteredExpensesList.length / rowsPerPage));
+
+  const safePage = Math.min(reportPage, totalPages);
 
   const paginatedExpenses = useMemo(() => {
-    if (rowsPerPage === 'all') return expensesList;
-    const start = (reportPage - 1) * rowsPerPage;
-    return expensesList.slice(start, start + rowsPerPage);
-  }, [expensesList, reportPage, rowsPerPage]);
+    if (rowsPerPage === 'all') return filteredExpensesList;
+    const start = (safePage - 1) * rowsPerPage;
+    return filteredExpensesList.slice(start, start + rowsPerPage);
+  }, [filteredExpensesList, safePage, rowsPerPage]);
 
-  const totalPages = rowsPerPage === 'all' ? 1 : Math.ceil(expensesList.length / (rowsPerPage || 50));
+  const groups = groupsQuery.data ?? [];
+  const selectedGroupName =
+    selectedGroup === 'personal'
+      ? 'Personal Expenses'
+      : groups.find((g) => g.id === selectedGroup)?.name || 'Group Ledger';
 
-  const categoryBreakdown = summary?.categoryBreakdown;
-  const categoryEntries = useMemo(() => {
-    if (!categoryBreakdown) return [];
-    return Object.entries(categoryBreakdown).sort(([, a], [, b]) => (b as number) - (a as number));
-  }, [categoryBreakdown]);
+  const hasCustomFilters =
+    selectedGroup !== 'personal' ||
+    selectedCategory !== 'ALL' ||
+    periodPreset !== 'last30';
 
-  const maxCategoryAmount = categoryEntries.length > 0 ? (categoryEntries[0][1] as number) : 1;
+  const periodControlValue =
+    periodPreset === 'custom' ? 'last30' : periodPreset;
 
-const getCategoryColorScale = (pct: number) => {
-  if (pct >= 50) {
-    return {
-      gradient: 'linear-gradient(90deg, #F97316 0%, #EF4444 100%)',
-      color: '#EF4444',
-      badgeBg: 'rgba(239, 68, 68, 0.12)',
-      badgeBorder: 'rgba(239, 68, 68, 0.25)',
-      badgeText: '#F87171',
-      status: 'Dominant Outflow',
-    };
+  if (reportQuery.isLoading && !reportQuery.data) {
+    return (
+      <AppLayout>
+        <div className="space-y-4 sm:space-y-5">
+          <PageHeaderSkeleton />
+          <StatStripSkeleton columns={3} />
+          <ListRowsSkeleton rows={5} />
+        </div>
+      </AppLayout>
+    );
   }
-  if (pct >= 25) {
-    return {
-      gradient: 'linear-gradient(90deg, #FBBF24 0%, #F59E0B 100%)',
-      color: '#F59E0B',
-      badgeBg: 'rgba(245, 158, 11, 0.12)',
-      badgeBorder: 'rgba(245, 158, 11, 0.25)',
-      badgeText: '#FBBF24',
-      status: 'Moderate Spend',
-    };
-  }
-  if (pct >= 10) {
-    return {
-      gradient: 'linear-gradient(90deg, #34D399 0%, #10B981 100%)',
-      color: '#10B981',
-      badgeBg: 'rgba(16, 185, 129, 0.12)',
-      badgeBorder: 'rgba(16, 185, 129, 0.25)',
-      badgeText: '#34D399',
-      status: 'Controlled',
-    };
-  }
-  return {
-    gradient: 'linear-gradient(90deg, #38BDF8 0%, #0284C7 100%)',
-    color: '#0284C7',
-    badgeBg: 'rgba(2, 132, 199, 0.12)',
-    badgeBorder: 'rgba(2, 132, 199, 0.25)',
-    badgeText: '#38BDF8',
-    status: 'Minor Share',
-  };
-};
-
-  // Rich meaningful analytics calculation
-  const analytics = useMemo(() => {
-    if (!summary) return null;
-    const total = Number(summary.totalAmount || 0);
-
-    // Days covered
-    const start = new Date(dateFrom).getTime();
-    const end = new Date(dateTo).getTime();
-    const diffDays = Math.max(1, Math.round(Math.abs(end - start) / (1000 * 60 * 60 * 24)) + 1);
-
-    const dailyBurnRate = Math.round(total / diffDays);
-
-    // Largest expense - uses user's actual share in personal view
-    let largest: any = null;
-    expensesList.forEach((e) => {
-      const eAmt = Number(selectedGroup === 'personal' && e.userShare !== undefined ? e.userShare : e.amount);
-      const largestAmt = largest ? Number(selectedGroup === 'personal' && largest.userShare !== undefined ? largest.userShare : largest.amount) : 0;
-      if (!largest || eAmt > largestAmt) {
-        largest = { ...e, amount: eAmt };
-      }
-    });
-
-    const topCategory = categoryEntries.length > 0 ? categoryEntries[0] : null;
-    const topCategoryPct = topCategory && total > 0 ? ((topCategory[1] as number) / total) * 100 : 0;
-
-    return {
-      diffDays,
-      dailyBurnRate,
-      largest,
-      topCategoryName: topCategory ? topCategory[0] : null,
-      topCategoryAmount: topCategory ? (topCategory[1] as number) : 0,
-      topCategoryPct,
-    };
-  }, [summary, dateFrom, dateTo, expensesList, categoryEntries, selectedGroup]);
 
   return (
     <AppLayout>
-      <Box id="print-report-container" sx={{ pb: { xs: 4, sm: 4 }, width: '100%', maxWidth: '100%', minWidth: 0, overflowX: 'clip' }}>
-        {/* Print-Only Executive Header (Appears only on printed statements / PDFs) */}
-        <Box
-          className="print-only"
-          sx={{
-            display: 'none',
-            '@media print': {
-              display: 'block !important',
-              mb: 3,
-              pb: 2,
-              borderBottom: '2px solid #E2E8F0',
-            },
-          }}
-        >
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <Box>
-              <Typography sx={{ fontSize: '20pt', fontWeight: 800, color: '#0F172A', letterSpacing: '-0.03em' }}>
-                Owino <span style={{ color: '#10B981', fontSize: '15pt', fontWeight: 700 }}>FairShare</span>
-              </Typography>
-              <Typography sx={{ fontSize: '11pt', fontWeight: 600, color: '#475569', mt: 0.5 }}>
-                Financial Statement &amp; Outflow Intelligence Report
-              </Typography>
-            </Box>
-            <Box sx={{ textAlign: 'right' }}>
-              <Typography sx={{ fontSize: '9pt', color: '#64748B' }}>
-                <strong>Generated:</strong> {new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
-              </Typography>
-              <Typography sx={{ fontSize: '9pt', color: '#64748B' }}>
-                <strong>Scope:</strong> {selectedGroup === 'personal' ? 'Personal Expenses' : (groups.find(g => g.id === selectedGroup)?.name || 'Group Expenses')}
-              </Typography>
-              <Typography sx={{ fontSize: '9pt', color: '#64748B' }}>
-                <strong>Period:</strong> {dateFrom} to {dateTo}
-              </Typography>
-            </Box>
-          </Box>
-        </Box>
+      <div id="print-report-container" className="space-y-4 sm:space-y-5">
+        {/* Print-Only Statement Header */}
+        <div className="hidden print:block border-b-2 border-slate-300 pb-4 mb-4 text-slate-900">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900">Owino</h1>
+              <p className="text-xs font-medium text-slate-600 mt-0.5">
+                Financial Statement &amp; Outflow Ledger
+              </p>
+            </div>
+            <div className="text-right text-xs text-slate-600 space-y-0.5">
+              <div>
+                <strong className="text-slate-900">Generated:</strong> {printDateLabel || 'Today'}
+              </div>
+              <div>
+                <strong className="text-slate-900">Scope:</strong> {selectedGroupName}
+              </div>
+              <div>
+                <strong className="text-slate-900">Period:</strong>{' '}
+                {dateFrom || 'Start'} to {dateTo || 'Present'}
+              </div>
+            </div>
+          </div>
+        </div>
 
-        {/* Header - Compact Spacing & Structured Layout (Hidden on Print) */}
-        <Box
-          className="no-print"
-          sx={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            mb: 1.5,
-            flexWrap: 'wrap',
-            gap: 1.5,
-            '@media print': { display: 'none !important' },
-          }}
-        >
-          <Box>
-            <Typography fontWeight={700} sx={{ fontSize: { xs: '1.2rem', sm: '1.45rem', md: '1.65rem' }, letterSpacing: '-0.02em', color: 'text.primary' }}>
-              Reports
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.78rem', sm: '0.875rem' } }}>
-              Comprehensive outflow analytics, category distribution, and financial statements
-            </Typography>
-          </Box>
-          <Stack direction="row" spacing={1} sx={{ width: { xs: '100%', sm: 'auto' } }}>
-            <Button
-              variant="outlined"
-              size="small"
-              startIcon={<Print sx={{ fontSize: 18 }} />}
-              onClick={handlePrint}
-              sx={{
-                flex: { xs: 1, sm: 'initial' },
-                borderRadius: 2, px: 2, py: 0.75, fontWeight: 600, textTransform: 'none',
-                borderColor: theme.palette.divider,
-                color: 'text.primary',
-                '&:hover': { bgcolor: isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.06)' },
-              }}
-            >
-              Print Report
-            </Button>
-            <Button
-              variant="contained"
-              size="small"
-              startIcon={<FileDownload sx={{ fontSize: 18 }} />}
-              onClick={handleDownloadCsv}
-              disabled={downloading}
-              sx={{
-                flex: { xs: 1, sm: 'initial' },
-                borderRadius: 2, px: 2.5, py: 0.75, fontWeight: 700,
-                bgcolor: isLight ? '#059669' : '#10B981', color: '#ffffff', textTransform: 'none',
-                boxShadow: '0 4px 14px rgba(16,185,129,0.3)',
-                '&:hover': { bgcolor: isLight ? '#047857' : '#059669' },
-              }}
-            >
-              {downloading ? 'Downloading...' : 'Export CSV'}
-            </Button>
-          </Stack>
-        </Box>
-
-        {/* Filters Card - Tight, clean, with instant presets (Hidden on Print) */}
-        <Card
-          className="glass-secondary no-print"
-          sx={{
-            borderRadius: 2.75,
-            mb: 1.5,
-            border: `1px solid ${theme.palette.divider}`,
-            '@media print': { display: 'none !important' },
-          }}
-        >
-          <CardContent sx={{ p: { xs: 1.75, sm: 2 }, '&:last-child': { pb: { xs: 1.75, sm: 2 } } }}>
-            {/* Quick Range Presets */}
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5, flexWrap: 'wrap', justifyContent: { xs: 'flex-start', sm: 'center' } }}>
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, mr: 0.5, fontSize: '0.72rem' }}>
-                QUICK PERIOD:
-              </Typography>
-              {[
-                { label: 'All Time (Full History)', id: 'allTime' as const },
-                { label: 'Last 30 Days', id: 'last30' as const },
-                { label: 'This Month', id: 'thisMonth' as const },
-                { label: 'Last Month', id: 'lastMonth' as const },
-                { label: 'This Year', id: 'thisYear' as const },
-              ].map((p) => (
-                <Chip
-                  key={p.id}
-                  label={p.label}
-                  size="small"
-                  onClick={() => handleApplyPreset(p.id)}
-                  sx={{
-                    fontSize: '0.72rem',
-                    fontWeight: 600,
-                    height: 24,
-                    cursor: 'pointer',
-                    bgcolor: isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.05)',
-                    border: `1px solid ${theme.palette.divider}`,
-                    '&:hover': {
-                      bgcolor: isLight ? 'rgba(5, 150, 105, 0.1)' : 'rgba(16, 185, 129, 0.14)',
-                      borderColor: isLight ? '#059669' : '#10B981',
-                    },
-                  }}
+        {/* Interactive Header */}
+        <div className="no-print print:hidden">
+          <PageHeader
+            title="Reports"
+            subtitle="Itemized statements, category breakdown, and CSV exports"
+            controls={
+              <SegmentedControl
+                options={PERIOD_OPTIONS}
+                value={periodControlValue}
+                onChange={handlePresetChange}
+                size="sm"
+                aria-label="Report period selector"
+              />
+            }
+            actions={
+              <>
+                <HeaderActionButton
+                  icon={Printer}
+                  label="Print Report"
+                  variant="secondary"
+                  hideLabelOnMobile
+                  onClick={handlePrint}
                 />
-              ))}
-            </Box>
+                <HeaderActionButton
+                  icon={Download}
+                  label={downloading ? 'Exporting...' : 'Export CSV'}
+                  variant="primary"
+                  hideLabelOnMobile
+                  disabled={downloading}
+                  onClick={() => void handleDownloadCsv()}
+                />
+              </>
+            }
+          />
+        </div>
 
-            <Grid container spacing={1.5} sx={{ alignItems: 'center' }}>
-              <Grid size={{ xs: 12, sm: 4 }}>
-                <TextField
-                  fullWidth select label="Scope / Account" value={selectedGroup}
-                  onChange={(e) => setSelectedGroup(e.target.value)}
-                  size="small"
-                >
-                  <MenuItem value="personal">Personal Expenses</MenuItem>
-                  {groups.map((g) => (
-                    <MenuItem key={g.id} value={g.id}>👥 {g.name}</MenuItem>
-                  ))}
-                </TextField>
-              </Grid>
-              <Grid size={{ xs: 6, sm: 3 }}>
-                <TextField
-                  fullWidth label="From Date" type="date" size="small"
+        {/* Pure Obsidian Filter Strip */}
+        <Card className="p-3.5 sm:p-4 no-print print:hidden">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-end">
+            <div className="lg:col-span-3 space-y-1">
+              <label
+                htmlFor="report-group-select"
+                className="block text-[11px] font-medium uppercase tracking-[0.06em] text-[#71717A]"
+              >
+                Scope / Group
+              </label>
+              <select
+                id="report-group-select"
+                value={selectedGroup}
+                onChange={(e) => {
+                  setSelectedGroup(e.target.value);
+                  setReportPage(1);
+                }}
+                className="h-10 w-full rounded-xl bg-[#141418] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3 text-xs sm:text-[13px] text-[#F5F5F7] transition-colors"
+              >
+                <option value="personal">Personal Expenses</option>
+                {groups.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="lg:col-span-3 space-y-1">
+              <label
+                htmlFor="report-category-select"
+                className="block text-[11px] font-medium uppercase tracking-[0.06em] text-[#71717A]"
+              >
+                Category
+              </label>
+              <select
+                id="report-category-select"
+                value={selectedCategory}
+                onChange={(e) => {
+                  setSelectedCategory(e.target.value);
+                  setReportPage(1);
+                }}
+                className="h-10 w-full rounded-xl bg-[#141418] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3 text-xs sm:text-[13px] text-[#F5F5F7] transition-colors"
+              >
+                {CATEGORY_OPTIONS.map((c) => (
+                  <option key={c.value} value={c.value}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="lg:col-span-2 space-y-1">
+              <label
+                htmlFor="report-date-from"
+                className="block text-[11px] font-medium uppercase tracking-[0.06em] text-[#71717A]"
+              >
+                From Date
+              </label>
+              <div className="relative">
+                <input
+                  id="report-date-from"
+                  type="date"
                   value={dateFrom}
-                  onChange={(e) => setDateFrom(e.target.value)}
-                  slotProps={{
-                    inputLabel: { shrink: true, sx: { color: isLight ? undefined : '#94A3B8' } },
-                    htmlInput: {
-                      sx: {
-                        color: isLight ? '#0F172A' : '#F8FAFC !important',
-                        colorScheme: isLight ? 'light' : 'dark',
-                      },
-                    },
+                  onChange={(e) => {
+                    setDateFrom(e.target.value);
+                    setPeriodPreset('custom');
+                    setReportPage(1);
                   }}
-                  sx={{
-                    colorScheme: isLight ? 'light' : 'dark',
-                    '& .MuiInputBase-input': {
-                      color: isLight ? '#0F172A' : '#F8FAFC !important',
-                    },
-                    '& input[type="date"]::-webkit-calendar-picker-indicator': {
-                      filter: isLight ? 'none' : 'invert(1) brightness(2) !important',
-                      cursor: 'pointer',
-                      opacity: 1,
-                    },
-                  }}
+                  className="h-10 w-full rounded-xl bg-[#141418] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3 text-xs sm:text-[13px] text-[#F5F5F7] tabular-nums transition-colors"
                 />
-              </Grid>
-              <Grid size={{ xs: 6, sm: 3 }}>
-                <TextField
-                  fullWidth label="To Date" type="date" size="small"
+              </div>
+            </div>
+
+            <div className="lg:col-span-2 space-y-1">
+              <label
+                htmlFor="report-date-to"
+                className="block text-[11px] font-medium uppercase tracking-[0.06em] text-[#71717A]"
+              >
+                To Date
+              </label>
+              <div className="relative">
+                <input
+                  id="report-date-to"
+                  type="date"
                   value={dateTo}
-                  onChange={(e) => setDateTo(e.target.value)}
-                  slotProps={{
-                    inputLabel: { shrink: true, sx: { color: isLight ? undefined : '#94A3B8' } },
-                    htmlInput: {
-                      sx: {
-                        color: isLight ? '#0F172A' : '#F8FAFC !important',
-                        colorScheme: isLight ? 'light' : 'dark',
-                      },
-                    },
+                  onChange={(e) => {
+                    setDateTo(e.target.value);
+                    setPeriodPreset('custom');
+                    setReportPage(1);
                   }}
-                  sx={{
-                    colorScheme: isLight ? 'light' : 'dark',
-                    '& .MuiInputBase-input': {
-                      color: isLight ? '#0F172A' : '#F8FAFC !important',
-                    },
-                    '& input[type="date"]::-webkit-calendar-picker-indicator': {
-                      filter: isLight ? 'none' : 'invert(1) brightness(2) !important',
-                      cursor: 'pointer',
-                      opacity: 1,
-                    },
-                  }}
+                  className="h-10 w-full rounded-xl bg-[#141418] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3 text-xs sm:text-[13px] text-[#F5F5F7] tabular-nums transition-colors"
                 />
-              </Grid>
-              <Grid size={{ xs: 12, sm: 2 }}>
+              </div>
+            </div>
+
+            <div className="sm:col-span-2 lg:col-span-2 flex items-center gap-2">
+              {hasCustomFilters ? (
                 <Button
-                  fullWidth variant="outlined" onClick={fetchReport}
-                  startIcon={<Assessment />}
-                  sx={{
-                    height: 40,
-                    borderRadius: 2, textTransform: 'none', fontWeight: 700,
-                    borderColor: isLight ? '#059669' : '#10B981',
-                    color: isLight ? '#059669' : '#34D399',
-                    '&:hover': {
-                      borderColor: isLight ? '#047857' : '#34D399',
-                      bgcolor: alpha(isLight ? '#059669' : '#10B981', 0.1),
-                    },
-                  }}
+                  variant="secondary"
+                  size="md"
+                  onClick={handleResetFilters}
+                  className="w-full h-10"
                 >
-                  Generate
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>Reset</span>
                 </Button>
-              </Grid>
-            </Grid>
-          </CardContent>
+              ) : (
+                <div className="h-10 w-full rounded-xl bg-[#0A0A0D] border border-white/[0.07] px-3 flex items-center justify-center gap-1.5 text-xs text-[#A1A1AA]">
+                  <Calendar className="h-3.5 w-3.5 text-[#34D399] shrink-0" />
+                  <span className="truncate tabular-nums">
+                    {analytics.diffDays}d window
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
         </Card>
 
-        {loading ? (
-          <Grid container spacing={1.5}>
-            {[1, 2, 3, 4].map((i) => (
-              <Grid size={{ xs: 12, sm: 6, md: 3 }} key={i}>
-                <Card
-                  className="glass-secondary"
-                  sx={{
-                    borderRadius: 2.75,
-                    p: 2,
-                    border: `1px solid ${isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.07)'}`,
-                  }}
-                >
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                    <Skeleton variant="rounded" width={38} height={38} sx={{ borderRadius: 2 }} animation="wave" />
-                    <Box sx={{ flex: 1 }}>
-                      <Skeleton width="65%" height={16} animation="wave" />
-                      <Skeleton width="85%" height={26} sx={{ mt: 0.5 }} animation="wave" />
-                    </Box>
-                  </Box>
-                </Card>
-              </Grid>
-            ))}
-          </Grid>
-        ) : report && analytics ? (
+        {reportQuery.isError ? (
+          <ErrorState
+            title="Unable to load report statement"
+            message="We couldn't fetch your financial ledger for this period. Please try again."
+            onRetry={() => void reportQuery.refetch()}
+            retrying={reportQuery.isRefetching}
+          />
+        ) : filteredExpensesList.length === 0 ? (
           <>
-            {/* Meaningful Intelligence Stat Cards: Red for Outflow, Amber for Burn, etc. */}
-            <Grid container spacing={1.5} sx={{ mb: 1.5 }}>
-              {/* Stat 1: Total Outflow (RED / ROSE because money is going out!) */}
-              <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-                <Card
-                  className="glass-secondary"
-                  sx={{
-                    borderRadius: 2.75, border: `1px solid ${theme.palette.divider}`,
-                    boxShadow: isLight ? '0 2px 8px rgba(0,0,0,0.03)' : '0 4px 16px rgba(0,0,0,0.3)',
-                  }}
-                >
-                  <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-                      <Box sx={{
-                        width: 38, height: 38, borderRadius: 2, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        bgcolor: alpha('#EF4444', 0.12), color: '#EF4444',
-                      }}>
-                        <ArrowDownward sx={{ fontSize: 20 }} />
-                      </Box>
-                      <Box sx={{ minWidth: 0, flex: 1 }}>
-                        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 650, fontSize: '0.68rem', letterSpacing: '0.02em', display: 'block' }}>
-                          TOTAL OUTFLOW ({summary.totalExpenses} {summary.totalExpenses === 1 ? 'BILL' : 'BILLS'})
-                        </Typography>
-                        <Typography variant="h6" fontWeight={800} sx={{ lineHeight: 1.2, fontSize: '1.18rem', color: isLight ? '#DC2626' : '#F87171' }}>
-                          -{formatCurrency(summary.totalAmount)}
-                        </Typography>
-                      </Box>
-                    </Box>
-                  </CardContent>
-                </Card>
-              </Grid>
-
-              {/* Stat 2: Daily Burn Rate */}
-              <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-                <Card
-                  className="glass-secondary"
-                  sx={{
-                    borderRadius: 2.75, border: `1px solid ${theme.palette.divider}`,
-                    boxShadow: isLight ? '0 2px 8px rgba(0,0,0,0.03)' : '0 4px 16px rgba(0,0,0,0.3)',
-                  }}
-                >
-                  <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-                      <Box sx={{
-                        width: 38, height: 38, borderRadius: 2, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        bgcolor: alpha('#F59E0B', 0.12), color: '#F59E0B',
-                      }}>
-                        <LocalFireDepartment sx={{ fontSize: 20 }} />
-                      </Box>
-                      <Box sx={{ minWidth: 0, flex: 1 }}>
-                        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 650, fontSize: '0.68rem', letterSpacing: '0.02em', display: 'block' }}>
-                          DAILY BURN RATE ({analytics.diffDays}D)
-                        </Typography>
-                        <Typography variant="h6" fontWeight={800} sx={{ lineHeight: 1.2, fontSize: '1.18rem' }}>
-                          {formatCurrency(analytics.dailyBurnRate)}/day
-                        </Typography>
-                      </Box>
-                    </Box>
-                  </CardContent>
-                </Card>
-              </Grid>
-
-              {/* Stat 3: Average Per Transaction */}
-              <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-                <Card
-                  className="glass-secondary"
-                  sx={{
-                    borderRadius: 2.75, border: `1px solid ${theme.palette.divider}`,
-                    boxShadow: isLight ? '0 2px 8px rgba(0,0,0,0.03)' : '0 4px 16px rgba(0,0,0,0.3)',
-                  }}
-                >
-                  <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-                      <Box sx={{
-                        width: 38, height: 38, borderRadius: 2, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        bgcolor: alpha('#3B82F6', 0.12), color: '#3B82F6',
-                      }}>
-                        <BarChart sx={{ fontSize: 20 }} />
-                      </Box>
-                      <Box sx={{ minWidth: 0, flex: 1 }}>
-                        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 650, fontSize: '0.68rem', letterSpacing: '0.02em', display: 'block' }}>
-                          AVG PER EXPENSE
-                        </Typography>
-                        <Typography variant="h6" fontWeight={800} sx={{ lineHeight: 1.2, fontSize: '1.18rem' }}>
-                          {formatCurrency(summary.averagePerExpense)}
-                        </Typography>
-                      </Box>
-                    </Box>
-                  </CardContent>
-                </Card>
-              </Grid>
-
-              {/* Stat 4: Largest Single Expense */}
-              <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-                <Card
-                  className="glass-secondary"
-                  sx={{
-                    borderRadius: 2.75, border: `1px solid ${theme.palette.divider}`,
-                    boxShadow: isLight ? '0 2px 8px rgba(0,0,0,0.03)' : '0 4px 16px rgba(0,0,0,0.3)',
-                  }}
-                >
-                  <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-                      <Box sx={{
-                        width: 38, height: 38, borderRadius: 2, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        bgcolor: alpha('#8B5CF6', 0.12), color: '#8B5CF6',
-                      }}>
-                        <TrendingDown sx={{ fontSize: 20 }} />
-                      </Box>
-                      <Box sx={{ minWidth: 0, flex: 1 }}>
-                        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 650, fontSize: '0.68rem', letterSpacing: '0.02em', display: 'block' }}>
-                          LARGEST SINGLE BILL
-                        </Typography>
-                        <Typography noWrap variant="h6" fontWeight={800} sx={{ lineHeight: 1.2, fontSize: '1.18rem', textOverflow: 'ellipsis', overflow: 'hidden' }}>
-                          {analytics.largest ? formatCurrency(Number(analytics.largest.amount)) : 'None'}
-                        </Typography>
-                      </Box>
-                    </Box>
-                  </CardContent>
-                </Card>
-              </Grid>
-            </Grid>
-
-            {/* Category Distribution Breakdown */}
-            <Card
-              className="glass-secondary glass-specular-top"
-              sx={{
-                borderRadius: 2.75,
-                mb: 1.5,
-                boxShadow: isLight ? '0 4px 16px rgba(0,0,0,0.03)' : '0 12px 30px rgba(0,0,0,0.35)',
-              }}
-            >
-              <CardContent sx={{ p: { xs: 2, sm: 2.25 } }}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.75 }}>
-                  <Box>
-                    <Typography variant="subtitle1" fontWeight={800} sx={{ letterSpacing: '-0.01em' }}>Category Distribution</Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      Ranked breakdown of spend across {categoryEntries.length} active {categoryEntries.length === 1 ? 'category' : 'categories'}
-                    </Typography>
-                  </Box>
-                  {analytics.topCategoryName && (
-                    <Chip
-                      size="small"
-                      label={`Top: ${analytics.topCategoryName.toLowerCase()} (${analytics.topCategoryPct.toFixed(1)}%)`}
-                      sx={{
-                        fontSize: '0.72rem',
-                        fontWeight: 650,
-                        textTransform: 'capitalize',
-                        bgcolor: isLight ? 'rgba(5, 150, 105, 0.1)' : 'rgba(52, 211, 153, 0.12)',
-                        color: isLight ? '#059669' : '#34D399',
-                        border: `1px solid ${isLight ? 'rgba(5, 150, 105, 0.25)' : 'rgba(52, 211, 153, 0.25)'}`,
-                      }}
-                    />
-                  )}
-                </Box>
-
-                <Grid container spacing={1.5}>
-                  {categoryEntries.map(([cat, amt]) => {
-                    const amount = amt as number;
-                    const pct = summary.totalAmount > 0 ? (amount / summary.totalAmount) * 100 : 0;
-                    const scale = getCategoryColorScale(pct);
-
-                    return (
-                      <Grid size={{ xs: 12, sm: 6, md: 4 }} key={cat}>
-                        <Box
-                          sx={{
-                            p: 1.5,
-                            borderRadius: 2.25,
-                            bgcolor: isLight ? 'rgba(0,0,0,0.02)' : 'rgba(255,255,255,0.03)',
-                            border: `1px solid ${isLight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.08)'}`,
-                            transition: 'all 0.2s ease',
-                            '&:hover': {
-                              borderColor: scale.color,
-                              bgcolor: isLight ? 'rgba(0,0,0,0.035)' : 'rgba(255,255,255,0.05)',
-                            },
-                          }}
-                        >
-                          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.75 }}>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                              <CategoryIcon category={cat} size={16} />
-                              <Typography variant="body2" fontWeight={700} sx={{ textTransform: 'capitalize' }}>
-                                {cat.toLowerCase()}
-                              </Typography>
-                            </Box>
-                            {/* Category outflow amount */}
-                            <Typography variant="body2" fontWeight={750} sx={{ color: isLight ? '#DC2626' : '#F87171' }}>
-                              -{formatCurrency(amount)}
-                            </Typography>
-                          </Box>
-
-                          {/* Dynamic Color / Gradient Progress Bar */}
-                          <LinearProgress
-                            variant="determinate"
-                            value={maxCategoryAmount > 0 ? (amount / maxCategoryAmount) * 100 : 0}
-                            sx={{
-                              height: 6,
-                              borderRadius: 3,
-                              bgcolor: isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.08)',
-                              '& .MuiLinearProgress-bar': {
-                                borderRadius: 3,
-                                background: scale.gradient,
-                                boxShadow: `0 0 8px ${alpha(scale.color, 0.35)}`,
-                              },
-                            }}
-                          />
-
-                          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 0.6 }}>
-                            <Typography variant="caption" sx={{ fontSize: '0.66rem', color: scale.badgeText, fontWeight: 700 }}>
-                              {scale.status}
-                            </Typography>
-                            <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.68rem', fontWeight: 600 }}>
-                              {pct.toFixed(1)}% of total outflow
-                            </Typography>
-                          </Box>
-                        </Box>
-                      </Grid>
-                    );
-                  })}
-                </Grid>
-              </CardContent>
-            </Card>
-
-            {/* Expense Details Ledger - Red Outflow Amounts & Split Details */}
-            <Card
-              className="glass-secondary glass-specular-top"
-              sx={{
-                borderRadius: 2.75,
-                boxShadow: isLight ? '0 4px 16px rgba(0,0,0,0.03)' : '0 12px 30px rgba(0,0,0,0.35)',
-                overflow: 'hidden',
-              }}
-            >
-              <CardContent sx={{ p: { xs: 1.75, sm: 2 } }}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5, flexWrap: 'wrap', gap: 1 }}>
-                  <Box>
-                    <Typography variant="subtitle1" fontWeight={800} sx={{ letterSpacing: '-0.01em' }}>Expense Outflow Ledger</Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      Granular transaction ledger itemizing money spent across selected period
-                    </Typography>
-                  </Box>
-                  <Chip
-                    label={`${expensesList.length} total entries`}
-                    size="small"
-                    sx={{
-                      fontSize: '0.72rem',
-                      fontWeight: 700,
-                      bgcolor: isLight ? 'rgba(0, 0, 0, 0.04)' : 'rgba(255, 255, 255, 0.06)',
-                      border: `1px solid ${theme.palette.divider}`,
-                    }}
-                  />
-                </Box>
-
-                <TableContainer component={Paper} elevation={0} sx={{ bgcolor: 'transparent', width: '100%' }}>
-                  <Table size="small">
-                    <TableHead>
-                      <TableRow sx={{ bgcolor: isLight ? 'rgba(0,0,0,0.03)' : 'rgba(255,255,255,0.03)' }}>
-                        <TableCell sx={{ fontWeight: 750, fontSize: '0.76rem', py: 1 }}>Date</TableCell>
-                        <TableCell sx={{ fontWeight: 750, fontSize: '0.76rem', py: 1 }}>Description</TableCell>
-                        <TableCell sx={{ fontWeight: 750, fontSize: '0.76rem', py: 1 }}>Category</TableCell>
-                        <TableCell sx={{ fontWeight: 750, fontSize: '0.76rem', py: 1, display: { xs: 'none', md: 'table-cell' } }}>Scope / Group</TableCell>
-                        <TableCell sx={{ fontWeight: 750, fontSize: '0.76rem', py: 1, display: { xs: 'none', sm: 'table-cell' } }}>Paid By</TableCell>
-                        <TableCell align="right" sx={{ fontWeight: 750, fontSize: '0.76rem', py: 1 }}>Outflow Amount</TableCell>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {paginatedExpenses.map((exp: any, idx: number) => {
-                        const userShare = Number(exp.userShare ?? exp.amount);
-                        const totalBill = Number(exp.totalBill ?? exp.amount);
-                        const isSplitExpense = (exp.isSplit || (exp.shares && exp.shares.length > 1) || (exp.group && exp.group !== 'Personal')) && totalBill > userShare;
-                        const displayAmount = (exp.userShare !== undefined && Number(exp.userShare) > 0) ? Number(exp.userShare) : Number(exp.amount);
-
-                        return (
-                          <TableRow key={exp.id || idx} hover sx={{ '&:last-child td, &:last-child th': { border: 0 } }}>
-                            <TableCell sx={{ fontSize: '0.82rem', fontWeight: 550, color: 'text.secondary', py: 1 }}>
-                              {new Date(exp.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
-                            </TableCell>
-                            <TableCell sx={{ fontSize: '0.84rem', fontWeight: 650, color: 'text.primary', py: 1 }}>
-                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
-                                <span>{exp.description}</span>
-                                {isSplitExpense && (
-                                  <Chip
-                                    label="Split"
-                                    size="small"
-                                    sx={{
-                                      height: 18,
-                                      fontSize: '0.62rem',
-                                      fontWeight: 700,
-                                      bgcolor: isLight ? 'rgba(59, 130, 246, 0.08)' : 'rgba(59, 130, 246, 0.15)',
-                                      color: isLight ? '#1D4ED8' : '#93C5FD',
-                                      border: `1px solid ${isLight ? 'rgba(59, 130, 246, 0.2)' : 'rgba(59, 130, 246, 0.3)'}`,
-                                    }}
-                                  />
-                                )}
-                              </Box>
-                            </TableCell>
-                            <TableCell sx={{ fontSize: '0.82rem', py: 1 }}>
-                              <Chip
-                                size="small"
-                                icon={<CategoryIcon category={exp.category} size={13} />}
-                                label={exp.category?.toLowerCase()}
-                                sx={{
-                                  fontSize: '0.7rem',
-                                  fontWeight: 600,
-                                  height: 22,
-                                  textTransform: 'capitalize',
-                                  bgcolor: isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.06)',
-                                  '& .MuiChip-icon': { ml: 0.75, mr: -0.25 },
-                                }}
-                              />
-                            </TableCell>
-                            <TableCell sx={{ fontSize: '0.82rem', color: 'text.secondary', display: { xs: 'none', md: 'table-cell' }, py: 1 }}>
-                              {exp.group || 'Personal'}
-                            </TableCell>
-                            <TableCell sx={{ fontSize: '0.82rem', fontWeight: 550, display: { xs: 'none', sm: 'table-cell' }, py: 1 }}>
-                              {exp.paidBy}
-                            </TableCell>
-                            {/* OUTFLOW AMOUNT IN RED/CRIMSON - reflects user's actual share */}
-                            <TableCell
-                              align="right"
-                              sx={{
-                                py: 1,
-                                fontVariantNumeric: 'tabular-nums',
-                              }}
-                            >
-                              <Typography
-                                variant="body2"
-                                sx={{
-                                  fontSize: '0.88rem',
-                                  fontWeight: 750,
-                                  color: isLight ? '#DC2626' : '#F87171',
-                                  lineHeight: 1.2,
-                                }}
-                              >
-                                -{formatCurrency(displayAmount)}
-                              </Typography>
-                              {isSplitExpense && (
-                                <Typography
-                                  variant="caption"
-                                  sx={{
-                                    display: 'block',
-                                    fontSize: '0.66rem',
-                                    color: 'text.secondary',
-                                    mt: 0.25,
-                                  }}
-                                >
-                                  Your share · Total {formatCurrency(totalBill)}
-                                </Typography>
-                              )}
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
-                </TableContainer>
-
-                {/* Interactive Table Pagination Controls */}
-                {expensesList.length > 0 && (
-                  <Box
-                    sx={{
-                      p: 2,
-                      borderTop: `1px solid ${theme.palette.divider}`,
-                      display: 'flex',
-                      flexDirection: { xs: 'column', sm: 'row' },
-                      alignItems: { xs: 'stretch', sm: 'center' },
-                      justifyContent: 'space-between',
-                      gap: 1.5,
-                      '@media print': { display: 'none !important' },
-                    }}
-                  >
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
-                      <Typography variant="caption" color="text.secondary" fontWeight={650}>
-                        Rows per page:
-                      </Typography>
-                      <TextField
-                        select
-                        size="small"
-                        value={rowsPerPage}
-                        onChange={(e) => {
-                          const val = e.target.value === 'all' ? 'all' : parseInt(e.target.value);
-                          setRowsPerPage(val as any);
-                          setReportPage(1);
-                        }}
-                        sx={{ width: 88, '& .MuiInputBase-input': { py: 0.45, fontSize: '0.78rem' } }}
-                      >
-                        <MenuItem value={25}>25</MenuItem>
-                        <MenuItem value={50}>50</MenuItem>
-                        <MenuItem value={100}>100</MenuItem>
-                        <MenuItem value={250}>250</MenuItem>
-                        <MenuItem value="all">All ({expensesList.length})</MenuItem>
-                      </TextField>
-
-                      <Typography variant="caption" color="text.secondary" fontWeight={600}>
-                        Showing {rowsPerPage === 'all' ? 1 : (reportPage - 1) * (rowsPerPage as number) + 1} -{' '}
-                        {rowsPerPage === 'all' ? expensesList.length : Math.min(reportPage * (rowsPerPage as number), expensesList.length)} of {expensesList.length}
-                      </Typography>
-                    </Box>
-
-                    {rowsPerPage !== 'all' && totalPages > 1 && (
-                      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: { xs: 'center', sm: 'flex-end' } }}>
-                        <Button
-                          size="small"
-                          variant="outlined"
-                          disabled={reportPage <= 1}
-                          onClick={() => setReportPage((p) => Math.max(1, p - 1))}
-                          sx={{ textTransform: 'none', borderRadius: 2, fontSize: '0.75rem', py: 0.4 }}
-                        >
-                          Previous
-                        </Button>
-                        <Typography variant="caption" sx={{ px: 1, fontWeight: 700 }}>
-                          Page {reportPage} of {totalPages}
-                        </Typography>
-                        <Button
-                          size="small"
-                          variant="outlined"
-                          disabled={reportPage >= totalPages}
-                          onClick={() => setReportPage((p) => Math.min(totalPages, p + 1))}
-                          sx={{ textTransform: 'none', borderRadius: 2, fontSize: '0.75rem', py: 0.4 }}
-                        >
-                          Next
-                        </Button>
-                      </Stack>
-                    )}
-                  </Box>
-                )}
-              </CardContent>
-            </Card>
+            <StatStrip
+              columns={3}
+              items={[
+                {
+                  label: 'Total Spend',
+                  value: formatINR(0),
+                  tone: 'default',
+                  hint: `${selectedGroupName} · ${analytics.diffDays}d window`,
+                },
+                {
+                  label: 'Group Settlements',
+                  value: formatINR(settlementMetrics.confirmedTotal),
+                  tone: settlementMetrics.confirmedCount > 0 ? 'emerald' : 'muted',
+                  icon: <Handshake className="h-3.5 w-3.5 text-[#34D399]" />,
+                  hint: `${settlementMetrics.confirmedCount} confirmed ${settlementMetrics.confirmedCount === 1 ? 'payout' : 'payouts'}`,
+                },
+                {
+                  label: 'Bill Count',
+                  value: 0,
+                  tone: 'muted',
+                  icon: <Receipt className="h-3.5 w-3.5" />,
+                  hint: 'No matching entries',
+                },
+              ]}
+            />
+            <EmptyState
+              icon={FileSpreadsheet}
+              title={
+                hasCustomFilters
+                  ? 'No ledger entries match these filters'
+                  : 'No expenses in this period'
+              }
+              description={
+                hasCustomFilters
+                  ? 'Try expanding the date window, switching to All categories, or changing the selected group.'
+                  : 'Log a personal or shared expense to generate itemized category breakdowns and printable statements.'
+              }
+              actionLabel={hasCustomFilters ? 'Reset Filters' : 'Add Expense'}
+              onAction={hasCustomFilters ? handleResetFilters : undefined}
+              actionHref={hasCustomFilters ? undefined : routes.expenseNew}
+              secondaryLabel={hasCustomFilters ? 'View All Time' : undefined}
+              onSecondaryAction={
+                hasCustomFilters ? () => handlePresetChange('allTime') : undefined
+              }
+            />
           </>
         ) : (
-          <Card className="glass-secondary" sx={{ borderRadius: 2.75 }}>
-            <CardContent sx={{ textAlign: 'center', py: 5 }}>
-              <TableChart sx={{ fontSize: 52, color: 'text.secondary', opacity: 0.3, mb: 1.5 }} />
-              <Typography variant="h6" fontWeight={700} color="text.secondary">No report data generated</Typography>
-              <Typography variant="body2" color="text.secondary">Select an account scope and date range to view complete outflow analytics</Typography>
-            </CardContent>
-          </Card>
+          <>
+            {/* 3-Column StatStrip */}
+            <StatStrip
+              columns={3}
+              items={[
+                {
+                  label: 'Total Spend',
+                  value: formatINR(summary.totalAmount),
+                  tone: 'rose',
+                  hint: `${formatINR(analytics.dailyBurnRate)}/day · ${analytics.diffDays}d window`,
+                },
+                {
+                  label: 'Group Settlements',
+                  value: formatINR(settlementMetrics.confirmedTotal),
+                  tone: settlementMetrics.confirmedCount > 0 ? 'emerald' : 'default',
+                  highlight: settlementMetrics.confirmedCount > 0,
+                  icon: <Handshake className="h-3.5 w-3.5 text-[#34D399]" />,
+                  hint: `${settlementMetrics.confirmedCount} confirmed ${settlementMetrics.confirmedCount === 1 ? 'payout' : 'payouts'}`,
+                },
+                {
+                  label: 'Bill Count',
+                  value: summary.totalExpenses,
+                  tone: 'indigo',
+                  icon: <Receipt className="h-3.5 w-3.5 text-[#818CF8]" />,
+                  hint: `Avg ${formatINR(summary.averagePerExpense)} per bill`,
+                },
+              ]}
+            />
+
+            {/* Category Distribution Breakdown */}
+            {categoryEntries.length > 0 ? (
+              <Card>
+                <CardHeader className="pb-3 flex-row items-center justify-between gap-2 space-y-0">
+                  <div>
+                    <CardTitle>Category Distribution</CardTitle>
+                    <CardDescription className="mt-0.5">
+                      Spend across {categoryEntries.length} active{' '}
+                      {categoryEntries.length === 1 ? 'category' : 'categories'}
+                    </CardDescription>
+                  </div>
+                  {categoryEntries[0] ? (
+                    <Badge variant="emerald" className="tabular-nums">
+                      Top: {categoryEntries[0].label} ({categoryEntries[0].pct.toFixed(0)}%)
+                    </Badge>
+                  ) : null}
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {categoryEntries.map((entry) => {
+                      const barWidth =
+                        maxCategoryAmount > 0
+                          ? Math.max(6, Math.round((entry.amount / maxCategoryAmount) * 100))
+                          : 0;
+                      return (
+                        <div
+                          key={entry.category}
+                          className="rounded-xl bg-[#141418] border border-white/[0.08] p-3.5 space-y-2.5"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span
+                                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/[0.10] bg-white/[0.04]"
+                                style={{ color: entry.color }}
+                              >
+                                <CategoryIcon category={entry.category} size={14} />
+                              </span>
+                              <span className="text-xs font-semibold text-[#F5F5F7] truncate">
+                                {entry.label}
+                              </span>
+                            </div>
+                            <span className="text-xs font-bold text-[#F5F5F7] tabular-nums shrink-0">
+                              {formatINR(entry.amount)}
+                            </span>
+                          </div>
+
+                          <div className="w-full h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
+                            <div
+                              className="h-full rounded-full transition-all duration-500"
+                              style={{
+                                width: `${barWidth}%`,
+                                backgroundColor: entry.color,
+                              }}
+                            />
+                          </div>
+
+                          <div className="flex items-center justify-between text-[11px] text-[#71717A] tabular-nums">
+                            <span>{entry.pct.toFixed(1)}% of total</span>
+                            <span>
+                              {
+                                filteredExpensesList.filter(
+                                  (e) =>
+                                    (e.category || 'GENERAL').toUpperCase() ===
+                                    entry.category,
+                                ).length
+                              }{' '}
+                              bills
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </CardContent>
+              </Card>
+            ) : null}
+
+            {/* Ledger Section: Desktop Table + Mobile Spending-Style ListRows */}
+            <Card className="overflow-hidden">
+              <CardHeader className="pb-3 flex-row items-center justify-between gap-2 space-y-0">
+                <div>
+                  <CardTitle>Expense Ledger</CardTitle>
+                  <CardDescription className="mt-0.5">
+                    Showing {paginatedExpenses.length} of {filteredExpensesList.length} matching{' '}
+                    {filteredExpensesList.length === 1 ? 'entry' : 'entries'}
+                  </CardDescription>
+                </div>
+                <Badge variant="secondary" className="tabular-nums">
+                  {selectedGroupName}
+                </Badge>
+              </CardHeader>
+
+              {/* Mobile Spending-Style ListRow Cards */}
+              <div className="md:hidden print:hidden divide-y divide-white/[0.07] border-t border-white/[0.07]">
+                {paginatedExpenses.map((exp, idx) => {
+                  const userShare = Number(exp.userShare ?? exp.amount ?? 0);
+                  const totalBill = Number(exp.totalBill ?? exp.amount ?? 0);
+                  const isSplitExpense =
+                    Boolean(
+                      exp.isSplit ||
+                        (exp.shares && exp.shares.length > 1) ||
+                        (exp.group && exp.group !== 'Personal'),
+                    ) && totalBill > userShare;
+                  const displayAmount =
+                    exp.userShare !== undefined && Number(exp.userShare) > 0
+                      ? Number(exp.userShare)
+                      : Number(exp.amount || 0);
+                  const cat = (exp.category || 'GENERAL').toUpperCase();
+
+                  return (
+                    <ListRow
+                      key={exp.id || idx}
+                      href={exp.id ? routes.expenseDetail(exp.id) : undefined}
+                      leading={
+                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/[0.05] border border-white/[0.09] text-[#A1A1AA]">
+                          <CategoryIcon category={cat} size={16} />
+                        </div>
+                      }
+                      title={exp.description || 'Expense'}
+                      badges={
+                        isSplitExpense ? (
+                          <Badge variant="emerald">Split</Badge>
+                        ) : undefined
+                      }
+                      subtitle={`${formatShortDate(exp.date)} · ${exp.group || 'Personal'} · ${
+                        exp.isPaidByMe ? 'You paid' : shortName(exp.paidBy) || 'Member'
+                      }`}
+                      amount={`−${formatINR(displayAmount)}`}
+                      amountTone="rose"
+                      meta={
+                        isSplitExpense
+                          ? `Bill ${formatINR(totalBill)}`
+                          : formatCategoryLabel(cat)
+                      }
+                    />
+                  );
+                })}
+              </div>
+
+              {/* Desktop & Print Table */}
+              <div className="hidden md:block print:block overflow-x-auto border-t border-white/[0.07]">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-[#141418]/80 border-b border-white/[0.08] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
+                      <th className="py-3 px-4">Date</th>
+                      <th className="py-3 px-4">Description</th>
+                      <th className="py-3 px-4">Category</th>
+                      <th className="py-3 px-4">Scope</th>
+                      <th className="py-3 px-4">Paid By</th>
+                      <th className="py-3 px-4 text-right">Outflow Share</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/[0.06] text-[13px]">
+                    {paginatedExpenses.map((exp, idx) => {
+                      const userShare = Number(exp.userShare ?? exp.amount ?? 0);
+                      const totalBill = Number(exp.totalBill ?? exp.amount ?? 0);
+                      const isSplitExpense =
+                        Boolean(
+                          exp.isSplit ||
+                            (exp.shares && exp.shares.length > 1) ||
+                            (exp.group && exp.group !== 'Personal'),
+                        ) && totalBill > userShare;
+                      const displayAmount =
+                        exp.userShare !== undefined && Number(exp.userShare) > 0
+                          ? Number(exp.userShare)
+                          : Number(exp.amount || 0);
+                      const cat = (exp.category || 'GENERAL').toUpperCase();
+
+                      return (
+                        <tr
+                          key={exp.id || idx}
+                          onClick={() => exp.id && router.push(routes.expenseDetail(exp.id))}
+                          className={cn(
+                            'transition-colors',
+                            exp.id && 'cursor-pointer hover:bg-white/[0.035]',
+                          )}
+                        >
+                          <td className="py-3 px-4 text-xs text-[#A1A1AA] tabular-nums whitespace-nowrap">
+                            {formatShortDate(exp.date)}
+                          </td>
+                          <td className="py-3 px-4 font-medium text-[#F5F5F7]">
+                            <div className="flex items-center gap-2">
+                              <span className="truncate max-w-[260px]">
+                                {exp.description || 'Expense'}
+                              </span>
+                              {isSplitExpense ? (
+                                <Badge variant="emerald">Split</Badge>
+                              ) : null}
+                              {exp.id ? (
+                                <Link
+                                  href={routes.expenseDetail(exp.id)}
+                                  onClick={(e) => e.stopPropagation()}
+                                  aria-label={`Open ${exp.description}`}
+                                  className="text-[#52525B] hover:text-[#34D399] print:hidden"
+                                >
+                                  <ExternalLink className="h-3.5 w-3.5" />
+                                </Link>
+                              ) : null}
+                            </div>
+                          </td>
+                          <td className="py-3 px-4">
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#141418] border border-white/[0.09] px-2.5 py-0.5 text-[11px] font-medium text-[#E4E4E7]">
+                              <CategoryIcon category={cat} size={12} className="text-[#A1A1AA]" />
+                              <span>{formatCategoryLabel(cat)}</span>
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 text-xs text-[#A1A1AA] whitespace-nowrap">
+                            {exp.group || 'Personal'}
+                          </td>
+                          <td className="py-3 px-4 text-xs text-[#E4E4E7] whitespace-nowrap">
+                            {exp.isPaidByMe ? 'You' : shortName(exp.paidBy) || 'Member'}
+                          </td>
+                          <td className="py-3 px-4 text-right tabular-nums whitespace-nowrap">
+                            <div className="font-semibold text-[#FB7185]">
+                              −{formatINR(displayAmount)}
+                            </div>
+                            {isSplitExpense ? (
+                              <div className="text-[11px] text-[#71717A]">
+                                Total {formatINR(totalBill)}
+                              </div>
+                            ) : null}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Pagination Bar */}
+              <div className="no-print print:hidden flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-white/[0.08] bg-[#0A0A0D]">
+                <div className="flex items-center gap-2.5 text-xs text-[#A1A1AA]">
+                  <span>Rows:</span>
+                  <select
+                    aria-label="Rows per page"
+                    value={String(rowsPerPage)}
+                    onChange={(e) => {
+                      const v = e.target.value === 'all' ? 'all' : Number(e.target.value);
+                      setRowsPerPage(v);
+                      setReportPage(1);
+                    }}
+                    className="h-8 rounded-lg bg-[#141418] border border-white/[0.10] px-2 text-xs text-[#F5F5F7] focus:outline-none focus:border-[#10B981]/60"
+                  >
+                    <option value="25">25</option>
+                    <option value="50">50</option>
+                    <option value="100">100</option>
+                    <option value="all">All ({filteredExpensesList.length})</option>
+                  </select>
+                  <span className="tabular-nums text-[#71717A]">
+                    {rowsPerPage === 'all'
+                      ? `1–${filteredExpensesList.length}`
+                      : `${(safePage - 1) * rowsPerPage + 1}–${Math.min(
+                          safePage * rowsPerPage,
+                          filteredExpensesList.length,
+                        )}`}{' '}
+                    of {filteredExpensesList.length}
+                  </span>
+                </div>
+
+                {rowsPerPage !== 'all' && totalPages > 1 ? (
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="secondary"
+                      size="xs"
+                      disabled={safePage <= 1}
+                      onClick={() => setReportPage((p) => Math.max(1, p - 1))}
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" />
+                      <span>Prev</span>
+                    </Button>
+                    <span className="text-xs font-medium text-[#A1A1AA] tabular-nums px-1">
+                      {safePage} / {totalPages}
+                    </span>
+                    <Button
+                      variant="secondary"
+                      size="xs"
+                      disabled={safePage >= totalPages}
+                      onClick={() => setReportPage((p) => Math.min(totalPages, p + 1))}
+                    >
+                      <span>Next</span>
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                ) : null}
+              </div>
+            </Card>
+          </>
         )}
-      </Box>
+      </div>
     </AppLayout>
   );
 }
