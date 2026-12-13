@@ -42,7 +42,7 @@ export function StatStrip({ items, className, columns }: StatStripProps) {
   return (
     <div
       className={cn(
-        'rounded-2xl bg-[#0D0D10] border border-white/[0.09] overflow-hidden',
+        'rounded-xl bg-[#0D0D10] border border-white/[0.09] overflow-hidden',
         'grid divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08]',
         GRID_COLS[cols],
         className,
@@ -52,7 +52,7 @@ export function StatStrip({ items, className, columns }: StatStripProps) {
         <div
           key={item.label}
           className={cn(
-            'px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col justify-between gap-1',
+            'px-3.5 py-2.5 sm:px-4 sm:py-3.5 flex flex-col justify-between gap-1',
             item.highlight && 'bg-gradient-to-br from-[#10B981]/[0.10] to-transparent',
           )}
         >

@@ -37,9 +37,9 @@ export default function ResearchPage() {
         }}
       />
 
-      <div className="space-y-12 max-w-4xl mx-auto">
-        <div className="space-y-4 pt-2 border-b border-white/[0.09] pb-8">
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#818CF8]/12 border border-[#818CF8]/30 px-3.5 py-1 text-xs font-semibold text-[#818CF8]">
+      <div className="space-y-8 sm:space-y-10 max-w-4xl mx-auto">
+        <div className="space-y-3 pt-1 border-b border-white/[0.09] pb-6">
+          <div className="inline-flex items-center gap-2 rounded-md bg-[#818CF8]/12 border border-[#818CF8]/30 px-3 py-1 text-xs font-semibold text-[#818CF8]">
             <GraduationCap className="h-3.5 w-3.5" />
             <span>Owino Technical Architecture Note</span>
           </div>
@@ -66,7 +66,7 @@ export default function ResearchPage() {
         </div>
 
         {/* Abstract */}
-        <div className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-6 sm:p-8 space-y-3">
+        <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-6 space-y-2.5">
           <h2 className="text-xs font-bold uppercase tracking-wider text-[#34D399]">Summary</h2>
           <p className="text-xs sm:text-sm text-[#B4B4BC] leading-relaxed">
             In multi-party shared ledgers, bilateral obligations form a directed graph{' '}
@@ -90,13 +90,13 @@ export default function ResearchPage() {
             <p>
               The net balance <code className="text-[#F5F5F7] font-mono">Bᵢ</code> of participant <code className="text-[#F5F5F7] font-mono">i</code> across all active expenses and confirmed settlements is:
             </p>
-            <div className="p-4 rounded-xl bg-[#0D0D10] text-center text-xs sm:text-sm text-[#F5F5F7] border border-white/[0.09] font-mono font-semibold">
+            <div className="p-3.5 rounded-lg bg-[#0D0D10] text-center text-xs sm:text-sm text-[#F5F5F7] border border-white/[0.09] font-mono font-semibold">
               B_i = ∑(Paid_k − Share_k,i) + ∑(Sent_s − Received_s)
             </div>
             <p>
               Because every credit on an expense is balanced by an equal aggregate debit across participating shares, the ledger strictly enforces:
             </p>
-            <div className="p-4 rounded-xl bg-[#10B981]/[0.08] text-center text-xs sm:text-sm text-[#34D399] border border-[#10B981]/30 font-mono font-bold">
+            <div className="p-3.5 rounded-lg bg-[#10B981]/[0.08] text-center text-xs sm:text-sm text-[#34D399] border border-[#10B981]/30 font-mono font-bold">
               ∑ NetBalance_i ≡ 0 (for i = 1 … n)
             </div>
           </div>
@@ -108,7 +108,7 @@ export default function ResearchPage() {
             <Gauge className="h-5 w-5 text-[#818CF8]" />
             <span>2. Complexity Comparison</span>
           </h2>
-          <div className="overflow-x-auto rounded-2xl border border-white/[0.09] bg-[#0D0D10]">
+          <div className="overflow-x-auto rounded-xl border border-white/[0.09] bg-[#0D0D10]">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="border-b border-white/[0.09] bg-[#141418] text-[#A1A1AA] font-bold uppercase">
@@ -140,8 +140,8 @@ export default function ResearchPage() {
         </div>
 
         {/* Section 3 */}
-        <div className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-6 sm:p-8 space-y-4">
-          <h2 className="text-xl font-bold text-[#F5F5F7] flex items-center gap-2">
+        <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-6 space-y-3">
+          <h2 className="text-lg sm:text-xl font-bold text-[#F5F5F7] flex items-center gap-2">
             <GitFork className="h-5 w-5 text-[#34D399]" />
             <span>3. Deterministic Execution in Production</span>
           </h2>
@@ -150,10 +150,10 @@ export default function ResearchPage() {
           </p>
         </div>
 
-        <div className="text-center pt-2">
+        <div className="text-center pt-1">
           <Link
             href="/auth/signup"
-            className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-[#10B981] hover:bg-[#34D399] text-[#04110B] px-7 text-sm font-bold shadow-[0_0_24px_-4px_rgba(16,185,129,0.45)] transition-colors"
+            className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#10B981] hover:bg-[#34D399] text-[#04110B] px-6 text-sm font-bold shadow-[0_0_24px_-4px_rgba(16,185,129,0.45)] transition-colors"
           >
             <span>Try the Engine Free</span>
             <ArrowRight className="h-4 w-4" />

@@ -38,18 +38,18 @@ export function GroupCard({ group }: GroupCardProps) {
   return (
     <Link
       href={routes.groupDetail(group.id)}
-      className="block group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/60 rounded-2xl"
+      className="block group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/60 rounded-xl"
     >
       <Card
         variant="interactive"
-        className="min-h-[116px] sm:min-h-[136px] p-3.5 sm:p-4 flex flex-col justify-between gap-2.5"
+        className="min-h-[104px] sm:min-h-[128px] p-3 sm:p-4 flex flex-col justify-between gap-2"
       >
         {/* Top Row: Category Badge + Signed Personal Balance Pill */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
             <span
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap',
+                'inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap',
                 cfg.badgeClass,
               )}
             >

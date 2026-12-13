@@ -379,7 +379,7 @@ export default function UpiPaySheet({
     >
       <div className="flex flex-col gap-4 pb-2 select-none">
         {state === 'confirming' ? (
-          <div className="p-5 rounded-2xl bg-[#141418] border border-white/[0.09] text-center">
+          <div className="p-4 sm:p-5 rounded-xl bg-[#141418] border border-white/[0.09] text-center">
             <h3 className="text-base font-semibold text-[#F5F5F7] mb-1">
               Did your UPI payment go through?
             </h3>
@@ -600,7 +600,7 @@ export default function UpiPaySheet({
             {/* Right Column: Pure #09090B QR Canvas on White Card */}
             {hasValidUpi && (
               <div
-                className={`md:col-span-5 flex-col items-center justify-center p-4 rounded-2xl bg-white text-[#09090B] shadow-xl ${
+                className={`md:col-span-5 flex-col items-center justify-center p-4 rounded-xl bg-white text-[#09090B] shadow-xl ${
                   showQrCard ? 'flex' : 'hidden md:flex'
                 }`}
               >

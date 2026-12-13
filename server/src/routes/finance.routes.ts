@@ -4,6 +4,8 @@ import { validate } from '../middleware/validate';
 import { z } from 'zod';
 import prisma from '../lib/prisma';
 import { Prisma } from '@prisma/client';
+import appCache, { bumpUserVersion } from '../lib/cache';
+import { checkAndSetVersionETag } from '../lib/httpCache';
 
 export const financeRouter = Router();
 financeRouter.use(authenticate);
@@ -31,10 +33,19 @@ const fixedBillSchema = z.object({
   isAutoPaid: z.boolean().default(false),
 });
 
-// GET /api/finance/profile — Get user financial profile and fixed bills
+// GET /api/finance/profile — Get user financial profile and fixed bills (Cached + ETag)
 financeRouter.get('/profile', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user!.id;
+    if (checkAndSetVersionETag(req, res, userId, 'fin-profile')) return;
+
+    const cacheKey = `finance:profile:${userId}`;
+    const cached = appCache.getSync(cacheKey) || (await appCache.get(cacheKey));
+    if (cached) {
+      res.json({ success: true, data: cached });
+      return;
+    }
+
     const [profile, fixedBills] = await Promise.all([
       prisma.userFinancialProfile.findUnique({ where: { userId } }),
       prisma.fixedBill.findMany({
@@ -43,18 +54,21 @@ financeRouter.get('/profile', async (req: AuthenticatedRequest, res: Response): 
       }),
     ]);
 
+    const payload = {
+      profile: profile ? {
+        ...profile,
+        monthlyIncome: profile.monthlyIncome.toString(),
+      } : null,
+      fixedBills: fixedBills.map((fb) => ({
+        ...fb,
+        amount: fb.amount.toString(),
+      })),
+    };
+    appCache.set(cacheKey, payload, 60000);
+
     res.json({
       success: true,
-      data: {
-        profile: profile ? {
-          ...profile,
-          monthlyIncome: profile.monthlyIncome.toString(),
-        } : null,
-        fixedBills: fixedBills.map((fb) => ({
-          ...fb,
-          amount: fb.amount.toString(),
-        })),
-      },
+      data: payload,
     });
   } catch (error: any) {
     console.error('Fetch finance profile error:', error);
@@ -104,6 +118,10 @@ financeRouter.put(
           emailEnabled,
         },
       });
+
+      appCache.delete(`finance:profile:${userId}`);
+      appCache.delete(`user:onboarding:${userId}`);
+      bumpUserVersion(userId);
 
       res.json({
         success: true,

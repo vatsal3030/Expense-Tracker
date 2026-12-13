@@ -173,7 +173,7 @@ function LoginForm() {
         size="lg"
         loading={googleLoading}
         onClick={handleGoogleLogin}
-        className="w-full h-11 justify-center rounded-xl bg-[#141418] border-white/[0.12] hover:bg-[#1B1B21] hover:border-white/[0.22] text-sm font-semibold"
+        className="w-full h-10 sm:h-11 justify-center rounded-lg bg-[#141418] border-white/[0.12] hover:bg-[#1B1B21] hover:border-white/[0.22] text-sm font-semibold"
       >
         {!googleLoading && <GoogleGlyph />}
         <span>Continue with Google</span>
@@ -253,7 +253,7 @@ function LoginForm() {
           size="lg"
           loading={loading}
           disabled={loading || !email.trim() || !password}
-          className="w-full h-11 rounded-xl text-sm font-bold"
+          className="w-full h-10 sm:h-11 rounded-lg text-sm font-bold"
         >
           <span>Sign In</span>
           {!loading && <ArrowRight className="h-4 w-4" />}

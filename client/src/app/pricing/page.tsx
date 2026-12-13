@@ -83,10 +83,10 @@ export default function PricingPage() {
         }}
       />
 
-      <div className="space-y-12 max-w-5xl mx-auto">
+      <div className="space-y-8 sm:space-y-10 max-w-5xl mx-auto">
         {/* Header */}
-        <div className="text-center space-y-4 pt-2">
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#10B981]/12 border border-[#10B981]/30 px-3.5 py-1 text-xs font-semibold text-[#34D399]">
+        <div className="text-center space-y-3 pt-1">
+          <div className="inline-flex items-center gap-2 rounded-md bg-[#10B981]/12 border border-[#10B981]/30 px-3 py-1 text-xs font-semibold text-[#34D399]">
             <Zap className="h-3.5 w-3.5" />
             <span>Free Core Architecture • Zero Artificial Limits</span>
           </div>
@@ -105,7 +105,7 @@ export default function PricingPage() {
           {plans.map((plan) => (
             <div
               key={plan.name}
-              className={`rounded-2xl p-6 sm:p-8 flex flex-col justify-between border transition-colors ${
+              className={`rounded-xl p-5 sm:p-7 flex flex-col justify-between border transition-colors ${
                 plan.highlighted
                   ? 'bg-[#0D0D10] border-[#10B981]/40 shadow-[0_24px_60px_-14px_rgba(16,185,129,0.16)] relative'
                   : 'bg-[#0D0D10] border-white/[0.09] hover:border-white/[0.16]'
@@ -138,7 +138,7 @@ export default function PricingPage() {
                     href={plan.ctaHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.12] text-xs font-bold text-[#F5F5F7] transition-colors"
+                    className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.12] text-xs font-bold text-[#F5F5F7] transition-colors"
                   >
                     <Server className="h-4 w-4 text-[#818CF8]" />
                     <span>{plan.cta}</span>
@@ -146,7 +146,7 @@ export default function PricingPage() {
                 ) : (
                   <Link
                     href={plan.ctaHref}
-                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#10B981] hover:bg-[#34D399] text-[#04110B] text-xs font-bold shadow-[0_0_20px_-4px_rgba(16,185,129,0.45)] transition-colors"
+                    className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg bg-[#10B981] hover:bg-[#34D399] text-[#04110B] text-xs font-bold shadow-[0_0_20px_-4px_rgba(16,185,129,0.45)] transition-colors"
                   >
                     <span>{plan.cta}</span>
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -194,7 +194,7 @@ export default function PricingPage() {
             return (
               <div
                 key={item.title}
-                className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-5 space-y-2"
+                className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-4 space-y-2"
               >
                 <Icon className="h-5 w-5 text-[#34D399]" />
                 <h3 className="text-sm font-bold text-[#F5F5F7]">{item.title}</h3>
@@ -205,18 +205,18 @@ export default function PricingPage() {
         </div>
 
         {/* FAQ Teaser */}
-        <div className="max-w-3xl mx-auto rounded-2xl p-6 sm:p-8 bg-[#0D0D10] border border-white/[0.09] text-center space-y-3">
-          <HelpCircle className="h-7 w-7 text-[#34D399] mx-auto" />
-          <h3 className="text-lg font-bold text-[#F5F5F7]">
+        <div className="max-w-3xl mx-auto rounded-xl p-5 sm:p-6 bg-[#0D0D10] border border-white/[0.09] text-center space-y-3">
+          <HelpCircle className="h-6 w-6 text-[#34D399] mx-auto" />
+          <h3 className="text-base sm:text-lg font-bold text-[#F5F5F7]">
             Questions about capabilities or migrating from Splitwise?
           </h3>
           <p className="text-xs text-[#A1A1AA] max-w-xl mx-auto">
             Browse our FAQ or review the side-by-side comparison with Splitwise.
           </p>
-          <div className="flex flex-wrap justify-center gap-3 pt-2">
+          <div className="flex flex-wrap justify-center gap-2.5 pt-1">
             <Link
               href="/faq"
-              className="inline-flex min-h-[42px] items-center px-5 rounded-xl text-xs font-bold bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.12] text-[#F5F5F7] transition-colors"
+              className="inline-flex min-h-[40px] items-center px-4 rounded-lg text-xs font-bold bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.12] text-[#F5F5F7] transition-colors"
             >
               Read FAQs
             </Link>

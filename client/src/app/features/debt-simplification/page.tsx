@@ -25,9 +25,9 @@ export default function DebtSimplificationFeaturePage() {
         }}
       />
 
-      <div className="space-y-12 max-w-4xl mx-auto">
-        <div className="text-center space-y-4 pt-2">
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#10B981]/12 border border-[#10B981]/30 px-3.5 py-1 text-xs font-semibold text-[#34D399]">
+      <div className="space-y-8 sm:space-y-10 max-w-4xl mx-auto">
+        <div className="text-center space-y-3 pt-1">
+          <div className="inline-flex items-center gap-2 rounded-md bg-[#10B981]/12 border border-[#10B981]/30 px-3 py-1 text-xs font-semibold text-[#34D399]">
             <GitFork className="h-3.5 w-3.5" />
             <span>Algorithmic Core Engine</span>
           </div>
@@ -41,12 +41,12 @@ export default function DebtSimplificationFeaturePage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="rounded-2xl bg-[#0D0D10] border border-[#FB7185]/35 p-6 space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+          <div className="rounded-xl bg-[#0D0D10] border border-[#FB7185]/35 p-4 sm:p-5 space-y-3">
             <span className="text-xs font-bold uppercase tracking-wider text-[#FB7185]">
               Without Simplification (Pairwise)
             </span>
-            <div className="p-4 rounded-xl bg-[#141418] text-xs space-y-2 border border-white/[0.08]">
+            <div className="p-3.5 rounded-lg bg-[#141418] text-xs space-y-2 border border-white/[0.08]">
               <p className="text-[#FDA4AF] flex items-center gap-2"><X className="h-3.5 w-3.5" /> Alex pays Bob ₹500</p>
               <p className="text-[#FDA4AF] flex items-center gap-2"><X className="h-3.5 w-3.5" /> Bob pays Charlie ₹500</p>
               <p className="text-[#FDA4AF] flex items-center gap-2"><X className="h-3.5 w-3.5" /> Charlie pays Dave ₹500</p>
@@ -60,11 +60,11 @@ export default function DebtSimplificationFeaturePage() {
             </p>
           </div>
 
-          <div className="rounded-2xl bg-[#0D0D10] border border-[#10B981]/40 p-6 space-y-4 shadow-[0_20px_50px_-14px_rgba(16,185,129,0.16)]">
+          <div className="rounded-xl bg-[#0D0D10] border border-[#10B981]/40 p-4 sm:p-5 space-y-3 shadow-[0_20px_50px_-14px_rgba(16,185,129,0.16)]">
             <span className="text-xs font-bold uppercase tracking-wider text-[#34D399]">
               With Owino Greedy DAG
             </span>
-            <div className="p-4 rounded-xl bg-[#141418] text-xs space-y-2 border border-[#10B981]/25">
+            <div className="p-3.5 rounded-lg bg-[#141418] text-xs space-y-2 border border-[#10B981]/25">
               <p className="text-[#34D399] font-bold flex items-center gap-2"><Check className="h-3.5 w-3.5" /> Alex pays Charlie ₹300</p>
               <p className="text-[#D4D4D8] flex items-center gap-2"><Check className="h-3.5 w-3.5 text-[#10B981]" /> Bob is already settled (₹0)</p>
               <p className="text-[#D4D4D8] flex items-center gap-2"><Check className="h-3.5 w-3.5 text-[#10B981]" /> Dave is already settled (₹0)</p>
@@ -79,16 +79,16 @@ export default function DebtSimplificationFeaturePage() {
           </div>
         </div>
 
-        <div className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-6 sm:p-8 space-y-5">
-          <h2 className="text-xl font-bold text-[#F5F5F7] flex items-center gap-2">
+        <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-6 space-y-4">
+          <h2 className="text-lg sm:text-xl font-bold text-[#F5F5F7] flex items-center gap-2">
             <Sigma className="h-5 w-5 text-[#34D399]" />
             <span>The Zero-Sum Conservation Invariant</span>
           </h2>
-          <div className="space-y-4 text-xs sm:text-sm text-[#B4B4BC] leading-relaxed">
+          <div className="space-y-3 text-xs sm:text-sm text-[#B4B4BC] leading-relaxed">
             <p>
               Across any group of participants, the sum of all net balances strictly equals zero:
             </p>
-            <div className="p-4 rounded-xl bg-[#141418] text-center text-sm text-[#34D399] border border-white/[0.08] font-mono font-bold">
+            <div className="p-3.5 rounded-lg bg-[#141418] text-center text-sm text-[#34D399] border border-white/[0.08] font-mono font-bold">
               ∑ (Paid_i − Share_i) ≡ 0
             </div>
             <p>

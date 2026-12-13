@@ -8,6 +8,7 @@ import { showToast } from '@/components/feedback/Toast';
 import { Button } from '@/components/ui/button';
 import { groupApi, expenseApi } from '@/lib/api';
 import { triggerDataRefresh } from '@/lib/events';
+import { useQueryClient } from '@tanstack/react-query';
 import { invalidateAppQueries } from '@/providers/QueryProvider';
 import { useAuth } from '@/providers/AuthProvider';
 import { formatINR, sortGroups, cn } from '@/lib/utils';
@@ -45,7 +46,8 @@ export default function AddExpenseSheet({
   onClose,
   initialGroupId,
 }: AddExpenseSheetProps) {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
+  const queryClient = useQueryClient();
   const [scope, setScope] = useState<'PERSONAL' | 'GROUP'>(
     initialGroupId ? 'GROUP' : 'GROUP',
   );
@@ -135,9 +137,37 @@ export default function AddExpenseSheet({
 
     setSaving(true);
     setErrorMsg('');
+    const trimmedTitle = title.trim();
+    const optimisticId = `opt-${idempotencyKeyRef.current || 'pending'}`;
+    const optimisticExpense = {
+      id: optimisticId,
+      description: trimmedTitle,
+      amount: numAmount,
+      currency: profile?.defaultCurrency || 'INR',
+      category,
+      date: new Date().toISOString(),
+      splitType: 'EQUAL',
+      groupId: scope === 'GROUP' ? selectedGroupId : null,
+      paidById: profile?.id || user?.id,
+      paidBy: { id: profile?.id || user?.id, name: profile?.name || 'You', avatarUrl: profile?.avatarUrl || null },
+      shares: [],
+      group: selectedGroup ? { id: selectedGroup.id, name: selectedGroup.name } : null,
+      optimistic: true,
+    };
+
+    // Optimistic insertion across matching expenses & overview caches for instant 0ms UI feedback
+    const prevExpenses = queryClient.getQueriesData({ queryKey: ['expenses'] });
+    queryClient.setQueriesData({ queryKey: ['expenses'] }, (old: any) => {
+      if (!old) return old;
+      if (Array.isArray(old)) return [optimisticExpense, ...old];
+      if (Array.isArray(old.data)) return { ...old, data: [optimisticExpense, ...old.data] };
+      if (Array.isArray(old.items)) return { ...old, items: [optimisticExpense, ...old.items] };
+      return old;
+    });
+
     try {
       const payload: Record<string, unknown> = {
-        description: title.trim(),
+        description: trimmedTitle,
         amount: numAmount,
         category,
         date: new Date().toISOString(),
@@ -157,12 +187,18 @@ export default function AddExpenseSheet({
       triggerDataRefresh({ type: 'expense' });
       void invalidateAppQueries();
       showToast(
-        `Added ${formatINR(numAmount)} • ${title.trim()}`,
+        `Added ${formatINR(numAmount)} • ${trimmedTitle}`,
         'success',
       );
       onClose();
     } catch (err: unknown) {
+      // Roll back optimistic entries cleanly on API error
+      for (const [key, snapshot] of prevExpenses) {
+        queryClient.setQueryData(key, snapshot);
+      }
       const apiMsg =
+        (err as { response?: { data?: { error?: string; message?: string } } })?.response?.data
+          ?.error ||
         (err as { response?: { data?: { message?: string } } })?.response?.data
           ?.message || 'Unable to save expense. Please try again.';
       setErrorMsg(apiMsg);
@@ -229,7 +265,7 @@ export default function AddExpenseSheet({
           <button
             type="button"
             onClick={() => setShowKeypad(true)}
-            className="flex items-baseline justify-center py-2.5 rounded-2xl bg-[#141418] border border-white/[0.08] cursor-pointer hover:border-white/[0.14] transition-colors"
+            className="flex items-baseline justify-center py-2.5 rounded-xl bg-[#141418] border border-white/[0.08] cursor-pointer hover:border-white/[0.14] transition-colors"
           >
             <span className="text-xl font-semibold text-[#34D399] mr-1">₹</span>
             <span className="text-4xl font-bold font-mono tracking-tight text-[#F5F5F7] tabular-nums">

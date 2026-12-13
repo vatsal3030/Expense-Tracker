@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Lock, Shield, Users } from 'lucide-react';
 import Sheet from '@/components/ui/Sheet';
 import { Button } from '@/components/ui/button';
@@ -8,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { showToast } from '@/components/feedback/Toast';
 import { groupApi } from '@/lib/api';
 import { triggerDataRefresh } from '@/lib/events';
+import { useAuth } from '@/providers/AuthProvider';
 import { invalidateAppQueries } from '@/providers/QueryProvider';
 import { cn } from '@/lib/utils';
 import {
@@ -39,6 +41,8 @@ export function CreateGroupSheet({
   onClose,
   onCreated,
 }: CreateGroupSheetProps) {
+  const queryClient = useQueryClient();
+  const { user, profile } = useAuth();
   const [form, setForm] = useState(INITIAL_FORM);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -72,6 +76,41 @@ export function CreateGroupSheet({
     setSubmitting(true);
     setErrorMsg('');
 
+    const optimisticId = `temp_group_${Date.now()}`;
+    const optimisticGroup: GroupRecord = {
+      id: optimisticId,
+      name,
+      description: form.description.trim() || null,
+      type: form.type,
+      currency: form.currency,
+      isPasswordProtected: form.isPasswordProtected,
+      requireAdminApproval: form.requireApproval,
+      userNetBalance: 0,
+      _count: { members: 1, expenses: 0 },
+      members: profile?.id
+        ? [
+            {
+              id: optimisticId,
+              userId: profile.id,
+              role: 'ADMIN',
+              user: {
+                id: profile.id,
+                name: profile.name || user?.email?.split('@')[0] || 'You',
+                avatarUrl: profile.avatarUrl ?? null,
+              },
+            },
+          ]
+        : [],
+    };
+
+    const previousGroups = queryClient.getQueriesData<GroupRecord[]>({
+      queryKey: ['groups'],
+    });
+    queryClient.setQueriesData<GroupRecord[]>(
+      { queryKey: ['groups'] },
+      (old) => (Array.isArray(old) ? [optimisticGroup, ...old] : [optimisticGroup]),
+    );
+
     try {
       const payload = {
         name,
@@ -84,6 +123,16 @@ export function CreateGroupSheet({
 
       const res = await groupApi.create(payload);
       const created = res.data?.data as GroupRecord | undefined;
+
+      if (created?.id) {
+        queryClient.setQueriesData<GroupRecord[]>(
+          { queryKey: ['groups'] },
+          (old) =>
+            Array.isArray(old)
+              ? old.map((g) => (g.id === optimisticId ? { ...optimisticGroup, ...created } : g))
+              : [created],
+        );
+      }
 
       if (form.inviteContacts.trim() && created?.id) {
         const contacts = form.inviteContacts
@@ -109,6 +158,9 @@ export function CreateGroupSheet({
         onCreated?.(created);
       }
     } catch (err: unknown) {
+      for (const [key, data] of previousGroups) {
+        queryClient.setQueryData(key, data);
+      }
       const apiErr =
         (err as { response?: { data?: { error?: string } } })?.response?.data
           ?.error || 'Failed to create group. Please try again.';
@@ -131,7 +183,7 @@ export function CreateGroupSheet({
         {errorMsg ? (
           <div
             role="alert"
-            className="rounded-xl bg-[#FB7185]/12 border border-[#FB7185]/35 px-3.5 py-2.5 text-xs font-medium text-[#FB7185]"
+            className="rounded-lg bg-[#FB7185]/12 border border-[#FB7185]/35 px-3.5 py-2.5 text-xs font-medium text-[#FB7185]"
           >
             {errorMsg}
           </div>
@@ -172,7 +224,7 @@ export function CreateGroupSheet({
                   type="button"
                   onClick={() => setForm((prev) => ({ ...prev, type: typeKey }))}
                   className={cn(
-                    'flex flex-col items-center justify-center gap-1 rounded-xl border py-2 px-1.5 text-[11px] font-medium transition-colors cursor-pointer',
+                    'flex flex-col items-center justify-center gap-1 rounded-lg border py-2 px-1.5 text-[11px] font-medium transition-colors cursor-pointer',
                     active
                       ? 'bg-[#10B981]/16 border-[#10B981]/45 text-[#34D399]'
                       : 'bg-[#141418] border-white/[0.08] text-[#A1A1AA] hover:text-[#F5F5F7] hover:border-white/[0.16]',

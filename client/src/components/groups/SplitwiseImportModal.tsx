@@ -395,7 +395,7 @@ export default function SplitwiseImportModal({
                 if (file) handleFileUpload(file);
               }}
               className={cn(
-                'rounded-2xl border-2 border-dashed p-6 sm:p-8 text-center transition-colors cursor-pointer',
+                'rounded-xl border-2 border-dashed p-5 sm:p-7 text-center transition-colors cursor-pointer',
                 dragOver
                   ? 'border-[#10B981] bg-[#10B981]/10'
                   : 'border-white/[0.14] bg-[#141418] hover:border-white/[0.26] hover:bg-[#1B1B21]',
@@ -411,7 +411,7 @@ export default function SplitwiseImportModal({
                   if (file) handleFileUpload(file);
                 }}
               />
-              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#10B981]/14 border border-[#10B981]/30 text-[#34D399]">
+              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#10B981]/14 border border-[#10B981]/30 text-[#34D399]">
                 <UploadCloud className="h-5 w-5" />
               </div>
               <p className="text-sm font-semibold text-[#F5F5F7]">
@@ -618,7 +618,7 @@ export default function SplitwiseImportModal({
         {/* STEP 3: SUCCESS */}
         {step === 3 && importSummary && (
           <div className="py-4 text-center space-y-5">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#10B981]/16 border border-[#10B981]/35 text-[#34D399]">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-[#10B981]/16 border border-[#10B981]/35 text-[#34D399]">
               <CheckCircle2 className="h-7 w-7" />
             </div>
 

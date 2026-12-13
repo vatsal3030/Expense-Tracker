@@ -166,22 +166,22 @@ export default function InteractiveSplitPreview({ onOpenUpiQr }: InteractiveSpli
   }, [billAmount, memberCount, splitMode, customPercents, customShares]);
 
   return (
-    <section className="px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto pb-14 sm:pb-18">
+    <section className="px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto py-8 sm:py-12 border-t border-white/[0.08]">
       <FadeInView delay={0.1} duration={0.6} distance={24}>
         <div id="simulator" className="scroll-mt-24 text-left">
-          <div className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-5 sm:p-8 shadow-[0_24px_64px_-14px_rgba(0,0,0,0.85)]">
+          <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-6 shadow-[0_24px_64px_-14px_rgba(0,0,0,0.85)]">
             {/* Simulator Header */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-white/[0.08]">
-              <div className="flex items-center gap-3.5">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#10B981]/15 border border-[#10B981]/30 text-[#34D399]">
-                  <Sliders className="h-5 w-5" />
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-white/[0.08]">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#10B981]/15 border border-[#10B981]/30 text-[#34D399]">
+                  <Sliders className="h-4.5 w-4.5" />
                 </div>
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-base sm:text-xl font-bold text-[#F5F5F7]">
                       Interactive Split Simulator
                     </h2>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#10B981]/14 border border-[#10B981]/30 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#34D399]">
+                    <span className="inline-flex items-center gap-1 rounded-md bg-[#10B981]/14 border border-[#10B981]/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#34D399]">
                       Live Preview
                     </span>
                   </div>
@@ -191,8 +191,8 @@ export default function InteractiveSplitPreview({ onOpenUpiQr }: InteractiveSpli
                 </div>
               </div>
 
-              {/* Split Strategy Pill Switcher */}
-              <div className="inline-flex items-center gap-1 rounded-xl bg-[#141418] border border-white/[0.09] p-1 text-xs overflow-x-auto max-w-full">
+              {/* Split Strategy Switcher */}
+              <div className="inline-flex items-center gap-1 rounded-lg bg-[#141418] border border-white/[0.09] p-1 text-xs overflow-x-auto max-w-full">
                 {(
                   [
                     { id: 'EQUAL', label: 'Equal' },
@@ -217,7 +217,7 @@ export default function InteractiveSplitPreview({ onOpenUpiQr }: InteractiveSpli
             </div>
 
             {/* Bill Controls Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 my-6 rounded-2xl bg-[#141418] border border-white/[0.08] p-4 sm:p-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-4 rounded-xl bg-[#141418] border border-white/[0.08] p-3.5 sm:p-4">
               {/* Amount & Presets */}
               <div>
                 <label
@@ -236,7 +236,7 @@ export default function InteractiveSplitPreview({ onOpenUpiQr }: InteractiveSpli
                     min={10}
                     value={billAmount}
                     onChange={(e) => setBillAmount(Math.max(10, Number(e.target.value) || 0))}
-                    className="h-11 w-full rounded-xl bg-[#0D0D10] border border-white/[0.10] pl-8 pr-4 text-base font-bold font-mono tabular-nums text-[#F5F5F7] focus:outline-none focus:border-[#10B981]/60 focus:ring-2 focus:ring-[#10B981]/20 transition-colors"
+                    className="h-10 sm:h-11 w-full rounded-lg bg-[#0D0D10] border border-white/[0.10] pl-8 pr-4 text-base font-bold font-mono tabular-nums text-[#F5F5F7] focus:outline-none focus:border-[#10B981]/60 focus:ring-2 focus:ring-[#10B981]/20 transition-colors"
                   />
                 </div>
 
@@ -276,7 +276,7 @@ export default function InteractiveSplitPreview({ onOpenUpiQr }: InteractiveSpli
                     >
                       Friends Splitting
                     </label>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#10B981]/12 border border-[#10B981]/30 px-2.5 py-0.5 text-xs font-bold text-[#34D399] font-mono tabular-nums">
+                    <span className="inline-flex items-center gap-1 rounded-md bg-[#10B981]/12 border border-[#10B981]/30 px-2 py-0.5 text-xs font-bold text-[#34D399] font-mono tabular-nums">
                       {memberCount} Members
                     </span>
                   </div>
@@ -314,11 +314,11 @@ export default function InteractiveSplitPreview({ onOpenUpiQr }: InteractiveSpli
               {calculatedMembers.map((member) => (
                 <div
                   key={member.id}
-                  className="rounded-xl bg-[#141418] border border-white/[0.08] hover:border-white/[0.15] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors"
+                  className="rounded-lg bg-[#141418] border border-white/[0.08] hover:border-white/[0.15] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition-colors"
                 >
-                  <div className="flex items-center gap-3 min-w-0 sm:w-5/12">
+                  <div className="flex items-center gap-2.5 min-w-0 sm:w-5/12">
                     <div
-                      className={`h-10 w-10 rounded-xl border flex items-center justify-center text-xs font-bold shrink-0 ${
+                      className={`h-9 w-9 rounded-lg border flex items-center justify-center text-xs font-bold shrink-0 ${
                         AVATAR_TONE_CLASSES[member.avatar] ??
                         AVATAR_TONE_CLASSES.emerald
                       }`}
@@ -331,23 +331,23 @@ export default function InteractiveSplitPreview({ onOpenUpiQr }: InteractiveSpli
                         .toUpperCase()}
                     </div>
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-bold text-[#F5F5F7] truncate">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs sm:text-sm font-bold text-[#F5F5F7] truncate">
                           {member.name}
                         </span>
                         {member.isPayer && (
-                          <span className="rounded-full bg-[#10B981]/14 border border-[#10B981]/30 px-2 py-0.5 text-[10px] font-bold text-[#34D399] shrink-0">
+                          <span className="rounded-md bg-[#10B981]/14 border border-[#10B981]/30 px-1.5 py-0.5 text-[10px] font-bold text-[#34D399] shrink-0">
                             Paid Full
                           </span>
                         )}
                       </div>
-                      <span className="text-xs text-[#8A8A94] block">{member.note}</span>
+                      <span className="text-[11px] text-[#8A8A94] block">{member.note}</span>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between sm:justify-end gap-4 sm:w-7/12">
+                  <div className="flex items-center justify-between sm:justify-end gap-3 sm:w-7/12">
                     <div className="sm:text-right">
-                      <span className="text-sm sm:text-base font-extrabold font-mono tabular-nums text-[#F5F5F7] block">
+                      <span className="text-sm font-extrabold font-mono tabular-nums text-[#F5F5F7] block">
                         ₹{member.share.toLocaleString('en-IN')}
                       </span>
                       <span
@@ -363,7 +363,7 @@ export default function InteractiveSplitPreview({ onOpenUpiQr }: InteractiveSpli
 
                     <div className="shrink-0">
                       {member.isPayer ? (
-                        <span className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#10B981]/30 bg-[#10B981]/12 px-3 text-xs font-bold text-[#34D399]">
+                        <span className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#10B981]/30 bg-[#10B981]/12 px-2.5 text-xs font-bold text-[#34D399]">
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           <span>Received</span>
                         </span>
@@ -371,7 +371,7 @@ export default function InteractiveSplitPreview({ onOpenUpiQr }: InteractiveSpli
                         <button
                           type="button"
                           onClick={() => onOpenUpiQr(member, member.share)}
-                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#10B981] hover:bg-[#34D399] text-[#04110B] px-3.5 text-xs font-bold transition-colors cursor-pointer"
+                          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#10B981] hover:bg-[#34D399] text-[#04110B] px-3 text-xs font-bold transition-colors cursor-pointer"
                         >
                           <QrCode className="h-3.5 w-3.5" />
                           <span>Scan UPI QR</span>

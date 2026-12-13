@@ -493,7 +493,7 @@ export default function ActivityPage() {
             ))}
 
             {totalPages > 1 ? (
-              <div className="flex items-center justify-between rounded-2xl bg-[#0D0D10] border border-white/[0.09] px-4 py-3">
+              <div className="flex items-center justify-between rounded-xl bg-[#0D0D10] border border-white/[0.09] px-4 py-3">
                 <span className="text-xs text-[#71717A] tabular-nums">
                   Page {page} of {totalPages}
                 </span>

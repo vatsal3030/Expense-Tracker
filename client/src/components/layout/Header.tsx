@@ -351,7 +351,7 @@ export default function Header({ onMenuToggle: _onMenuToggle }: HeaderProps) {
               </button>
 
               {notifOpen ? (
-                <div className="absolute right-0 mt-2 w-[310px] sm:w-[376px] rounded-2xl bg-[#101014] border border-white/[0.12] shadow-[0_24px_48px_-8px_rgba(0,0,0,0.85)] overflow-hidden z-50">
+                <div className="absolute right-0 mt-2 w-[310px] sm:w-[376px] rounded-xl bg-[#101014] border border-white/[0.12] shadow-[0_24px_48px_-8px_rgba(0,0,0,0.85)] overflow-hidden z-50">
                   <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.08]">
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-semibold text-[#F5F5F7]">
@@ -447,7 +447,7 @@ export default function Header({ onMenuToggle: _onMenuToggle }: HeaderProps) {
                     <Link
                       href={routes.notifications}
                       onClick={() => setNotifOpen(false)}
-                      className="flex h-8 w-full items-center justify-center rounded-full bg-[#10B981] text-[#04110B] text-xs font-semibold hover:bg-[#34D399] transition-colors"
+                      className="flex h-8 w-full items-center justify-center rounded-lg bg-[#10B981] text-[#04110B] text-xs font-semibold hover:bg-[#34D399] transition-colors"
                     >
                       View All Notifications
                     </Link>
@@ -469,6 +469,7 @@ export default function Header({ onMenuToggle: _onMenuToggle }: HeaderProps) {
             <div ref={profileRef} className="relative">
               <button
                 type="button"
+                data-tour="fairscore-badge"
                 onClick={() => {
                   setNotifOpen(false);
                   setProfileOpen((prev) => !prev);
@@ -481,7 +482,7 @@ export default function Header({ onMenuToggle: _onMenuToggle }: HeaderProps) {
               </button>
 
               {profileOpen ? (
-                <div className="absolute right-0 mt-2 w-60 rounded-2xl bg-[#101014] border border-white/[0.12] shadow-[0_24px_48px_-8px_rgba(0,0,0,0.85)] overflow-hidden z-50">
+                <div className="absolute right-0 mt-2 w-60 rounded-xl bg-[#101014] border border-white/[0.12] shadow-[0_24px_48px_-8px_rgba(0,0,0,0.85)] overflow-hidden z-50">
                   <div className="px-4 py-3 border-b border-white/[0.08]">
                     <div className="text-sm font-semibold text-[#F5F5F7] truncate">
                       {displayName}
@@ -497,7 +498,7 @@ export default function Header({ onMenuToggle: _onMenuToggle }: HeaderProps) {
                     <Link
                       href={routes.settings()}
                       onClick={() => setProfileOpen(false)}
-                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-[#E4E4E7] hover:bg-white/[0.06] transition-colors"
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium text-[#E4E4E7] hover:bg-white/[0.06] transition-colors"
                     >
                       <Settings className="h-4 w-4 text-[#71717A]" />
                       <span>Settings & UPI</span>
@@ -506,7 +507,7 @@ export default function Header({ onMenuToggle: _onMenuToggle }: HeaderProps) {
                     <Link
                       href={routes.reports}
                       onClick={() => setProfileOpen(false)}
-                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-[#E4E4E7] hover:bg-white/[0.06] transition-colors"
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium text-[#E4E4E7] hover:bg-white/[0.06] transition-colors"
                     >
                       <BarChart3 className="h-4 w-4 text-[#71717A]" />
                       <span>Reports & Exports</span>
@@ -516,7 +517,7 @@ export default function Header({ onMenuToggle: _onMenuToggle }: HeaderProps) {
                       <Link
                         href="/admin"
                         onClick={() => setProfileOpen(false)}
-                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-[#E4E4E7] hover:bg-white/[0.06] transition-colors"
+                        className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium text-[#E4E4E7] hover:bg-white/[0.06] transition-colors"
                       >
                         <Shield className="h-4 w-4 text-[#71717A]" />
                         <span>Admin Console</span>
@@ -528,7 +529,7 @@ export default function Header({ onMenuToggle: _onMenuToggle }: HeaderProps) {
                     <button
                       type="button"
                       onClick={handleLogout}
-                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-semibold text-[#FB7185] hover:bg-[#FB7185]/10 transition-colors cursor-pointer"
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-semibold text-[#FB7185] hover:bg-[#FB7185]/10 transition-colors cursor-pointer"
                     >
                       <LogOut className="h-4 w-4" />
                       <span>Sign Out</span>

@@ -3,9 +3,9 @@
 @import "../styles/tokens.css";
 
 @theme {
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-heading: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-sans: var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-heading: var(--font-jakarta), 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: var(--font-jetbrains), 'JetBrains Mono', ui-monospace, monospace;
 }
 
 :root {
@@ -78,7 +78,7 @@ body {
   overflow-x: clip;
   background-color: var(--canvas);
   color: var(--text-1);
-  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-jakarta), 'Plus Jakarta Sans', var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11', 'tnum';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -98,7 +98,7 @@ body[style*="overflow: hidden"] {
 }
 
 h1, h2, h3, h4, h5, h6, .font-heading {
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-jakarta), 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   letter-spacing: -0.02em;
   font-feature-settings: 'tnum' 1;
 }
@@ -108,13 +108,13 @@ h1, h2, h3, h4, h5, h6, .font-heading {
 .font-money,
 .currency-amount,
 .tabular-nums {
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  font-family: var(--font-jakarta), 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
   font-variant-numeric: tabular-nums lining-nums !important;
   font-feature-settings: 'tnum' 1 !important;
 }
 
 .font-code {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: var(--font-jetbrains), 'JetBrains Mono', ui-monospace, monospace;
   font-feature-settings: 'tnum' 1;
 }
 
@@ -171,10 +171,10 @@ button, a, [role="button"], input, select, textarea {
 .macos-glass,
 .macos-glass-card {
   position: relative;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0%, rgba(255, 255, 255, 0.008) 100%), var(--surface-1);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.032) 0%, rgba(255, 255, 255, 0.008) 100%), var(--surface-1);
   border: 1px solid var(--line);
   border-top-color: rgba(255, 255, 255, 0.19);
-  border-radius: var(--radius-slab, 16px);
+  border-radius: var(--radius-slab, 12px);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), var(--shadow-md);
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
@@ -197,7 +197,7 @@ button, a, [role="button"], input, select, textarea {
 .glass-control-surface {
   background: var(--surface-1);
   border: 1px solid var(--line);
-  border-radius: var(--radius-slab, 16px);
+  border-radius: var(--radius-slab, 12px);
 }
 
 .glass-tertiary,
@@ -215,11 +215,11 @@ button, a, [role="button"], input, select, textarea {
 
 .glass-deep {
   background: var(--surface-overlay);
-  backdrop-filter: blur(28px) saturate(170%);
-  -webkit-backdrop-filter: blur(28px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
   border: 1px solid var(--line-hover);
   border-top-color: rgba(255, 255, 255, 0.24);
-  border-radius: var(--radius-dialog, 18px);
+  border-radius: var(--radius-dialog, 12px);
   box-shadow: var(--shadow-lg);
 }
 
@@ -241,8 +241,8 @@ button, a, [role="button"], input, select, textarea {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 9999px;
-  padding: 6px 16px;
+  border-radius: var(--radius-md, 8px);
+  padding: 6px 14px;
   font-size: 0.8125rem;
   font-weight: 600;
   background: var(--surface-2);
@@ -266,7 +266,7 @@ button, a, [role="button"], input, select, textarea {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 9999px;
+  border-radius: var(--radius-md, 8px);
   background-color: var(--brand-primary);
   color: var(--brand-primary-fg);
   font-weight: 700;
@@ -334,7 +334,7 @@ button, a, [role="button"], input, select, textarea {
 .fintech-card {
   background-color: var(--surface-1);
   border: 1px solid var(--line);
-  border-radius: var(--radius-slab, 16px);
+  border-radius: var(--radius-slab, 12px);
   transition: border-color 0.16s ease;
 }
 .fintech-card:hover {
@@ -382,20 +382,143 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   -webkit-backdrop-filter: none !important;
 }
 
-/* Print Styles */
+/* Print Paper Document Stylesheet — Crisp Dark Ink on White Paper across Legal, Docs & Financial Reports */
+@page {
+  size: A4;
+  margin: 14mm 12mm;
+}
+
 @media print {
-  header, nav, aside, .MuiDrawer-root, .mobile-bottom-nav, .no-print, button:not(.printable), .MuiFab-root {
+  header,
+  nav,
+  aside,
+  .mobile-bottom-nav,
+  .no-print,
+  button:not(.printable),
+  [role="region"][aria-label="Cookie consent banner"],
+  [data-sonner-toaster],
+  .print\:hidden {
     display: none !important;
   }
-  html, body, main, #print-report-container, .MuiBox-root {
+
+  html,
+  body {
     background: #ffffff !important;
+    background-color: #ffffff !important;
     color: #111827 !important;
     margin: 0 !important;
     padding: 0 !important;
     width: 100% !important;
     max-width: 100% !important;
     box-shadow: none !important;
+    font-size: 10.5pt !important;
+    line-height: 1.55 !important;
   }
+
+  body *,
+  .owino-doc-root,
+  .owino-doc-root *,
+  main,
+  main *,
+  section,
+  article,
+  footer,
+  footer * {
+    background-image: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .owino-doc-root,
+  .owino-doc-root div,
+  .owino-doc-root section,
+  .owino-doc-root footer,
+  main,
+  #print-report-container,
+  #print-report-container div,
+  #print-report-container section {
+    background-color: #ffffff !important;
+    color: #1f2937 !important;
+  }
+
+  #print-report-container p,
+  #print-report-container span,
+  #print-report-container td,
+  #print-report-container th,
+  #print-report-container tr {
+    color: #1f2937 !important;
+    border-color: #d1d5db !important;
+  }
+
+  #print-report-container tr,
+  #print-report-container td {
+    background-color: transparent !important;
+  }
+
+  .owino-doc-root h1,
+  .owino-doc-root h2,
+  .owino-doc-root h3,
+  .owino-doc-root h4,
+  .owino-doc-root strong,
+  #print-report-container h1,
+  #print-report-container h2,
+  #print-report-container h3,
+  #print-report-container strong {
+    color: #111827 !important;
+  }
+
+  .owino-doc-root a,
+  #print-report-container a {
+    color: #065f46 !important;
+    text-decoration: underline !important;
+  }
+
+  .owino-doc-root code,
+  #print-report-container code {
+    background-color: #f3f4f6 !important;
+    color: #111827 !important;
+    border: 1px solid #d1d5db !important;
+    padding: 1px 4px !important;
+    border-radius: 3px !important;
+  }
+
+  .owino-doc-callout,
+  .owino-doc-root table,
+  #print-report-container table,
+  .owino-doc-root th,
+  .owino-doc-root td {
+    border-color: #d1d5db !important;
+  }
+
+  .owino-doc-callout {
+    background-color: #f8fafc !important;
+    border: 1px solid #cbd5e1 !important;
+    break-inside: avoid !important;
+  }
+
+  .owino-doc-section {
+    break-inside: avoid-page;
+  }
+
+  .owino-doc-root table,
+  #print-report-container table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    break-inside: avoid !important;
+  }
+
+  .owino-doc-root thead,
+  #print-report-container thead {
+    background-color: #f3f4f6 !important;
+  }
+
+  .owino-doc-badge {
+    background-color: #ecfdf5 !important;
+    color: #065f46 !important;
+    border: 1px solid #6ee7b7 !important;
+  }
+
   * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;

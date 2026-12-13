@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { Button, CircularProgress } from '@mui/material';
-import { Check, ErrorOutlined } from '@mui/icons-material';
+import { Check, AlertCircle, Loader2 } from 'lucide-react';
 import { haptic } from './haptic';
+import { cn } from '@/lib/utils';
 
 export type ActionState = 'idle' | 'pending' | 'success' | 'error';
 
@@ -17,7 +17,6 @@ interface ActionButtonProps {
   fullWidth?: boolean;
   disabled?: boolean;
   className?: string;
-  sx?: any;
   minWidth?: number | string;
   type?: 'button' | 'submit';
 }
@@ -32,7 +31,6 @@ export default function ActionButton({
   fullWidth = false,
   disabled = false,
   className = '',
-  sx = {},
   minWidth = 140,
   type = 'button',
 }: ActionButtonProps) {
@@ -46,17 +44,14 @@ export default function ActionButton({
     };
   }, []);
 
-  const handleClick = async (_e: React.MouseEvent<HTMLButtonElement>) => {
+  const handleClick = async () => {
     if (state === 'pending' || disabled) return;
 
     setState('pending');
     setShowSpinner(false);
     haptic('light');
 
-    // Delay spinner appearance by 150ms so fast actions don't flicker
-    const spinnerTimer = setTimeout(() => {
-      setShowSpinner(true);
-    }, 150);
+    const spinnerTimer = setTimeout(() => setShowSpinner(true), 150);
 
     try {
       const res = await onAction();
@@ -64,79 +59,55 @@ export default function ActionButton({
       setShowSpinner(false);
 
       if (res === false) {
-        // Explicit failure returned
-        handleError();
+        setState('error');
+        haptic('error');
+        timerRef.current = setTimeout(() => setState('idle'), 1600);
       } else {
-        handleSuccess();
+        setState('success');
+        haptic('success');
+        timerRef.current = setTimeout(() => setState('idle'), 1200);
       }
     } catch {
       clearTimeout(spinnerTimer);
       setShowSpinner(false);
-      handleError();
+      setState('error');
+      haptic('error');
+      timerRef.current = setTimeout(() => setState('idle'), 1600);
     }
-  };
-
-  const handleSuccess = () => {
-    setState('success');
-    haptic('success');
-    timerRef.current = setTimeout(() => {
-      setState('idle');
-    }, 1200);
-  };
-
-  const handleError = () => {
-    setState('error');
-    haptic('error');
-    timerRef.current = setTimeout(() => {
-      setState('idle');
-    }, 1600);
   };
 
   const isPending = state === 'pending';
   const isSuccess = state === 'success';
   const isError = state === 'error';
 
+  const variantClasses = isSuccess
+    ? 'bg-[#10B981] text-[#04110B] border-[#10B981]'
+    : isError || color === 'error'
+    ? 'bg-[#FB7185] text-[#050505] border-[#FB7185]'
+    : variant === 'outlined'
+    ? 'bg-transparent text-[#F5F5F7] border-white/[0.16] hover:bg-white/[0.06]'
+    : variant === 'text'
+    ? 'bg-transparent text-[#A1A1AA] border-transparent hover:text-[#F5F5F7] hover:bg-white/[0.05]'
+    : 'bg-[#10B981] text-[#04110B] border-[#10B981] hover:bg-[#34D399]';
+
   return (
-    <Button
+    <button
       type={type}
-      variant={variant}
-      color={isError ? 'error' : color}
-      fullWidth={fullWidth}
       disabled={disabled || isPending}
       onClick={handleClick}
-      className={`${className} ${isError ? 'animate-shake' : ''}`}
-      sx={{
-        minWidth,
-        position: 'relative',
-        transition: 'all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)',
-        bgcolor: isSuccess
-          ? '#FFFFFF !important'
-          : isError
-          ? '#EF4444 !important'
-          : undefined,
-        color: isSuccess ? '#050505 !important' : isError ? '#FFFFFF !important' : undefined,
-        borderTop: isSuccess || isError ? '1px solid rgba(255,255,255,0.3)' : undefined,
-        ...sx,
-      }}
+      style={{ minWidth }}
+      className={cn(
+        'relative inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border px-4 text-xs font-bold transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]',
+        fullWidth && 'w-full',
+        variantClasses,
+        isError && 'animate-shake',
+        className
+      )}
     >
-      <span
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '6px',
-          opacity: isPending && !showSpinner ? 0.7 : 1,
-          transition: 'opacity 120ms ease-out',
-        }}
-      >
-        {isPending && showSpinner && (
-          <CircularProgress size={16} color="inherit" sx={{ mr: 0.5 }} />
-        )}
-        {isSuccess && <Check sx={{ fontSize: 18 }} />}
-        {isError && <ErrorOutlined sx={{ fontSize: 18 }} />}
-
-        {isSuccess ? successLabel : isError ? errorLabel : children}
-      </span>
-    </Button>
+      {isPending && showSpinner && <Loader2 className="h-4 w-4 animate-spin shrink-0" />}
+      {isSuccess && <Check className="h-4 w-4 shrink-0" />}
+      {isError && <AlertCircle className="h-4 w-4 shrink-0" />}
+      <span>{isSuccess ? successLabel : isError ? errorLabel : children}</span>
+    </button>
   );
 }

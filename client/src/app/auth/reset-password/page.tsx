@@ -147,7 +147,7 @@ export default function ResetPasswordPage() {
             size="lg"
             loading={loading}
             disabled={loading || !password || !confirmPassword || passwordsMismatch}
-            className="w-full h-11 rounded-xl text-sm font-bold"
+            className="w-full h-10 sm:h-11 rounded-lg text-sm font-bold"
           >
             {!loading && <KeyRound className="h-4 w-4" />}
             <span>Update Password</span>
@@ -155,7 +155,7 @@ export default function ResetPasswordPage() {
 
           <Link
             href="/auth/login"
-            className="flex min-h-[44px] w-full items-center justify-center rounded-xl text-xs font-semibold text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.04] transition-colors"
+            className="flex min-h-[40px] w-full items-center justify-center rounded-lg text-xs font-semibold text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.04] transition-colors"
           >
             Cancel and return to Sign In
           </Link>

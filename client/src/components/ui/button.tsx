@@ -42,12 +42,12 @@ const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
 };
 
 const BUTTON_SIZES: Record<ButtonSize, string> = {
-  xs: 'h-7 px-2.5 text-xs rounded-lg gap-1',
-  sm: 'h-9 px-3 text-xs rounded-xl gap-1.5',
-  default: 'h-10 px-4 text-[13px] rounded-xl gap-2',
-  md: 'h-10 px-4 text-[13px] rounded-xl gap-2',
-  lg: 'h-11 px-5 text-sm rounded-xl gap-2',
-  icon: 'h-10 w-10 rounded-xl p-0 shrink-0',
+  xs: 'h-7 px-2.5 text-xs rounded-md gap-1',
+  sm: 'h-8 sm:h-9 px-3 text-xs rounded-lg gap-1.5',
+  default: 'h-9 sm:h-10 px-3.5 sm:px-4 text-[13px] rounded-lg gap-2',
+  md: 'h-9 sm:h-10 px-3.5 sm:px-4 text-[13px] rounded-lg gap-2',
+  lg: 'h-10 sm:h-11 px-4 sm:px-5 text-sm rounded-lg gap-2',
+  icon: 'h-9 w-9 sm:h-10 sm:w-10 rounded-lg p-0 shrink-0',
 };
 
 export function buttonVariants({

@@ -1,23 +1,36 @@
 import { Router, Response } from 'express';
 import { authenticate, AuthenticatedRequest } from '../middleware/auth';
 import prisma from '../lib/prisma';
+import appCache from '../lib/cache';
+import { checkAndSetVersionETag } from '../lib/httpCache';
 
 export const activityRouter = Router();
 activityRouter.use(authenticate);
 
-// GET /api/activities — Get recent activities
+// GET /api/activities — Get recent activities (Cached + ETag)
 activityRouter.get('/', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const { groupId, page = '1', limit = '30' } = req.query;
     const pageNum = parseInt(page as string, 10);
     const limitNum = Math.min(parseInt(limit as string, 10), 50);
+    const userId = req.user!.id;
+
+    const querySig = `${groupId || 'all'}:${pageNum}:${limitNum}`;
+    const cacheKey = `activities:list:${userId}:${querySig}`;
+    if (checkAndSetVersionETag(req, res, userId, `act-${querySig}`)) return;
+
+    const cached = appCache.getSync(cacheKey) || (await appCache.get(cacheKey));
+    if (cached) {
+      res.json(cached);
+      return;
+    }
 
     const where: any = {
       OR: [
-        { userId: req.user!.id },
+        { userId },
         {
           group: {
-            members: { some: { userId: req.user!.id } },
+            members: { some: { userId } },
           },
         },
       ],
@@ -25,7 +38,7 @@ activityRouter.get('/', async (req: AuthenticatedRequest, res: Response): Promis
 
     if (groupId) {
       const isMember = await prisma.groupMember.findFirst({
-        where: { groupId: String(groupId), userId: req.user!.id },
+        where: { groupId: String(groupId), userId },
       });
       if (!isMember) {
         res.status(403).json({ success: false, error: 'Access denied: You are not a member of this group.' });
@@ -49,11 +62,13 @@ activityRouter.get('/', async (req: AuthenticatedRequest, res: Response): Promis
       prisma.activity.count({ where }),
     ]);
 
-    res.json({
+    const payload = {
       success: true,
       data: activities,
       pagination: { page: pageNum, limit: limitNum, total, totalPages: Math.ceil(total / limitNum) },
-    });
+    };
+    appCache.set(cacheKey, payload, 25000);
+    res.json(payload);
   } catch (error: any) {
     console.error('Get activities error:', error);
     res.status(500).json({ success: false, error: 'Failed to fetch activities.' });

@@ -63,7 +63,7 @@ export default function FeaturesHubPage() {
               <Link
                 key={mod.href}
                 href={mod.href}
-                className="group rounded-2xl bg-[#0D0D10] border border-white/[0.09] hover:border-[#10B981]/40 p-6 flex flex-col justify-between gap-4 transition-colors"
+                className="group rounded-xl bg-[#0D0D10] border border-white/[0.09] hover:border-[#10B981]/40 p-5 flex flex-col justify-between gap-3.5 transition-colors"
               >
                 <div className="space-y-3">
                   <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#10B981]/12 border border-[#10B981]/30 text-[#34D399]">

@@ -45,6 +45,8 @@ function SignupForm() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
+  const [consentInsights, setConsentInsights] = useState(true);
+  const [showDpdpDetails, setShowDpdpDetails] = useState(false);
 
   useEffect(() => {
     if (refCode) {
@@ -97,9 +99,15 @@ function SignupForm() {
         'fairshare_terms_consent',
         JSON.stringify({
           agreed: true,
-          version: '2026.1',
+          version: '2026.2',
           agreedAt: new Date().toISOString(),
           email: email.trim().toLowerCase(),
+          scopes: {
+            essentialLedger: true,
+            analyticsInsights: consentInsights,
+            upiDeepLinks: true,
+          },
+          pendingSync: true,
         })
       );
     } catch {}
@@ -118,9 +126,15 @@ function SignupForm() {
         'fairshare_terms_consent',
         JSON.stringify({
           agreed: true,
-          version: '2026.1',
+          version: '2026.2',
           agreedAt: new Date().toISOString(),
           provider: 'google',
+          scopes: {
+            essentialLedger: true,
+            analyticsInsights: consentInsights,
+            upiDeepLinks: true,
+          },
+          pendingSync: true,
         })
       );
     } catch {}
@@ -202,54 +216,90 @@ function SignupForm() {
             </div>
           )}
 
-          {/* Explicit DPDP 2023 Statutory Consent */}
-          <label
-            htmlFor="terms-consent"
-            className={`mb-4 flex min-h-[44px] items-start gap-3 rounded-xl border p-3 cursor-pointer transition-colors ${
+          {/* Explicit DPDP Act 2023 Statutory Consent Card */}
+          <div
+            className={`mb-3.5 rounded-lg border p-3 transition-colors ${
               !agreedToTerms && error.includes('Terms')
                 ? 'bg-[#FB7185]/[0.06] border-[#FB7185]/50'
                 : 'bg-[#141418] border-white/[0.09] hover:border-white/[0.16]'
             }`}
           >
-            <div className="relative mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center">
-              <input
-                id="terms-consent"
-                type="checkbox"
-                checked={agreedToTerms}
-                onChange={(e) => {
-                  setAgreedToTerms(e.target.checked);
-                  if (error.includes('Terms')) setError('');
-                }}
-                className="peer sr-only"
-              />
-              <div className="flex h-5 w-5 items-center justify-center rounded-md border border-white/[0.22] bg-[#0D0D10] peer-checked:border-[#10B981] peer-checked:bg-[#10B981] peer-focus-visible:ring-2 peer-focus-visible:ring-[#10B981]/50 transition-colors">
-                {agreedToTerms && <Check className="h-3.5 w-3.5 text-[#04110B] stroke-[3]" />}
+            <label
+              htmlFor="terms-consent"
+              className="flex items-start gap-2.5 cursor-pointer"
+            >
+              <div className="relative mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center">
+                <input
+                  id="terms-consent"
+                  type="checkbox"
+                  checked={agreedToTerms}
+                  onChange={(e) => {
+                    setAgreedToTerms(e.target.checked);
+                    if (error.includes('Terms')) setError('');
+                  }}
+                  className="peer sr-only"
+                />
+                <div className="flex h-4.5 w-4.5 items-center justify-center rounded border border-white/[0.25] bg-[#0D0D10] peer-checked:border-[#10B981] peer-checked:bg-[#10B981] peer-focus-visible:ring-2 peer-focus-visible:ring-[#10B981]/50 transition-colors">
+                  {agreedToTerms && <Check className="h-3 w-3 text-[#04110B] stroke-[3]" />}
+                </div>
               </div>
+              <span className="text-[11.5px] leading-relaxed text-[#B4B4BC]">
+                Under the <strong className="text-[#F5F5F7]">DPDP Act 2023</strong>, I consent to ledger processing and accept the{' '}
+                <Link
+                  href="/terms"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  className="font-semibold text-[#34D399] underline underline-offset-2 hover:text-[#10B981]"
+                >
+                  Terms
+                </Link>{' '}
+                &amp;{' '}
+                <Link
+                  href="/privacy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  className="font-semibold text-[#34D399] underline underline-offset-2 hover:text-[#10B981]"
+                >
+                  Privacy Policy
+                </Link>
+                .
+              </span>
+            </label>
+
+            <div className="mt-2 pt-2 border-t border-white/[0.06] flex items-center justify-between text-[10.5px]">
+              <button
+                type="button"
+                onClick={() => setShowDpdpDetails((p) => !p)}
+                className="text-[#8A8A94] hover:text-[#D4D4D8] font-medium cursor-pointer"
+              >
+                {showDpdpDetails ? 'Hide data Notice ▲' : 'View DPDP data notice ▼'}
+              </button>
+              <span className="text-[#34D399] font-mono">Zero ads · Non-custodial</span>
             </div>
-            <span className="text-xs leading-relaxed text-[#B4B4BC]">
-              I have read and agree to the{' '}
-              <Link
-                href="/terms"
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(e) => e.stopPropagation()}
-                className="font-semibold text-[#F5F5F7] underline decoration-white/30 hover:text-[#34D399]"
-              >
-                Terms of Service
-              </Link>{' '}
-              and{' '}
-              <Link
-                href="/privacy"
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(e) => e.stopPropagation()}
-                className="font-semibold text-[#F5F5F7] underline decoration-white/30 hover:text-[#34D399]"
-              >
-                Privacy Policy
-              </Link>
-              .
-            </span>
-          </label>
+
+            {showDpdpDetails && (
+              <div className="mt-2 pt-2 border-t border-white/[0.06] space-y-1.5 text-[11px] text-[#A1A1AA]">
+                <div className="flex items-center justify-between">
+                  <span>Essential Shared Ledger &amp; Audit Trail</span>
+                  <span className="text-[#34D399] font-semibold">Required</span>
+                </div>
+                <label className="flex items-center justify-between gap-2 cursor-pointer">
+                  <span>Spending Pulse &amp; Leak Insights</span>
+                  <input
+                    type="checkbox"
+                    checked={consentInsights}
+                    onChange={(e) => setConsentInsights(e.target.checked)}
+                    className="accent-[#10B981] h-3.5 w-3.5 cursor-pointer"
+                  />
+                </label>
+                <p className="text-[10px] text-[#71717A] leading-snug">
+                  You may export or permanently erase all records anytime under Settings → Delete Account.
+                </p>
+              </div>
+            )}
+          </div>
 
           {/* Google OAuth Button */}
           <Button
@@ -258,7 +308,7 @@ function SignupForm() {
             size="lg"
             loading={googleLoading}
             onClick={handleGoogleSignup}
-            className="w-full h-11 justify-center rounded-xl bg-[#141418] border-white/[0.12] hover:bg-[#1B1B21] hover:border-white/[0.22] text-sm font-semibold"
+            className="w-full h-10 sm:h-11 justify-center rounded-lg bg-[#141418] border-white/[0.12] hover:bg-[#1B1B21] hover:border-white/[0.22] text-sm font-semibold"
           >
             {!googleLoading && <GoogleGlyph />}
             <span>Sign up with Google</span>
@@ -367,7 +417,7 @@ function SignupForm() {
                 !confirmPassword ||
                 !agreedToTerms
               }
-              className="w-full h-11 rounded-xl text-sm font-bold mt-1"
+              className="w-full h-10 sm:h-11 rounded-lg text-sm font-bold mt-1"
             >
               <span>Create Account</span>
               {!loading && <ArrowRight className="h-4 w-4" />}

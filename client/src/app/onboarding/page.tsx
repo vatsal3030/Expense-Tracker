@@ -48,6 +48,7 @@ import { triggerDataRefresh } from '@/lib/events';
 import { routes } from '@/lib/routes';
 import { cn, formatINR } from '@/lib/utils';
 import { useAuth } from '@/providers/AuthProvider';
+import { useOnboarding } from '@/providers/OnboardingProvider';
 import { invalidateAppQueries } from '@/providers/QueryProvider';
 
 const CURRENCIES = [
@@ -99,6 +100,7 @@ const STEPS = [
 export default function OnboardingPage() {
   const router = useRouter();
   const { user, profile, loading: authLoading, refreshProfile } = useAuth();
+  const { startTour } = useOnboarding();
 
   const [currentStep, setCurrentStep] = useState(0);
   const [saving, setSaving] = useState(false);
@@ -251,11 +253,40 @@ export default function OnboardingPage() {
         );
       } catch {}
 
+      const normalizedSplit =
+        formData.defaultSplit === 'EXACT' ||
+        formData.defaultSplit === 'PERCENTAGE' ||
+        formData.defaultSplit === 'SHARES'
+          ? formData.defaultSplit
+          : 'EQUAL';
+
+      await userApi.saveOnboarding({
+        completed: true,
+        preferredSplitType: normalizedSplit,
+        upiVpa: formData.upiId.trim(),
+        monthlyBudgetTarget: formData.monthlyBudgetCap,
+        budgetTone: formData.budgetTone,
+        defaultCurrency: formData.currency,
+      });
+
+      if (user?.id) {
+        try {
+          localStorage.setItem(`owino_onboarding_done_${user.id}`, '1');
+        } catch {}
+      }
+
       await refreshProfile();
       await invalidateAppQueries([['dashboard'], ['pulse'], ['finance']]);
       triggerDataRefresh({ type: 'all' });
       showToast('Onboarding complete! Your Owino workspace is ready.', 'success');
       router.push(routes.dashboard);
+      if (user?.id) {
+        try {
+          if (!localStorage.getItem(`fairshare_tour_seen_${user.id}`)) {
+            setTimeout(() => startTour(0, false), 400);
+          }
+        } catch {}
+      }
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { error?: string } } })?.response?.data
@@ -314,7 +345,7 @@ export default function OnboardingPage() {
                 type="button"
                 onClick={() => setCurrentStep(idx)}
                 className={cn(
-                  'inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border text-xs whitespace-nowrap transition-colors cursor-pointer shrink-0',
+                  'inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border text-xs whitespace-nowrap transition-colors cursor-pointer shrink-0',
                   active
                     ? 'bg-[#10B981] border-[#10B981] text-[#04110B] font-semibold'
                     : passed

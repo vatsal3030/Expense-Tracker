@@ -14,24 +14,24 @@ export default function ClosingCtaSection({
   return (
     <>
       {/* Closing CTA Banner */}
-      <section className="py-14 sm:py-18 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto text-center border-t border-white/[0.08]">
+      <section className="py-10 sm:py-14 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto text-center border-t border-white/[0.08]">
         <FadeInView duration={0.6}>
-          <div className="relative rounded-2xl bg-gradient-to-br from-[#0E1B16] via-[#0D0D10] to-[#0D0D10] border border-[#10B981]/30 p-7 sm:p-10 shadow-[0_24px_64px_-14px_rgba(16,185,129,0.16)] overflow-hidden">
-            <div className="pointer-events-none absolute -top-12 right-0 h-48 w-48 rounded-full bg-[#10B981]/15 blur-[90px]" />
+          <div className="relative rounded-xl bg-gradient-to-br from-[#0E1B16] via-[#0D0D10] to-[#0D0D10] border border-[#10B981]/30 p-5 sm:p-8 shadow-[0_24px_64px_-14px_rgba(16,185,129,0.16)] overflow-hidden">
+            <div className="pointer-events-none absolute -top-12 right-0 h-44 w-44 rounded-full bg-[#10B981]/14 blur-[80px]" />
 
-            <BrandLogo size="md" className="justify-center mb-4" asLink={false} textColor="text-[#F5F5F7]" />
+            <BrandLogo size="md" className="justify-center mb-3.5" asLink={false} textColor="text-[#F5F5F7]" />
 
-            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight mb-2.5 text-[#F5F5F7]">
+            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight mb-2 text-[#F5F5F7]">
               Start splitting bills stress-free today.
             </h2>
-            <p className="text-xs sm:text-sm max-w-xl mx-auto mb-6 text-[#B4B4BC] leading-relaxed">
+            <p className="text-xs sm:text-sm max-w-xl mx-auto mb-5 text-[#B4B4BC] leading-relaxed">
               Keep roommate expenses, travel groups, and personal True Spend organized with zero-sum accounting and direct UPI settlements.
             </p>
 
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5">
               <Link
                 href={isAuthenticated ? '/dashboard' : '/auth/signup'}
-                className="w-full sm:w-auto inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-[#10B981] hover:bg-[#34D399] text-[#04110B] px-7 text-sm font-bold shadow-[0_0_24px_-4px_rgba(16,185,129,0.45)] transition-colors"
+                className="w-full sm:w-auto inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#10B981] hover:bg-[#34D399] text-[#04110B] px-6 text-sm font-bold shadow-[0_0_24px_-4px_rgba(16,185,129,0.45)] transition-colors"
               >
                 <span>{isAuthenticated ? 'Open Dashboard' : 'Create Free Account'}</span>
                 <ArrowRight className="h-4 w-4" />
@@ -39,7 +39,7 @@ export default function ClosingCtaSection({
               {!isAuthenticated && (
                 <Link
                   href="/auth/login"
-                  className="w-full sm:w-auto inline-flex min-h-[46px] items-center justify-center rounded-xl bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.12] px-6 text-xs sm:text-sm font-semibold text-[#F5F5F7] transition-colors"
+                  className="w-full sm:w-auto inline-flex h-11 items-center justify-center rounded-lg bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.12] px-5 text-xs sm:text-sm font-semibold text-[#F5F5F7] transition-colors"
                 >
                   Sign In to Existing Account
                 </Link>
@@ -50,15 +50,15 @@ export default function ClosingCtaSection({
       </section>
 
       {/* Obsidian Footer */}
-      <footer className="relative z-10 border-t border-white/[0.08] py-12 px-4 sm:px-6 text-xs bg-[#060608] text-[#8A8A94]">
-        <div className="max-w-7xl mx-auto space-y-10">
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8">
+      <footer className="relative z-10 border-t border-white/[0.08] py-10 px-4 sm:px-6 text-xs bg-[#060608] text-[#8A8A94]">
+        <div className="max-w-7xl mx-auto space-y-8">
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-6">
             <div className="col-span-2 space-y-3">
               <BrandLogo size="sm" textColor="text-[#F5F5F7]" />
               <p className="text-xs leading-relaxed max-w-sm text-[#B4B4BC]">
                 Your spending, clearly. Split group costs fairly and settle directly bank-to-bank.
               </p>
-              <div className="p-3 rounded-xl bg-[#0D0D10] border border-white/[0.08] text-[11px] text-[#8A8A94] leading-relaxed max-w-sm">
+              <div className="p-3 rounded-lg bg-[#0D0D10] border border-white/[0.08] text-[11px] text-[#8A8A94] leading-relaxed max-w-sm">
                 <strong className="text-[#D4D4D8]">Statutory Notice:</strong> Owino is an expense-tracking tool. It does not hold or move money. Payments happen directly between you and the other person in your UPI app.
               </div>
               <div className="text-[11px] space-y-1 font-mono text-[#8A8A94]">

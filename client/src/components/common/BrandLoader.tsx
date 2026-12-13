@@ -55,7 +55,7 @@ export default function BrandLoader({
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-0 grid place-items-center min-h-[100dvh] bg-[#070B0E]/90 backdrop-blur-3xl select-none"
+      className="fixed inset-0 grid place-items-center min-h-[100dvh] bg-[#060608]/94 backdrop-blur-2xl select-none"
       style={{ zIndex: 'var(--z-loader)' }}
     >
       <div className="flex flex-col items-center gap-5 text-center px-4 max-w-sm">
@@ -68,8 +68,8 @@ export default function BrandLoader({
           >
             <defs>
               <linearGradient id="owinoLoaderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#FFFFFF" />
-                <stop offset="100%" stopColor="#8B93FF" />
+                <stop offset="0%" stopColor="#10B981" />
+                <stop offset="100%" stopColor="#34D399" />
               </linearGradient>
             </defs>
             {/* Background track */}

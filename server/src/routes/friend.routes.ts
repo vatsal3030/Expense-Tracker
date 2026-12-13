@@ -3,7 +3,8 @@ import { authenticate, AuthenticatedRequest } from '../middleware/auth';
 import { validate } from '../middleware/validate';
 import { z } from 'zod';
 import prisma from '../lib/prisma';
-import appCache from '../lib/cache';
+import appCache, { bumpUserVersion } from '../lib/cache';
+import { checkAndSetVersionETag, runAfterResponse } from '../lib/httpCache';
 
 export const friendRouter = Router();
 friendRouter.use(authenticate);
@@ -102,22 +103,24 @@ friendRouter.post(
         },
       });
 
-      // Notify the friend
-      const requester = await prisma.user.findUnique({ where: { id: userId }, select: { name: true } });
-      await prisma.notification.create({
-        data: {
-          userId: targetFriendId,
-          type: 'FRIEND_REQUEST',
-          title: 'New Friend Request',
-          message: `${requester?.name || 'A user'} sent you a friend request.`,
-          data: { friendshipId: friendship.id },
-        },
-      });
-
-      appCache.invalidatePrefix(`friends:${userId}`);
-      appCache.invalidatePrefix(`friends:${targetFriendId}`);
-
       res.status(201).json({ success: true, data: friendship });
+
+      runAfterResponse('friend:request', async () => {
+        const requester = await prisma.user.findUnique({ where: { id: userId }, select: { name: true } });
+        await prisma.notification.create({
+          data: {
+            userId: targetFriendId,
+            type: 'FRIEND_REQUEST',
+            title: 'New Friend Request',
+            message: `${requester?.name || 'A user'} sent you a friend request.`,
+            data: { friendshipId: friendship.id },
+          },
+        });
+
+        appCache.invalidatePrefix(`friends:${userId}`);
+        appCache.invalidatePrefix(`friends:${targetFriendId}`);
+        bumpUserVersion([userId, targetFriendId]);
+      });
     } catch (error: any) {
       console.error('Friend request error:', error);
       res.status(500).json({ success: false, error: 'Failed to send friend request.' });
@@ -125,10 +128,12 @@ friendRouter.post(
   }
 );
 
-// GET /api/friends — Get all friends
+// GET /api/friends — Get all friends (Cached + ETag)
 friendRouter.get('/', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user!.id;
+    if (checkAndSetVersionETag(req, res, userId, 'friends')) return;
+
     const cacheKey = `friends:list:${userId}`;
     const cached = await appCache.get(cacheKey);
     if (cached) {

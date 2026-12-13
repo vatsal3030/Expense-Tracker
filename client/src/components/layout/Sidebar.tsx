@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import BrandLogo from '@/components/brand/BrandLogo';
 import { useAuth } from '@/providers/AuthProvider';
+import { prefetchRouteData } from '@/providers/QueryProvider';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 
@@ -90,7 +91,8 @@ export default function Sidebar({
 }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { profile } = useAuth();
+  const { user, profile } = useAuth();
+  const userKey = profile?.id || user?.id || null;
 
   const isActive = (path: string) => {
     const clean = path.split('?')[0];
@@ -103,10 +105,11 @@ export default function Sidebar({
   return (
     <aside
       aria-label="Primary navigation"
+      data-tour="sidebar-nav"
       style={{ width: collapsed ? COLLAPSED_WIDTH : DRAWER_WIDTH }}
       className={cn(
         'hidden md:flex flex-col fixed inset-y-0 left-0 z-40',
-        'bg-[#09090C] border-r border-white/[0.08] transition-[width] duration-200 ease-out select-none',
+        'bg-[#09090C] border-r border-white/[0.08] transition-[width] duration-200 ease-out select-none print:hidden',
       )}
     >
       {/* Top Brand Header & Collapse Toggle */}
@@ -146,7 +149,7 @@ export default function Sidebar({
           onClick={onClose}
           title={collapsed ? 'Add Expense' : undefined}
           className={cn(
-            'flex items-center justify-center gap-2 rounded-xl font-semibold transition-all duration-150',
+            'flex items-center justify-center gap-2 rounded-lg font-semibold transition-all duration-150',
             'bg-[#10B981] text-[#04110B] hover:bg-[#34D399] shadow-[0_0_20px_-6px_rgba(16,185,129,0.5)]',
             collapsed ? 'h-10 w-10 mx-auto' : 'h-10 w-full px-3.5 text-[13px]',
           )}
@@ -180,13 +183,15 @@ export default function Sidebar({
                       onMouseEnter={() => {
                         try {
                           router.prefetch(item.path);
+                          prefetchRouteData(item.path, userKey);
                         } catch {
                           // Prefetch fallback ignored cleanly
                         }
                       }}
+                      onFocus={() => prefetchRouteData(item.path, userKey)}
                       title={collapsed ? item.label : undefined}
                       className={cn(
-                        'flex items-center gap-3 rounded-xl px-2.5 py-2 text-[13.5px] transition-all duration-150 border',
+                        'flex items-center gap-3 rounded-lg px-2.5 py-2 text-[13.5px] transition-all duration-150 border',
                         collapsed && 'justify-center px-0 h-10 w-10 mx-auto',
                         active
                           ? 'bg-[#10B981]/14 border-[#10B981]/40 text-[#34D399] font-semibold shadow-[0_0_16px_-6px_rgba(16,185,129,0.45)]'
@@ -224,9 +229,15 @@ export default function Sidebar({
               href={item.path}
               scroll={false}
               prefetch={true}
+              onMouseEnter={() => {
+                try {
+                  router.prefetch(item.path);
+                  prefetchRouteData(item.path, userKey);
+                } catch {}
+              }}
               title={collapsed ? item.label : undefined}
               className={cn(
-                'flex items-center gap-3 rounded-xl px-2.5 py-2 text-[13px] transition-all duration-150 border',
+                'flex items-center gap-3 rounded-lg px-2.5 py-2 text-[13px] transition-all duration-150 border',
                 collapsed && 'justify-center px-0 h-10 w-10 mx-auto',
                 active
                   ? 'bg-[#10B981]/14 border-[#10B981]/40 text-[#34D399] font-semibold'

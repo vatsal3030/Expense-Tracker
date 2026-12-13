@@ -206,7 +206,7 @@ export default function MoreSheet({ open, onClose }: MoreSheetProps) {
             haptic('tick');
             onClose();
           }}
-          className="flex items-center justify-between gap-3 rounded-2xl bg-[#141418] border border-white/[0.09] p-3.5 hover:border-white/[0.16] transition-colors"
+          className="flex items-center justify-between gap-3 rounded-xl bg-[#141418] border border-white/[0.09] p-3.5 hover:border-white/[0.16] transition-colors"
         >
           <div className="flex items-center gap-3 min-w-0">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#10B981]/18 border border-[#10B981]/35 text-sm font-bold text-[#34D399]">
@@ -258,7 +258,7 @@ export default function MoreSheet({ open, onClose }: MoreSheetProps) {
             <div className="px-1 text-[10px] font-semibold uppercase tracking-[0.09em] text-[#71717A]">
               {section.title}
             </div>
-            <div className="rounded-2xl bg-[#141418] border border-white/[0.09] divide-y divide-white/[0.07] overflow-hidden">
+            <div className="rounded-xl bg-[#141418] border border-white/[0.09] divide-y divide-white/[0.07] overflow-hidden">
               {section.items.map((item) => {
                 const Icon = item.icon;
                 return (

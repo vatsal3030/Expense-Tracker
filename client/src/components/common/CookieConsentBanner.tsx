@@ -53,7 +53,7 @@ export default function CookieConsentBanner() {
             variant="secondary"
             size="sm"
             onClick={() => handleConsent('declined')}
-            className="rounded-full px-4"
+            className="rounded-lg px-3.5"
           >
             Decline
           </Button>
@@ -62,7 +62,7 @@ export default function CookieConsentBanner() {
             variant="primary"
             size="sm"
             onClick={() => handleConsent('accepted')}
-            className="rounded-full px-5"
+            className="rounded-lg px-4"
           >
             Accept
           </Button>

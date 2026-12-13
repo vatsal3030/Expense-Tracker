@@ -121,12 +121,14 @@ export default function GroupsPage() {
                 icon={UploadCloud}
                 label="Import Splitwise"
                 variant="secondary"
+                hideLabelOnMobile
                 onClick={() => setSplitwiseModalOpen(true)}
               />
               <HeaderActionButton
                 icon={Plus}
                 label="New Group"
                 variant="primary"
+                hideLabelOnMobile
                 onClick={() => setCreateOpen(true)}
               />
             </>
@@ -170,7 +172,7 @@ export default function GroupsPage() {
                   type="button"
                   onClick={() => setSelectedType(typeKey)}
                   className={cn(
-                    'h-8 px-3 rounded-full text-xs whitespace-nowrap transition-colors cursor-pointer shrink-0 border',
+                    'h-8 px-3 rounded-lg text-xs whitespace-nowrap transition-colors cursor-pointer shrink-0 border',
                     active
                       ? 'bg-[#10B981] text-[#04110B] border-[#10B981] font-semibold'
                       : 'bg-[#141418] text-[#A1A1AA] border-white/[0.08] hover:text-[#F5F5F7] hover:border-white/[0.16] font-medium',

@@ -1,8 +1,6 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { ThemeProvider as MUIThemeProvider } from '@mui/material';
-import { darkTheme } from '@/theme/theme';
 
 export type AccentPreset = 'emerald' | 'violet' | 'teal' | 'amber' | 'rose' | 'mono';
 
@@ -98,9 +96,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <ThemeContext.Provider value={{ mode: 'dark', toggleTheme: () => {}, setMode: () => {}, accent, setAccent }}>
-      <MUIThemeProvider theme={darkTheme}>
-        {children}
-      </MUIThemeProvider>
+      {children}
     </ThemeContext.Provider>
   );
 }

@@ -28,7 +28,7 @@ export function ErrorState({
     <div
       role="alert"
       className={cn(
-        'rounded-2xl bg-[#110D0F] border border-[#FB7185]/30',
+        'rounded-xl bg-[#110D0F] border border-[#FB7185]/30',
         compact
           ? 'px-4 py-3 flex items-center justify-between gap-3'
           : 'px-6 py-10 flex flex-col items-center justify-center text-center',

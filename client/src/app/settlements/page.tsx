@@ -461,7 +461,7 @@ export default function SettlementsPage() {
                 <ListRowsSkeleton rows={4} />
               </div>
               <div className="lg:col-span-4 space-y-4">
-                <div className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-5 space-y-3">
+                <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-5 space-y-3">
                   <Skeleton className="h-4 w-32" />
                   <Skeleton className="h-16 w-full" />
                   <Skeleton className="h-9 w-full rounded-xl" />
@@ -531,7 +531,7 @@ export default function SettlementsPage() {
                   <CardHeader className="pb-3 border-b border-white/[0.07]">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="h-9 w-9 rounded-xl bg-[#10B981]/12 border border-[#10B981]/30 text-[#34D399] flex items-center justify-center shrink-0">
+                        <div className="h-9 w-9 rounded-lg bg-[#10B981]/12 border border-[#10B981]/30 text-[#34D399] flex items-center justify-center shrink-0">
                           <Sparkles className="h-4 w-4" />
                         </div>
                         <div className="min-w-0">
@@ -705,7 +705,7 @@ export default function SettlementsPage() {
                                     onClick={() => openPayForDebt(debt)}
                                     aria-label={`Pay ${toLabel} via UPI QR`}
                                     title={`Pay ${toLabel} via UPI QR`}
-                                    className="h-8 w-8 px-0 sm:h-8 sm:w-auto sm:px-3 rounded-full shrink-0"
+                                    className="h-8 w-8 px-0 sm:h-8 sm:w-auto sm:px-3 rounded-lg shrink-0"
                                   >
                                     <QrCode className="h-3.5 w-3.5 shrink-0" />
                                     <span className="hidden sm:inline">Pay</span>
@@ -717,7 +717,7 @@ export default function SettlementsPage() {
                                     onClick={() => handleWhatsAppRemind(debt)}
                                     aria-label={`Remind ${fromLabel} on WhatsApp`}
                                     title={`Remind ${fromLabel} on WhatsApp`}
-                                    className="h-8 w-8 px-0 sm:h-8 sm:w-auto sm:px-3 rounded-full shrink-0"
+                                    className="h-8 w-8 px-0 sm:h-8 sm:w-auto sm:px-3 rounded-lg shrink-0"
                                   >
                                     <MessageCircle className="h-3.5 w-3.5 shrink-0" />
                                     <span className="hidden sm:inline">Remind</span>
@@ -921,7 +921,7 @@ export default function SettlementsPage() {
                                             onClick={() => openPayForPendingSettlement(s)}
                                             aria-label={`Pay ${payeeLabel} via UPI QR`}
                                             title={`Pay ${payeeLabel} via UPI QR`}
-                                            className="h-8 w-8 px-0 sm:h-8 sm:w-auto sm:px-2.5 rounded-full shrink-0"
+                                            className="h-8 w-8 px-0 sm:h-8 sm:w-auto sm:px-2.5 rounded-lg shrink-0"
                                           >
                                             <QrCode className="h-3.5 w-3.5 shrink-0" />
                                             <span className="hidden sm:inline">Pay</span>
@@ -937,7 +937,7 @@ export default function SettlementsPage() {
                                             }
                                             aria-label="Cancel pending settlement"
                                             title="Cancel pending settlement"
-                                            className="h-8 w-8 px-0 rounded-full text-[#A1A1AA] hover:text-[#FB7185] hover:border-[#FB7185]/40 shrink-0"
+                                            className="h-8 w-8 px-0 rounded-lg text-[#A1A1AA] hover:text-[#FB7185] hover:border-[#FB7185]/40 shrink-0"
                                           >
                                             <X className="h-3.5 w-3.5" />
                                           </Button>
@@ -956,7 +956,7 @@ export default function SettlementsPage() {
                                             onClick={() => confirmMutation.mutate(s.id)}
                                             aria-label={`Confirm ${formatINR(numericAmount)} from ${payerLabel}`}
                                             title="Confirm settlement"
-                                            className="h-8 w-8 px-0 sm:h-8 sm:w-auto sm:px-2.5 rounded-full shrink-0"
+                                            className="h-8 w-8 px-0 sm:h-8 sm:w-auto sm:px-2.5 rounded-lg shrink-0"
                                           >
                                             {!(
                                               confirmMutation.isPending &&
@@ -979,7 +979,7 @@ export default function SettlementsPage() {
                                             }
                                             aria-label={`Reject settlement from ${payerLabel}`}
                                             title="Reject settlement"
-                                            className="h-8 w-8 px-0 rounded-full shrink-0"
+                                            className="h-8 w-8 px-0 rounded-lg shrink-0"
                                           >
                                             <X className="h-3.5 w-3.5" />
                                           </Button>

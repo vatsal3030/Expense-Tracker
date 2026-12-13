@@ -84,7 +84,7 @@ export default function DailyPulseMeter({
 
   if (loading) {
     return (
-      <div className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-5 flex flex-col gap-3 min-h-[156px]">
+      <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-3.5 sm:p-4 flex flex-col gap-3 min-h-[156px]">
         <div className="flex items-center justify-between">
           <Skeleton className="h-4 w-36 rounded" />
           <Skeleton className="h-5 w-20 rounded-full" />
@@ -98,9 +98,9 @@ export default function DailyPulseMeter({
 
   if (!pulseData?.safeToSpend?.hasProfile) {
     return (
-      <div className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_8px_28px_-8px_rgba(0,0,0,0.65)]">
+      <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 shadow-[0_8px_28px_-8px_rgba(0,0,0,0.65)]">
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#10B981]/12 border border-[#10B981]/30 flex items-center justify-center text-[#34D399] shrink-0">
+          <div className="w-10 h-10 rounded-lg bg-[#10B981]/12 border border-[#10B981]/30 flex items-center justify-center text-[#34D399] shrink-0">
             <Sparkles className="w-5 h-5" />
           </div>
           <div>
@@ -118,7 +118,7 @@ export default function DailyPulseMeter({
           className={buttonVariants({
             variant: 'primary',
             size: 'sm',
-            className: 'rounded-full self-start sm:self-auto shrink-0',
+            className: 'rounded-lg self-start sm:self-auto shrink-0',
           })}
         >
           <span>Set Up Allowance</span>
@@ -142,7 +142,7 @@ export default function DailyPulseMeter({
 
   return (
     <>
-      <div className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-5 flex flex-col gap-4 shadow-[0_8px_28px_-8px_rgba(0,0,0,0.65)]">
+      <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-3.5 sm:p-4 flex flex-col gap-3.5 shadow-[0_8px_28px_-8px_rgba(0,0,0,0.65)]">
         {/* Header Row */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
@@ -154,14 +154,14 @@ export default function DailyPulseMeter({
 
           <div className="flex items-center gap-2 shrink-0">
             <span
-              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${badge.className}`}
+              className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium ${badge.className}`}
             >
               {badge.label}
             </span>
 
             <Link
               href={routes.pulse}
-              className="w-8 h-8 rounded-xl bg-[#141418] hover:bg-[#1B1B21] text-[#A1A1AA] hover:text-[#F5F5F7] transition-colors border border-white/[0.09] flex items-center justify-center"
+              className="w-8 h-8 rounded-lg bg-[#141418] hover:bg-[#1B1B21] text-[#A1A1AA] hover:text-[#F5F5F7] transition-colors border border-white/[0.09] flex items-center justify-center"
               title="Open Daily Pulse Hub"
               aria-label="Open Daily Pulse Hub"
             >

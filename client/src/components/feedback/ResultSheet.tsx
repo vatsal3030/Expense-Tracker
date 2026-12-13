@@ -2,11 +2,11 @@
 
 import React, { useEffect, useRef } from 'react';
 import Sheet from '@/components/ui/Sheet';
+import { Button } from '@/components/ui/button';
 import ResultMark, { ResultStatus } from './ResultMark';
 import CountUp from './CountUp';
 import Confetti from './Confetti';
 import { formatINR } from '@/lib/utils';
-import { Button } from '@mui/material';
 
 export interface ResultReceiptRow {
   label: string;
@@ -55,9 +55,8 @@ export default function ResultSheet({
 
   useEffect(() => {
     if (open) {
-      setTimeout(() => {
-        headingRef.current?.focus();
-      }, 100);
+      const t = setTimeout(() => headingRef.current?.focus(), 100);
+      return () => clearTimeout(t);
     }
   }, [open]);
 
@@ -73,86 +72,66 @@ export default function ResultSheet({
         onClose={onClose}
         dragHandle={true}
         snapPoint="auto"
-        maxWidth={460}
+        maxWidth={440}
       >
         <div
           role={isError ? 'alert' : 'status'}
           aria-live="polite"
-          className="text-center pt-2 pb-4 flex flex-col items-center select-none"
+          className="text-center pt-1 pb-3 flex flex-col items-center select-none"
         >
-          {/* Hero Result Mark (96px) */}
-          <div className="mb-4">
-            <ResultMark status={status} size={92} />
+          <div className="mb-3.5">
+            <ResultMark status={status} size={88} />
           </div>
 
-          {/* Heading */}
           <h2
             ref={headingRef}
             tabIndex={-1}
-            className="text-xl sm:text-2xl font-bold tracking-tight text-white mb-1 focus:outline-none"
+            className="text-lg sm:text-xl font-bold tracking-tight text-[#F5F5F7] mb-1 focus:outline-none"
           >
             {title}
           </h2>
 
-          {/* Amount Metric (if provided) */}
           {typeof amount === 'number' && (
-            <div className="my-2">
-              <span className="text-3xl sm:text-4xl font-extrabold font-mono tracking-tight text-[#F5F5F7]">
+            <div className="my-1.5">
+              <span className="text-3xl sm:text-4xl font-extrabold font-mono tabular-nums tracking-tight text-[#F5F5F7]">
                 {isSuccess ? <CountUp value={amount} /> : formatINR(amount)}
               </span>
               {payeeName && (
-                <p className="text-xs sm:text-sm text-[#A1A1AA] mt-0.5">
+                <p className="text-xs text-[#A1A1AA] mt-0.5">
                   to <span className="font-semibold text-[#F5F5F7]">{payeeName}</span>
                 </p>
               )}
             </div>
           )}
 
-          {/* Subtitle / Explanation */}
           {subtitle && (
-            <p className="text-xs sm:text-sm text-[#A1A1AA] max-w-xs mx-auto mb-4">
+            <p className="text-xs sm:text-[13px] text-[#A1A1AA] max-w-xs mx-auto mb-3.5 leading-relaxed">
               {subtitle}
             </p>
           )}
 
-          {/* Receipt Breakdown Card */}
           {receiptRows.length > 0 && (
-            <div className="w-full my-3 p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 text-left text-xs space-y-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#A1A1AA] block mb-1">
+            <div className="w-full my-2.5 p-3 rounded-lg bg-[#141418] border border-white/[0.09] text-left text-xs space-y-1.5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#8A8A94] block mb-1">
                 Transaction Receipt
               </span>
               {receiptRows.map((row, idx) => (
-                <div key={idx} className="flex justify-between items-center py-0.5">
-                  <span className="text-[#A1A1AA]">{row.label}</span>
-                  <span className="font-medium text-[#F5F5F7]">{row.value}</span>
+                <div key={idx} className="flex justify-between items-center py-0.5 gap-2">
+                  <span className="text-[#8A8A94]">{row.label}</span>
+                  <span className="font-medium text-[#F5F5F7] text-right">{row.value}</span>
                 </div>
               ))}
             </div>
           )}
 
-          {/* Actions */}
-          <div className="w-full mt-4 flex flex-col gap-2">
+          <div className="w-full mt-3.5 flex flex-col gap-2">
             {primaryAction && (
               <Button
-                fullWidth
-                variant="contained"
+                type="button"
+                variant={isError ? 'destructive' : 'primary'}
+                size="lg"
                 onClick={primaryAction.onClick}
-                sx={{
-                  py: 1.15,
-                  borderRadius: 9999,
-                  bgcolor: isError ? '#EF4444' : '#FFFFFF',
-                  color: isError ? '#FFFFFF' : '#050505',
-                  fontWeight: 700,
-                  fontSize: '0.875rem',
-                  textTransform: 'none',
-                  borderTop: '1px solid rgba(255,255,255,0.3)',
-                  boxShadow: isError
-                    ? '0 4px 14px rgba(239,68,68,0.35)'
-                    : '0 4px 14px rgba(0,0,0,0.45)',
-                  '&:hover': {
-                    bgcolor: isError ? '#DC2626' : '#F0F0F0',
-                  },
-                }}
+                className="w-full"
               >
                 {primaryAction.label}
               </Button>
@@ -160,23 +139,11 @@ export default function ResultSheet({
 
             {secondaryAction && (
               <Button
-                fullWidth
-                variant="outlined"
+                type="button"
+                variant="secondary"
+                size="md"
                 onClick={secondaryAction.onClick}
-                sx={{
-                  py: 1,
-                  borderRadius: 2,
-                  borderColor: 'rgba(255,255,255,0.14)',
-                  color: 'text.primary',
-                  fontWeight: 600,
-                  fontSize: '0.85rem',
-                  textTransform: 'none',
-                  bgcolor: 'rgba(255,255,255,0.03)',
-                  '&:hover': {
-                    borderColor: 'rgba(255,255,255,0.25)',
-                    bgcolor: 'rgba(255,255,255,0.06)',
-                  },
-                }}
+                className="w-full"
               >
                 {secondaryAction.label}
               </Button>
@@ -184,17 +151,11 @@ export default function ResultSheet({
 
             {tertiaryAction && (
               <Button
-                fullWidth
-                variant="text"
+                type="button"
+                variant="ghost"
+                size="sm"
                 onClick={tertiaryAction.onClick}
-                sx={{
-                  py: 0.75,
-                  color: 'text.secondary',
-                  fontWeight: 600,
-                  fontSize: '0.8rem',
-                  textTransform: 'none',
-                  '&:hover': { color: 'text.primary' },
-                }}
+                className="w-full"
               >
                 {tertiaryAction.label}
               </Button>
@@ -205,4 +166,3 @@ export default function ResultSheet({
     </>
   );
 }
-

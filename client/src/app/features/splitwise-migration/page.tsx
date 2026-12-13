@@ -8,9 +8,9 @@ import MarketingLayout from '@/components/layout/MarketingLayout';
 export default function SplitwiseMigrationFeaturePage() {
   return (
     <MarketingLayout>
-      <div className="space-y-12 max-w-4xl mx-auto">
-        <div className="text-center space-y-4 pt-2">
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#10B981]/12 border border-[#10B981]/30 px-3.5 py-1 text-xs font-semibold text-[#34D399]">
+      <div className="space-y-8 sm:space-y-10 max-w-4xl mx-auto">
+        <div className="text-center space-y-3 pt-1">
+          <div className="inline-flex items-center gap-2 rounded-md bg-[#10B981]/12 border border-[#10B981]/30 px-3 py-1 text-xs font-semibold text-[#34D399]">
             <CloudUpload className="h-3.5 w-3.5" />
             <span>Zero Data Loss CSV Migration</span>
           </div>
@@ -24,7 +24,7 @@ export default function SplitwiseMigrationFeaturePage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
           {[
             {
               step: '1',
@@ -44,9 +44,9 @@ export default function SplitwiseMigrationFeaturePage() {
           ].map((item) => (
             <div
               key={item.step}
-              className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-6 space-y-3"
+              className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-5 space-y-2.5"
             >
-              <div className="w-8 h-8 rounded-full bg-[#10B981]/15 text-[#34D399] font-extrabold flex items-center justify-center text-sm border border-[#10B981]/30">
+              <div className="w-8 h-8 rounded-lg bg-[#10B981]/15 text-[#34D399] font-extrabold flex items-center justify-center text-sm border border-[#10B981]/30">
                 {item.step}
               </div>
               <h3 className="text-base font-bold text-[#F5F5F7]">{item.title}</h3>
@@ -55,7 +55,7 @@ export default function SplitwiseMigrationFeaturePage() {
           ))}
         </div>
 
-        <div className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-6 sm:p-8 space-y-4">
+        <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-6 space-y-3.5">
           <h2 className="text-lg font-bold text-[#F5F5F7]">Reliable Bulk CSV Import</h2>
           <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-[#D4D4D8]">
             {[
@@ -72,10 +72,10 @@ export default function SplitwiseMigrationFeaturePage() {
           </ul>
         </div>
 
-        <div className="text-center pt-2">
+        <div className="text-center pt-1">
           <Link
             href="/auth/signup"
-            className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-[#10B981] hover:bg-[#34D399] text-[#04110B] px-7 text-sm font-bold shadow-[0_0_24px_-4px_rgba(16,185,129,0.45)] transition-colors"
+            className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#10B981] hover:bg-[#34D399] text-[#04110B] px-6 text-sm font-bold shadow-[0_0_24px_-4px_rgba(16,185,129,0.45)] transition-colors"
           >
             <span>Start Free Import Now</span>
             <ArrowRight className="h-4 w-4" />

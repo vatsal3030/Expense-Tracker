@@ -11,7 +11,7 @@ import SwipeRow from '@/components/feedback/SwipeRow';
 import Sheet from '@/components/ui/Sheet';
 import { showToast } from '@/components/feedback/Toast';
 import { haptic } from '@/components/feedback/haptic';
-import { Button } from '@mui/material';
+import { Button } from '@/components/ui/button';
 
 export default function MotionDesignSystemPage() {
   const [resultOpen, setResultOpen] = useState(false);
@@ -60,39 +60,19 @@ export default function MotionDesignSystemPage() {
         <div className="p-4 rounded-2xl bg-white/[0.04] border border-white/8 space-y-3">
           <h2 className="text-sm font-bold text-slate-200">Result Screens (6A Payment States)</h2>
           <div className="flex flex-wrap gap-2">
-            <Button
-              variant="contained"
-              onClick={() => openResult('success')}
-              sx={{ bgcolor: '#FFFFFF', color: '#050505', textTransform: 'none', fontWeight: 700, borderRadius: 9999, '&:hover': { bgcolor: '#F0F0F0' } }}
-            >
+            <Button variant="primary" size="sm" onClick={() => openResult('success')}>
               Success (Ring + Check)
             </Button>
-            <Button
-              variant="contained"
-              onClick={() => openResult('error')}
-              sx={{ bgcolor: '#EF4444', textTransform: 'none', fontWeight: 700 }}
-            >
+            <Button variant="destructive" size="sm" onClick={() => openResult('error')}>
               Failed (Rose + Cross)
             </Button>
-            <Button
-              variant="contained"
-              onClick={() => openResult('pending')}
-              sx={{ bgcolor: '#64748B', textTransform: 'none', fontWeight: 700 }}
-            >
+            <Button variant="secondary" size="sm" onClick={() => openResult('pending')}>
               Pending (Clock)
             </Button>
-            <Button
-              variant="outlined"
-              onClick={() => openResult('cancelled')}
-              sx={{ borderColor: '#64748B', color: '#94A3B8', textTransform: 'none' }}
-            >
+            <Button variant="outline" size="sm" onClick={() => openResult('cancelled')}>
               Cancelled
             </Button>
-            <Button
-              variant="outlined"
-              onClick={() => openResult('network')}
-              sx={{ borderColor: '#EF4444', color: '#F87171', textTransform: 'none' }}
-            >
+            <Button variant="destructive" size="sm" onClick={() => openResult('network')}>
               Network Error
             </Button>
           </div>
@@ -106,15 +86,14 @@ export default function MotionDesignSystemPage() {
               onAction={handleSimulateAsync}
               successLabel="Saved ✓"
               errorLabel="Failed"
-              sx={{ bgcolor: '#FFFFFF', color: '#050505', borderRadius: 9999, fontWeight: 700, '&:hover': { bgcolor: '#F0F0F0' } }}
             >
               Save (Succeeds)
             </ActionButton>
             <ActionButton
               onAction={handleSimulateFail}
+              variant="outlined"
               successLabel="Saved"
               errorLabel="Failed (Shake)"
-              sx={{ bgcolor: '#334155', color: '#FFF' }}
             >
               Save (Fails)
             </ActionButton>
@@ -126,7 +105,8 @@ export default function MotionDesignSystemPage() {
           <h2 className="text-sm font-bold text-slate-200">Toast Notifications</h2>
           <div className="flex flex-wrap gap-2">
             <Button
-              variant="outlined"
+              variant="outline"
+              size="sm"
               onClick={() =>
                 showToast({
                   message: 'Added ₹1,250 • Dinner with friends',
@@ -134,19 +114,18 @@ export default function MotionDesignSystemPage() {
                   onUndo: () => showToast({ message: 'Undone', severity: 'info' }),
                 })
               }
-              sx={{ textTransform: 'none' }}
             >
               Success Toast with Undo
             </Button>
             <Button
-              variant="outlined"
+              variant="destructive"
+              size="sm"
               onClick={() =>
                 showToast({
                   message: 'Connection timed out. Retrying…',
                   severity: 'error',
                 })
               }
-              sx={{ textTransform: 'none', color: '#F87171', borderColor: 'rgba(239,68,68,0.4)' }}
             >
               Error Toast
             </Button>
@@ -161,24 +140,22 @@ export default function MotionDesignSystemPage() {
               <CountUp value={countValue} />
             </div>
             <Button
-              size="small"
-              variant="outlined"
+              size="sm"
+              variant="outline"
               onClick={() => {
                 setCountValue((prev) => prev + 1250);
                 haptic('light');
               }}
-              sx={{ textTransform: 'none', borderRadius: 9999, borderColor: 'rgba(255,255,255,0.2)', color: '#FFF' }}
             >
               +₹1,250
             </Button>
             <Button
-              size="small"
-              variant="contained"
+              size="sm"
+              variant="primary"
               onClick={() => {
                 setShowConfetti(true);
                 setTimeout(() => setShowConfetti(false), 1200);
               }}
-              sx={{ textTransform: 'none', bgcolor: '#FFFFFF', color: '#050505', borderRadius: 9999, fontWeight: 700, '&:hover': { bgcolor: '#F0F0F0' } }}
             >
               Trigger Confetti
             </Button>
@@ -203,13 +180,9 @@ export default function MotionDesignSystemPage() {
         </div>
 
         {/* 6. Bottom Sheet Primitive */}
-        <div className="p-4 rounded-2xl bg-white/[0.04] border border-white/8 space-y-3">
-          <h2 className="text-sm font-bold text-slate-200 font-heading">Bottom Sheet Primitive</h2>
-          <Button
-            variant="contained"
-            onClick={() => setSheetOpen(true)}
-            sx={{ bgcolor: '#FFFFFF', color: '#050505', borderRadius: 9999, fontWeight: 700, textTransform: 'none', '&:hover': { bgcolor: '#F0F0F0' } }}
-          >
+        <div className="p-4 rounded-xl bg-[#0D0D10] border border-white/[0.09] space-y-3">
+          <h2 className="text-sm font-bold text-[#F5F5F7] font-heading">Bottom Sheet Primitive</h2>
+          <Button variant="primary" size="md" onClick={() => setSheetOpen(true)}>
             Open Bottom Sheet
           </Button>
         </div>
@@ -259,12 +232,7 @@ export default function MotionDesignSystemPage() {
           <p>
             Supports drag handle gestures, velocity dismiss, and hardware back button navigation.
           </p>
-          <Button
-            fullWidth
-            variant="contained"
-            onClick={() => setSheetOpen(false)}
-            sx={{ bgcolor: '#FFFFFF', color: '#050505', borderRadius: 9999, fontWeight: 700, textTransform: 'none', mt: 2, '&:hover': { bgcolor: '#F0F0F0' } }}
-          >
+          <Button variant="primary" className="w-full mt-2" onClick={() => setSheetOpen(false)}>
             Close Sheet
           </Button>
         </div>

@@ -102,8 +102,24 @@ export default function DocumentLayout({
   };
 
   return (
-    <div className="min-h-screen bg-[#060608] text-[#F5F5F7] flex flex-col font-sans">
+    <div className="owino-doc-root min-h-screen bg-[#060608] text-[#F5F5F7] flex flex-col font-sans print:bg-white print:text-[#111827]">
       <SmoothScroll />
+
+      {/* Print-only formal corporate header */}
+      <div className="hidden print:flex items-center justify-between border-b-2 border-[#111827] pb-3 mb-5">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-[#065F46]">
+            Owino FairShare Official Document
+          </p>
+          <p className="text-xs text-[#4B5563]">
+            Owino FairShare Technologies Private Limited · Bengaluru, Karnataka, India
+          </p>
+        </div>
+        <div className="text-right text-[10px] font-mono text-[#4B5563]">
+          <p>v{version} · Reviewed {lastUpdated}</p>
+          <p>owino-app.vercel.app</p>
+        </div>
+      </div>
 
       {/* Top Utility Nav */}
       <header className="sticky top-0 z-40 bg-[#060608]/90 backdrop-blur-xl border-b border-white/[0.08] px-4 sm:px-8 py-3 print:hidden">
@@ -111,7 +127,7 @@ export default function DocumentLayout({
           <div className="flex items-center gap-3">
             <Link
               href="/dashboard"
-              className="inline-flex min-h-[38px] items-center gap-1.5 text-xs font-semibold text-[#A1A1AA] hover:text-[#F5F5F7] transition-colors bg-[#141418] hover:bg-[#1B1B21] px-3 py-1.5 rounded-xl border border-white/[0.09]"
+              className="inline-flex min-h-[38px] items-center gap-1.5 text-xs font-semibold text-[#A1A1AA] hover:text-[#F5F5F7] transition-colors bg-[#141418] hover:bg-[#1B1B21] px-3 py-1.5 rounded-lg border border-white/[0.09]"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Back to Dashboard</span>
@@ -184,37 +200,37 @@ export default function DocumentLayout({
       </header>
 
       {/* Main Document Body */}
-      <div className="max-w-7xl mx-auto w-full px-4 sm:px-8 py-8 sm:py-12 flex-1">
-        <div className="mb-10 sm:mb-12 border-b border-white/[0.09] pb-8">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#10B981]/12 text-[#34D399] border border-[#10B981]/30 text-xs font-semibold uppercase tracking-wider mb-3">
+      <div className="max-w-7xl mx-auto w-full px-4 sm:px-8 py-6 sm:py-10 print:p-0 print:max-w-none flex-1">
+        <div className="mb-8 sm:mb-10 border-b border-white/[0.09] print:border-[#D1D5DB] pb-6 sm:pb-8 print:mb-6 print:pb-4">
+          <div className="owino-doc-badge inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#10B981]/12 text-[#34D399] border border-[#10B981]/30 text-xs font-semibold uppercase tracking-wider mb-3">
             <BookOpen className="h-3.5 w-3.5" />
             <span>{documentCategory}</span>
           </div>
 
-          <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-[#F5F5F7] mb-3 font-heading">
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-[#F5F5F7] print:text-[#111827] mb-3 font-heading">
             {title}
           </h1>
 
-          <p className="text-sm sm:text-base text-[#B4B4BC] max-w-3xl leading-relaxed mb-5">
+          <p className="text-sm sm:text-base text-[#B4B4BC] print:text-[#374151] max-w-3xl leading-relaxed mb-5">
             {description}
           </p>
 
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-mono text-[#8A8A94]">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-mono text-[#8A8A94] print:text-[#4B5563]">
             <div>
-              <span className="text-[#71717A]">Effective:</span>{' '}
-              <span className="text-[#D4D4D8] font-semibold">{effectiveDate}</span>
+              <span className="text-[#71717A] print:text-[#6B7280]">Effective:</span>{' '}
+              <span className="text-[#D4D4D8] print:text-[#111827] font-semibold">{effectiveDate}</span>
             </div>
             <div>
-              <span className="text-[#71717A]">Last Reviewed:</span>{' '}
-              <span className="text-[#D4D4D8] font-semibold">{lastUpdated}</span>
+              <span className="text-[#71717A] print:text-[#6B7280]">Last Reviewed:</span>{' '}
+              <span className="text-[#D4D4D8] print:text-[#111827] font-semibold">{lastUpdated}</span>
             </div>
             <div>
-              <span className="text-[#71717A]">Document Version:</span>{' '}
-              <span className="text-[#D4D4D8] font-semibold">v{version}</span>
+              <span className="text-[#71717A] print:text-[#6B7280]">Document Version:</span>{' '}
+              <span className="text-[#D4D4D8] print:text-[#111827] font-semibold">v{version}</span>
             </div>
             <div>
-              <span className="text-[#71717A]">Jurisdiction:</span>{' '}
-              <span className="text-[#D4D4D8] font-semibold">Bengaluru, Karnataka, India</span>
+              <span className="text-[#71717A] print:text-[#6B7280]">Jurisdiction:</span>{' '}
+              <span className="text-[#D4D4D8] print:text-[#111827] font-semibold">Bengaluru, Karnataka, India</span>
             </div>
           </div>
         </div>
@@ -301,27 +317,27 @@ export default function DocumentLayout({
             </div>
           </aside>
 
-          <main className="lg:col-span-8 max-w-[760px] w-full text-[#B4B4BC] leading-relaxed space-y-10 text-[15px] print:text-black print:max-w-none">
+          <main className="lg:col-span-8 max-w-[760px] w-full text-[#B4B4BC] leading-relaxed space-y-8 text-[15px] print:col-span-12 print:text-[#1F2937] print:max-w-none print:space-y-6">
             {children}
           </main>
         </div>
       </div>
 
       {/* Document Footer */}
-      <footer className="border-t border-white/[0.08] bg-[#0D0D10] px-4 sm:px-8 py-10 mt-16 print:border-black">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6 text-xs text-[#8A8A94]">
+      <footer className="border-t border-white/[0.08] bg-[#0D0D10] px-4 sm:px-8 py-8 mt-12 print:bg-white print:border-[#D1D5DB] print:px-0 print:py-4 print:mt-8">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6 text-xs text-[#8A8A94] print:text-[#4B5563]">
           <div className="space-y-1 text-center md:text-left">
-            <p className="font-bold text-[#F5F5F7]">Owino Technologies Private Limited</p>
+            <p className="font-bold text-[#F5F5F7] print:text-[#111827]">Owino Technologies Private Limited</p>
             <p>Corporate Identity &amp; Ledger Transparency • FinTech Innovation Center, Bengaluru 560034</p>
             <p>
               Statutory Grievance &amp; Legal Inquiries:{' '}
-              <a href="mailto:support@owino.app" className="text-[#34D399] hover:underline">
+              <a href="mailto:support@owino.app" className="text-[#34D399] print:text-[#065F46] hover:underline">
                 support@owino.app
               </a>
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-4 text-xs font-medium">
+          <div className="flex flex-wrap items-center justify-center gap-4 text-xs font-medium print:hidden">
             <Link href="/privacy" className="hover:text-[#F5F5F7] transition-colors">
               Privacy Policy
             </Link>

@@ -4,7 +4,8 @@ import { validate } from '../middleware/validate';
 import { z } from 'zod';
 import prisma from '../lib/prisma';
 import { Decimal } from '@prisma/client/runtime/library';
-import appCache from '../lib/cache';
+import appCache, { bumpUserVersion } from '../lib/cache';
+import { checkAndSetVersionETag } from '../lib/httpCache';
 
 export const budgetRouter = Router();
 budgetRouter.use(authenticate);
@@ -69,6 +70,8 @@ budgetRouter.post(
         isAlerted: false,
       };
 
+      appCache.invalidatePrefix(`budgets:list:${req.user!.id}`);
+      bumpUserVersion(req.user!.id);
       res.status(201).json({ success: true, data: budgetData });
     } catch (error: any) {
       console.error('Create budget error:', error);
@@ -77,10 +80,12 @@ budgetRouter.post(
   }
 );
 
-// GET /api/budgets — Get all budgets with spending progress (Cached & Parallelized)
+// GET /api/budgets — Get all budgets with spending progress (Cached + ETag & Parallelized)
 budgetRouter.get('/', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user!.id;
+    if (checkAndSetVersionETag(req, res, userId, 'budgets')) return;
+
     const cacheKey = `budgets:list:${userId}`;
     const cached = appCache.getSync(cacheKey) || (await appCache.get(cacheKey));
     if (cached) {
@@ -188,6 +193,7 @@ budgetRouter.put(
       });
 
       appCache.invalidatePrefix('budgets:');
+      bumpUserVersion(req.user!.id);
       res.json({ success: true, data: updated });
     } catch (error: any) {
       console.error('Update budget error:', error);

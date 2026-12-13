@@ -1,33 +1,40 @@
-# Owino / FairShare UI/UX & Frontend Architecture Overhaul — Progress Log
+# Owino FairShare — Execution Checklist
 
-## Phase 1: Design Token Unification & Core Foundation
-- [x] Rebuilt `client/src/styles/tokens.css` as Single Source of Truth v3 (Pure Obsidian surfaces `#060608` / `#0D0D10` / `#141418`, uniform 4-side hairline borders, calibrated radii, ~30% Emerald presence, semantic chart variables `--chart-1..8`).
-- [x] Purged navy/blue tints & unlayered overrides in `client/src/app/globals.css`, `client/src/theme/theme.ts`, `LiquidGlassCard.tsx`, `BrandLoader.tsx`, `CategoryCycleLoader.tsx`, and `ResultSheet.tsx`.
-- [x] Added `@tanstack/react-query` (`QueryProvider.tsx`), `normalizers.ts` (`normalizeDashboardSummary`, `normalizeTrueSpend`, `clearAllUserCaches`), and cross-account cache reset on `AuthProvider.signOut()`.
-- [x] Unified `Toast.tsx` onto `sonner` and removed duplicate MUI Snackbar from `SocketProvider.tsx`.
-- [x] Created shared Obsidian UI kit: `card.tsx`, `button.tsx`, `badge.tsx`, `input.tsx`, `glass.tsx`, `Sheet.tsx`, `PageHeader.tsx`, `StatStrip.tsx`, `SegmentedControl.tsx`, `ListRow.tsx`, `EmptyState.tsx`, `ErrorState.tsx`, `FeatureErrorBoundary.tsx`, `Skeletons.tsx`, and `client/src/app/loading.tsx`.
+## Phase 1: Backend Latency, Local JWKS Auth, Exports & Onboarding/DPDP Storage
+- [x] Inspect remaining write/read route bottlenecks (`expense`, `settlement`, `group`, `budget`, `friend`, `activity`, `notification`, `recurring`, `finance`, `export`)
+- [x] Install `jose` in `server/` and upgrade `server/src/middleware/auth.ts` (JWKS + HS256 local verify + short TTL L1 user cache)
+- [x] Add Prisma connection warmup + `Server-Timing` telemetry + SWR cache helpers (`cache.ts`, `httpCache.ts`, `health.routes.ts`)
+- [x] Optimize `POST`/`PUT`/`DELETE` in `expense.routes.ts`, `settlement.routes.ts`, `friend.routes.ts` (`Promise.all` prereqs + `runAfterResponse` `setImmediate` async notifications/activity/recompute) without touching protected `simplifyDebts` math
+- [x] Add `ETag` + `appCache` / invalidation across `/users/profile`, `/finance/*`, `/expenses`, `/settlements`, `/budgets`, `/friends`, `/recurring`, `/activities`
+- [x] Add DPDP consent + first-time optional onboarding survey endpoints (`GET/POST /api/users/onboarding`, `POST /api/users/consent`)
+- [x] Upgrade `export.routes.ts` & `exportFormatters.ts` (UTF-8 BOM `\uFEFF`, RFC 4180 + formula-injection sanitization, `owino.ledger.v1` JSON ledger summary)
+- [x] Verify server `tsc --noEmit` & `npm test`
 
-## Phase 2: Unified App Shell & Core Overlays
-- [x] Replaced MUI Drawer shell with Pure Obsidian Tailwind + `lucide-react` `Sidebar.tsx`, `Header.tsx` (removed duplicate mobile hamburger button), `MobileBottomNav.tsx`, `MoreSheet.tsx` (removed hardcoded fallback numbers/names), `AppLayout.tsx` (`FeatureErrorBoundary`), `GlobalSearchModal.tsx`, and `AddExpenseSheet.tsx` (fixed group-switch state wipe bug & added `sortGroups()` + idempotency key).
-- [x] Rebuilt `CookieConsentBanner.tsx` onto Pure Obsidian with high-contrast Emerald `Accept` pill.
+## Phase 2: Frontend Speed, Print Stylesheet & Calibrated Radii Tokens
+- [x] Audit & remove remaining `@mui/material` / `@emotion` imports across UI components and `ThemeProvider.tsx`
+- [x] Migrate `middleware.ts` -> `proxy.ts` and self-host fonts via `next/font/google` in `layout.tsx`; retire Lenis `SmoothScroll` overhead
+- [x] Add `loading.tsx` skeletons + user-scoped persisted Query cache (`QueryProvider.tsx`) + sidebar hover prefetch (`Sidebar.tsx`)
+- [x] Add optimistic updates across expense (`AddExpenseSheet`), group (`CreateGroupSheet`), and settlement (`settlements/page.tsx`) mutations
+- [x] Calibrate `tokens.css`, `globals.css`, and `components/ui/*` (`12px` cards, `8px` controls, `6px` badges, tight mobile paddings)
+- [x] Fix `@media print` across `globals.css`, `DocumentLayout.tsx`, `DocumentSection.tsx`, `terms`, `privacy`, `reports` (`#print-report-container`)
+- [x] Verify client `tsc --noEmit`, `npm run lint`, and Playwright `/terms` print-mode PDF screenshot
 
-## Phase 3: Primary Core Financial Flows (Parallel Executed)
-- [x] **3A (`/spending`, `/spending/leaks`, `/pulse`, `/pulse/setup`):** Decomposed into `components/spending/*`, replaced hardcoded `18400` / mock transactions / mock leaks with React Query real APIs + `normalizeTrueSpend`, compact inline month switcher & mobile icon-only Import button.
-- [x] **3B (`/dashboard`, `DailyPulseMeter`, `LeakFinderCard`, `NightlyVerdictModal`, `VerdictShareCard`, `SmartQuickAddBar`):** Rebuilt on `/spending`-inspired Bento layout (`StatStrip` + multi-color Recharts + `ListRow`), fixed `overview` vs `summary` schema drift.
-- [x] **3C (`/settlements`, `UpiPaySheet`, `UpiPaymentModal`):** Fixed missing `payeeId` & removed fake default VPA (`fairshare.payee@okhdfcbank`), added mobile icon-only Pay QR & WhatsApp Remind controls, implemented self-describing emerald confirmed rows with green checkmarks, crisp dark `#09090B` QR canvas.
-- [x] **3D (`/groups`, `/groups/[id]`, `/groups/join/[id]`, `components/groups/*`):** Compact mobile Group cards (`min-h-[116px] sm:min-h-[136px]`), decomposed `[id]` into modular tabs (`Expenses`, `Balances`, `Members`, `Settings`) + desktop sticky `GroupSettleRail`.
+## Phase 3: Flagship Interactive 3D Product Landing & Content/Docs Ecosystem
+- [x] Install `three` and `@types/three` in `client/`
+- [x] Build lazy `OwinoWebGLShowcase.tsx` (interactive 3D obsidian network / debt-collapse mesh + instant SVG topology underlay & reduced-motion fallback)
+- [x] Rebuild `HeroSection`, `InteractiveSplitPreview`, `TrueSpendFlowDemo`, `CapabilitiesSection`, `ComparisonSection`, `ClosingCtaSection`, `app/page.tsx`
+- [x] Upgrade `MarketingLayout`, `DocumentLayout`, `/pricing`, `/faq`, `/reviews`, `/features/*`, `/compare/splitwise`, `/case-studies`, `/research`, `/directories`, `/privacy`, `/terms`
+- [x] Verify Playwright desktop + mobile screenshots of `/` and zero console errors
 
-## Phase 4: Secondary Core Flows (Parallel Executed)
-- [x] **4A (`/expenses`, `/expenses/new`, `/expenses/[id]`, `/expenses/[id]/edit`, `/expenses/split-bill`, `SplitwiseExpenseItem`, `ItemizedBillSplitModal`):** Decomposed 2,365-line composer into `components/expense/editor/*`, pure Obsidian `/spending`-style `ListRow`s without mobile chevrons.
-- [x] **4B (`/friends`, `/activity`, `/notifications`, `QrCodeModal`):** Decomposed `/friends` into `components/friends/*`, purged `#3B82F6`/`slate-*`, crisp chronological feeds & unread dot controls.
-- [x] **4C (`/reports`, `/analytics`, `/budgets`, `/recurring`, `/currency`, `/fairscore`):** Permanently fixed `/reports` blank screen with immediate skeletons/retry/empty states + responsive table/card ledger + print CSS; unified single Export action on `/analytics`; Obsidian budget bars & recurring switches; FairScore emerald ring.
+## Phase 4: Trust-Grade Auth, DPDP Consent, First-Time Survey & Setup Wizard + Guided Tour
+- [x] Redesign `/auth/*` (`AuthShell`, `login`, `signup`, `forgot-password`, `reset-password`, `callback`) with explicit Indian DPDP Act 2023 consent & post-OAuth consent completion
+- [x] Build `FirstTimeWelcomeModal` (optional post-login survey + OAuth DPDP gate) + Setup Wizard (`/onboarding`) persistence + fixed `GuidedTourOverlay` (`fairscore-badge` & `data-tour` targets synced across desktop & mobile)
+- [x] Verify auth + DPDP routes via Playwright (`390x844` & `1440x900`)
 
-## Phase 5: Settings, Auth, Landing & Error Surfaces
-- [x] **5A (`/settings/**`, `/onboarding`, `GuidedTourOverlay`, `/admin`):** Decomposed `settings/page.tsx` into `components/settings/*`, purged Dicebear cartoons in favor of `AvatarMonogramPicker`, wired real `exportApi.importSplitwise` on `/settings/migration/splitwise`.
-- [x] **5B (`/`, `/auth/**`, `AuthProvider.tsx`, `not-found.tsx`, `error.tsx`, `global-error.tsx`, Marketing & Docs routes):** Fixed Google OAuth redirect & LAN dev origin persistence, custom Obsidian `404` & `500` recovery pages, modularized `components/landing/*` with truthful factual copy.
+## Phase 5: Mobile-First Tightening, Bespoke Finance Micro-UI & Import/Export Polish
+- [x] Propagate calibrated radii, compact mobile/tablet/desktop spacing, icon-first mobile header/row actions (`hideLabelOnMobile`), zero-sum ledger cues, and shared formula-safe CSV/JSON/Print export helpers (`exportLedger.ts`) across core & secondary routes
+- [x] Verify mobile `390x844`, tablet `768x1024`, desktop `1440x900` zero horizontal overflow
 
-## Phase 6: End-to-End Verification & Visual QA
-- [x] Verified `tsc --noEmit` (`0` errors) and full `eslint src tests` (`0` errors).
-- [x] Verified `server` regression & security tests (`13/13` passed).
-- [x] Updated Playwright `smoke.spec.ts` & `a11y.spec.ts`; verified `21/21` checks passing across Desktop (`1440x900`), Mobile (`390x844`), and Tablet (`768x1024`).
-- [x] Visual pixel inspection confirmed Obsidian surfaces, Emerald CTAs, fixed CookieConsentBanner button contrast, and clean Input focus rings.
+## Phase 6: System Documentation & Final Verification
+- [x] Update `AGENTS.md`, `DESIGN_SYSTEM.md`, and write `ARCHITECTURE.md`
+- [x] Run final full verification suite (`server tsc`, `server test`, `server finance.test`, `server build`, `client tsc`, `client lint`, `client build`, final Playwright screenshots & checks)

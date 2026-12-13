@@ -1,58 +1,66 @@
-# Implementation Plan: Owino / FairShare UI/UX & Frontend Architecture Overhaul
+# Owino FairShare — Flagship Speed, 3D Product Landing, Calibration & Trust Plan
 
-## Overview
-Transform Owino's fragmented, cluttered hybrid UI (conflicting Material UI inline styles, blue-tinted dark surfaces, competing glass utilities, hardcoded mock fallbacks on `/spending`, missing API field normalizers, silent dropped toasts, 3,100-line monolithic pages, and ESLint hook errors) into a cohesive, fault-tolerant, production-grade FinTech SaaS interface anchored around the visual clarity and typography of the Spending page.
+## Baseline Empirical Findings (Measured Before Changes)
+1. **Remote DB RTT (`ap-southeast-2` Sydney PostgreSQL via PgBouncer `:6543`, no local Redis):**
+   - Cold TCP/TLS + 1st `SELECT 1`: **3,564 ms**
+   - Warm pooled `SELECT 1`: **1,419–1,422 ms**
+   - Live HTTP endpoints: `GET /api/health` = **1,388–1,665 ms**, `GET /api/groups/public/nonexistent` = **1,391–1,396 ms**.
+   - **Root Impact:** Sequential DB roundtrips inside write endpoints (`POST /expenses`, `POST /settlements`) take **5–7 seconds** per action because prerequisite checks + primary write + notification creation + activity logging await sequentially across a 1.4s link. Uncached GET endpoints (`GET /api/users/profile`, `GET /api/expenses`, etc.) also stall UI transitions.
+2. **Print / PDF Bug on Dark Document Pages (`/terms` Screenshot):**
+   - `DocumentLayout`, `DocumentSection`, `terms/page.tsx`, `privacy/page.tsx`, and `reports/page.tsx` apply explicit light text hex classes (`text-[#F5F5F7]`, `text-[#B4B4BC]`, `text-white`) that override inherited `body { color: #111827 }` under `@media print`, rendering pale gray or invisible white-on-white links (`support@owino.app`, Policy links) on white paper alongside dark unstyled headers.
+3. **Frontend Runtime Overhead & Aesthetics Gaps:**
+   - `@mui/material` + `@emotion/*` is mounted globally via `ThemeProvider.tsx` (`createTheme` + CSS-in-JS runtime) even though only 5 small utility/auth/motion files still reference MUI.
+   - `layout.tsx` blocks on external Google Fonts stylesheet instead of self-hosted `next/font/google`, and `SmoothScroll.tsx` adds Lenis scroll interception.
+   - `middleware.ts` emits Next 16 deprecation warning vs `proxy.ts`.
+   - Overly rounded containers (`rounded-2xl` / `24px`–`28px`), generic marketing blocks, and loose desktop paddings carried into mobile viewports waste limited 375–390px vertical space.
 
-## Architecture Decisions
-1. **Single Design Token System & Pure Obsidian Surface Hierarchy:**
-   - Standardize CSS variables in `client/src/styles/tokens.css` and `client/src/app/globals.css`: Canvas `#060608`, Surface-1 `#0D0D10`, Surface-2 `#141418`, Surface-3 `#1C1C22`. Purge all slate/navy blue dark tints (`#0F172A`, `#0E1420`, `#121620`, `slate-950`, `rgba(30,38,44)`).
-   - Uniform 4-side hairline borders (`--line: rgba(255,255,255,0.12)` resting, `rgba(255,255,255,0.22)` hover), calibrated radii (`8px` controls, `12px` rows, `16px` cards), and intentional 30%+ emerald (`#10B981`/`#34D399`) + multi-color semantic/chart accents.
-   - Calibrate `client/src/theme/theme.ts` as a thin compatibility layer for any remaining MUI widgets until all pages run on pure Tailwind + Lucide Owino UI primitives.
-2. **Fault-Tolerant Data, Error Recovery & Normalization Layer:**
-   - Add `@tanstack/react-query` (`QueryProvider`) with automatic retry, deduplication, stale-while-revalidate, user-scoped keys, and full cache clearing on `signOut()`.
-   - Add `client/src/lib/normalizers.ts` to normalize inconsistent backend payloads (`/dashboard/overview` vs `/dashboard/summary`, `/dashboard/true-spend`, `/settlements/simplified`, `shortName`, `sortGroups`).
-   - Add `FeatureErrorBoundary`, `ErrorState` (with Retry CTA), `EmptyState`, and consistent route/page `Skeletons`.
-   - Unify `showToast` in `Toast.tsx` directly onto `sonner` (`<Toaster>`) so every toast and Undo action actually renders reliably, eliminating redundant `Snackbar` wrappers.
-3. **One Unified Shell & Iconography Standard:**
-   - Use `lucide-react` icons exclusively across navigation and content.
-   - Remove the duplicate mobile hamburger drawer button from `Header.tsx` (Bottom Nav Hub sheet owns mobile menu cleanly).
-   - Dock `MobileBottomNav` cleanly at 56px + safe-area inset; mobile secondary header CTAs render as icon-only buttons; mobile list rows omit redundant `>` chevrons; confirmed settlements use self-describing green row accent + emerald checkmark.
-4. **Vertical Modularization:**
-   - Break oversized pages (`groups/[id]`, `settings`, `expenses/new`, `friends`, `page.tsx`, `dashboard`, `reports`) into focused feature components under `client/src/components/<domain>/`.
+---
 
-## Task List
+## Protected Boundaries (Strictly Preserved)
+- **Zero edits** to the Greedy Debt Simplification DAG math in `server/src/routes/group.routes.ts` or `settlement.service.ts`.
+- **Zero destructive Prisma schema mutations** (`db push --force` / dropping columns / unsafe production resets).
+- **Zero changes** to NGINX/Docker/K8s port mappings or secrets exposure.
 
-### Phase 1: Core Architecture, Design Tokens, Query/Error Infrastructure & Lint Fixes
-- [ ] Task 1.1: Install `@tanstack/react-query` in `client/` and create `QueryProvider` + `clearUserCaches()` wired into `AuthProvider.signOut()`.
-- [ ] Task 1.2: Unify `tokens.css`, `globals.css`, and `theme.ts` (zero blue tints, uniform 4-side borders, calibrated radii, clean typography/tabular-nums, reduced-motion support).
-- [ ] Task 1.3: Create `client/src/lib/normalizers.ts` & unify `Toast.tsx` onto `sonner` + clean SocketProvider notifications.
-- [ ] Task 1.4: Build shared Tailwind/Lucide Owino UI primitives (`components/ui/Card.tsx`, `Button.tsx`, `Badge.tsx`, `Input.tsx`, `Select.tsx`, `SegmentedControl.tsx`, `PageHeader.tsx`, `StatStrip.tsx`, `ListRow.tsx`, `Modal.tsx`, `ErrorState.tsx`, `EmptyState.tsx`, `FeatureErrorBoundary.tsx`, `Skeletons.tsx`, and `app/loading.tsx`).
-- [ ] Task 1.5: Fix pre-existing ESLint rule-of-hooks/ref errors in `CoinSplitLoader.tsx`, `SwipeRow.tsx`, and `design-system/motion/page.tsx`.
-- [ ] Checkpoint 1: Verify `npx tsc -p client/tsconfig.json --noEmit`, `eslint` error check, and `npm --prefix client run build`.
+---
 
-### Phase 2: Unified App Shell & Core Overlays
-- [ ] Task 2.1: Upgrade `AppLayout.tsx`, `Sidebar.tsx`, `Header.tsx`, `MobileBottomNav.tsx`, `MoreSheet.tsx` (single mobile menu model, real Hub stats, centralized `routes.ts`, obsidian overlays).
-- [ ] Task 2.2: Upgrade `GlobalSearchModal.tsx` and `AddExpenseSheet.tsx` onto Owino UI primitives, `sortGroups()`, and portal-safe overlays.
-- [ ] Checkpoint 2: Verify typecheck + lint + build.
+## Phase 1: Backend Latency, Local JWKS Auth, Exports & Onboarding/DPDP Storage
+- Install `jose` in `server/` for fast local ES256/RS256 Supabase JWKS + HS256 JWT verification without cold HTTPS `getUser` stalls.
+- Prewarm Prisma pool connection asynchronously at server boot (`server/src/index.ts` & microservice boots) + add `Server-Timing` header middleware for live route telemetry.
+- Upgrade `server/src/lib/cache.ts` with SWR stale-read helper (`getWithSWR`) so hot user reads serve L1 instantaneously when warm and refresh cleanly.
+- Add cached `ETag` + L1 cache invalidation on `GET /api/users/profile`, `GET /api/finance/profile`, `GET /api/expenses`, `GET /api/settlements`, `GET /api/budgets`, `GET /api/friends`, `GET /api/recurring`, `GET /api/activities`, `GET /api/notifications`.
+- Add cached `/api/health` light probe vs `?deep=1` DB probe so health readiness stays fast without stalling callers.
+- Optimize `POST /api/expenses` & `POST /api/settlements` (+ edits/confirms) by running prerequisite lookups with `Promise.all` and deferring non-critical notification/activity/push/cache recomputes via `setImmediate` after sending HTTP response (`201`/`200`).
+- Add DPDP Act 2023 consent metadata + first-time user optional onboarding survey persistence on `/api/users/onboarding` (GET/POST/PUT) using existing `UserFinancialProfile` / `Activity` / additive safe fields (`User.name`/`defaultCurrency` + `UserFinancialProfile` + `appCache` + migration-safe raw metadata check or `UserFinancialProfile.onboardingData` / `notes` / structured columns — **verify schema safely with zero destructive risk!**).
+- Upgrade `server/src/routes/export.routes.ts`: RFC 4180 CSV + UTF-8 BOM `\uFEFF`, CSV formula-injection neutralization (`'`), structured JSON report export (`schemaVersion`, summary, zero-sum balance proof, line items).
+- **Gate 1:** `server` `tsc --noEmit`, `npm test`, and HTTP benchmark comparison table showing reduced latency & ETag `304`/cache behavior.
 
-### Phase 3: Primary Core Flows (Parallel Disjoint Workstreams)
-- [ ] Task 3A: `/spending`, `/spending/leaks`, `/pulse`, `/pulse/setup` — Wire real API data via normalizers & React Query while preserving gold-standard Spending layout, real category budgets, leak metrics, empty/error states.
-- [ ] Task 3B: `/dashboard` & `components/dashboard/*` — Decompose Dashboard into crisp Bento overview matching `/spending` elegance, fix `overview` vs `summary` data mapping bug, upgrade Recharts tooltips/palette.
-- [ ] Task 3C: `/settlements` & `UpiPaySheet.tsx` — Fix missing `payeeId`/`groupId`/real VPA check in Pay dialog, List + Summary Rail layout, green self-describing confirmed settlement rows, mobile icon-only CTAs.
-- [ ] Task 3D: `/groups`, `/groups/[id]`, `/groups/join/[id]` — Compact <=20%-height mobile Group cards, clean List + Sticky Rail on Group detail, decompose `groups/[id]` into tab modules + remove jargon/IDs.
-- [ ] Checkpoint 3: Verify typecheck + lint + build.
+## Phase 2: Frontend Speed, Print Stylesheet & Calibrated Radii Tokens
+- Replace `@mui/material` usage in `CategoryCycleLoader`, `CoinSplitLoader`, `ActionButton`, `ResultSheet`, `AuthPreviewCard`, `design-system/motion/page.tsx` and remove `<MUIThemeProvider>` from `ThemeProvider.tsx`.
+- Migrate `client/src/middleware.ts` -> `client/src/proxy.ts`.
+- Move Google Fonts to `next/font/google` (`Plus_Jakarta_Sans`, `Inter`, `JetBrains_Mono`) in `layout.tsx`, retire `SmoothScroll.tsx` Lenis hijacking, add `loading.tsx` route skeletons for smooth route streaming.
+- Upgrade `QueryProvider.tsx` with user-scoped safe `localStorage` persistence + scrub on sign-out, hover query/route prefetching in `Sidebar.tsx`, and optimistic mutation helpers (`onMutate` + rollback) across expenses, settlements, groups, and budgets.
+- Calibrate `tokens.css`, `globals.css`, `card.tsx`, `button.tsx`, `badge.tsx`, `input.tsx`, `Sheet.tsx`, `ListRow.tsx`, `StatStrip.tsx`, `PageHeader.tsx`: `12px` cards, `8px` buttons/inputs/rows, `6px` badges, crisp dark hairline borders, tight mobile-first padding.
+- Implement comprehensive `@media print` paper stylesheet in `globals.css` + fix `DocumentLayout.tsx`, `DocumentSection.tsx`, `terms/page.tsx`, `privacy/page.tsx`, `reports/page.tsx` print header/footer/link contrast.
+- **Gate 2:** `client` `tsc --noEmit`, `npm run lint`, and headless Playwright `emulateMedia({ media: 'print' })` visual inspection of `/terms` confirming zero white-on-white invisible text.
 
-### Phase 4: Secondary Core Flows (Parallel Disjoint Workstreams)
-- [ ] Task 4A: `/expenses`, `/expenses/new`, `/expenses/[id]`, `/expenses/[id]/edit`, `/expenses/split-bill` — Unified filter bar + mobile filter sheet, 2-column expense composer with collapsed participant picker, real error/empty states.
-- [ ] Task 4B: `/friends`, `/activity`, `/notifications` — Purge remaining blue `#3B82F6`/`#60A5FA` tints, decompose Friends, compact daily grouped Activity & 56px Notification rows with instant mark-read/delete.
-- [ ] Task 4C: `/reports`, `/analytics`, `/budgets`, `/recurring`, `/currency`, `/fairscore` — Fix `/reports` blank state permanently, cohesive Recharts visualizations, backlit budget bars, Lucide currency/gamification views.
-- [ ] Checkpoint 4: Verify typecheck + lint + build.
+## Phase 3: Flagship Interactive 3D Product Landing & Content/Docs Ecosystem
+- Install `three` and `@types/three` in `client/`.
+- Create `components/landing/OwinoWebGLShowcase.tsx` (lazy `ssr: false` WebGL Three.js Obsidian Ledger & Debt-Collapse Topology with Orbit/Pointer parallax, dynamic node-to-UPI transfer rays, WebGL cleanup on unmount, and crisp reduced-motion fallback).
+- Rebuild `/` (`app/page.tsx` + `components/landing/*`): crisp Obsidian visual hierarchy, animated interactive **3D + Stepwise Debt Simplification Simulator** (`6 circular IOUs -> 2 direct UPI transfers`), **True Spend vs Total Outflow Waterfall**, **Natural Language Expense Parser & Split Bar**, **Zero-Fee UPI 2.0 QR Modal**, bespoke financial loaders/micro-animations (`∑ = ₹0` proof badge), authentic non-slop copy, and tightened `MarketingLayout` footer.
+- Overhaul `/pricing`, `/faq`, `/reviews`, `/features/*`, `/compare/splitwise`, `/case-studies`, `/research`, `/directories`, `/privacy`, `/terms` with aligned `12px`/`8px` geometry, printable formatting, scannable typography, and mobile-first density.
+- **Gate 3:** Client build & Playwright screenshots of `/` (`1440x900` + `390x844`), WebGL render & zero console errors.
 
-### Phase 5: Settings, Auth, Landing & Error Surfaces
-- [ ] Task 5A: `/settings/**`, `/onboarding`, `/admin` — Decompose Settings into 2-col sticky section nav + sticky dirty Save bar, remove cartoon avatars in favor of initials+color swatches + upload/URL, wire real Splitwise import endpoint cleanly.
-- [ ] Task 5B: `/` (Landing), `/auth/*`, `/not-found`, `/error`, `/global-error`, marketing/docs — Decompose Landing into clean sections, pure obsidian cards, fix OAuth LAN/localhost origin + redirect query persistence in `AuthProvider` & `/auth/callback`, unify obsidian 404/error UIs.
-- [ ] Checkpoint 5: Verify typecheck + lint + build + server tests.
+## Phase 4: Trust-Grade Auth, DPDP Consent, First-Time Survey & Setup Wizard + Guided Tour
+- Redesign `/auth/*` (`AuthShell.tsx`, `login`, `signup`, `forgot-password`, `reset-password`, `callback`) for calm fintech authority: explicit granular **Indian DPDP Act 2023** consent checkboxes on signup + post-OAuth DPDP consent gate for first-time Google users, clear non-custodial disclosure, zero blue tint, mobile-first fit.
+- Build **First-Time Post-Login Optional Survey** (`components/onboarding/FirstTimeSurveyModal.tsx` / integrated into `/onboarding` + dashboard first-login check): collects optional profile inputs (Primary Use Case: Roommates / Trips / Solo True Spend / Couples; Monthly Income/Target Budget; Optional UPI ID for instant receive QR; Preferred Split Mode) with one-tap "Skip for now", saves cleanly to backend, and flows into the upgraded **Setup Wizard (`/onboarding`)** & fixed **`GuidedTourOverlay`** (`data-tour` attributes guaranteed on both desktop sidebar & mobile dock).
+- **Gate 4:** Auth signup/login & DPDP consent Playwright validation + Setup Wizard & Guided Tour walkthrough test.
 
-### Phase 6: QA, Accessibility, Live Viewport Inspection & Fixes
-- [ ] Task 6.1: Update `client/tests/smoke.spec.ts` & `client/tests/a11y.spec.ts` to cover real `/auth/login`, `/`, desktop (`1440x900`), tablet (`768x1024`), and mobile (`375x812`) layout invariants (0 horizontal overflow, zero console/page errors, Axe-core WCAG AA checks).
-- [ ] Task 6.2: Run final `npm --prefix client run lint`, `npx tsc -p client/tsconfig.json --noEmit`, `npm --prefix client run build`, `npm --prefix server test`, and Playwright E2E/a11y verification + live browser screenshot inspection, fixing any uncovered defects.
+## Phase 5: Mobile-First Tightening, Bespoke Finance Micro-UI & Import/Export Polish
+- Tighten mobile (`375px–390px`), tablet (`768px`), and laptop/desktop (`1280px–1440px`) padding, card heights, single-line icon-first CTAs on mobile, optimistic creates, and standardized Export (RFC 4180 BOM CSV / structured JSON / Print-PDF Statement) across core & secondary app routes (`/dashboard`, `/spending`, `/groups`, `/settlements`, `/expenses`, `/reports`, `/analytics`, `/budgets`, `/recurring`, `/friends`, `/settings/*`).
+- **Gate 5:** Zero-horizontal-overflow & mobile visual density Playwright pass across all app routes.
+
+## Phase 6: System Documentation & Final Full-Stack Verification
+- Update `AGENTS.md`, `DESIGN_SYSTEM.md`, and author/update `ARCHITECTURE.md` covering complete UI tokens, component standards, Next 16 `proxy.ts`, Query/SWR/ETag caching, Auth/DPDP/Onboarding flow, Three.js landing, and CSV/JSON/Print export contracts.
+- Final verification run AFTER final edit:
+  - Server: `tsc --noEmit`, `npm test`, live latency verification.
+  - Client: `tsc --noEmit`, `npm run lint`, `npm run build`, Playwright E2E + visual screenshots (`landing-desktop`, `landing-mobile`, `terms-print`, `auth`, `onboarding`, `dashboard-mobile`, `reports-print`).

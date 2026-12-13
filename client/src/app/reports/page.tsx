@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Download,
   ExternalLink,
+  FileJson,
   FileSpreadsheet,
   Handshake,
   Printer,
@@ -43,6 +44,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import { exportApi, groupApi, settlementApi } from '@/lib/api';
 import { useDataRefresh } from '@/lib/events';
 import { routes } from '@/lib/routes';
+import { buildLedgerJsonExport, triggerBlobDownload } from '@/lib/exportLedger';
 import { cn, formatINR, shortName, sortGroups } from '@/lib/utils';
 
 type PeriodPreset = 'last30' | 'thisMonth' | 'lastMonth' | 'thisYear' | 'allTime' | 'custom';
@@ -478,6 +480,43 @@ export default function ReportsPage() {
       ? 'Personal Expenses'
       : groups.find((g) => g.id === selectedGroup)?.name || 'Group Ledger';
 
+  const handleDownloadJson = () => {
+    if (filteredExpensesList.length === 0) {
+      showToast('No filtered entries available for JSON export.', 'info');
+      return;
+    }
+    const payload = buildLedgerJsonExport({
+      scopeLabel: selectedGroupName,
+      period: {
+        from: dateFrom || 'start',
+        to: dateTo || 'present',
+      },
+      summary: {
+        totalExpenses: summary.totalExpenses,
+        totalAmount: Number(summary.totalAmount.toFixed(2)),
+        averagePerExpense: Number(summary.averagePerExpense.toFixed(2)),
+        categoryBreakdown: { ...summary.categoryBreakdown },
+        confirmedSettlementsCount: settlementsQuery.data?.length ?? 0,
+      },
+      records: filteredExpensesList.map((exp) => ({
+        id: exp.id ?? null,
+        date: exp.date ?? null,
+        description: exp.description ?? 'Expense',
+        category: (exp.category || 'GENERAL').toUpperCase(),
+        group: exp.group || 'Personal',
+        paidBy: exp.isPaidByMe ? 'You' : exp.paidBy || 'Member',
+        userShare: Number(exp.userShare ?? exp.amount ?? 0),
+        totalBill: Number(exp.totalBill ?? exp.amount ?? 0),
+      })),
+    });
+    triggerBlobDownload(
+      JSON.stringify(payload, null, 2),
+      'application/json',
+      `owino_report_${toLocalDateStr(new Date())}.json`,
+    );
+    showToast('Structured JSON ledger exported.', 'success');
+  };
+
   const hasCustomFilters =
     selectedGroup !== 'personal' ||
     selectedCategory !== 'ALL' ||
@@ -549,6 +588,13 @@ export default function ReportsPage() {
                   onClick={handlePrint}
                 />
                 <HeaderActionButton
+                  icon={FileJson}
+                  label="Export JSON"
+                  variant="secondary"
+                  hideLabelOnMobile
+                  onClick={handleDownloadJson}
+                />
+                <HeaderActionButton
                   icon={Download}
                   label={downloading ? 'Exporting...' : 'Export CSV'}
                   variant="primary"
@@ -578,7 +624,7 @@ export default function ReportsPage() {
                   setSelectedGroup(e.target.value);
                   setReportPage(1);
                 }}
-                className="h-10 w-full rounded-xl bg-[#141418] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3 text-xs sm:text-[13px] text-[#F5F5F7] transition-colors"
+                className="h-10 w-full rounded-lg bg-[#141418] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3 text-xs sm:text-[13px] text-[#F5F5F7] transition-colors"
               >
                 <option value="personal">Personal Expenses</option>
                 {groups.map((g) => (
@@ -603,7 +649,7 @@ export default function ReportsPage() {
                   setSelectedCategory(e.target.value);
                   setReportPage(1);
                 }}
-                className="h-10 w-full rounded-xl bg-[#141418] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3 text-xs sm:text-[13px] text-[#F5F5F7] transition-colors"
+                className="h-10 w-full rounded-lg bg-[#141418] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3 text-xs sm:text-[13px] text-[#F5F5F7] transition-colors"
               >
                 {CATEGORY_OPTIONS.map((c) => (
                   <option key={c.value} value={c.value}>
@@ -966,7 +1012,7 @@ export default function ReportsPage() {
                             </div>
                           </td>
                           <td className="py-3 px-4">
-                            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#141418] border border-white/[0.09] px-2.5 py-0.5 text-[11px] font-medium text-[#E4E4E7]">
+                            <span className="inline-flex items-center gap-1.5 rounded-md bg-[#141418] border border-white/[0.09] px-2 py-0.5 text-[11px] font-medium text-[#E4E4E7] print:bg-slate-100 print:border-slate-300 print:text-slate-900">
                               <CategoryIcon category={cat} size={12} className="text-[#A1A1AA]" />
                               <span>{formatCategoryLabel(cat)}</span>
                             </span>

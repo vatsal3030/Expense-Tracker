@@ -7,6 +7,7 @@ import { fxRouter } from '../src/routes/fx.routes';
 import { adminRouter } from '../src/routes/admin.routes';
 import { exportRouter } from '../src/routes/export.routes';
 import { healthRouter } from '../src/routes/health.routes';
+import { buildCsvDocument, sanitizeCsvCell } from '../src/lib/exportFormatters';
 import { notFoundHandler, errorHandler } from '../src/middleware/errorHandler';
 
 describe('Regression Tests: Previously Missing NGINX Route Prefixes', () => {
@@ -88,5 +89,16 @@ describe('Regression Tests: Previously Missing NGINX Route Prefixes', () => {
     assert.equal(res.status, 404);
     const json = await res.json() as { error: string };
     assert.ok(json.error && json.error.toLowerCase().includes('not found'));
+  });
+
+  it('7. buildCsvDocument includes UTF-8 BOM, RFC 4180 quotes, and neutralizes CSV formula injection', () => {
+    assert.equal(sanitizeCsvCell('=CMD|calc'), '"\'=CMD|calc"');
+    assert.equal(sanitizeCsvCell('+100'), '"\'+100"');
+    assert.equal(sanitizeCsvCell('Pizza "Margherita"'), '"Pizza ""Margherita"""');
+
+    const buf = buildCsvDocument(['Date', 'Merchant', 'Amount'], [['2026-11-18', '=HACK', '450.00']]);
+    const text = buf.toString('utf8');
+    assert.ok(text.startsWith('\uFEFF'), 'Expected UTF-8 BOM');
+    assert.ok(text.includes('"\'=HACK"'), 'Expected escaped formula payload');
   });
 });

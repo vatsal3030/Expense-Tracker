@@ -91,9 +91,9 @@ export default function FaqPage() {
         }}
       />
 
-      <div className="space-y-12 max-w-4xl mx-auto">
-        <div className="text-center space-y-4 pt-2">
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#10B981]/12 border border-[#10B981]/30 px-3.5 py-1 text-xs font-semibold text-[#34D399]">
+      <div className="space-y-8 sm:space-y-10 max-w-4xl mx-auto">
+        <div className="text-center space-y-3 pt-1">
+          <div className="inline-flex items-center gap-2 rounded-md bg-[#10B981]/12 border border-[#10B981]/30 px-3 py-1 text-xs font-semibold text-[#34D399]">
             <HelpCircle className="h-3.5 w-3.5" />
             <span>Knowledge Base &amp; Direct Answers</span>
           </div>
@@ -109,8 +109,8 @@ export default function FaqPage() {
           </p>
         </div>
 
-        {/* Category Filter Pills */}
-        <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
+        {/* Category Filter Chips */}
+        <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs font-semibold">
           {CATEGORIES.map((cat) => (
             <button
               key={cat}
@@ -119,7 +119,7 @@ export default function FaqPage() {
                 setFilterCat(cat);
                 setOpenIdx(0);
               }}
-              className={`min-h-[36px] px-4 rounded-full border transition-colors cursor-pointer ${
+              className={`min-h-[34px] px-3 rounded-lg border transition-colors cursor-pointer ${
                 filterCat === cat
                   ? 'bg-[#10B981] text-[#04110B] border-[#10B981] font-bold'
                   : 'bg-[#0D0D10] border-white/[0.09] text-[#A1A1AA] hover:text-[#F5F5F7]'
@@ -131,20 +131,20 @@ export default function FaqPage() {
         </div>
 
         {/* Accordion */}
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           {filteredFaqs.map((faq, idx) => {
             const isOpen = openIdx === idx;
             return (
               <div
                 key={faq.q}
-                className={`rounded-2xl border bg-[#0D0D10] transition-colors overflow-hidden ${
+                className={`rounded-xl border bg-[#0D0D10] transition-colors overflow-hidden ${
                   isOpen ? 'border-[#10B981]/35' : 'border-white/[0.09] hover:border-white/[0.16]'
                 }`}
               >
                 <button
                   type="button"
                   onClick={() => setOpenIdx(isOpen ? null : idx)}
-                  className="w-full min-h-[56px] p-5 text-left flex items-center justify-between gap-4 font-bold text-sm sm:text-base text-[#F5F5F7] cursor-pointer"
+                  className="w-full min-h-[52px] p-4 text-left flex items-center justify-between gap-3 font-bold text-sm text-[#F5F5F7] cursor-pointer"
                 >
                   <span>{faq.q}</span>
                   <ChevronDown
@@ -155,10 +155,10 @@ export default function FaqPage() {
                 </button>
 
                 {isOpen && (
-                  <div className="px-5 pb-5 text-xs sm:text-sm text-[#B4B4BC] leading-relaxed border-t border-white/[0.08] pt-4">
+                  <div className="px-4 pb-4 text-xs sm:text-sm text-[#B4B4BC] leading-relaxed border-t border-white/[0.08] pt-3">
                     <p>{faq.a}</p>
-                    <div className="mt-3">
-                      <span className="inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-semibold bg-[#141418] text-[#B4B4BC] border border-white/[0.09]">
+                    <div className="mt-2.5">
+                      <span className="inline-flex rounded-md px-2 py-0.5 text-[10px] font-semibold bg-[#141418] text-[#B4B4BC] border border-white/[0.09]">
                         {faq.category}
                       </span>
                     </div>
@@ -170,21 +170,21 @@ export default function FaqPage() {
         </div>
 
         {/* CTA */}
-        <div className="rounded-2xl p-6 sm:p-8 bg-[#0D0D10] border border-white/[0.09] text-center space-y-3">
-          <h3 className="text-lg font-bold text-[#F5F5F7]">Still have questions?</h3>
+        <div className="rounded-xl p-5 sm:p-6 bg-[#0D0D10] border border-white/[0.09] text-center space-y-3">
+          <h3 className="text-base sm:text-lg font-bold text-[#F5F5F7]">Still have questions?</h3>
           <p className="text-xs text-[#A1A1AA] max-w-xl mx-auto">
             Reach out for migration assistance or privacy inquiries anytime.
           </p>
-          <div className="flex flex-wrap justify-center gap-3 pt-2">
+          <div className="flex flex-wrap justify-center gap-2.5 pt-1">
             <a
               href="mailto:support@owino.app"
-              className="inline-flex min-h-[42px] items-center px-5 rounded-xl text-xs font-semibold bg-[#141418] border border-white/[0.12] text-[#F5F5F7] hover:bg-[#1B1B21] transition-colors"
+              className="inline-flex min-h-[40px] items-center px-4 rounded-lg text-xs font-semibold bg-[#141418] border border-white/[0.12] text-[#F5F5F7] hover:bg-[#1B1B21] transition-colors"
             >
               Email support@owino.app
             </a>
             <Link
               href="/auth/signup"
-              className="inline-flex min-h-[42px] items-center px-6 rounded-xl text-xs font-bold bg-[#10B981] hover:bg-[#34D399] text-[#04110B] transition-colors"
+              className="inline-flex min-h-[40px] items-center px-5 rounded-lg text-xs font-bold bg-[#10B981] hover:bg-[#34D399] text-[#04110B] transition-colors"
             >
               Get Started Free →
             </Link>

@@ -575,7 +575,7 @@ export default function SplitwiseMigrationPage() {
                 if (dropped) handleFileUpload(dropped);
               }}
               className={cn(
-                'rounded-2xl border-2 border-dashed p-8 sm:p-10 text-center transition-colors cursor-pointer',
+                'rounded-xl border-2 border-dashed p-6 sm:p-8 text-center transition-colors cursor-pointer',
                 dragOver
                   ? 'border-[#10B981] bg-[#10B981]/10'
                   : 'border-white/[0.14] bg-[#0D0D10] hover:border-white/[0.26] hover:bg-[#141418]',
@@ -592,7 +592,7 @@ export default function SplitwiseMigrationPage() {
                 className="hidden"
                 aria-label="Upload Splitwise CSV export"
               />
-              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#10B981]/14 border border-[#10B981]/30 text-[#34D399]">
+              <div className="mx-auto mb-4 flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-xl bg-[#10B981]/14 border border-[#10B981]/30 text-[#34D399]">
                 <UploadCloud className="h-6 w-6" />
               </div>
               <h2 className="text-sm font-semibold text-[#F5F5F7]">
@@ -968,7 +968,7 @@ export default function SplitwiseMigrationPage() {
         {/* STEP 4: REAL IMPORT COMPLETION */}
         {step === 4 && importResult && (
           <Card variant="emerald" className="p-6 sm:p-8 text-center space-y-5">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#10B981]/18 border border-[#10B981]/40 text-[#34D399]">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-[#10B981]/18 border border-[#10B981]/40 text-[#34D399]">
               <CheckCircle2 className="h-7 w-7" />
             </div>
 

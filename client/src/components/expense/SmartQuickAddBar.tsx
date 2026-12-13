@@ -563,7 +563,7 @@ export default function SmartQuickAddBar({
   return (
     <div data-tour="quick-add-bar" className="w-full">
       <div
-        className={`rounded-2xl bg-[#0D0D10] p-3.5 sm:p-4 transition-colors duration-150 shadow-[0_8px_28px_-8px_rgba(0,0,0,0.65)] border ${
+        className={`rounded-xl bg-[#0D0D10] p-3.5 sm:p-4 transition-colors duration-150 shadow-[0_8px_28px_-8px_rgba(0,0,0,0.65)] border ${
           isListening
             ? 'border-[#10B981]/60 ring-2 ring-[#10B981]/20'
             : 'border-white/[0.09] hover:border-white/[0.15]'

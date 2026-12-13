@@ -4,18 +4,29 @@ import { validate } from '../middleware/validate';
 import { z } from 'zod';
 import prisma from '../lib/prisma';
 import supabaseAdmin from '../lib/supabase';
-import appCache from '../lib/cache';
+import appCache, { bumpUserVersion } from '../lib/cache';
+import { checkAndSetVersionETag, runAfterResponse } from '../lib/httpCache';
 
 export const userRouter = Router();
 
 // All user routes require authentication
 userRouter.use(authenticate);
 
-// GET /api/users/profile — Get current user's full profile
+// GET /api/users/profile — Get current user's full profile (Cached + ETag)
 userRouter.get('/profile', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
+    const userId = req.user!.id;
+    if (checkAndSetVersionETag(req, res, userId, 'profile')) return;
+
+    const cacheKey = `user:profile:${userId}`;
+    const cached = appCache.getSync(cacheKey) || (await appCache.get(cacheKey));
+    if (cached) {
+      res.json({ success: true, data: cached });
+      return;
+    }
+
     const user = await prisma.user.findUnique({
-      where: { id: req.user!.id },
+      where: { id: userId },
       include: {
         _count: {
           select: {
@@ -40,15 +51,19 @@ userRouter.get('/profile', async (req: AuthenticatedRequest, res: Response): Pro
 
     const isAdmin = Boolean(user.email && ADMIN_EMAILS.includes(user.email.toLowerCase()));
 
+    const profilePayload = {
+      ...user,
+      isAdmin,
+      totalFriends: user._count.friendsInitiated + user._count.friendsReceived,
+      totalGroups: user._count.groupMembers,
+      totalExpenses: user._count.expensesPaid,
+    };
+
+    appCache.set(cacheKey, profilePayload, 60000);
+
     res.json({
       success: true,
-      data: {
-        ...user,
-        isAdmin,
-        totalFriends: user._count.friendsInitiated + user._count.friendsReceived,
-        totalGroups: user._count.groupMembers,
-        totalExpenses: user._count.expensesPaid,
-      },
+      data: profilePayload,
     });
   } catch (error: any) {
     console.error('Get profile error:', error);
@@ -205,6 +220,12 @@ userRouter.put(
         data: dataToUpdate,
       });
 
+      appCache.delete(`user:profile:${req.user!.id}`);
+      if (updated.supabaseId) {
+        appCache.delete(`user:sub:${updated.supabaseId}`);
+      }
+      bumpUserVersion(req.user!.id);
+
       res.json({
         success: true,
         data: updated,
@@ -213,6 +234,205 @@ userRouter.put(
     } catch (error: any) {
       console.error('Update profile error:', error);
       res.status(500).json({ success: false, error: 'Failed to update profile.' });
+    }
+  }
+);
+
+// GET /api/users/onboarding — Retrieve DPDP consent & first-time onboarding survey status
+userRouter.get('/onboarding', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const userId = req.user!.id;
+    const cacheKey = `user:onboarding:${userId}`;
+    const cached = appCache.getSync(cacheKey) || (await appCache.get(cacheKey));
+    if (cached) {
+      res.json({ success: true, data: cached });
+      return;
+    }
+
+    const [dbUser, financialProfile] = await Promise.all([
+      prisma.user.findUnique({
+        where: { id: userId },
+        select: { id: true, supabaseId: true, defaultCurrency: true, createdAt: true },
+      }),
+      prisma.userFinancialProfile.findUnique({ where: { userId } }),
+    ]);
+
+    let authMetadata: Record<string, any> = {};
+    if (dbUser?.supabaseId) {
+      try {
+        const { data } = await supabaseAdmin.auth.admin.getUserById(dbUser.supabaseId);
+        authMetadata = (data?.user?.user_metadata as Record<string, any>) || {};
+      } catch {
+        // Resilient fallback if Supabase admin call times out
+      }
+    }
+
+    const dpdpConsent = authMetadata.dpdp_consent || null;
+    const survey = authMetadata.owino_onboarding || null;
+
+    const payload = {
+      dpdpConsentAgreed: Boolean(dpdpConsent?.agreed),
+      dpdpConsent,
+      onboardingCompleted: Boolean(survey?.completed || survey?.skipped),
+      onboardingSkipped: Boolean(survey?.skipped),
+      survey: survey || null,
+      hasFinancialProfile: Boolean(financialProfile),
+      defaultCurrency: dbUser?.defaultCurrency || 'INR',
+    };
+
+    appCache.set(cacheKey, payload, 120000);
+    res.json({ success: true, data: payload });
+  } catch (error: any) {
+    console.error('Get onboarding status error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch onboarding status.' });
+  }
+});
+
+// POST /api/users/consent — Record statutory DPDP Act 2023 consent artifact
+const consentSchema = z.object({
+  agreed: z.literal(true),
+  version: z.string().trim().max(32).default('2026.2'),
+  provider: z.string().trim().max(32).default('email'),
+  essentialLedger: z.boolean().default(true),
+  analyticsInsights: z.boolean().default(true),
+  upiDeepLinks: z.boolean().default(true),
+});
+
+userRouter.post(
+  '/consent',
+  validate({ body: consentSchema }),
+  async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const userId = req.user!.id;
+      const dbUser = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { supabaseId: true },
+      });
+
+      const consentRecord = {
+        ...req.body,
+        agreedAt: new Date().toISOString(),
+        act: 'DPDP_ACT_2023_IN',
+      };
+
+      if (dbUser?.supabaseId) {
+        const { data: existingAuth } = await supabaseAdmin.auth.admin.getUserById(dbUser.supabaseId);
+        const existingMeta = (existingAuth?.user?.user_metadata as Record<string, any>) || {};
+        await supabaseAdmin.auth.admin.updateUserById(dbUser.supabaseId, {
+          user_metadata: {
+            ...existingMeta,
+            dpdp_consent: consentRecord,
+          },
+        });
+      }
+
+      appCache.delete(`user:onboarding:${userId}`);
+      res.json({ success: true, data: consentRecord });
+    } catch (error: any) {
+      console.error('Record DPDP consent error:', error);
+      res.status(500).json({ success: false, error: 'Failed to record consent.' });
+    }
+  }
+);
+
+// POST /api/users/onboarding — Save optional first-time survey & seed initial setup preferences
+const onboardingSchema = z.object({
+  completed: z.boolean().default(true),
+  skipped: z.boolean().default(false),
+  primaryUseCase: z.enum(['ROOMMATES', 'TRIPS', 'SOLO', 'COUPLES', 'TEAMS']).optional(),
+  monthlyBudgetTarget: z.number().positive().max(100000000).optional(),
+  savingsGoalRate: z.number().int().min(0).max(90).optional(),
+  budgetTone: z.enum(['GENTLE', 'STRAIGHT', 'ROAST']).optional(),
+  preferredSplitType: z.enum(['EQUAL', 'EXACT', 'PERCENTAGE', 'SHARES']).optional(),
+  upiVpa: z.string().trim().max(120).optional(),
+  defaultCurrency: z.string().trim().length(3).optional(),
+});
+
+userRouter.post(
+  '/onboarding',
+  validate({ body: onboardingSchema }),
+  async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const userId = req.user!.id;
+      const {
+        completed,
+        skipped,
+        primaryUseCase,
+        monthlyBudgetTarget,
+        savingsGoalRate,
+        budgetTone,
+        preferredSplitType,
+        upiVpa,
+        defaultCurrency,
+      } = req.body;
+
+      const onboardingRecord = {
+        completed: Boolean(completed),
+        skipped: Boolean(skipped),
+        primaryUseCase: primaryUseCase || 'ROOMMATES',
+        preferredSplitType: preferredSplitType || 'EQUAL',
+        upiVpa: upiVpa?.trim() || null,
+        updatedAt: new Date().toISOString(),
+      };
+
+      const dbUser = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { supabaseId: true, defaultCurrency: true },
+      });
+
+      const ops: Promise<any>[] = [];
+
+      if (defaultCurrency && defaultCurrency !== dbUser?.defaultCurrency) {
+        ops.push(
+          prisma.user.update({
+            where: { id: userId },
+            data: { defaultCurrency },
+          })
+        );
+      }
+
+      if (monthlyBudgetTarget) {
+        ops.push(
+          prisma.userFinancialProfile.upsert({
+            where: { userId },
+            create: {
+              userId,
+              monthlyIncome: monthlyBudgetTarget,
+              savingsGoalRate: savingsGoalRate ?? 20,
+              budgetTone: budgetTone || 'GENTLE',
+            },
+            update: {
+              monthlyIncome: monthlyBudgetTarget,
+              ...(savingsGoalRate !== undefined ? { savingsGoalRate } : {}),
+              ...(budgetTone ? { budgetTone } : {}),
+            },
+          })
+        );
+      }
+
+      await Promise.all(ops);
+
+      appCache.delete(`user:onboarding:${userId}`);
+      appCache.delete(`user:profile:${userId}`);
+      bumpUserVersion(userId);
+
+      // Persist survey metadata to Supabase user_metadata outside critical latency when possible
+      runAfterResponse('onboarding:meta', async () => {
+        if (!dbUser?.supabaseId) return;
+        const { data: existingAuth } = await supabaseAdmin.auth.admin.getUserById(dbUser.supabaseId);
+        const existingMeta = (existingAuth?.user?.user_metadata as Record<string, any>) || {};
+        await supabaseAdmin.auth.admin.updateUserById(dbUser.supabaseId, {
+          user_metadata: {
+            ...existingMeta,
+            owino_onboarding: onboardingRecord,
+          },
+        });
+      });
+
+      res.json({ success: true, data: onboardingRecord });
+    } catch (error: any) {
+      console.error('Save onboarding error:', error);
+      res.status(500).json({ success: false, error: 'Failed to save onboarding preferences.' });
     }
   }
 );

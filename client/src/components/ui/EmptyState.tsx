@@ -38,14 +38,14 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        'rounded-2xl bg-[#0D0D10] border border-white/[0.09] flex flex-col items-center justify-center text-center',
+        'rounded-xl bg-[#0D0D10] border border-white/[0.09] flex flex-col items-center justify-center text-center',
         compact ? 'px-4 py-8' : 'px-6 py-12 sm:py-14',
         className,
       )}
     >
       <div
         className={cn(
-          'mb-3.5 flex h-12 w-12 items-center justify-center rounded-2xl border',
+          'mb-3.5 flex h-12 w-12 items-center justify-center rounded-xl border',
           tone === 'emerald'
             ? 'bg-[#10B981]/12 border-[#10B981]/30 text-[#34D399]'
             : 'bg-white/[0.05] border-white/[0.10] text-[#A1A1AA]',

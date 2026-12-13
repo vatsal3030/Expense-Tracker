@@ -5,6 +5,7 @@ import { z } from 'zod';
 import prisma from '../lib/prisma';
 import { Prisma } from '@prisma/client';
 import appCache, { bumpUserVersion } from '../lib/cache';
+import { checkAndSetVersionETag, runAfterResponse } from '../lib/httpCache';
 import { emitToUser, emitToGroup, emitToUsers } from '../lib/socket';
 import { invalidateAndPrecomputeSimplifiedBalances } from './settlement.routes';
 
@@ -83,17 +84,25 @@ expenseRouter.post(
         }
       }
 
-      // Resolve user IDs in splits (map Supabase ID to internal Postgres ID if needed)
+      // Resolve user IDs and group membership concurrently (cuts 1 remote DB RTT)
       const inputUserIds = Array.from(new Set([actualPaidBy, ...rawSplits.map((s: any) => s.userId)]));
-      const dbUsers = await prisma.user.findMany({
-        where: {
-          OR: [
-            { id: { in: inputUserIds } },
-            { supabaseId: { in: inputUserIds } },
-          ],
-        },
-        select: { id: true, supabaseId: true },
-      });
+      const [dbUsers, groupMembers] = await Promise.all([
+        prisma.user.findMany({
+          where: {
+            OR: [
+              { id: { in: inputUserIds } },
+              { supabaseId: { in: inputUserIds } },
+            ],
+          },
+          select: { id: true, supabaseId: true },
+        }),
+        groupId
+          ? prisma.groupMember.findMany({
+              where: { groupId },
+              select: { userId: true },
+            })
+          : Promise.resolve(null),
+      ]);
 
       const idMap = new Map<string, string>();
       dbUsers.forEach((u) => {
@@ -109,11 +118,7 @@ expenseRouter.post(
       }));
 
       // Validate that creator, payer, and all split participants are members of the group
-      if (groupId) {
-        const groupMembers = await prisma.groupMember.findMany({
-          where: { groupId },
-          select: { userId: true },
-        });
+      if (groupMembers) {
         const memberIdSet = new Set(groupMembers.map((m) => m.userId));
 
         if (!memberIdSet.has(req.user!.id)) {
@@ -187,93 +192,101 @@ expenseRouter.post(
         },
       });
 
-      // Notify ONLY those users who are actually involved in this transaction (excluding the creator)
-      const involvedUserIds = Array.from(
-        new Set(
-          calculatedShares
-            .map((s) => s.userId)
-            .filter((uid) => uid !== req.user!.id)
-        )
-      );
-
-      if (involvedUserIds.length > 0) {
-        const creatorName = expense.paidBy?.name || 'A friend';
-        await prisma.notification.createMany({
-          data: involvedUserIds.map((targetUid) => {
-            const userShare = calculatedShares.find((s) => s.userId === targetUid);
-            const shareAmount = userShare ? userShare.amount.toFixed(2) : '0.00';
-            return {
-              userId: targetUid,
-              type: 'EXPENSE_ADDED',
-              title: 'New Shared Expense',
-              message: `${creatorName} added "${description}". Your share is ₹${shareAmount}.`,
-              data: { expenseId: expense.id, groupId: groupId || null },
-            };
-          }),
-        }).catch((err) => console.error('Notification creation error:', err));
-
-        // Real-time socket notification to involved users
-        involvedUserIds.forEach((targetUid) => {
-          const userShare = calculatedShares.find((s) => s.userId === targetUid);
-          const shareAmount = userShare ? userShare.amount.toFixed(2) : '0.00';
-          emitToUser(targetUid, 'notification', {
-            type: 'EXPENSE_ADDED',
-            title: 'New Shared Expense',
-            message: `${creatorName} added "${description}". Your share is ₹${shareAmount}.`,
-            data: { expenseId: expense.id, groupId: groupId || null },
-          });
-        });
-      }
-
-      // Real-time socket event to all involved parties & group room
-      const allInvolvedUsers = Array.from(
-        new Set([req.user!.id, resolvedPaidById, ...calculatedShares.map((s) => s.userId)])
-      );
-      emitToUsers(allInvolvedUsers, 'expense:created', { expense, groupId: groupId || null });
-      if (groupId) {
-        emitToGroup(groupId, 'expense:created', { expense, groupId });
-      }
-
-      // Accountability audit trail: record activity on creation with initial state snapshot
-      await prisma.activity.create({
-        data: {
-          userId: req.user!.id,
-          groupId: groupId || null,
-          expenseId: expense.id,
-          type: 'EXPENSE_CREATED',
-          message: `created expense "${expense.description}" for ₹${Number(expense.amount).toFixed(2)}`,
-          metadata: {
-            action: 'CREATED',
-            actor: { id: req.user!.id, name: (req.user as any).name || req.user!.email, email: req.user!.email },
-            snapshot: {
-              description: expense.description,
-              amount: Number(expense.amount),
-              currency: expense.currency,
-              category: expense.category,
-              date: expense.date,
-              splitType: expense.splitType,
-              paidById: expense.paidById,
-              sharesCount: calculatedShares.length,
-            },
-          },
-        },
-      }).catch((err) => console.error('Activity creation error:', err));
-
-      // Invalidate dashboard, analytics, trends, budgets, settlements, and group caches for all involved users
-      appCache.invalidatePrefix('dashboard:');
-      appCache.invalidatePrefix('budgets:');
-      appCache.invalidatePrefix('settlements:');
-      appCache.invalidatePrefix('groups:list:');
-      if (groupId) {
-        appCache.invalidatePrefix(`group:${groupId}`);
-      }
-
-      // Materialized balance maintenance: precompute simplified debts in background (0ms reads)
-      invalidateAndPrecomputeSimplifiedBalances(allInvolvedUsers);
-      bumpUserVersion(allInvolvedUsers);
-
       appCache.set(`idempotent:${idempotencyKey}`, expense, 8000);
       res.status(201).json({ success: true, data: expense });
+
+      const actorId = req.user!.id;
+      const actorName = (req.user as any).name || req.user!.email;
+      const actorEmail = req.user!.email;
+
+      runAfterResponse('expense:create', async () => {
+        const involvedUserIds = Array.from(
+          new Set(
+            calculatedShares
+              .map((s) => s.userId)
+              .filter((uid) => uid !== actorId)
+          )
+        );
+        const allInvolvedUsers = Array.from(
+          new Set([actorId, resolvedPaidById, ...calculatedShares.map((s) => s.userId)])
+        );
+
+        const bgTasks: Promise<any>[] = [
+          prisma.activity.create({
+            data: {
+              userId: actorId,
+              groupId: groupId || null,
+              expenseId: expense.id,
+              type: 'EXPENSE_CREATED',
+              message: `created expense "${expense.description}" for ₹${Number(expense.amount).toFixed(2)}`,
+              metadata: {
+                action: 'CREATED',
+                actor: { id: actorId, name: actorName, email: actorEmail },
+                snapshot: {
+                  description: expense.description,
+                  amount: Number(expense.amount),
+                  currency: expense.currency,
+                  category: expense.category,
+                  date: expense.date,
+                  splitType: expense.splitType,
+                  paidById: expense.paidById,
+                  sharesCount: calculatedShares.length,
+                },
+              },
+            },
+          }),
+        ];
+
+        if (involvedUserIds.length > 0) {
+          const creatorName = expense.paidBy?.name || 'A friend';
+          bgTasks.push(
+            prisma.notification.createMany({
+              data: involvedUserIds.map((targetUid) => {
+                const userShare = calculatedShares.find((s) => s.userId === targetUid);
+                const shareAmount = userShare ? userShare.amount.toFixed(2) : '0.00';
+                return {
+                  userId: targetUid,
+                  type: 'EXPENSE_ADDED',
+                  title: 'New Shared Expense',
+                  message: `${creatorName} added "${effectiveDescription}". Your share is ₹${shareAmount}.`,
+                  data: { expenseId: expense.id, groupId: groupId || null },
+                };
+              }),
+            })
+          );
+
+          involvedUserIds.forEach((targetUid) => {
+            const userShare = calculatedShares.find((s) => s.userId === targetUid);
+            const shareAmount = userShare ? userShare.amount.toFixed(2) : '0.00';
+            emitToUser(targetUid, 'notification', {
+              type: 'EXPENSE_ADDED',
+              title: 'New Shared Expense',
+              message: `${creatorName} added "${effectiveDescription}". Your share is ₹${shareAmount}.`,
+              data: { expenseId: expense.id, groupId: groupId || null },
+            });
+          });
+        }
+
+        emitToUsers(allInvolvedUsers, 'expense:created', { expense, groupId: groupId || null });
+        if (groupId) {
+          emitToGroup(groupId, 'expense:created', { expense, groupId });
+        }
+
+        appCache.invalidatePrefix('dashboard:');
+        appCache.invalidatePrefix('budgets:');
+        appCache.invalidatePrefix('settlements:');
+        appCache.invalidatePrefix('expenses:list:');
+        appCache.invalidatePrefix('activities:');
+        appCache.invalidatePrefix('groups:list:');
+        if (groupId) {
+          appCache.invalidatePrefix(`group:${groupId}`);
+        }
+
+        invalidateAndPrecomputeSimplifiedBalances(allInvolvedUsers);
+        bumpUserVersion(allInvolvedUsers);
+
+        await Promise.allSettled(bgTasks);
+      });
     } catch (error: any) {
       console.error('Create expense error:', error);
       res.status(500).json({ success: false, error: 'Failed to create expense.' });
@@ -301,6 +314,17 @@ expenseRouter.get('/', async (req: AuthenticatedRequest, res: Response): Promise
     const pageNum = parseInt(page as string, 10) || 1;
     const limitNum = Math.min(parseInt(limit as string, 10) || 20, 50);
     const skip = (pageNum - 1) * limitNum;
+    const userId = req.user!.id;
+
+    const querySig = JSON.stringify({ groupId, category, splitType, search, minAmount, maxAmount, startDate, endDate, sortBy, pageNum, limitNum });
+    const cacheKey = `expenses:list:${userId}:${querySig}`;
+    if (checkAndSetVersionETag(req, res, userId, `exp-${Buffer.from(querySig).toString('base64url').slice(0, 16)}`)) return;
+
+    const cached = appCache.getSync(cacheKey) || (await appCache.get(cacheKey));
+    if (cached) {
+      res.json(cached);
+      return;
+    }
 
     // Authorization: user can only see expenses they paid or have a share in
     // Uses AND to ensure search filters NEVER bypass this auth check
@@ -387,7 +411,7 @@ expenseRouter.get('/', async (req: AuthenticatedRequest, res: Response): Promise
       prisma.expense.count({ where }),
     ]);
 
-    res.json({
+    const payload = {
       success: true,
       data: expenses,
       pagination: {
@@ -396,7 +420,9 @@ expenseRouter.get('/', async (req: AuthenticatedRequest, res: Response): Promise
         total,
         totalPages: Math.ceil(total / limitNum),
       },
-    });
+    };
+    appCache.set(cacheKey, payload, 30000);
+    res.json(payload);
   } catch (error: any) {
     console.error('Get expenses error:', error);
     res.status(500).json({ success: false, error: 'Failed to fetch expenses.' });
@@ -504,6 +530,8 @@ expenseRouter.put(
 
       const effectiveAmount = amount ? Number(amount) : Number(existing.amount);
 
+      let nextSharesCreate: Array<{ userId: string; amount: Prisma.Decimal }> | null = null;
+
       if (splits && splits.length > 0) {
         // Validate split participant uniqueness
         const participantIds = splits.map((s: any) => s.userId);
@@ -557,14 +585,10 @@ expenseRouter.put(
           return;
         }
 
-        await prisma.expenseShare.deleteMany({ where: { expenseId: id } });
-        await prisma.expenseShare.createMany({
-          data: calculatedShares.map((s) => ({
-            expenseId: id,
-            userId: s.userId,
-            amount: new Prisma.Decimal(s.amount),
-          })),
-        });
+        nextSharesCreate = calculatedShares.map((s) => ({
+          userId: s.userId,
+          amount: new Prisma.Decimal(s.amount),
+        }));
       } else if (amount && Number(amount) !== Number(existing.amount) && existing.shares.length > 0) {
         // Automatically scale existing shares proportionally to match the new amount
         const oldTotal = existing.shares.reduce((sum, s) => sum + Number(s.amount), 0);
@@ -572,7 +596,7 @@ expenseRouter.put(
         const ratio = oldTotal > 0 ? newTotal / oldTotal : 1 / existing.shares.length;
 
         let accumulated = 0;
-        const recomputedShares = existing.shares.map((s, idx) => {
+        nextSharesCreate = existing.shares.map((s, idx) => {
           let sAmt = Math.round(Number(s.amount) * ratio * 100) / 100;
           if (idx === existing.shares.length - 1) {
             sAmt = Math.round((newTotal - accumulated) * 100) / 100;
@@ -580,15 +604,6 @@ expenseRouter.put(
             accumulated += sAmt;
           }
           return { userId: s.userId, amount: new Prisma.Decimal(sAmt) };
-        });
-
-        await prisma.expenseShare.deleteMany({ where: { expenseId: id } });
-        await prisma.expenseShare.createMany({
-          data: recomputedShares.map((s) => ({
-            expenseId: id,
-            userId: s.userId,
-            amount: s.amount,
-          })),
         });
       }
 
@@ -598,6 +613,7 @@ expenseRouter.put(
           ...updateData,
           ...(amount && { amount: new Prisma.Decimal(amount) }),
           ...(splitType && { splitType }),
+          ...(nextSharesCreate ? { shares: { deleteMany: {}, create: nextSharesCreate } } : {}),
         },
         include: {
           paidBy: { select: { id: true, name: true, avatarUrl: true, username: true } },
@@ -605,87 +621,93 @@ expenseRouter.put(
         },
       });
 
-      // Compute exact accountability diff of what changed
-      const changes: Record<string, { from: any; to: any }> = {};
-      if (description && description !== existing.description) {
-        changes.description = { from: existing.description, to: description };
-      }
-      if (amount && Number(amount) !== Number(existing.amount)) {
-        changes.amount = { from: Number(existing.amount), to: Number(amount) };
-      }
-      if (category && category !== existing.category) {
-        changes.category = { from: existing.category, to: category };
-      }
-      if (date && new Date(date).toISOString().slice(0, 10) !== new Date(existing.date).toISOString().slice(0, 10)) {
-        changes.date = { from: new Date(existing.date).toISOString().slice(0, 10), to: new Date(date).toISOString().slice(0, 10) };
-      }
-      if (splitType && splitType !== existing.splitType) {
-        changes.splitType = { from: existing.splitType, to: splitType };
-      }
-      if (notes !== undefined && notes !== existing.notes) {
-        changes.notes = { from: existing.notes || '', to: notes || '' };
-      }
+      res.json({ success: true, data: updated });
 
-      const changedFields = Object.keys(changes);
-      const changeSummary = changedFields.length > 0 ? changedFields.join(', ') : 'shares breakdown adjusted';
+      const actorId = req.user!.id;
+      const actorName = (req.user as any).name || req.user!.email;
+      const actorEmail = req.user!.email;
 
-      await prisma.activity.create({
-        data: {
-          userId: req.user!.id,
-          groupId: existing.groupId,
-          expenseId: id,
-          type: 'EXPENSE_UPDATED',
-          message: `updated "${updated.description}" (${changeSummary})`,
-          metadata: {
-            action: 'UPDATED',
-            actor: { id: req.user!.id, name: (req.user as any).name || req.user!.email, email: req.user!.email },
-            changes,
-            previousState: {
-              description: existing.description,
-              amount: Number(existing.amount),
-              category: existing.category,
-              date: existing.date,
-              splitType: existing.splitType,
-            },
-            newState: {
-              description: updated.description,
-              amount: Number(updated.amount),
-              category: updated.category,
-              date: updated.date,
-              splitType: updated.splitType,
+      runAfterResponse('expense:update', async () => {
+        const changes: Record<string, { from: any; to: any }> = {};
+        if (description && description !== existing.description) {
+          changes.description = { from: existing.description, to: description };
+        }
+        if (amount && Number(amount) !== Number(existing.amount)) {
+          changes.amount = { from: Number(existing.amount), to: Number(amount) };
+        }
+        if (category && category !== existing.category) {
+          changes.category = { from: existing.category, to: category };
+        }
+        if (date && new Date(date).toISOString().slice(0, 10) !== new Date(existing.date).toISOString().slice(0, 10)) {
+          changes.date = { from: new Date(existing.date).toISOString().slice(0, 10), to: new Date(date).toISOString().slice(0, 10) };
+        }
+        if (splitType && splitType !== existing.splitType) {
+          changes.splitType = { from: existing.splitType, to: splitType };
+        }
+        if (notes !== undefined && notes !== existing.notes) {
+          changes.notes = { from: existing.notes || '', to: notes || '' };
+        }
+
+        const changedFields = Object.keys(changes);
+        const changeSummary = changedFields.length > 0 ? changedFields.join(', ') : 'shares breakdown adjusted';
+
+        const allInvolvedUsers = Array.from(
+          new Set([
+            actorId,
+            existing.createdById,
+            existing.paidById,
+            ...existing.shares.map((s) => s.userId),
+            ...updated.shares.map((s: any) => s.userId),
+          ])
+        );
+        emitToUsers(allInvolvedUsers, 'expense:updated', { expense: updated, groupId: existing.groupId });
+        if (existing.groupId) {
+          emitToGroup(existing.groupId, 'expense:updated', { expense: updated, groupId: existing.groupId });
+        }
+
+        appCache.invalidatePrefix('dashboard:');
+        appCache.invalidatePrefix('budgets:');
+        appCache.invalidatePrefix('settlements:');
+        appCache.invalidatePrefix('expenses:list:');
+        appCache.invalidatePrefix('activities:');
+        if (existing.groupId) {
+          appCache.invalidatePrefix(`group:${existing.groupId}`);
+          appCache.invalidatePrefix(`groups:${existing.groupId}`);
+          appCache.invalidatePrefix('groups:list:');
+        }
+
+        invalidateAndPrecomputeSimplifiedBalances(allInvolvedUsers);
+        bumpUserVersion(allInvolvedUsers);
+
+        await prisma.activity.create({
+          data: {
+            userId: actorId,
+            groupId: existing.groupId,
+            expenseId: id,
+            type: 'EXPENSE_UPDATED',
+            message: `updated "${updated.description}" (${changeSummary})`,
+            metadata: {
+              action: 'UPDATED',
+              actor: { id: actorId, name: actorName, email: actorEmail },
+              changes,
+              previousState: {
+                description: existing.description,
+                amount: Number(existing.amount),
+                category: existing.category,
+                date: existing.date,
+                splitType: existing.splitType,
+              },
+              newState: {
+                description: updated.description,
+                amount: Number(updated.amount),
+                category: updated.category,
+                date: updated.date,
+                splitType: updated.splitType,
+              },
             },
           },
-        },
+        });
       });
-
-      // Real-time socket event to all involved parties & group room
-      const allInvolvedUsers = Array.from(
-        new Set([
-          req.user!.id,
-          existing.createdById,
-          existing.paidById,
-          ...existing.shares.map((s) => s.userId),
-          ...updated.shares.map((s: any) => s.userId),
-        ])
-      );
-      emitToUsers(allInvolvedUsers, 'expense:updated', { expense: updated, groupId: existing.groupId });
-      if (existing.groupId) {
-        emitToGroup(existing.groupId, 'expense:updated', { expense: updated, groupId: existing.groupId });
-      }
-
-      appCache.invalidatePrefix(`dashboard:${req.user!.id}`);
-      appCache.invalidatePrefix('settlements:');
-      if (existing.groupId) {
-        appCache.invalidatePrefix(`group:${existing.groupId}`);
-        appCache.invalidatePrefix(`groups:${existing.groupId}`);
-        appCache.invalidatePrefix('groups:list:');
-      }
-
-      // Materialized balance maintenance: precompute simplified debts in background (0ms reads)
-      invalidateAndPrecomputeSimplifiedBalances(allInvolvedUsers);
-      bumpUserVersion(allInvolvedUsers);
-
-      res.json({ success: true, data: updated });
     } catch (error: any) {
       console.error('Update expense error:', error);
       res.status(500).json({ success: false, error: 'Failed to update expense.' });
@@ -730,55 +752,62 @@ expenseRouter.delete('/:id', async (req: AuthenticatedRequest, res: Response): P
       data: { isDeleted: true },
     });
 
-    await prisma.activity.create({
-      data: {
-        userId: req.user!.id,
-        groupId: existing.groupId,
-        expenseId: id,
-        type: 'EXPENSE_DELETED',
-        message: `deleted "${existing.description}"`,
-        metadata: {
-          action: 'DELETED',
-          actor: { id: req.user!.id, name: (req.user as any).name || req.user!.email, email: req.user!.email },
-          snapshot: {
-            description: existing.description,
-            amount: Number(existing.amount),
-            currency: existing.currency,
-            category: existing.category,
-            date: existing.date,
-            splitType: existing.splitType,
+    res.json({ success: true, message: 'Expense deleted successfully.' });
+
+    const actorId = req.user!.id;
+    const actorName = (req.user as any).name || req.user!.email;
+    const actorEmail = req.user!.email;
+
+    runAfterResponse('expense:delete', async () => {
+      const allInvolvedUsers = Array.from(
+        new Set([
+          actorId,
+          existing.createdById,
+          existing.paidById,
+          ...existing.shares.map((s) => s.userId),
+        ])
+      );
+      emitToUsers(allInvolvedUsers, 'expense:deleted', { expenseId: id, groupId: existing.groupId });
+      if (existing.groupId) {
+        emitToGroup(existing.groupId, 'expense:deleted', { expenseId: id, groupId: existing.groupId });
+      }
+
+      appCache.invalidatePrefix('dashboard:');
+      appCache.invalidatePrefix('budgets:');
+      appCache.invalidatePrefix('settlements:');
+      appCache.invalidatePrefix('expenses:list:');
+      appCache.invalidatePrefix('activities:');
+      if (existing.groupId) {
+        appCache.invalidatePrefix(`group:${existing.groupId}`);
+        appCache.invalidatePrefix(`groups:${existing.groupId}`);
+        appCache.invalidatePrefix('groups:list:');
+      }
+
+      invalidateAndPrecomputeSimplifiedBalances(allInvolvedUsers);
+      bumpUserVersion(allInvolvedUsers);
+
+      await prisma.activity.create({
+        data: {
+          userId: actorId,
+          groupId: existing.groupId,
+          expenseId: id,
+          type: 'EXPENSE_DELETED',
+          message: `deleted "${existing.description}"`,
+          metadata: {
+            action: 'DELETED',
+            actor: { id: actorId, name: actorName, email: actorEmail },
+            snapshot: {
+              description: existing.description,
+              amount: Number(existing.amount),
+              currency: existing.currency,
+              category: existing.category,
+              date: existing.date,
+              splitType: existing.splitType,
+            },
           },
         },
-      },
+      });
     });
-
-    // Real-time socket event for expense deletion
-    const allInvolvedUsers = Array.from(
-      new Set([
-        req.user!.id,
-        existing.createdById,
-        existing.paidById,
-        ...existing.shares.map((s) => s.userId),
-      ])
-    );
-    emitToUsers(allInvolvedUsers, 'expense:deleted', { expenseId: id, groupId: existing.groupId });
-    if (existing.groupId) {
-      emitToGroup(existing.groupId, 'expense:deleted', { expenseId: id, groupId: existing.groupId });
-    }
-
-    appCache.invalidatePrefix(`dashboard:${req.user!.id}`);
-    appCache.invalidatePrefix('settlements:');
-    if (existing.groupId) {
-      appCache.invalidatePrefix(`group:${existing.groupId}`);
-      appCache.invalidatePrefix(`groups:${existing.groupId}`);
-      appCache.invalidatePrefix('groups:list:');
-    }
-
-    // Materialized balance maintenance: precompute simplified debts in background (0ms reads)
-    invalidateAndPrecomputeSimplifiedBalances(allInvolvedUsers);
-    bumpUserVersion(allInvolvedUsers);
-
-    res.json({ success: true, message: 'Expense deleted successfully.' });
   } catch (error: any) {
     console.error('Delete expense error:', error);
     res.status(500).json({ success: false, error: 'Failed to delete expense.' });

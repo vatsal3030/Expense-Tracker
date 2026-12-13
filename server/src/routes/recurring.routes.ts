@@ -5,7 +5,8 @@ import { z } from 'zod';
 import prisma from '../lib/prisma';
 import { Decimal } from '@prisma/client/runtime/library';
 import { emitToUser } from '../lib/socket';
-import appCache from '../lib/cache';
+import appCache, { bumpUserVersion } from '../lib/cache';
+import { checkAndSetVersionETag } from '../lib/httpCache';
 
 export const recurringRouter = Router();
 recurringRouter.use(authenticate);
@@ -48,8 +49,18 @@ const updateRecurringSchema = z.object({
 // =============================================================================
 recurringRouter.get('/', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
+    const userId = req.user!.id;
+    if (checkAndSetVersionETag(req, res, userId, 'recurring')) return;
+
+    const cacheKey = `recurring:list:${userId}`;
+    const cached = appCache.getSync(cacheKey) || (await appCache.get(cacheKey));
+    if (cached) {
+      res.json({ success: true, data: cached });
+      return;
+    }
+
     const rules = await prisma.recurringExpense.findMany({
-      where: { userId: req.user!.id },
+      where: { userId },
       orderBy: { nextDueDate: 'asc' },
       include: {
         _count: { select: { expenses: true } },
@@ -72,6 +83,7 @@ recurringRouter.get('/', async (req: AuthenticatedRequest, res: Response): Promi
       };
     });
 
+    appCache.set(cacheKey, enriched, 30000);
     res.json({ success: true, data: enriched });
   } catch (error: any) {
     console.error('List recurring error:', error);
@@ -135,6 +147,8 @@ recurringRouter.post(
         },
       });
 
+      appCache.delete(`recurring:list:${req.user!.id}`);
+      bumpUserVersion(req.user!.id);
       res.status(201).json({ success: true, data: { ...rule, amount: Number(rule.amount) } });
     } catch (error: any) {
       console.error('Create recurring error:', error);
@@ -180,6 +194,8 @@ recurringRouter.put(
         data: updateData,
       });
 
+      appCache.delete(`recurring:list:${req.user!.id}`);
+      bumpUserVersion(req.user!.id);
       res.json({ success: true, data: { ...updated, amount: Number(updated.amount) } });
     } catch (error: any) {
       console.error('Update recurring error:', error);
@@ -203,6 +219,8 @@ recurringRouter.delete('/:id', async (req: AuthenticatedRequest, res: Response):
     }
 
     await prisma.recurringExpense.delete({ where: { id: req.params.id as string } });
+    appCache.delete(`recurring:list:${req.user!.id}`);
+    bumpUserVersion(req.user!.id);
     res.json({ success: true, message: 'Recurring rule deleted.' });
   } catch (error: any) {
     console.error('Delete recurring error:', error);

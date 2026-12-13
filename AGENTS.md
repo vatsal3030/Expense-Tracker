@@ -28,17 +28,18 @@ e:\Expense_tracker/
 ├── docker-compose.prod.yml            # Production setup (NGINX + Redis + 4 Microservices + Client)
 ├── client/                            # Next.js 16 App Router frontend
 │   ├── src/
-│   │   ├── app/                       # 18 page routes (dashboard, expenses, groups, settlements, etc.)
-│   │   ├── components/                # Reusable UI components & modals
-│   │   ├── lib/                       # api.ts (Axios), supabase.ts, utils.ts
-│   │   └── theme/                     # Material UI and styling theme definitions
-│   └── package.json                   # Client dependencies (React 19, Tailwind v4, MUI v9, Recharts)
+│   │   ├── app/                       # App Router pages (landing, dashboard, expenses, groups, settlements, docs, etc.)
+│   │   ├── components/                # UI primitives, 3D landing showcase, onboarding survey & tour, sheets
+│   │   ├── lib/                       # api.ts (Axios), supabase.ts, exportLedger.ts, normalizers.ts, utils.ts
+│   │   ├── providers/                 # AuthProvider, QueryProvider (SWR cache), OnboardingProvider, ThemeProvider
+│   │   └── styles/                    # tokens.css & calibrated Obsidian geometry tokens
+│   └── package.json                   # Client dependencies (React 19, Tailwind v4, Recharts, Three.js, Lucide)
 ├── server/                            # Node.js + Express + TypeScript backend
 │   ├── src/
 │   │   ├── index.ts                   # Monolithic Express entry point (:5000)
-│   │   ├── lib/                       # prisma.ts, cache.ts (L1/L2), socket.ts, supabase.ts
-│   │   ├── middleware/                # auth.ts (L1 token cache + JWT), validate.ts (Zod), errorHandler.ts
-│   │   ├── routes/                    # 15 Express route modules
+│   │   ├── lib/                       # prisma.ts, cache.ts (L1/L2), jwtVerify.ts, httpCache.ts, exportFormatters.ts, socket.ts
+│   │   ├── middleware/                # auth.ts (local jose JWKS/HS256 + L1 cache), validate.ts (Zod), errorHandler.ts
+│   │   ├── routes/                    # Express route modules (incl. /api/users/onboarding & /api/users/consent)
 │   │   └── services/                  # 4 decoupled microservices for production
 │   │       ├── identity.service.ts    # Port 5001: Auth, Users, Friends
 │   │       ├── expense.service.ts     # Port 5002: Expenses, Groups, Budgets
@@ -88,41 +89,46 @@ Owino operates in two runtime paradigms. Any backend change MUST be compatible w
 
 ---
 
-## 5. Authentication, Authorization & Caching
+## 5. Authentication, Authorization, Onboarding & Caching
 
-1. **Token Lifecycle:**
+1. **Token Lifecycle & Local Verification:**
    - Client authenticates via Supabase Auth and passes Bearer JWT in the `Authorization` header.
-   - `server/src/middleware/auth.ts` intercepts requests with high-speed performance:
+   - `server/src/middleware/auth.ts` + `server/src/lib/jwtVerify.ts` (`jose`) verify tokens with high-speed performance:
      - **L1 In-Memory Token Cache:** Checks in-memory cache first (0.00ms).
-     - **In-Flight Request Deduplication:** Prevents 5-7 parallel frontend requests from spamming remote auth verification.
-     - **Fast Local JWT Decode:** Decodes and checks claims before falling back to remote Supabase verification.
-     - **L2 Redis Cache:** Stores resolved DB user objects to eliminate latency to the Sydney database.
-2. **Authorization Invariants (Anti-IDOR):**
+     - **In-Flight Request Deduplication:** Prevents parallel frontend requests from spamming auth verification.
+     - **Local Cryptographic Verification:** Verifies HS256 secret or Supabase JWKS (`ES256`/`RS256`) locally before any remote Supabase Admin fallback.
+     - **L2 Cache & HTTP SWR/ETag:** Stores resolved DB user objects and pairs versioned `ETag` (`checkAndSetVersionETag`), `Server-Timing` headers, and non-blocking `runAfterResponse` (`setImmediate`) post-write work (audit activity, notifications, balance recomputes).
+2. **DPDP Act 2023 Consent & Onboarding Pipeline:**
+   - `client/src/proxy.ts` enforces session redirects across protected routes on SSR navigation.
+   - Email signup (`client/src/app/auth/signup/page.tsx`) and first-time OAuth logins capture explicit statutory DPDP Act 2023 consent synced via `POST /api/users/consent`.
+   - `FirstTimeWelcomeModal` offers an optional 30-second setup survey (`POST /api/users/onboarding`) flowing into `/onboarding` and `GuidedTourOverlay` (`fairscore-badge`, `settle-up-btn`, `financial-overview`, `quick-add-bar`, `sidebar-nav`).
+3. **Authorization Invariants (Anti-IDOR):**
    - Every route querying or modifying private entities (groups, expenses, settlements) MUST verify that `req.user.id` is an active member or owner.
    - Admin actions require `GroupMember.role === 'ADMIN'`.
 
 ---
 
-## 6. Frontend Conventions & FinTech Design System
+## 6. Frontend Conventions & Obsidian FinTech Design System
 
-- **Stack:** Next.js 16 (App Router) + React 19 + TypeScript + Tailwind CSS v4 + Material UI v9.
+- **Stack:** Next.js 16 (App Router) + React 19 + TypeScript + Tailwind CSS v4 + offline-proof self-hosted `next/font/local` (`@fontsource-variable/inter`, `@fontsource-variable/plus-jakarta-sans`, `@fontsource-variable/jetbrains-mono`) + Three.js (`OwinoWebGLShowcase`) + Recharts.
 - **Client Components:** Default to React Server Components; use `'use client'` only for interactive state, browser hooks, or event listeners.
-- **Visual Design:**
-  - Follow the **Owino FinTech Design System** (`ui-ux-design-system` skill).
-  - Backgrounds: Neutral slate `#0A0D14` with card elevation `#121620` and borders `#1A202E`.
-  - Financial Status: Emerald `#10B981` (You are owed), Rose `#F43F5E` (You owe), Slate `#94A3B8` (Settled).
-  - Contrast: Minimum 4.5:1 text contrast (WCAG AA).
-  - Numbers: Use tabular numbers (`font-mono` or `font-feature-settings: 'tnum'`).
+- **Calibrated Visual Geometry & Colors:**
+  - Obsidian neutral dark canvas `#060608`, elevated card surface `#0D0D10`, nested control `#141418`, neutral white-alpha hairline borders (`rgba(255,255,255,0.09)` — zero blue tints).
+  - Calibrated radii (`client/src/styles/tokens.css`): `12px` (`rounded-xl`) cards/dialogs/sheets, `8px` (`rounded-lg`) buttons/inputs/rows, `6px` (`rounded-md`) badges, `rounded-full` reserved strictly for avatars, status dots, and switches.
+  - Financial Status: Emerald `#10B981` (You are owed / primary brand), Rose `#FB7185`/`#F43F5E` (You owe), Amber `#FBBF24` (pending/warnings), Slate `#94A3B8`/`#A1A1AA` (settled).
+  - Contrast & Print Paper: Minimum 4.5:1 text contrast on screen; `@media print` paper stylesheet forces `#FFFFFF` background, `#111827`/`#1F2937` charcoal ink, `#065F46` underlined links on `.owino-doc-root` legal pages and `#print-report-container` financial statements.
+  - Numbers & Mobile-First Actions: Tabular numbers (`tabular-nums`, `font-mono`) and `hideLabelOnMobile` icon-first CTAs on dense mobile headers (`390px`).
   - Icons: Use `lucide-react` exclusively. No emoji icons in UI.
 
 ---
 
-## 7. DevSecOps & Security Requirements
+## 7. DevSecOps, Standardized Exports & Security Requirements
 
 1. **Zero Secret Exposure:** Never commit `.pem`, `.key`, or `.env*` files. Never hardcode passwords or API keys as default fallbacks in Docker Compose or Terraform.
 2. **Parameterized Queries:** All DB operations must use Prisma ORM parameterized queries. Never use unescaped string concatenation in `$queryRaw`.
 3. **Idempotency:** Payment and expense creation endpoints MUST respect the `Idempotency-Key` header.
 4. **Input Validation:** All controller payloads MUST be validated using Zod schemas via `validate` middleware.
+5. **Standardized Formula-Safe Exports:** All CSV exports (`server/src/lib/exportFormatters.ts` and `client/src/lib/exportLedger.ts`) prepend UTF-8 BOM (`\uFEFF`), neutralize Excel formula triggers (`= + - @ \t \r`), and escape per RFC 4180; JSON exports wrap records under `schemaVersion: 'owino.ledger.v1'`.
 
 ---
 

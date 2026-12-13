@@ -1,14 +1,10 @@
 'use client';
 
 import React from 'react';
-import { Box, Typography, Chip, useTheme } from '@mui/material';
-import { CheckCircle, AccountBalanceWallet } from '@mui/icons-material';
+import { CheckCircle2, Wallet } from 'lucide-react';
 import CategoryIcon from '@/components/common/CategoryIcon';
 
 export default function AuthPreviewCard() {
-  const theme = useTheme();
-  const isLight = theme.palette.mode === 'light';
-
   const sampleExpenses = [
     { title: 'Dinner with Friends', category: 'FOOD', amount: '₹1,200', role: 'You lent', positive: true },
     { title: 'Apartment Utilities', category: 'UTILITIES', amount: '₹450', role: 'You owe', positive: false },
@@ -16,173 +12,73 @@ export default function AuthPreviewCard() {
   ];
 
   return (
-    <Box
-      sx={{
-        width: '100%',
-        maxWidth: 440,
-        position: 'relative',
-        zIndex: 1,
-      }}
-    >
-      {/* Sample Tag */}
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1.5 }}>
-        <Chip
-          label="Sample Preview"
-          size="small"
-          sx={{
-            height: 22,
-            fontSize: '0.68rem',
-            fontWeight: 700,
-            letterSpacing: '0.04em',
-            textTransform: 'uppercase',
-            bgcolor: isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.08)',
-            color: 'text.secondary',
-            border: `1px solid ${isLight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.12)'}`,
-          }}
-        />
-      </Box>
+    <div className="w-full max-w-[440px] relative z-10">
+      <div className="flex justify-end mb-2">
+        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-white/[0.06] border border-white/[0.10] text-[10px] font-bold uppercase tracking-wider text-[#A1A1AA]">
+          Sample Ledger
+        </span>
+      </div>
 
-      {/* Main Glass Preview Card */}
-      <Box
-        className="glass-secondary glass-specular-top"
-        sx={{
-          p: { xs: 2.5, sm: 3 },
-          borderRadius: 3.5,
-          boxShadow: isLight
-            ? '0 16px 36px -8px rgba(15, 23, 42, 0.1)'
-            : '0 24px 48px -12px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.05)',
-        }}
-      >
-        {/* Metric Header */}
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2.5 }}>
-          <Box>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, textTransform: 'uppercase', letterSpacing: '0.05em', fontSize: '0.72rem' }}>
+      <div className="rounded-xl bg-[#0D0D10] border border-white/[0.10] p-4 sm:p-5 shadow-[0_20px_48px_-12px_rgba(0,0,0,0.75)]">
+        <div className="flex items-start justify-between mb-4">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8A8A94]">
               Net Balance
-            </Typography>
-            <Typography
-              variant="h4"
-              fontWeight={800}
-              sx={{
-                fontVariantNumeric: 'tabular-nums',
-                color: '#7DDFB0',
-                mt: 0.25,
-                fontSize: { xs: '1.65rem', sm: '1.9rem' },
-                letterSpacing: '-0.02em',
-              }}
-            >
+            </p>
+            <p className="text-2xl sm:text-3xl font-extrabold tabular-nums tracking-tight text-[#34D399] mt-0.5">
               +₹4,250
-            </Typography>
-          </Box>
-          <Box
-            sx={{
-              width: 38,
-              height: 38,
-              borderRadius: 2.25,
-              bgcolor: '#141416',
-              color: '#FFFFFF',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <AccountBalanceWallet sx={{ fontSize: 20 }} />
-          </Box>
-        </Box>
+            </p>
+          </div>
+          <div className="h-9 w-9 rounded-lg bg-[#141418] border border-white/[0.10] flex items-center justify-center text-[#F5F5F7]">
+            <Wallet className="h-4 w-4 text-[#34D399]" />
+          </div>
+        </div>
 
-        {/* Status Pill */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 3 }}>
-          <Chip
-            size="small"
-            label="You are owed"
-            sx={{
-              height: 22,
-              fontSize: '0.72rem',
-              fontWeight: 700,
-              bgcolor: 'rgba(125, 223, 176, 0.1)',
-              color: '#7DDFB0',
-              border: '1px solid rgba(125, 223, 176, 0.25)',
-            }}
-          />
-          <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.75rem' }}>
-            Across 3 active groups
-          </Typography>
-        </Box>
+        <div className="flex items-center gap-2 mb-4">
+          <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#10B981]/12 border border-[#10B981]/30 text-[11px] font-semibold text-[#34D399]">
+            You are owed
+          </span>
+          <span className="text-xs text-[#8A8A94]">Across 3 active groups</span>
+        </div>
 
-        {/* Sample List Rows */}
-        <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', display: 'block', mb: 1, fontSize: '0.68rem' }}>
+        <p className="text-[10px] font-bold uppercase tracking-wider text-[#8A8A94] mb-2">
           Recent Activity
-        </Typography>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-          {sampleExpenses.map((exp, idx) => (
-            <Box
-              key={idx}
-              className="glass-tertiary"
-              sx={{
-                p: 1.25,
-                borderRadius: 2,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                border: `1px solid ${isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.07)'}`,
-              }}
-            >
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
-                <Box
-                  sx={{
-                    width: 32,
-                    height: 32,
-                    borderRadius: 1.5,
-                    bgcolor: '#141416',
-                    color: '#FFFFFF',
-                    border: '1px solid rgba(255, 255, 255, 0.08)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                  }}
-                >
-                  <CategoryIcon category={exp.category} size={16} />
-                </Box>
-                <Box sx={{ minWidth: 0 }}>
-                  <Typography noWrap variant="body2" fontWeight={650} sx={{ fontSize: '0.82rem', color: 'text.primary' }}>
-                    {exp.title}
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>
-                    {exp.role}
-                  </Typography>
-                </Box>
-              </Box>
+        </p>
 
-              <Typography
-                variant="body2"
-                fontWeight={750}
-                sx={{
-                  fontVariantNumeric: 'tabular-nums',
-                  fontSize: '0.84rem',
-                  color: exp.positive ? '#7DDFB0' : '#FF8A98',
-                }}
+        <div className="space-y-1.5">
+          {sampleExpenses.map((exp, idx) => (
+            <div
+              key={idx}
+              className="flex items-center justify-between gap-3 rounded-lg bg-[#141418] border border-white/[0.07] px-3 py-2"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="h-8 w-8 rounded-lg bg-[#0D0D10] border border-white/[0.08] flex items-center justify-center shrink-0">
+                  <CategoryIcon category={exp.category} size={15} />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-[#F5F5F7] truncate">{exp.title}</p>
+                  <p className="text-[11px] text-[#8A8A94]">{exp.role}</p>
+                </div>
+              </div>
+              <span
+                className={`text-xs font-bold tabular-nums shrink-0 ${
+                  exp.positive ? 'text-[#34D399]' : 'text-[#FB7185]'
+                }`}
               >
                 {exp.positive ? `+${exp.amount}` : `−${exp.amount}`}
-              </Typography>
-            </Box>
+              </span>
+            </div>
           ))}
-        </Box>
+        </div>
 
-        {/* Feature Highlights Footer */}
-        <Box sx={{ mt: 3, pt: 2, borderTop: `1px solid ${isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.08)'}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.72rem' }}>
-            Instant UPI QR Settlements
-          </Typography>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: '#F5F5F7' }}>
-            <CheckCircle sx={{ fontSize: 14, color: '#7DDFB0' }} />
-            <Typography variant="caption" fontWeight={700} sx={{ fontSize: '0.72rem' }}>
-              Zero Math Errors
-            </Typography>
-          </Box>
-        </Box>
-      </Box>
-    </Box>
+        <div className="mt-4 pt-3 border-t border-white/[0.08] flex items-center justify-between text-[11px] text-[#8A8A94]">
+          <span>Instant UPI QR Settlements</span>
+          <span className="inline-flex items-center gap-1 font-semibold text-[#F5F5F7]">
+            <CheckCircle2 className="h-3.5 w-3.5 text-[#34D399]" />
+            <span>∑ = ₹0 Verified</span>
+          </span>
+        </div>
+      </div>
+    </div>
   );
 }
-

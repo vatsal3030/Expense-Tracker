@@ -261,6 +261,26 @@ export const friendApi = {
 export const userApi = {
   getProfile: () => api.get('/users/profile'),
   updateProfile: (data: any) => api.put('/users/profile', data),
+  getOnboarding: () => api.get('/users/onboarding'),
+  saveOnboarding: (data: {
+    completed?: boolean;
+    skipped?: boolean;
+    primaryUseCase?: 'ROOMMATES' | 'TRIPS' | 'SOLO' | 'COUPLES' | 'TEAMS';
+    monthlyBudgetTarget?: number;
+    savingsGoalRate?: number;
+    budgetTone?: 'GENTLE' | 'STRAIGHT' | 'ROAST';
+    preferredSplitType?: 'EQUAL' | 'EXACT' | 'PERCENTAGE' | 'SHARES';
+    upiVpa?: string;
+    defaultCurrency?: string;
+  }) => api.post('/users/onboarding', data),
+  recordConsent: (data: {
+    agreed: true;
+    version?: string;
+    provider?: string;
+    essentialLedger?: boolean;
+    analyticsInsights?: boolean;
+    upiDeepLinks?: boolean;
+  }) => api.post('/users/consent', data),
   checkUsername: (username: string) => api.get('/users/check-username', { params: { username } }),
   search: (query: string) => api.get('/users/search', { params: { q: query } }),
   getPublicProfile: (id: string) => api.get(`/users/${id}/public-profile`),

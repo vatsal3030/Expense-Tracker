@@ -27,7 +27,7 @@ const Card = React.forwardRef<HTMLDivElement, CardProps>(
     <div
       ref={ref}
       className={cn(
-        'rounded-2xl text-[#F5F5F7]',
+        'rounded-xl text-[#F5F5F7]',
         CARD_VARIANTS[variant],
         className,
       )}

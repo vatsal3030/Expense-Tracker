@@ -5,7 +5,7 @@ import { User, Session } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { getApiBaseUrl } from '@/lib/api';
 import { clearAllUserCaches } from '@/lib/normalizers';
-import { getQueryClient } from '@/providers/QueryProvider';
+import { getQueryClient, hydrateQueryCacheForUser } from '@/providers/QueryProvider';
 
 interface UserProfile {
   id: string;
@@ -65,9 +65,6 @@ function syncAuthCookie(token: string | null, expiresIn = 3600 * 24 * 7) {
 
 export const getCanonicalOrigin = (): string => {
   if (typeof window !== 'undefined') {
-    if (window.location.hostname === '13.60.225.165') {
-      return 'https://13-60-225-165.sslip.io';
-    }
     if (window.location.hostname === '16.192.15.202') {
       return 'https://16.192.15.202.sslip.io';
     }
@@ -78,7 +75,7 @@ export const getCanonicalOrigin = (): string => {
     process.env.NEXT_PUBLIC_APP_URL ||
     (process.env.NODE_ENV === 'development'
       ? 'http://localhost:3000'
-      : 'https://13-60-225-165.sslip.io')
+      : 'https://owino-app.vercel.app')
   );
 };
 
@@ -103,6 +100,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setProfile(data.data);
           try {
             localStorage.setItem('fairshare_user_profile', JSON.stringify(data.data));
+            if (data.data?.id) {
+              localStorage.setItem('owino_active_uid', String(data.data.id));
+              hydrateQueryCacheForUser(String(data.data.id));
+            }
           } catch {}
         }
       }
@@ -113,16 +114,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     // Enforce canonical domain if accessed directly via raw IP address
-    if (typeof window !== 'undefined' && window.location.hostname === '13.60.225.165') {
-      const canonicalUrl = `https://13-60-225-165.sslip.io${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (typeof window !== 'undefined' && window.location.hostname === '16.192.15.202') {
+      const canonicalUrl = `https://16.192.15.202.sslip.io${window.location.pathname}${window.location.search}${window.location.hash}`;
       window.location.replace(canonicalUrl);
       return;
     }
 
-    // Restore cached profile immediately on client mount
+    // Restore cached profile and query cache immediately on client mount
     try {
       const saved = localStorage.getItem('fairshare_user_profile');
-      if (saved) setProfile(JSON.parse(saved));
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        setProfile(parsed);
+        if (parsed?.id) {
+          localStorage.setItem('owino_active_uid', String(parsed.id));
+          hydrateQueryCacheForUser(String(parsed.id));
+        }
+      }
     } catch {}
 
     // Get initial session quickly from local storage
@@ -166,6 +174,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setSession(null);
           try {
             localStorage.removeItem('fairshare_user_profile');
+            localStorage.removeItem('owino_active_uid');
           } catch {}
           return;
         }
@@ -283,8 +292,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (typeof window !== 'undefined') {
         const currentOrigin = window.location.origin;
         origin =
-          window.location.hostname === '13.60.225.165'
-            ? 'https://13-60-225-165.sslip.io'
+          window.location.hostname === '16.192.15.202'
+            ? 'https://16.192.15.202.sslip.io'
             : currentOrigin;
 
         try {
@@ -363,6 +372,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOut = async () => {
     syncAuthCookie(null);
     clearAllUserCaches();
+    try {
+      localStorage.removeItem('fairshare_user_profile');
+      localStorage.removeItem('owino_active_uid');
+    } catch {}
     getQueryClient()?.clear();
     await supabase.auth.signOut();
     setUser(null);

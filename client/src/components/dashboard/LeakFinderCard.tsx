@@ -74,7 +74,7 @@ export default function LeakFinderCard() {
 
   if (isLoading) {
     return (
-      <div className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-5 flex flex-col gap-3 min-h-[124px]">
+      <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-3.5 sm:p-4 flex flex-col gap-3 min-h-[124px]">
         <div className="flex items-center justify-between">
           <Skeleton className="h-4 w-36 rounded" />
           <Skeleton className="h-4 w-16 rounded" />
@@ -101,7 +101,7 @@ export default function LeakFinderCard() {
 
   if (!hasLeaks) {
     return (
-      <div className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-5 flex items-center justify-between gap-3 shadow-[0_8px_28px_-8px_rgba(0,0,0,0.65)]">
+      <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-3.5 sm:p-4 flex items-center justify-between gap-3 shadow-[0_8px_28px_-8px_rgba(0,0,0,0.65)]">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-xl bg-[#10B981]/12 border border-[#10B981]/30 flex items-center justify-center text-[#34D399] shrink-0">
             <ShieldCheck className="w-5 h-5" />
@@ -133,7 +133,7 @@ export default function LeakFinderCard() {
   const totalMonthlyDrain = reportedDrain > 0 ? reportedDrain : microTotal + subsTotal;
 
   return (
-    <div className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-5 flex flex-col gap-3.5 shadow-[0_8px_28px_-8px_rgba(0,0,0,0.65)]">
+    <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-3.5 sm:p-4 flex flex-col gap-3.5 shadow-[0_8px_28px_-8px_rgba(0,0,0,0.65)]">
       {/* Header */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">

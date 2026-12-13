@@ -37,4 +37,20 @@ export const prisma = basePrisma.$extends({
   },
 });
 
+/**
+ * Establishes and warms PgBouncer/PostgreSQL TCP+TLS sockets asynchronously at server boot
+ * so the first authenticated user API call avoids the ~2-3s cold connection handshake.
+ */
+export function warmPrismaConnection(): void {
+  setImmediate(async () => {
+    try {
+      const t0 = Date.now();
+      await prisma.$queryRaw`SELECT 1`;
+      console.log(`⚡ Prisma database connection warmed in ${Date.now() - t0}ms`);
+    } catch (err: any) {
+      console.warn('⚠️ Prisma warmup ping failed (will retry lazily on first query):', err?.message || err);
+    }
+  });
+}
+
 export default prisma;

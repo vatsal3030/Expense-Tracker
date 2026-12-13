@@ -28,7 +28,7 @@ const PROTECTED_PREFIXES = [
 // Auth routes (redirect to /dashboard if already signed in)
 const AUTH_ROUTES = ['/auth/login', '/auth/signup', '/auth/forgot-password', '/auth/reset-password'];
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // 1. Check for Supabase session token across all standard cookie variants

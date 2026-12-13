@@ -9,6 +9,7 @@ import Sidebar, { COLLAPSED_WIDTH, DRAWER_WIDTH } from './Sidebar';
 import Header from './Header';
 import MobileBottomNav from './MobileBottomNav';
 import { FeatureErrorBoundary } from '@/components/ui/FeatureErrorBoundary';
+import { FirstTimeWelcomeModal } from '@/components/onboarding/FirstTimeWelcomeModal';
 import { routes } from '@/lib/routes';
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -93,6 +94,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </div>
 
       <MobileBottomNav />
+      <FirstTimeWelcomeModal />
     </div>
   );
 }

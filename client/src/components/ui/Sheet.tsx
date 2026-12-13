@@ -143,7 +143,7 @@ export default function Sheet({
       {/* Sheet / Dialog Panel — Pure Obsidian, Zero Blue Tint */}
       <div
         ref={sheetRef}
-        className={`relative w-full mx-auto rounded-t-[20px] md:rounded-[18px] bg-[#0F0F13]/98 backdrop-blur-2xl border-t border-x md:border-b border-white/14 border-t-white/25 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.16)] flex flex-col overflow-hidden text-[#F5F5F7] ${className}`}
+        className={`relative w-full mx-auto rounded-t-xl md:rounded-xl bg-[#0D0D11]/98 backdrop-blur-xl border-t border-x md:border-b border-white/[0.14] border-t-white/20 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.9)] flex flex-col overflow-hidden text-[#F5F5F7] ${className}`}
         style={{
           maxWidth,
           maxHeight: maxHeightStyle,

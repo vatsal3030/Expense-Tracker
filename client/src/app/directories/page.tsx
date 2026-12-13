@@ -89,9 +89,9 @@ export default function DirectoriesPage() {
         }}
       />
 
-      <div className="space-y-12 max-w-4xl mx-auto">
-        <div className="text-center space-y-4 pt-2">
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#10B981]/12 border border-[#10B981]/30 px-3.5 py-1 text-xs font-semibold text-[#34D399]">
+      <div className="space-y-8 sm:space-y-10 max-w-4xl mx-auto">
+        <div className="text-center space-y-3 pt-1">
+          <div className="inline-flex items-center gap-2 rounded-md bg-[#10B981]/12 border border-[#10B981]/30 px-3 py-1 text-xs font-semibold text-[#34D399]">
             <Building2 className="h-3.5 w-3.5" />
             <span>Canonical Entity &amp; Technical References</span>
           </div>
@@ -108,8 +108,8 @@ export default function DirectoriesPage() {
         </div>
 
         {/* Canonical Business Card */}
-        <div className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-6 sm:p-8 space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/[0.08]">
+        <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-white/[0.08]">
             <div>
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#8A8A94]">
                 Canonical Entity Profile
@@ -118,7 +118,7 @@ export default function DirectoriesPage() {
                 Owino Technologies Private Limited
               </h2>
             </div>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#10B981]/12 border border-[#10B981]/30 px-3 py-1 text-xs font-bold text-[#34D399] w-fit">
+            <div className="inline-flex items-center gap-1.5 rounded-md bg-[#10B981]/12 border border-[#10B981]/30 px-2.5 py-1 text-xs font-bold text-[#34D399] w-fit">
               <ShieldCheck className="h-3.5 w-3.5" />
               <span>Non-Custodial SaaS</span>
             </div>
@@ -166,12 +166,12 @@ export default function DirectoriesPage() {
             {REFERENCES.map((item) => (
               <div
                 key={item.name}
-                className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] hover:border-white/[0.16] p-5 space-y-3 flex flex-col justify-between transition-colors"
+                className="rounded-xl bg-[#0D0D10] border border-white/[0.09] hover:border-white/[0.16] p-4 space-y-2.5 flex flex-col justify-between transition-colors"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-[#8A8A94]">{item.category}</span>
-                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#141418] text-[#34D399] border border-white/[0.09]">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#141418] text-[#34D399] border border-white/[0.09]">
                       {item.badge}
                     </span>
                   </div>
@@ -213,10 +213,10 @@ export default function DirectoriesPage() {
           </div>
         </div>
 
-        <div className="text-center pt-2">
+        <div className="text-center pt-1">
           <Link
             href="/auth/signup"
-            className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-[#10B981] hover:bg-[#34D399] text-[#04110B] px-7 text-sm font-bold shadow-[0_0_24px_-4px_rgba(16,185,129,0.45)] transition-colors"
+            className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#10B981] hover:bg-[#34D399] text-[#04110B] px-6 text-sm font-bold shadow-[0_0_24px_-4px_rgba(16,185,129,0.45)] transition-colors"
           >
             <span>Create Your Free Owino Account</span>
             <ArrowRight className="h-4 w-4" />

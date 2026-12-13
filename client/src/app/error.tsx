@@ -104,11 +104,11 @@ export default function ErrorBoundary({
       {/* Main Card */}
       <main className="relative z-10 flex-1 flex items-center justify-center px-4 py-8 sm:py-12">
         <div className="w-full max-w-xl">
-          <div className="relative rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-6 sm:p-9 shadow-[0_24px_64px_-14px_rgba(0,0,0,0.85)] overflow-hidden text-center">
+          <div className="relative rounded-xl bg-[#0D0D10] border border-white/[0.09] p-6 sm:p-9 shadow-[0_24px_64px_-14px_rgba(0,0,0,0.85)] overflow-hidden text-center">
             <div className="pointer-events-none absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-[#FB7185]/40 to-transparent" />
 
             {/* Rose Emblem */}
-            <div className="mx-auto mb-5 relative flex h-16 w-16 items-center justify-center rounded-2xl bg-[#141418] border border-[#FB7185]/25 shadow-[0_12px_30px_rgba(0,0,0,0.55)]">
+            <div className="mx-auto mb-5 relative flex h-16 w-16 items-center justify-center rounded-xl bg-[#141418] border border-[#FB7185]/25 shadow-[0_12px_30px_rgba(0,0,0,0.55)]">
               <AlertTriangle className="h-8 w-8 text-[#FB7185]" />
               <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-[#0D0D10] border border-[#FB7185]/40">
                 <ShieldAlert className="h-3 w-3 text-[#FB7185]" />

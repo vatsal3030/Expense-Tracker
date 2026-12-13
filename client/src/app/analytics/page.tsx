@@ -56,6 +56,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import api, { groupApi } from '@/lib/api';
 import { useDataRefresh } from '@/lib/events';
 import { routes } from '@/lib/routes';
+import { buildCsvDocument, triggerBlobDownload } from '@/lib/exportLedger';
 import { cn, formatINR, sortGroups } from '@/lib/utils';
 
 type Timeframe = '7D' | '30D' | '90D' | '1Y' | 'ALL';
@@ -376,31 +377,30 @@ export default function AnalyticsPage() {
   const handleExportCsv = () => {
     if (!raw) return;
     try {
-      const lines: string[] = [
-        'Section,Metric,Amount,Extra',
-        `Summary,Total ${viewType === 'total' ? 'Volume' : 'My Share'},${normalized.totalSpend},${timeframe}`,
-        `Summary,Daily Average,${normalized.dailyAverage},${normalized.daysCount} days`,
-        `Summary,Active Shared Bills,${normalized.activeBills},count`,
-        '',
-        'Category,Amount,Count,Share %',
-        ...normalized.categories.map(
-          (c) => `"${c.label}",${c.amount.toFixed(2)},${c.count},${c.percentage}%`,
-        ),
-        '',
-        'Date,Daily Spend,Cumulative Spend',
-        ...normalized.dailyTrends.map(
-          (d) => `"${d.date}",${d.amount.toFixed(2)},${d.cumulative.toFixed(2)}`,
-        ),
+      const headers = ['Section', 'Metric / Label', 'Amount', 'Details'];
+      const rows: unknown[][] = [
+        ['Summary', `Total ${viewType === 'total' ? 'Volume' : 'My Share'}`, normalized.totalSpend, timeframe],
+        ['Summary', 'Daily Average', normalized.dailyAverage, `${normalized.daysCount} days`],
+        ['Summary', 'Active Shared Bills', normalized.activeBills, 'count'],
+        ...normalized.categories.map((c) => [
+          'Category',
+          c.label,
+          c.amount.toFixed(2),
+          `${c.count} bills (${c.percentage}%)`,
+        ]),
+        ...normalized.dailyTrends.map((d) => [
+          'Daily Trend',
+          d.date,
+          d.amount.toFixed(2),
+          `Cumulative ${d.cumulative.toFixed(2)}`,
+        ]),
       ];
-      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `owino_analytics_${timeframe.toLowerCase()}_${new Date().toISOString().slice(0, 10)}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.URL.revokeObjectURL(url);
+      const csv = buildCsvDocument(headers, rows);
+      triggerBlobDownload(
+        csv,
+        'text/csv;charset=utf-8;',
+        `owino_analytics_${timeframe.toLowerCase()}_${new Date().toISOString().slice(0, 10)}.csv`,
+      );
       showToast('Analytics CSV exported.', 'success');
     } catch {
       showToast('Failed to export analytics CSV.', 'error');

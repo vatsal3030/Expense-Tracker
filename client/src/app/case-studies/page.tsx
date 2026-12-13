@@ -75,9 +75,9 @@ const REFERENCE_SCENARIOS = [
 export default function CaseStudiesPage() {
   return (
     <MarketingLayout>
-      <div className="space-y-12 max-w-4xl mx-auto">
-        <div className="text-center space-y-4 pt-2">
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#10B981]/12 border border-[#10B981]/30 px-3.5 py-1 text-xs font-semibold text-[#34D399]">
+      <div className="space-y-8 sm:space-y-10 max-w-4xl mx-auto">
+        <div className="text-center space-y-3 pt-1">
+          <div className="inline-flex items-center gap-2 rounded-md bg-[#10B981]/12 border border-[#10B981]/30 px-3 py-1 text-xs font-semibold text-[#34D399]">
             <BookOpen className="h-3.5 w-3.5" />
             <span>Reference Workflows &amp; Models</span>
           </div>
@@ -91,17 +91,17 @@ export default function CaseStudiesPage() {
           </p>
         </div>
 
-        <div className="space-y-6">
+        <div className="space-y-4 sm:space-y-5">
           {REFERENCE_SCENARIOS.map((scenario) => {
             const Icon = scenario.icon;
             return (
               <div
                 key={scenario.title}
-                className="rounded-2xl p-6 sm:p-8 bg-[#0D0D10] border border-white/[0.09] hover:border-white/[0.16] space-y-6 transition-colors"
+                className="rounded-xl p-4 sm:p-6 bg-[#0D0D10] border border-white/[0.09] hover:border-white/[0.16] space-y-4 sm:space-y-5 transition-colors"
               >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/[0.08]">
-                  <div className="flex items-center gap-3.5">
-                    <div className="p-2.5 rounded-xl bg-[#10B981]/12 border border-[#10B981]/30 text-[#34D399]">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-white/[0.08]">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-lg bg-[#10B981]/12 border border-[#10B981]/30 text-[#34D399]">
                       <Icon className="h-5 w-5" />
                     </div>
                     <div>
@@ -166,10 +166,10 @@ export default function CaseStudiesPage() {
           })}
         </div>
 
-        <div className="text-center pt-2">
+        <div className="text-center pt-1">
           <Link
             href="/auth/signup"
-            className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-[#10B981] hover:bg-[#34D399] text-[#04110B] px-7 text-sm font-bold shadow-[0_0_24px_-4px_rgba(16,185,129,0.45)] transition-colors"
+            className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#10B981] hover:bg-[#34D399] text-[#04110B] px-6 text-sm font-bold shadow-[0_0_24px_-4px_rgba(16,185,129,0.45)] transition-colors"
           >
             <span>Start Your Group Ledger</span>
             <ArrowRight className="h-4 w-4" />

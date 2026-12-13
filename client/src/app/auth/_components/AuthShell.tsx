@@ -41,7 +41,7 @@ export function GoogleGlyph() {
 export function AuthLoadingFallback() {
   return (
     <div className="min-h-[100dvh] w-full bg-[#060608] text-[#F5F5F7] flex items-center justify-center px-4">
-      <div className="w-full max-w-xs rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-6 text-center shadow-[0_20px_50px_-12px_rgba(0,0,0,0.85)]">
+      <div className="w-full max-w-xs rounded-xl bg-[#0D0D10] border border-white/[0.09] p-6 text-center shadow-[0_20px_50px_-12px_rgba(0,0,0,0.85)]">
         <div className="flex justify-center mb-4">
           <BrandLogo size="sm" asLink={false} />
         </div>
@@ -96,13 +96,13 @@ export function AuthSplitShell({
       </div>
 
       {/* Left Column: Auth Surface */}
-      <div className="relative z-10 flex-1 lg:flex-[0_0_50%] xl:flex-[0_0_46%] flex flex-col justify-center items-center px-4 sm:px-6 lg:px-10 py-6 sm:py-10 min-h-[100dvh]">
+      <div className="relative z-10 flex-1 lg:flex-[0_0_50%] xl:flex-[0_0_46%] flex flex-col justify-center items-center px-3.5 sm:px-6 lg:px-10 py-5 sm:py-8 min-h-[100dvh]">
         <div className="w-full max-w-[420px]">
-          <div className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-5 sm:p-7 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.85)]">
+          <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-6 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.85)]">
             {/* Top Brand Header */}
-            <div className="flex items-center justify-between gap-3 mb-5">
+            <div className="flex items-center justify-between gap-2.5 mb-4">
               <BrandLogo size="sm" asLink href="/" />
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#10B981]/10 border border-[#10B981]/30 px-2.5 py-0.5 text-[11px] font-semibold text-[#34D399]">
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-[#10B981]/10 border border-[#10B981]/30 px-2 py-0.5 text-[10.5px] font-semibold text-[#34D399]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
                 {badgeText}
               </span>
@@ -111,13 +111,13 @@ export function AuthSplitShell({
             {children}
 
             {/* Security & Non-Custodial Statutory Note */}
-            <div className="mt-6 pt-4 border-t border-white/[0.08] space-y-2 text-center">
+            <div className="mt-5 pt-3.5 border-t border-white/[0.08] space-y-1.5 text-center">
               <div className="flex items-center justify-center gap-1.5 text-[11px] font-medium text-[#A1A1AA]">
                 <ShieldCheck className="h-3.5 w-3.5 text-[#10B981]" />
                 <span>{footerNote}</span>
               </div>
-              <p className="text-[11px] leading-relaxed text-[#71717A]">
-                Owino is an expense-tracking tool. It does not hold or move money. Payments happen directly between you and the other person in your UPI app.
+              <p className="text-[10.5px] leading-relaxed text-[#71717A]">
+                Owino is a non-custodial expense ledger. Money moves exclusively peer-to-peer inside your bank or UPI app.
               </p>
             </div>
           </div>
@@ -125,10 +125,10 @@ export function AuthSplitShell({
       </div>
 
       {/* Right Column: Obsidian Ledger & Capability Summary (Desktop) */}
-      <aside className="relative z-10 hidden lg:flex lg:flex-[0_0_50%] xl:flex-[0_0_54%] flex-col justify-center items-center p-10 xl:p-14 border-l border-white/[0.08] bg-[#08080B]">
-        <div className="w-full max-w-[460px] space-y-5">
+      <aside className="relative z-10 hidden lg:flex lg:flex-[0_0_50%] xl:flex-[0_0_54%] flex-col justify-center items-center p-8 xl:p-12 border-l border-white/[0.08] bg-[#08080B]">
+        <div className="w-full max-w-[460px] space-y-4">
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#141418] border border-white/[0.09] px-3 py-1 text-[11px] font-semibold text-[#B4B4BC]">
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-[#141418] border border-white/[0.09] px-2.5 py-1 text-[11px] font-semibold text-[#B4B4BC]">
               <Sparkles className="h-3.5 w-3.5 text-[#10B981]" />
               Sample Ledger Preview
             </span>
@@ -141,7 +141,7 @@ export function AuthSplitShell({
           </div>
 
           {/* Net Balance Preview Card */}
-          <div className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-6 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.85)] space-y-5">
+          <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-5 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.85)] space-y-4">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8A8A94]">
@@ -150,16 +150,16 @@ export function AuthSplitShell({
                 <p className="mt-1 text-3xl font-extrabold tracking-tight text-[#34D399] font-mono tabular-nums">
                   +₹2,270
                 </p>
-                <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#10B981]/12 border border-[#10B981]/30 px-2.5 py-0.5 text-[11px] font-semibold text-[#34D399]">
+                <div className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-[#10B981]/12 border border-[#10B981]/30 px-2 py-0.5 text-[11px] font-semibold text-[#34D399]">
                   Zero-Sum Conserved (∑ = 0)
                 </div>
               </div>
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#141418] border border-white/[0.10] text-[#10B981]">
-                <Scale className="h-5 w-5" />
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#141418] border border-white/[0.10] text-[#10B981]">
+                <Scale className="h-4.5 w-4.5" />
               </div>
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8A8A94]">
                 Split Activity Sample
               </p>
@@ -168,7 +168,7 @@ export function AuthSplitShell({
                 return (
                   <div
                     key={row.title}
-                    className="flex items-center justify-between gap-3 rounded-xl bg-[#141418] border border-white/[0.07] px-3.5 py-2.5"
+                    className="flex items-center justify-between gap-3 rounded-lg bg-[#141418] border border-white/[0.07] px-3 py-2"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0D0D10] border border-white/[0.09] text-[#B4B4BC]">
@@ -224,10 +224,10 @@ export function AuthCenteredShell({
       </div>
 
       <div className="relative z-10 w-full max-w-[420px]">
-        <div className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-6 sm:p-7 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.85)]">
-          <div className="flex items-center justify-between gap-3 mb-5">
+        <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-5 sm:p-6 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.85)]">
+          <div className="flex items-center justify-between gap-3 mb-4">
             <BrandLogo size="sm" asLink href="/" />
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#10B981]/10 border border-[#10B981]/30 px-2.5 py-0.5 text-[11px] font-semibold text-[#34D399]">
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-[#10B981]/10 border border-[#10B981]/30 px-2 py-0.5 text-[10.5px] font-semibold text-[#34D399]">
               {badgeText}
             </span>
           </div>

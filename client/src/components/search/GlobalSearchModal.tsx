@@ -365,7 +365,7 @@ export default function GlobalSearchModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[580px] rounded-2xl bg-[#101014] border border-white/[0.14] shadow-[0_28px_64px_-12px_rgba(0,0,0,0.88)] overflow-hidden"
+        className="w-full max-w-[580px] rounded-xl bg-[#101014] border border-white/[0.14] shadow-[0_28px_64px_-12px_rgba(0,0,0,0.88)] overflow-hidden"
       >
         {/* Search Input Header */}
         <div className="flex items-center gap-3 px-4 py-3.5 border-b border-white/[0.08]">

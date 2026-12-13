@@ -11,20 +11,20 @@ interface DocumentSectionProps {
 
 export function DocumentSection({ id, title, children }: DocumentSectionProps) {
   return (
-    <section id={id} className="scroll-mt-24 space-y-4 pt-2">
+    <section id={id} className="owino-doc-section scroll-mt-24 space-y-4 pt-2 print:space-y-2.5">
       <div className="group flex items-center gap-2">
-        <h2 className="text-xl sm:text-2xl font-bold text-[#F5F5F7] tracking-tight">
+        <h2 className="text-xl sm:text-2xl font-bold text-[#F5F5F7] print:text-[#111827] tracking-tight">
           {title}
         </h2>
         <a
           href={`#${id}`}
           aria-label={`Link to section ${title}`}
-          className="opacity-0 group-hover:opacity-100 text-[#8A8A94] hover:text-[#34D399] transition-opacity"
+          className="opacity-0 group-hover:opacity-100 text-[#8A8A94] hover:text-[#34D399] transition-opacity print:hidden"
         >
           <Hash className="h-4 w-4" />
         </a>
       </div>
-      <div className="space-y-4 text-[#B4B4BC] leading-relaxed font-normal">
+      <div className="space-y-4 text-[#B4B4BC] print:text-[#1F2937] leading-relaxed font-normal">
         {children}
       </div>
     </section>
@@ -70,13 +70,13 @@ export function DocumentCallout({ type = 'info', title, children }: DocumentCall
   }[type];
 
   return (
-    <div className={`p-4 sm:p-5 rounded-xl border ${styles.border} ${styles.bg} my-5 space-y-2 text-sm`}>
-      <div className="font-bold text-[#F5F5F7] flex items-center gap-2">
-        <span className={`px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider ${styles.badgeBg} ${styles.badgeText}`}>
+    <div className={`owino-doc-callout p-4 sm:p-5 rounded-xl border ${styles.border} ${styles.bg} my-5 space-y-2 text-sm print:rounded-lg print:p-3.5`}>
+      <div className="font-bold text-[#F5F5F7] print:text-[#111827] flex items-center gap-2">
+        <span className={`owino-doc-badge px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider ${styles.badgeBg} ${styles.badgeText}`}>
           {title || styles.defaultTitle}
         </span>
       </div>
-      <div className="text-[#D4D4D8] leading-relaxed">
+      <div className="text-[#D4D4D8] print:text-[#1F2937] leading-relaxed">
         {children}
       </div>
     </div>

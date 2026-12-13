@@ -4,14 +4,34 @@ import appCache from '../lib/cache';
 
 export const healthRouter = Router();
 
-healthRouter.get('/', async (_req: Request, res: Response) => {
+const HEALTH_CACHE_KEY = 'system:health:db_ok';
+
+healthRouter.get('/', async (req: Request, res: Response) => {
+  const forceDeep = req.query.deep === '1' || req.query.deep === 'true';
+
+  if (!forceDeep && appCache.getSync(HEALTH_CACHE_KEY)) {
+    res.json({
+      success: true,
+      status: 'healthy',
+      cached: true,
+      timestamp: new Date().toISOString(),
+      uptime: process.uptime(),
+      environment: process.env.NODE_ENV || 'development',
+      version: '1.0.0',
+      cache: appCache.getProviderInfo(),
+    });
+    return;
+  }
+
   try {
     // Check database connectivity
     await prisma.$queryRaw`SELECT 1`;
+    appCache.set(HEALTH_CACHE_KEY, true, 15000);
 
     res.json({
       success: true,
       status: 'healthy',
+      cached: false,
       timestamp: new Date().toISOString(),
       uptime: process.uptime(),
       environment: process.env.NODE_ENV || 'development',
@@ -19,6 +39,7 @@ healthRouter.get('/', async (_req: Request, res: Response) => {
       cache: appCache.getProviderInfo(),
     });
   } catch (error) {
+    appCache.delete(HEALTH_CACHE_KEY);
     res.status(503).json({
       success: false,
       status: 'unhealthy',

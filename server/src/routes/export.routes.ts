@@ -5,6 +5,7 @@ import { validate } from '../middleware/validate';
 import { Prisma, ExpenseCategory, GroupType } from '@prisma/client';
 import { z } from 'zod';
 import prisma from '../lib/prisma';
+import { buildCsvDocument } from '../lib/exportFormatters';
 
 export const exportRouter = Router();
 exportRouter.use(authenticate);
@@ -54,30 +55,31 @@ exportRouter.get('/group/:groupId', async (req: AuthenticatedRequest, res: Respo
       return;
     }
 
-    // Generate CSV
+    // Generate RFC 4180 CSV with UTF-8 BOM & formula sanitization
     const headers = ['Date', 'Description', 'Category', 'Amount', 'Currency', 'Paid By', 'Split Type', 'Shares'];
     const rows = group.expenses.map((exp) => {
       const shares = exp.shares
-        .map((s) => `${s.user.name}: ₹${Number(s.amount).toFixed(2)}`)
+        .map((s) => `${s.user.name}: INR ${Number(s.amount).toFixed(2)}`)
         .join(' | ');
 
       return [
-        new Date(exp.date).toLocaleDateString('en-IN'),
-        `"${exp.description.replace(/"/g, '""')}"`,
+        new Date(exp.date).toISOString().slice(0, 10),
+        exp.description,
         exp.category,
         Number(exp.amount).toFixed(2),
         exp.currency,
         exp.paidBy.name,
         exp.splitType,
-        `"${shares}"`,
-      ].join(',');
+        shares,
+      ];
     });
 
-    const csv = [headers.join(','), ...rows].join('\n');
+    const csvBuffer = buildCsvDocument(headers, rows);
+    const safeFileName = (group.name.replace(/[^a-zA-Z0-9_-]/g, '_') || 'group').slice(0, 60);
 
-    res.setHeader('Content-Type', 'text/csv');
-    res.setHeader('Content-Disposition', `attachment; filename="${group.name.replace(/[^a-zA-Z0-9]/g, '_')}_expenses.csv"`);
-    res.send(csv);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${safeFileName}_expenses.csv"`);
+    res.send(csvBuffer);
   } catch (error: any) {
     console.error('Export group error:', error);
     res.status(500).json({ success: false, error: 'Failed to export group expenses.' });
@@ -126,22 +128,22 @@ exportRouter.get('/personal', async (req: AuthenticatedRequest, res: Response): 
         : (exp.paidById === req.user!.id ? Number(exp.amount) : 0);
 
       return [
-        new Date(exp.date).toLocaleDateString('en-IN'),
-        `"${exp.description.replace(/"/g, '""')}"`,
+        new Date(exp.date).toISOString().slice(0, 10),
+        exp.description,
         exp.category,
         Number(exp.amount).toFixed(2),
         exp.currency,
         exp.paidBy.name,
         exp.group?.name || 'Personal',
         userShareAmount.toFixed(2),
-      ].join(',');
+      ];
     });
 
-    const csv = [headers.join(','), ...rows].join('\n');
+    const csvBuffer = buildCsvDocument(headers, rows);
 
-    res.setHeader('Content-Type', 'text/csv');
-    res.setHeader('Content-Disposition', `attachment; filename="expense_report_${new Date().toISOString().slice(0, 10)}.csv"`);
-    res.send(csv);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="owino_ledger_${new Date().toISOString().slice(0, 10)}.csv"`);
+    res.send(csvBuffer);
   } catch (error: any) {
     console.error('Export personal error:', error);
     res.status(500).json({ success: false, error: 'Failed to export expenses.' });
@@ -243,6 +245,8 @@ exportRouter.get('/report', async (req: AuthenticatedRequest, res: Response): Pr
     res.json({
       success: true,
       data: {
+        schemaVersion: 'owino.ledger.v1',
+        scope: groupId ? 'group' : 'personal',
         reportDate: new Date().toISOString(),
         generatedBy: user,
         period: {

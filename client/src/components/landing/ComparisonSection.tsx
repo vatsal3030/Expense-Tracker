@@ -47,22 +47,22 @@ export default function ComparisonSection() {
       {/* Comparison Table */}
       <section
         id="comparison"
-        className="py-14 sm:py-18 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto border-t border-white/[0.08]"
+        className="py-10 sm:py-14 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto border-t border-white/[0.08]"
       >
         <FadeInView duration={0.6}>
-          <div className="text-center max-w-2xl mx-auto mb-10">
-            <span className="inline-flex rounded-full bg-[#10B981]/12 border border-[#10B981]/30 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#34D399]">
+          <div className="text-center max-w-2xl mx-auto mb-7">
+            <span className="inline-flex rounded-md bg-[#10B981]/12 border border-[#10B981]/30 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#34D399]">
               Transparent Value
             </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-3 text-[#F5F5F7]">
+            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-2.5 text-[#F5F5F7]">
               Why groups switch to Owino.
             </h2>
-            <p className="mt-2 text-xs sm:text-sm text-[#A1A1AA]">
+            <p className="mt-1.5 text-xs sm:text-sm text-[#A1A1AA]">
               Built to remove artificial daily paywalls and bring mathematical clarity to shared expenses.
             </p>
           </div>
 
-          <div className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] overflow-hidden shadow-[0_20px_50px_-14px_rgba(0,0,0,0.85)]">
+          <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] overflow-hidden shadow-[0_20px_50px_-14px_rgba(0,0,0,0.85)]">
             <div className="grid grid-cols-3 p-3.5 sm:p-4 font-bold text-[11px] sm:text-xs uppercase tracking-wider bg-[#141418] border-b border-white/[0.08] text-[#A1A1AA]">
               <div>Capability</div>
               <div className="text-center text-[#34D399]">Owino FairShare</div>
@@ -91,10 +91,10 @@ export default function ComparisonSection() {
       {/* FAQ Accordion */}
       <section
         id="faqs"
-        className="py-14 sm:py-18 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto border-t border-white/[0.08]"
+        className="py-10 sm:py-14 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto border-t border-white/[0.08]"
       >
         <FadeInView duration={0.6}>
-          <div className="text-center max-w-2xl mx-auto mb-10">
+          <div className="text-center max-w-2xl mx-auto mb-7">
             <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#F5F5F7]">
               Frequently Asked Questions
             </h2>

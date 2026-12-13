@@ -24,7 +24,8 @@ export default function MobileBottomNav() {
     <>
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-white/[0.09] bg-[#0A0A0D]/95 backdrop-blur-xl pb-[env(safe-area-inset-bottom)]"
+        data-tour="mobile-nav"
+        className="mobile-bottom-nav md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-white/[0.09] bg-[#0A0A0D]/95 backdrop-blur-xl pb-[env(safe-area-inset-bottom)] print:hidden"
       >
         <div className="flex items-center justify-around h-14 px-2 max-w-[460px] mx-auto">
           <Link

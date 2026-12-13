@@ -4,7 +4,8 @@ import { validate } from '../middleware/validate';
 import { z } from 'zod';
 import prisma from '../lib/prisma';
 import { Prisma } from '@prisma/client';
-import appCache from '../lib/cache';
+import appCache, { bumpUserVersion } from '../lib/cache';
+import { checkAndSetVersionETag, runAfterResponse } from '../lib/httpCache';
 import { parseGroupMeta } from '../lib/groupMeta';
 import { emitToUser, emitToGroup } from '../lib/socket';
 
@@ -40,13 +41,19 @@ settlementRouter.post(
         return;
       }
 
-      // Check group setting & authorization: Does group require explicit payee confirmation?
+      // Parallel group membership & confirmation rules lookup
       let autoConfirm = false;
       if (groupId) {
-        const groupMembers = await prisma.groupMember.findMany({
-          where: { groupId },
-          select: { userId: true },
-        });
+        const [groupMembers, grp] = await Promise.all([
+          prisma.groupMember.findMany({
+            where: { groupId },
+            select: { userId: true },
+          }),
+          prisma.group.findUnique({
+            where: { id: groupId },
+            select: { description: true },
+          }),
+        ]);
         const memberIdSet = new Set(groupMembers.map((m) => m.userId));
 
         if (!memberIdSet.has(req.user!.id)) {
@@ -59,10 +66,6 @@ settlementRouter.post(
           return;
         }
 
-        const grp = await prisma.group.findUnique({
-          where: { id: groupId },
-          select: { description: true },
-        });
         if (grp) {
           const meta = parseGroupMeta(grp.description);
           autoConfirm = !meta.requireSettlementConfirmation;
@@ -87,50 +90,52 @@ settlementRouter.post(
         },
       });
 
-      // Create notification for payee
-      const notifType = autoConfirm ? 'SETTLEMENT_CONFIRMED' : 'SETTLEMENT_REQUEST';
-      const notifTitle = autoConfirm ? 'Payment Settled' : 'Settlement Request';
-      const notifMessage = autoConfirm
-        ? `${settlement.payer.name} settled ₹${amount.toFixed(2)} with you.`
-        : `${settlement.payer.name} wants to settle ₹${amount.toFixed(2)} with you.`;
-
-      const notif = await prisma.notification.create({
-        data: {
-          userId: payeeId,
-          type: notifType,
-          title: notifTitle,
-          message: notifMessage,
-          data: { settlementId: settlement.id },
-        },
-      });
-
-      emitToUser(payeeId, 'notification', notif);
-      emitToUser(payeeId, 'settlement:created', settlement);
-      emitToUser(req.user!.id, 'settlement:created', settlement);
-      if (groupId) {
-        emitToGroup(groupId, 'settlement:created', settlement);
-      }
-
-      await prisma.activity.create({
-        data: {
-          userId: req.user!.id,
-          groupId: groupId || null,
-          type: autoConfirm ? 'SETTLEMENT_CONFIRMED' : 'SETTLEMENT_CREATED',
-          message: `${autoConfirm ? 'settled' : 'recorded a payment of'} ₹${amount.toFixed(2)} to ${settlement.payee.name}`,
-        },
-      });
-
-      appCache.invalidatePrefix('dashboard:');
-      appCache.invalidatePrefix('settlements:');
-      if (groupId) {
-        appCache.invalidatePrefix(`group:${groupId}`);
-        appCache.invalidatePrefix('groups:list');
-      }
       appCache.set(`idempotent:${idempotencyKey}`, settlement, 8000);
-
-      invalidateAndPrecomputeSimplifiedBalances([req.user!.id, payeeId]);
-
       res.status(201).json({ success: true, data: settlement });
+
+      const actorId = req.user!.id;
+      runAfterResponse('settlement:create', async () => {
+        const notifType = autoConfirm ? 'SETTLEMENT_CONFIRMED' : 'SETTLEMENT_REQUEST';
+        const notifTitle = autoConfirm ? 'Payment Settled' : 'Settlement Request';
+        const notifMessage = autoConfirm
+          ? `${settlement.payer.name} settled ₹${amount.toFixed(2)} with you.`
+          : `${settlement.payer.name} wants to settle ₹${amount.toFixed(2)} with you.`;
+
+        const [notif] = await Promise.all([
+          prisma.notification.create({
+            data: {
+              userId: payeeId,
+              type: notifType,
+              title: notifTitle,
+              message: notifMessage,
+              data: { settlementId: settlement.id },
+            },
+          }),
+          prisma.activity.create({
+            data: {
+              userId: actorId,
+              groupId: groupId || null,
+              type: autoConfirm ? 'SETTLEMENT_CONFIRMED' : 'SETTLEMENT_CREATED',
+              message: `${autoConfirm ? 'settled' : 'recorded a payment of'} ₹${amount.toFixed(2)} to ${settlement.payee.name}`,
+            },
+          }),
+        ]);
+
+        emitToUser(payeeId, 'notification', notif);
+        emitToUser(payeeId, 'settlement:created', settlement);
+        emitToUser(actorId, 'settlement:created', settlement);
+        if (groupId) {
+          emitToGroup(groupId, 'settlement:created', settlement);
+          appCache.invalidatePrefix(`group:${groupId}`);
+          appCache.invalidatePrefix('groups:list');
+        }
+
+        appCache.invalidatePrefix('dashboard:');
+        appCache.invalidatePrefix('settlements:');
+        appCache.invalidatePrefix('activities:');
+        invalidateAndPrecomputeSimplifiedBalances([actorId, payeeId]);
+        bumpUserVersion([actorId, payeeId]);
+      });
     } catch (error: any) {
       console.error('Create settlement error:', error);
       res.status(500).json({ success: false, error: 'Failed to create settlement.' });
@@ -309,6 +314,8 @@ export function invalidateAndPrecomputeSimplifiedBalances(userIds: string[]): vo
 settlementRouter.get('/simplified', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const currentUserId = req.user!.id;
+    if (checkAndSetVersionETag(req, res, currentUserId, 'stl-simp')) return;
+
     const cacheKey = `settlements:simplified:${currentUserId}`;
 
     const cached = appCache.getSync(cacheKey) || (await appCache.get(cacheKey));
@@ -334,6 +341,17 @@ settlementRouter.get('/', async (req: AuthenticatedRequest, res: Response): Prom
     const { groupId, status, page = '1', limit = '20' } = req.query;
     const pageNum = parseInt(page as string, 10);
     const limitNum = Math.min(parseInt(limit as string, 10), 50);
+    const userId = req.user!.id;
+
+    const querySig = `${groupId || 'all'}:${status || 'all'}:${pageNum}:${limitNum}`;
+    const cacheKey = `settlements:list:${userId}:${querySig}`;
+    if (checkAndSetVersionETag(req, res, userId, `stl-${querySig}`)) return;
+
+    const cached = appCache.getSync(cacheKey) || (await appCache.get(cacheKey));
+    if (cached) {
+      res.json(cached);
+      return;
+    }
 
     const where: any = {
       OR: [
@@ -360,11 +378,13 @@ settlementRouter.get('/', async (req: AuthenticatedRequest, res: Response): Prom
       prisma.settlement.count({ where }),
     ]);
 
-    res.json({
+    const payload = {
       success: true,
       data: settlements,
       pagination: { page: pageNum, limit: limitNum, total, totalPages: Math.ceil(total / limitNum) },
-    });
+    };
+    appCache.set(cacheKey, payload, 30000);
+    res.json(payload);
   } catch (error: any) {
     console.error('Get settlements error:', error);
     res.status(500).json({ success: false, error: 'Failed to fetch settlements.' });
@@ -400,39 +420,44 @@ settlementRouter.patch('/:id/confirm', async (req: AuthenticatedRequest, res: Re
       return;
     }
 
-    // Notify payer
-    await prisma.notification.create({
-      data: {
-        userId: updated.payerId,
-        type: 'SETTLEMENT_CONFIRMED',
-        title: 'Settlement Confirmed',
-        message: `${updated.payee.name} confirmed your payment of ₹${Number(updated.amount).toFixed(2)}.`,
-        data: { settlementId: updated.id },
-      },
-    });
-
-    await prisma.activity.create({
-      data: {
-        userId: req.user!.id,
-        groupId: updated.groupId,
-        type: 'SETTLEMENT_CONFIRMED',
-        message: `confirmed settlement of ₹${Number(updated.amount).toFixed(2)} from ${updated.payer.name}`,
-      },
-    });
-
-    appCache.invalidatePrefix('dashboard:');
-    appCache.invalidatePrefix('settlements:');
-    if (updated.groupId) {
-      appCache.invalidatePrefix(`group:${updated.groupId}`);
-      appCache.invalidatePrefix('groups:list');
-      emitToGroup(updated.groupId, 'settlement:confirmed', updated);
-    }
-    emitToUser(updated.payerId, 'settlement:confirmed', updated);
-    emitToUser(req.user!.id, 'settlement:confirmed', updated);
-
-    invalidateAndPrecomputeSimplifiedBalances([updated.payerId, req.user!.id]);
-
     res.json({ success: true, data: updated });
+
+    const actorId = req.user!.id;
+    runAfterResponse('settlement:confirm', async () => {
+      await Promise.allSettled([
+        prisma.notification.create({
+          data: {
+            userId: updated.payerId,
+            type: 'SETTLEMENT_CONFIRMED',
+            title: 'Settlement Confirmed',
+            message: `${updated.payee.name} confirmed your payment of ₹${Number(updated.amount).toFixed(2)}.`,
+            data: { settlementId: updated.id },
+          },
+        }),
+        prisma.activity.create({
+          data: {
+            userId: actorId,
+            groupId: updated.groupId,
+            type: 'SETTLEMENT_CONFIRMED',
+            message: `confirmed settlement of ₹${Number(updated.amount).toFixed(2)} from ${updated.payer.name}`,
+          },
+        }),
+      ]);
+
+      appCache.invalidatePrefix('dashboard:');
+      appCache.invalidatePrefix('settlements:');
+      appCache.invalidatePrefix('activities:');
+      if (updated.groupId) {
+        appCache.invalidatePrefix(`group:${updated.groupId}`);
+        appCache.invalidatePrefix('groups:list');
+        emitToGroup(updated.groupId, 'settlement:confirmed', updated);
+      }
+      emitToUser(updated.payerId, 'settlement:confirmed', updated);
+      emitToUser(actorId, 'settlement:confirmed', updated);
+
+      invalidateAndPrecomputeSimplifiedBalances([updated.payerId, actorId]);
+      bumpUserVersion([updated.payerId, actorId]);
+    });
   } catch (error: any) {
     console.error('Confirm settlement error:', error);
     res.status(500).json({ success: false, error: 'Failed to confirm settlement.' });

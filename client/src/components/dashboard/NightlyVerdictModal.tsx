@@ -89,7 +89,7 @@ export default function NightlyVerdictModal({
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-md rounded-2xl p-5 sm:p-6 bg-[#0D0D10] border border-white/[0.12] shadow-[0_24px_60px_-15px_rgba(0,0,0,0.88)] flex flex-col gap-4 relative select-none"
+          className="w-full max-w-md rounded-xl p-5 sm:p-6 bg-[#0D0D10] border border-white/[0.12] shadow-[0_24px_60px_-15px_rgba(0,0,0,0.88)] flex flex-col gap-4 relative select-none"
         >
           {/* Header */}
           <div className="flex items-center justify-between">

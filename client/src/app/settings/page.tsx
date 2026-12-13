@@ -519,7 +519,7 @@ function SettingsContent() {
             aria-label="Settings sections"
             className="hidden lg:block lg:col-span-3 sticky top-20 space-y-4"
           >
-            <div className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-2 space-y-1">
+            <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-2 space-y-1">
               {NAV_SECTIONS.map((section) => {
                 const Icon = section.icon;
                 const active = activeTab === section.id;
@@ -559,7 +559,7 @@ function SettingsContent() {
               })}
             </div>
 
-            <div className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-2 space-y-1">
+            <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-2 space-y-1">
               <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#71717A]">
                 Dedicated Tools
               </div>
@@ -645,7 +645,7 @@ function SettingsContent() {
           aria-label="Unsaved changes bar"
           className="fixed bottom-[calc(var(--tabbar-h,56px)+var(--safe-bottom,0px)+12px)] md:bottom-6 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-24px)] max-w-xl"
         >
-          <div className="rounded-2xl bg-[#141418]/96 backdrop-blur-xl border border-[#10B981]/40 shadow-[0_20px_48px_-8px_rgba(0,0,0,0.85)] px-4 py-3 flex items-center justify-between gap-3">
+          <div className="rounded-xl bg-[#141418]/96 backdrop-blur-xl border border-[#10B981]/40 shadow-[0_20px_48px_-8px_rgba(0,0,0,0.85)] px-4 py-3 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <span className="h-2.5 w-2.5 rounded-full bg-[#FBBF24] shrink-0 animate-pulse" />
               <span className="text-xs sm:text-sm font-medium text-[#F5F5F7] truncate">

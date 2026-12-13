@@ -20,7 +20,7 @@ function isAllowedDevOrCanonicalOrigin(origin: string): boolean {
     return (
       host === 'localhost' ||
       host === '127.0.0.1' ||
-      host === '13-60-225-165.sslip.io' ||
+      host === '16.192.15.202.sslip.io' ||
       host === 'owino-app.vercel.app' ||
       host.endsWith('.vercel.app') ||
       host.endsWith('.local') ||
@@ -43,9 +43,9 @@ export default function AuthCallbackPage() {
     const handleCallback = async () => {
       try {
         if (typeof window !== 'undefined') {
-          if (window.location.hostname === '13.60.225.165') {
+          if (window.location.hostname === '16.192.15.202') {
             window.location.replace(
-              `https://13-60-225-165.sslip.io${window.location.pathname}${window.location.search}${window.location.hash}`
+              `https://16.192.15.202.sslip.io${window.location.pathname}${window.location.search}${window.location.hash}`
             );
             return;
           }
@@ -177,32 +177,32 @@ export default function AuthCallbackPage() {
         <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[320px] rounded-full bg-[#10B981]/[0.07] blur-[120px]" />
       </div>
 
-      <div className="relative z-10 w-full max-w-sm rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-6 sm:p-8 text-center shadow-[0_20px_50px_-12px_rgba(0,0,0,0.85)]">
-        <div className="flex justify-center mb-5">
+      <div className="relative z-10 w-full max-w-sm rounded-xl bg-[#0D0D10] border border-white/[0.09] p-5 sm:p-6 text-center shadow-[0_20px_50px_-12px_rgba(0,0,0,0.85)]">
+        <div className="flex justify-center mb-4">
           <BrandLogo size="sm" asLink={false} />
         </div>
 
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#10B981]/10 border border-[#10B981]/30 text-[#34D399]">
+        <div className="mx-auto mb-3.5 flex h-11 w-11 items-center justify-center rounded-lg bg-[#10B981]/10 border border-[#10B981]/30 text-[#34D399]">
           <Loader2 className="h-5 w-5 animate-spin" />
         </div>
 
-        <h1 className="text-base font-bold tracking-tight text-[#F5F5F7] mb-1.5">
+        <h1 className="text-base font-bold tracking-tight text-[#F5F5F7] mb-1">
           Completing sign-in
         </h1>
-        <p className="text-xs text-[#A1A1AA] leading-relaxed mb-5">
+        <p className="text-xs text-[#A1A1AA] leading-relaxed mb-4">
           Verifying your authentication session and restoring your destination...
         </p>
 
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-[#141418] border border-white/[0.08] px-3 py-1 text-[11px] text-[#8A8A94]">
+        <div className="inline-flex items-center gap-1.5 rounded-md bg-[#141418] border border-white/[0.08] px-2.5 py-1 text-[11px] text-[#8A8A94]">
           <ShieldCheck className="h-3.5 w-3.5 text-[#10B981]" />
           <span>Encrypted PKCE Session Handshake</span>
         </div>
 
         {stalled && (
-          <div className="mt-5 pt-4 border-t border-white/[0.08]">
+          <div className="mt-4 pt-3.5 border-t border-white/[0.08]">
             <Link
               href="/auth/login"
-              className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#141418] border border-white/[0.12] px-4 text-xs font-semibold text-[#F5F5F7] hover:bg-[#1B1B21] transition-colors"
+              className="inline-flex min-h-[40px] items-center justify-center rounded-lg bg-[#141418] border border-white/[0.12] px-4 text-xs font-semibold text-[#F5F5F7] hover:bg-[#1B1B21] transition-colors"
             >
               Taking too long? Return to Sign In
             </Link>

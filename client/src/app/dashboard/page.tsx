@@ -539,6 +539,7 @@ export default function DashboardPage() {
                     label="Settle"
                     href={routes.settlements}
                     variant="secondary"
+                    hideLabelOnMobile
                   />
                 </span>
                 <HeaderActionButton
@@ -546,6 +547,7 @@ export default function DashboardPage() {
                   label="Expense"
                   href={routes.expenseNew}
                   variant="primary"
+                  hideLabelOnMobile
                 />
               </>
             }
@@ -575,6 +577,7 @@ export default function DashboardPage() {
                   label="Settle"
                   href={routes.settlements}
                   variant="secondary"
+                  hideLabelOnMobile
                 />
               </span>
               <HeaderActionButton
@@ -582,6 +585,7 @@ export default function DashboardPage() {
                 label="Expense"
                 href={routes.expenseNew}
                 variant="primary"
+                hideLabelOnMobile
               />
             </>
           }

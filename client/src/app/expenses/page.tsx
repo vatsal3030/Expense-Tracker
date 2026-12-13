@@ -42,6 +42,11 @@ import { invalidateAppQueries } from '@/providers/QueryProvider';
 import { expenseApi, groupApi } from '@/lib/api';
 import { triggerDataRefresh, useDataRefresh } from '@/lib/events';
 import { routes } from '@/lib/routes';
+import {
+  buildCsvDocument,
+  buildLedgerJsonExport,
+  triggerBlobDownload,
+} from '@/lib/exportLedger';
 import { cn, sortGroups } from '@/lib/utils';
 
 type DatePreset = 'all' | 'today' | 'week' | 'month';
@@ -300,31 +305,48 @@ function ExpensesContent() {
   const handleExportCSV = () => {
     setExportSheetOpen(false);
     if (filteredExpenses.length === 0) return;
-    const headers = 'Description,Category,Amount,Currency,Paid By,Group,Split Type,Date\n';
-    const rows = filteredExpenses
-      .map(
-        (e) =>
-          `"${(e.description || '').replace(/"/g, '""')}",${e.category},${Number(e.amount)},${e.currency || 'INR'},"${
-            (e.paidBy?.name || '').replace(/"/g, '""')
-          }","${(e.group?.name || 'Personal').replace(/"/g, '""')}",${e.splitType || 'EQUAL'},${new Date(e.date).toISOString().split('T')[0]}`,
-      )
-      .join('\n');
-    const blob = new Blob([headers + rows], { type: 'text/csv;charset=utf-8;' });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `owino_expenses_${new Date().toISOString().split('T')[0]}.csv`;
-    a.click();
-    window.URL.revokeObjectURL(url);
+    const headers = [
+      'Description',
+      'Category',
+      'Amount',
+      'Currency',
+      'Paid By',
+      'Group',
+      'Split Type',
+      'Date',
+    ];
+    const rows = filteredExpenses.map((e) => [
+      e.description || '',
+      e.category || 'GENERAL',
+      Number(e.amount || 0).toFixed(2),
+      e.currency || 'INR',
+      e.paidBy?.name || 'Unknown',
+      e.group?.name || 'Personal',
+      e.splitType || 'EQUAL',
+      new Date(e.date).toISOString().split('T')[0],
+    ]);
+    const csvContent = buildCsvDocument(headers, rows);
+    triggerBlobDownload(
+      csvContent,
+      'text/csv;charset=utf-8;',
+      `owino_expenses_${new Date().toISOString().split('T')[0]}.csv`,
+    );
     showToast('Exported CSV statement', 'success');
   };
 
   const handleExportJSON = () => {
     setExportSheetOpen(false);
     if (filteredExpenses.length === 0) return;
-    const exportData = {
-      exportDate: new Date().toISOString(),
-      totalExpenses: filteredExpenses.length,
+    const totalSum = filteredExpenses.reduce(
+      (sum, e) => sum + Number(e.amount || 0),
+      0,
+    );
+    const exportData = buildLedgerJsonExport({
+      scopeLabel: 'Filtered Expenses',
+      summary: {
+        totalAmount: Number(totalSum.toFixed(2)),
+        recordCount: filteredExpenses.length,
+      },
       records: filteredExpenses.map((e) => ({
         id: e.id,
         description: e.description,
@@ -342,16 +364,12 @@ function ExpensesContent() {
           userName: s.user?.name,
         })),
       })),
-    };
-    const blob = new Blob([JSON.stringify(exportData, null, 2)], {
-      type: 'application/json',
     });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `owino_expenses_${new Date().toISOString().split('T')[0]}.json`;
-    a.click();
-    window.URL.revokeObjectURL(url);
+    triggerBlobDownload(
+      JSON.stringify(exportData, null, 2),
+      'application/json',
+      `owino_expenses_${new Date().toISOString().split('T')[0]}.json`,
+    );
     showToast('Exported JSON ledger', 'success');
   };
 
@@ -390,7 +408,7 @@ function ExpensesContent() {
   };
 
   const selectClass =
-    'h-10 w-full appearance-none rounded-xl bg-[#141418] px-3 text-xs font-medium text-[#F5F5F7] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none transition-colors cursor-pointer';
+    'h-10 w-full appearance-none rounded-lg bg-[#141418] px-3 text-xs font-medium text-[#F5F5F7] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none transition-colors cursor-pointer';
 
   return (
     <AppLayout>

@@ -67,15 +67,29 @@ export async function verifyAndResolveUser(token: string): Promise<{ id: string;
     email = decoded.email || null;
   }
 
-  // 3. Try local signature verification if secret is present
+  // 3. Try local cryptographic verification first (HS256 symmetric OR ES256/RS256 Supabase JWKS)
   let isSignatureVerified = false;
   const jwtSecret = process.env.JWT_SECRET;
-  if (jwtSecret && decoded) {
-    try {
-      jwt.verify(token, jwtSecret, { algorithms: ['HS256'] });
-      isSignatureVerified = true;
-    } catch {
-      // Signature mismatch with local secret — will verify via Supabase client below
+  if (decoded) {
+    if (jwtSecret) {
+      try {
+        jwt.verify(token, jwtSecret, { algorithms: ['HS256'] });
+        isSignatureVerified = true;
+      } catch {
+        // Token may use Supabase asymmetric ES256/RS256 — verify via JWKS below
+      }
+    }
+
+    if (!isSignatureVerified) {
+      try {
+        const { verifySupabaseJwtLocally } = await import('../lib/jwtVerify');
+        const verifiedPayload = await verifySupabaseJwtLocally(token);
+        if (verifiedPayload) {
+          isSignatureVerified = true;
+        }
+      } catch {
+        // Fallback safely to remote Supabase auth.getUser below
+      }
     }
   }
 

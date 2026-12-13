@@ -68,7 +68,7 @@ export default function ForgotPasswordPage() {
               variant="primary"
               size="lg"
               onClick={() => router.push('/auth/login')}
-              className="w-full h-11 rounded-xl text-sm font-bold"
+              className="w-full h-10 sm:h-11 rounded-lg text-sm font-bold"
             >
               Back to Sign In
             </Button>
@@ -118,14 +118,14 @@ export default function ForgotPasswordPage() {
             size="lg"
             loading={loading}
             disabled={loading || !email.trim()}
-            className="w-full h-11 rounded-xl text-sm font-bold"
+            className="w-full h-10 sm:h-11 rounded-lg text-sm font-bold"
           >
             Send Reset Link
           </Button>
 
           <Link
             href="/auth/login"
-            className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl text-xs font-semibold text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.04] transition-colors"
+            className="flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-lg text-xs font-semibold text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.04] transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back to Sign In</span>

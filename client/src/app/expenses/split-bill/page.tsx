@@ -73,7 +73,7 @@ function SplitBillSkeleton() {
       <Skeleton className="h-10 w-44 rounded-full" />
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div className="lg:col-span-8 space-y-4">
-          <div className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-5 space-y-4">
+          <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-5 space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <Skeleton className="h-11 rounded-xl" />
               <Skeleton className="h-11 rounded-xl" />
@@ -82,7 +82,7 @@ function SplitBillSkeleton() {
             <Skeleton className="h-24 w-full rounded-xl" />
           </div>
         </div>
-        <div className="lg:col-span-4 rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-5 space-y-3">
+        <div className="lg:col-span-4 rounded-xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-5 space-y-3">
           <Skeleton className="h-5 w-32 rounded" />
           <Skeleton className="h-28 w-full rounded-xl" />
           <Skeleton className="h-11 w-full rounded-full" />

@@ -163,22 +163,22 @@ export default function CapabilitiesSection() {
       {/* 1. Greedy Debt Graph Simplification */}
       <section
         id="debt-minimizer"
-        className="py-14 sm:py-18 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto border-t border-white/[0.08]"
+        className="py-10 sm:py-14 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto border-t border-white/[0.08]"
       >
         <FadeInView duration={0.6}>
-          <div className="text-center max-w-3xl mx-auto mb-10">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#10B981]/12 border border-[#10B981]/30 px-3 py-1 text-xs font-bold text-[#34D399] mb-3">
+          <div className="text-center max-w-3xl mx-auto mb-7">
+            <div className="inline-flex items-center gap-1.5 rounded-md bg-[#10B981]/12 border border-[#10B981]/30 px-2.5 py-1 text-xs font-bold text-[#34D399] mb-2.5">
               <Scale className="h-3.5 w-3.5" />
               <span>Greedy Debt Graph Engine</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#F5F5F7]">
               Cut redundant transfers by up to 70%.
             </h2>
-            <p className="mt-2.5 text-xs sm:text-sm text-[#A1A1AA] leading-relaxed">
+            <p className="mt-2 text-xs sm:text-sm text-[#A1A1AA] leading-relaxed">
               In multi-person trips and shared flats, circular IOUs pile up quickly. Owino computes each member&apos;s net balance and matches largest debtors with largest creditors while strictly conserving <code className="text-[#34D399] font-mono">sum(netBalances) === 0</code>.
             </p>
 
-            <div className="inline-flex flex-nowrap items-center justify-center p-1 rounded-xl mt-6 gap-1 max-w-full overflow-x-auto bg-[#0D0D10] border border-white/[0.09]">
+            <div className="inline-flex flex-nowrap items-center justify-center p-1 rounded-lg mt-5 gap-1 max-w-full overflow-x-auto bg-[#0D0D10] border border-white/[0.09]">
               {[
                 { id: 'unoptimized', label: 'Unoptimized (5)' },
                 { id: 'optimized', label: 'Greedy Reduction (2)' },
@@ -220,20 +220,20 @@ export default function CapabilitiesSection() {
             }
           >
             {(debtViewMode === 'unoptimized' || debtViewMode === 'compare') && (
-              <div className="rounded-2xl bg-[#0D0D10] border border-[#FB7185]/35 p-5 sm:p-6 shadow-[0_20px_50px_-14px_rgba(0,0,0,0.85)]">
-                <div className="flex items-center justify-between gap-3 pb-4 border-b border-white/[0.08] mb-4">
+              <div className="rounded-xl bg-[#0D0D10] border border-[#FB7185]/35 p-4 sm:p-5 shadow-[0_20px_50px_-14px_rgba(0,0,0,0.85)]">
+                <div className="flex items-center justify-between gap-3 pb-3 border-b border-white/[0.08] mb-3.5">
                   <div className="flex items-center gap-2">
                     <span className="h-2.5 w-2.5 rounded-full bg-[#FB7185]" />
                     <h3 className="font-bold text-sm sm:text-base text-[#F5F5F7]">
                       Without Simplification
                     </h3>
                   </div>
-                  <span className="rounded-full bg-[#FB7185]/14 border border-[#FB7185]/30 px-2.5 py-0.5 text-[11px] font-bold text-[#FDA4AF]">
+                  <span className="rounded-md bg-[#FB7185]/14 border border-[#FB7185]/30 px-2 py-0.5 text-[11px] font-bold text-[#FDA4AF]">
                     5 Separate Transfers
                   </span>
                 </div>
 
-                <p className="text-xs text-[#FDA4AF] mb-3.5">
+                <p className="text-xs text-[#FDA4AF] mb-3">
                   Circular obligations force friends to send overlapping payments back and forth.
                 </p>
 
@@ -241,7 +241,7 @@ export default function CapabilitiesSection() {
                   {UNOPTIMIZED_TRANSFERS.map((t, idx) => (
                     <div
                       key={idx}
-                      className="rounded-xl bg-[#141418] border border-white/[0.08] p-3 flex items-center justify-between text-xs"
+                      className="rounded-lg bg-[#141418] border border-white/[0.08] p-2.5 flex items-center justify-between text-xs"
                     >
                       <div className="flex items-center gap-2 text-[#F5F5F7] font-medium">
                         <span>{t.from}</span>
@@ -277,24 +277,24 @@ export default function CapabilitiesSection() {
             )}
 
             {(debtViewMode === 'optimized' || debtViewMode === 'compare') && (
-              <div className="rounded-2xl bg-[#0D0D10] border border-[#10B981]/40 p-5 sm:p-6 shadow-[0_20px_50px_-14px_rgba(16,185,129,0.18)]">
-                <div className="flex items-center justify-between gap-3 pb-4 border-b border-white/[0.08] mb-4">
+              <div className="rounded-xl bg-[#0D0D10] border border-[#10B981]/40 p-4 sm:p-5 shadow-[0_20px_50px_-14px_rgba(16,185,129,0.18)]">
+                <div className="flex items-center justify-between gap-3 pb-3 border-b border-white/[0.08] mb-3.5">
                   <div className="flex items-center gap-2">
                     <span className="h-2.5 w-2.5 rounded-full bg-[#10B981]" />
                     <h3 className="font-bold text-sm sm:text-base text-[#F5F5F7]">
                       Owino Greedy DAG Simplified
                     </h3>
                   </div>
-                  <span className="rounded-full bg-[#10B981]/14 border border-[#10B981]/30 px-2.5 py-0.5 text-[11px] font-bold text-[#34D399]">
+                  <span className="rounded-md bg-[#10B981]/14 border border-[#10B981]/30 px-2 py-0.5 text-[11px] font-bold text-[#34D399]">
                     2 Direct Payments (60% fewer)
                   </span>
                 </div>
 
-                <div className="space-y-2.5">
+                <div className="space-y-2">
                   {OPTIMIZED_TRANSFERS.map((t, idx) => (
                     <div
                       key={idx}
-                      className="rounded-xl bg-[#141418] border border-white/[0.08] p-3.5 flex items-center justify-between text-sm"
+                      className="rounded-lg bg-[#141418] border border-white/[0.08] p-3 flex items-center justify-between text-sm"
                     >
                       <div className="flex items-center gap-2 font-semibold text-[#F5F5F7]">
                         <span>{t.from}</span>
@@ -310,7 +310,7 @@ export default function CapabilitiesSection() {
                     </div>
                   ))}
 
-                  <div className="rounded-xl bg-[#10B981]/[0.08] border border-[#10B981]/25 p-3.5 text-xs">
+                  <div className="rounded-lg bg-[#10B981]/[0.08] border border-[#10B981]/25 p-3 text-xs">
                     <div className="flex items-center gap-1.5 font-bold text-[#34D399] mb-1">
                       <CheckCircle2 className="h-4 w-4 shrink-0" />
                       <span>Zero-Sum Invariant Conserved</span>
@@ -342,18 +342,18 @@ export default function CapabilitiesSection() {
       {/* 2. Natural Language & Voice Quick-Add */}
       <section
         id="quick-add"
-        className="py-14 sm:py-18 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto border-t border-white/[0.08]"
+        className="py-10 sm:py-14 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto border-t border-white/[0.08]"
       >
         <FadeInView duration={0.6}>
-          <div className="text-center max-w-2xl mx-auto mb-10">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#818CF8]/12 border border-[#818CF8]/30 px-3 py-1 text-xs font-bold text-[#818CF8] mb-3">
+          <div className="text-center max-w-2xl mx-auto mb-7">
+            <div className="inline-flex items-center gap-1.5 rounded-md bg-[#818CF8]/12 border border-[#818CF8]/30 px-2.5 py-1 text-xs font-bold text-[#818CF8] mb-2.5">
               <Zap className="h-3.5 w-3.5" />
               <span>Natural Language &amp; Speech Quick-Add</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#F5F5F7]">
               Type or speak shorthand. Log in seconds.
             </h2>
-            <p className="mt-2.5 text-xs sm:text-sm text-[#A1A1AA]">
+            <p className="mt-2 text-xs sm:text-sm text-[#A1A1AA]">
               Write in natural shorthand:{' '}
               <code className="px-2 py-0.5 rounded-md bg-[#141418] border border-white/[0.09] text-[#34D399] font-mono text-xs">
                 item amount [group]
@@ -362,14 +362,14 @@ export default function CapabilitiesSection() {
             </p>
           </div>
 
-          <div className="max-w-3xl mx-auto rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-6 shadow-[0_20px_50px_-14px_rgba(0,0,0,0.85)]">
+          <div className="max-w-3xl mx-auto rounded-xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-5 shadow-[0_20px_50px_-14px_rgba(0,0,0,0.85)]">
             <div className="relative">
               <input
                 type="text"
                 value={nlInput}
                 onChange={(e) => setNlInput(e.target.value)}
                 placeholder="e.g. Pizza 1200 Goa Trip, or Chai 40"
-                className="h-12 w-full rounded-xl bg-[#141418] border border-white/[0.10] pl-4 pr-14 text-sm sm:text-base font-medium text-[#F5F5F7] placeholder:text-[#71717A] focus:outline-none focus:border-[#10B981]/60 focus:ring-2 focus:ring-[#10B981]/20 transition-colors"
+                className="h-11 w-full rounded-lg bg-[#141418] border border-white/[0.10] pl-3.5 pr-12 text-sm sm:text-base font-medium text-[#F5F5F7] placeholder:text-[#71717A] focus:outline-none focus:border-[#10B981]/60 focus:ring-2 focus:ring-[#10B981]/20 transition-colors"
               />
               <button
                 type="button"
@@ -410,7 +410,7 @@ export default function CapabilitiesSection() {
               ))}
             </div>
 
-            <div className="mt-5 rounded-xl bg-[#141418] border border-white/[0.08] p-4">
+            <div className="mt-4 rounded-lg bg-[#141418] border border-white/[0.08] p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#34D399]">
                   <Sparkles className="h-3.5 w-3.5" />
@@ -445,7 +445,7 @@ export default function CapabilitiesSection() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-5xl mx-auto mt-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 max-w-5xl mx-auto mt-4">
             {[
               { icon: Mic, title: 'Voice Dictation', desc: 'Native browser speech recognition without extra installs.' },
               { icon: Radio, title: 'Live Ledger Sync', desc: 'Balances and notifications update via Socket.io without refreshing.' },
@@ -456,7 +456,7 @@ export default function CapabilitiesSection() {
               return (
                 <div
                   key={item.title}
-                  className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-4 text-left"
+                  className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-3.5 text-left"
                 >
                   <div className="flex items-center gap-2 mb-1.5">
                     <Icon className="h-4 w-4 text-[#34D399] shrink-0" />
@@ -473,22 +473,22 @@ export default function CapabilitiesSection() {
       {/* 3. Universal QR Code Infrastructure */}
       <section
         id="qr-ecosystem"
-        className="py-14 sm:py-18 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto border-t border-white/[0.08]"
+        className="py-10 sm:py-14 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto border-t border-white/[0.08]"
       >
         <FadeInView duration={0.6}>
-          <div className="text-center max-w-2xl mx-auto mb-10">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#10B981]/12 border border-[#10B981]/30 px-3 py-1 text-xs font-bold text-[#34D399] mb-3">
+          <div className="text-center max-w-2xl mx-auto mb-7">
+            <div className="inline-flex items-center gap-1.5 rounded-md bg-[#10B981]/12 border border-[#10B981]/30 px-2.5 py-1 text-xs font-bold text-[#34D399] mb-2.5">
               <QrCode className="h-3.5 w-3.5" />
               <span>Universal QR Infrastructure</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#F5F5F7]">
               Scan and settle directly. Zero typing.
             </h2>
-            <p className="mt-2.5 text-xs sm:text-sm text-[#A1A1AA]">
+            <p className="mt-2 text-xs sm:text-sm text-[#A1A1AA]">
               Every settlement, group invite, and peer connection generates a crisp local QR code readable by camera and UPI apps.
             </p>
 
-            <div className="inline-flex p-1 rounded-xl mt-5 gap-1 bg-[#0D0D10] border border-white/[0.09]">
+            <div className="inline-flex p-1 rounded-lg mt-4 gap-1 bg-[#0D0D10] border border-white/[0.09]">
               {[
                 { id: 'UPI', label: 'Instant UPI QR' },
                 { id: 'GROUP', label: 'Group Join QR' },
@@ -510,12 +510,12 @@ export default function CapabilitiesSection() {
             </div>
           </div>
 
-          <div className="max-w-4xl mx-auto rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-5 sm:p-7 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.85)]">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+          <div className="max-w-4xl mx-auto rounded-xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-6 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.85)]">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
               <div>
                 {qrTab === 'UPI' && (
                   <div className="space-y-3">
-                    <span className="inline-flex rounded-full bg-[#10B981]/12 border border-[#10B981]/30 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#34D399]">
+                    <span className="inline-flex rounded-md bg-[#10B981]/12 border border-[#10B981]/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#34D399]">
                       Bank-to-Bank Settlement
                     </span>
                     <h3 className="text-xl sm:text-2xl font-bold text-[#F5F5F7]">
@@ -543,7 +543,7 @@ export default function CapabilitiesSection() {
 
                 {qrTab === 'GROUP' && (
                   <div className="space-y-3">
-                    <span className="inline-flex rounded-full bg-[#818CF8]/14 border border-[#818CF8]/30 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#818CF8]">
+                    <span className="inline-flex rounded-md bg-[#818CF8]/14 border border-[#818CF8]/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#818CF8]">
                       Instant Group Onboarding
                     </span>
                     <h3 className="text-xl sm:text-2xl font-bold text-[#F5F5F7]">
@@ -571,7 +571,7 @@ export default function CapabilitiesSection() {
 
                 {qrTab === 'CONNECT' && (
                   <div className="space-y-3">
-                    <span className="inline-flex rounded-full bg-[#FBBF24]/14 border border-[#FBBF24]/30 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FBBF24]">
+                    <span className="inline-flex rounded-md bg-[#FBBF24]/14 border border-[#FBBF24]/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FBBF24]">
                       Peer Discovery
                     </span>
                     <h3 className="text-xl sm:text-2xl font-bold text-[#F5F5F7]">
@@ -598,8 +598,8 @@ export default function CapabilitiesSection() {
                 )}
               </div>
 
-              <div className="rounded-2xl bg-[#141418] border border-white/[0.08] flex flex-col items-center justify-center p-6">
-                <div className="p-3 bg-white rounded-2xl shadow-lg border border-white/15 h-44 w-44 flex items-center justify-center">
+              <div className="rounded-xl bg-[#141418] border border-white/[0.08] flex flex-col items-center justify-center p-5">
+                <div className="p-2.5 bg-white rounded-xl shadow-lg border border-white/15 h-40 w-40 flex items-center justify-center">
                   {qrDataUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -631,31 +631,31 @@ export default function CapabilitiesSection() {
       {/* 4. Core Capabilities Grid */}
       <section
         id="features"
-        className="py-14 sm:py-18 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto border-t border-white/[0.08]"
+        className="py-10 sm:py-14 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto border-t border-white/[0.08]"
       >
         <FadeInView duration={0.6}>
-          <div className="text-center max-w-2xl mx-auto mb-10">
-            <span className="inline-flex rounded-full bg-[#141418] border border-white/[0.10] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#B4B4BC]">
+          <div className="text-center max-w-2xl mx-auto mb-7">
+            <span className="inline-flex rounded-md bg-[#141418] border border-white/[0.10] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#B4B4BC]">
               Engineered for Clarity
             </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-3 text-[#F5F5F7]">
+            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-2.5 text-[#F5F5F7]">
               Every essential tool. Zero bloat.
             </h2>
-            <p className="mt-2 text-xs sm:text-sm text-[#A1A1AA]">
+            <p className="mt-1.5 text-xs sm:text-sm text-[#A1A1AA]">
               Built from the ground up with deterministic accounting math and zero advertising clutter.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
             {CAPABILITY_CARDS.map((card) => {
               const Icon = card.icon;
               return (
                 <div
                   key={card.title}
-                  className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] hover:border-white/[0.18] p-5 transition-colors"
+                  className="rounded-xl bg-[#0D0D10] border border-white/[0.09] hover:border-white/[0.18] p-4 sm:p-5 transition-colors"
                 >
                   <div
-                    className={`w-10 h-10 rounded-xl border flex items-center justify-center mb-3.5 ${card.accent}`}
+                    className={`w-9 h-9 rounded-lg border flex items-center justify-center mb-3 ${card.accent}`}
                   >
                     <Icon className="h-4.5 w-4.5" />
                   </div>

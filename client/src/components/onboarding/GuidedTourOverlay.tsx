@@ -276,7 +276,7 @@ export default function GuidedTourOverlay() {
         <div
           role="region"
           aria-label="Explore FairShare tour invite"
-          className="fixed bottom-20 sm:bottom-6 right-4 sm:right-6 z-[1200] flex items-center gap-3 rounded-2xl bg-[#0D0D10]/95 backdrop-blur-xl border border-white/[0.12] shadow-[0_20px_48px_-8px_rgba(0,0,0,0.85)] px-3.5 py-2.5 max-w-[calc(100vw-32px)]"
+          className="fixed bottom-20 sm:bottom-6 right-4 sm:right-6 z-[1200] flex items-center gap-3 rounded-xl bg-[#0D0D10]/95 backdrop-blur-xl border border-white/[0.12] shadow-[0_20px_48px_-8px_rgba(0,0,0,0.85)] px-3.5 py-2.5 max-w-[calc(100vw-32px)]"
         >
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#10B981]/15 border border-[#10B981]/35 text-[#34D399]">
             <Sparkles className="h-4 w-4" />
@@ -370,7 +370,7 @@ export default function GuidedTourOverlay() {
             style={isMobile ? mobilePlacementStyle : desktopPlacementStyle}
             className={cn(
               'fixed z-[100000] pointer-events-auto overflow-hidden',
-              'rounded-2xl bg-[#0D0D10]/96 backdrop-blur-2xl border border-white/[0.12]',
+              'rounded-xl bg-[#0D0D10]/96 backdrop-blur-2xl border border-white/[0.12]',
               'shadow-[0_24px_60px_-10px_rgba(0,0,0,0.9)] p-4 sm:p-5',
               isMobile ? 'mx-auto max-w-[calc(100vw-28px)]' : 'max-w-[calc(100vw-32px)]',
             )}

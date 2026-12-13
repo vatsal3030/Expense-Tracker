@@ -51,7 +51,7 @@ function NewExpenseSkeleton() {
       <PageHeaderSkeleton hasActions={false} />
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div className="lg:col-span-7 xl:col-span-8 space-y-4">
-          <div className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-5 space-y-4">
+          <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-5 space-y-4">
             <Skeleton className="h-4 w-32 rounded" />
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
               <Skeleton className="h-11 sm:col-span-8 rounded-xl" />
@@ -60,7 +60,7 @@ function NewExpenseSkeleton() {
               <Skeleton className="h-11 sm:col-span-6 rounded-xl" />
             </div>
           </div>
-          <div className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-5 space-y-4">
+          <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-5 space-y-4">
             <Skeleton className="h-4 w-40 rounded" />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <Skeleton className="h-11 rounded-xl" />
@@ -72,14 +72,14 @@ function NewExpenseSkeleton() {
               <Skeleton className="h-7 w-24 rounded-full" />
             </div>
           </div>
-          <div className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-5 space-y-4">
+          <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-5 space-y-4">
             <Skeleton className="h-4 w-44 rounded" />
             <Skeleton className="h-14 w-full rounded-xl" />
             <Skeleton className="h-24 w-full rounded-xl" />
           </div>
         </div>
         <div className="lg:col-span-5 xl:col-span-4">
-          <div className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-5 space-y-4">
+          <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-5 space-y-4">
             <Skeleton className="h-4 w-28 rounded" />
             <Skeleton className="h-10 w-40 rounded-lg" />
             <Skeleton className="h-20 w-full rounded-xl" />
@@ -1077,7 +1077,7 @@ function NewExpenseContent() {
           {errorMsg ? (
             <div
               role="alert"
-              className="rounded-2xl bg-[#110D0F] border border-[#FB7185]/35 px-4 py-3 text-xs sm:text-sm font-medium text-[#FB7185]"
+              className="rounded-xl bg-[#110D0F] border border-[#FB7185]/35 px-4 py-3 text-xs sm:text-sm font-medium text-[#FB7185]"
             >
               {errorMsg}
             </div>

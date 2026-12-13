@@ -38,8 +38,8 @@ export default function MarketingLayout({ children }: MarketingLayoutProps) {
       <LiquidBackgroundMesh />
 
       {/* Sticky Obsidian Header */}
-      <div className="sticky top-3 z-50 px-3 sm:px-6 w-full max-w-7xl mx-auto">
-        <header className="rounded-2xl px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 bg-[#0D0D10]/90 backdrop-blur-2xl border border-white/[0.09] shadow-[0_16px_40px_-10px_rgba(0,0,0,0.85)]">
+      <div className="sticky top-2.5 sm:top-3 z-50 px-3 sm:px-6 w-full max-w-7xl mx-auto">
+        <header className="rounded-xl px-3.5 sm:px-5 py-2 sm:py-2.5 flex items-center justify-between gap-3 bg-[#0D0D10]/90 backdrop-blur-2xl border border-white/[0.09] shadow-[0_16px_40px_-10px_rgba(0,0,0,0.85)]">
           <div className="shrink-0 flex items-center">
             <BrandLogo size="sm" textColor="text-[#F5F5F7]" />
           </div>
@@ -68,14 +68,14 @@ export default function MarketingLayout({ children }: MarketingLayoutProps) {
           <div className="flex items-center gap-2 sm:gap-2.5">
             <Link
               href="/auth/login"
-              className="hidden sm:inline-flex min-h-[40px] items-center px-3.5 rounded-xl text-xs font-semibold text-[#B4B4BC] hover:text-[#F5F5F7] hover:bg-white/[0.06] transition-colors"
+              className="hidden sm:inline-flex min-h-[38px] items-center px-3.5 rounded-lg text-xs font-semibold text-[#B4B4BC] hover:text-[#F5F5F7] hover:bg-white/[0.06] transition-colors"
             >
               Sign In
             </Link>
 
             <Link
               href="/auth/signup"
-              className="inline-flex min-h-[40px] items-center gap-1.5 px-4 rounded-xl text-xs font-bold bg-[#10B981] hover:bg-[#34D399] text-[#04110B] shadow-[0_0_20px_-4px_rgba(16,185,129,0.45)] transition-colors"
+              className="inline-flex min-h-[38px] items-center gap-1.5 px-3.5 sm:px-4 rounded-lg text-xs font-bold bg-[#10B981] hover:bg-[#34D399] text-[#04110B] shadow-[0_0_20px_-4px_rgba(16,185,129,0.45)] transition-colors"
             >
               <span>Get Started</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -84,7 +84,7 @@ export default function MarketingLayout({ children }: MarketingLayoutProps) {
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="lg:hidden inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#141418] border border-white/[0.10] text-[#B4B4BC] hover:text-[#F5F5F7] transition-colors cursor-pointer"
+              className="lg:hidden inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#141418] border border-white/[0.10] text-[#B4B4BC] hover:text-[#F5F5F7] transition-colors cursor-pointer"
               aria-label="Toggle Navigation Menu"
             >
               {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
@@ -94,7 +94,7 @@ export default function MarketingLayout({ children }: MarketingLayoutProps) {
 
         {/* Mobile Navigation Dropdown */}
         {mobileMenuOpen && (
-          <div className="lg:hidden mt-2 p-4 rounded-2xl bg-[#0D0D10] border border-white/[0.09] shadow-[0_20px_50px_-10px_rgba(0,0,0,0.85)]">
+          <div className="lg:hidden mt-2 p-3.5 rounded-xl bg-[#0D0D10] border border-white/[0.09] shadow-[0_20px_50px_-10px_rgba(0,0,0,0.85)]">
             <div className="grid grid-cols-2 gap-2 text-xs font-semibold pb-3 border-b border-white/[0.08]">
               {NAV_LINKS.map((link) => {
                 const active = pathname === link.href || pathname.startsWith(`${link.href}/`);
@@ -103,7 +103,7 @@ export default function MarketingLayout({ children }: MarketingLayoutProps) {
                     key={link.href}
                     href={link.href}
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`flex min-h-[44px] items-center px-3 rounded-xl transition-colors ${
+                    className={`flex min-h-[42px] items-center px-3 rounded-lg transition-colors ${
                       active
                         ? 'bg-[#10B981]/14 text-[#34D399] border border-[#10B981]/30'
                         : 'bg-[#141418] text-[#B4B4BC] hover:text-[#F5F5F7]'
@@ -114,18 +114,18 @@ export default function MarketingLayout({ children }: MarketingLayoutProps) {
                 );
               })}
             </div>
-            <div className="pt-3 grid grid-cols-2 gap-2.5">
+            <div className="pt-3 grid grid-cols-2 gap-2">
               <Link
                 href="/auth/login"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex min-h-[44px] items-center justify-center rounded-xl text-xs font-semibold bg-[#141418] border border-white/[0.12] text-[#F5F5F7]"
+                className="flex min-h-[42px] items-center justify-center rounded-lg text-xs font-semibold bg-[#141418] border border-white/[0.12] text-[#F5F5F7]"
               >
                 Sign In
               </Link>
               <Link
                 href="/auth/signup"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex min-h-[44px] items-center justify-center rounded-xl text-xs font-bold bg-[#10B981] text-[#04110B]"
+                className="flex min-h-[42px] items-center justify-center rounded-lg text-xs font-bold bg-[#10B981] text-[#04110B]"
               >
                 Sign Up Free
               </Link>
@@ -135,7 +135,7 @@ export default function MarketingLayout({ children }: MarketingLayoutProps) {
       </div>
 
       {/* Main Content */}
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+      <main className="flex-1 w-full max-w-7xl mx-auto px-3.5 sm:px-6 py-6 sm:py-10">
         {children}
       </main>
 

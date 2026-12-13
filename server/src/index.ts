@@ -8,6 +8,7 @@ import dotenv from 'dotenv';
 
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { resolveCorsOrigin } from './lib/cors';
+import { serverTimingMiddleware } from './lib/httpCache';
 import { authRouter } from './routes/auth.routes';
 import { userRouter } from './routes/user.routes';
 import { groupRouter } from './routes/group.routes';
@@ -85,6 +86,7 @@ app.use('/api/', limiter);
 // =============================================================================
 
 app.use(compression());
+app.use(serverTimingMiddleware);
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
@@ -126,7 +128,10 @@ import { startDailyPulseScheduler } from './lib/scheduler';
 const httpServer = http.createServer(app);
 initSocket(httpServer);
 
+import prisma, { warmPrismaConnection } from './lib/prisma';
+
 httpServer.listen(PORT, () => {
+  warmPrismaConnection();
   startDailyPulseScheduler();
   console.log(`
   ╔═══════════════════════════════════════════════╗
@@ -142,7 +147,6 @@ httpServer.listen(PORT, () => {
 // =============================================================================
 // GRACEFUL SHUTDOWN — drain Prisma connections on Docker/K8s stop signals
 // =============================================================================
-import prisma from './lib/prisma';
 
 const gracefulShutdown = async (signal: string) => {
   console.log(`\n🛑 Received ${signal}. Shutting down gracefully...`);

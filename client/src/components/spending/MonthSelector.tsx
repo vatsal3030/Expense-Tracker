@@ -80,7 +80,7 @@ export function MonthSelector({ selectedDate, onChange, className }: MonthSelect
             onClick={() => setOpen(false)}
             aria-hidden="true"
           />
-          <div className="absolute left-0 top-full mt-2 z-50 w-64 p-3 rounded-2xl bg-[#0D0D10] border border-white/[0.12] shadow-[0_20px_48px_-12px_rgba(0,0,0,0.85)]">
+          <div className="absolute left-0 top-full mt-2 z-50 w-64 p-3 rounded-xl bg-[#0D0D10] border border-white/[0.12] shadow-[0_20px_48px_-12px_rgba(0,0,0,0.85)]">
             <div className="flex items-center justify-between mb-3 px-1">
               <button
                 type="button"

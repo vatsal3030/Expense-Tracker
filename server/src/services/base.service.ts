@@ -8,7 +8,8 @@ import http from 'http';
 import dotenv from 'dotenv';
 import { errorHandler, notFoundHandler } from '../middleware/errorHandler';
 import { resolveCorsOrigin } from '../lib/cors';
-import prisma from '../lib/prisma';
+import { serverTimingMiddleware } from '../lib/httpCache';
+import prisma, { warmPrismaConnection } from '../lib/prisma';
 
 dotenv.config();
 
@@ -80,6 +81,7 @@ export function createMicroservice(options: MicroserviceOptions): { app: Express
 
   // 4. Utility Middleware
   app.use(compression());
+  app.use(serverTimingMiddleware);
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ extended: true }));
   app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
@@ -102,6 +104,7 @@ export function createMicroservice(options: MicroserviceOptions): { app: Express
 
   // 8. Start Listening
   server.listen(port, () => {
+    warmPrismaConnection();
     console.log(`
     ╔══════════════════════════════════════════════════════╗
     ║   🚀 [Microservice: ${serviceName.padEnd(20)}]     ║
