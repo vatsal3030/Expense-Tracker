@@ -115,7 +115,7 @@ export function CartoonMascotSvg({
       case 'penguin':
         return (
           <>
-            <circle cx="32" cy="35" r="17.5" fill="#1E293B" />
+            <circle cx="32" cy="35" r="17.5" fill="#1C1C21" />
             <path d="M20 35 Q25 22 32 30 Q39 22 44 35 Q43 50 32 51 Q21 50 20 35 Z" fill="#F8FAFC" />
             <circle cx="26" cy="32.5" r="2.3" fill="#09090B" />
             <circle cx="38" cy="32.5" r="2.3" fill="#09090B" />
@@ -130,8 +130,8 @@ export function CartoonMascotSvg({
             <circle cx="16" cy="27" r="4" fill="#E2E8F0" />
             <circle cx="48" cy="27" r="4" fill="#E2E8F0" />
             <circle cx="32" cy="36" r="15.5" fill="#CBD5E1" />
-            <circle cx="25.5" cy="33" r="2.2" fill="#0F172A" />
-            <circle cx="38.5" cy="33" r="2.2" fill="#0F172A" />
+            <circle cx="25.5" cy="33" r="2.2" fill="#09090B" />
+            <circle cx="38.5" cy="33" r="2.2" fill="#09090B" />
             <ellipse cx="32" cy="39" rx="4" ry="5.5" fill="#334155" />
           </>
         );

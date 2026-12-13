@@ -3,6 +3,7 @@
 import React, { useState, useMemo, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
+  ArrowLeftRight,
   ArrowRight,
   Check,
   CheckCircle2,
@@ -11,11 +12,13 @@ import {
   Clock,
   GitMerge,
   Handshake,
+  ListFilter,
   MessageCircle,
   QrCode,
   RefreshCw,
   ShieldCheck,
   Sparkles,
+  Users,
   X,
   XCircle,
 } from 'lucide-react';
@@ -138,14 +141,14 @@ function isCurrentUserParty(
 }
 
 const DEBT_FILTER_OPTIONS = [
-  { value: 'me' as const, label: 'Your Debts' },
-  { value: 'all' as const, label: 'All' },
+  { value: 'me' as const, label: 'Your Debts', shortLabel: 'Mine', icon: <ArrowLeftRight className="h-3.5 w-3.5" /> },
+  { value: 'all' as const, label: 'All', icon: <Users className="h-3.5 w-3.5" /> },
 ];
 
 const STATUS_TAB_OPTIONS = [
-  { value: 'ALL' as const, label: 'All' },
-  { value: 'PENDING' as const, label: 'Pending' },
-  { value: 'CONFIRMED' as const, label: 'Confirmed' },
+  { value: 'ALL' as const, label: 'All', icon: <ListFilter className="h-3.5 w-3.5" /> },
+  { value: 'PENDING' as const, label: 'Pending', icon: <Clock className="h-3.5 w-3.5" /> },
+  { value: 'CONFIRMED' as const, label: 'Confirmed', icon: <CheckCircle2 className="h-3.5 w-3.5" /> },
 ];
 
 export default function SettlementsPage() {

@@ -8,6 +8,7 @@ import {
   ChevronDown,
   Copy,
   Plus,
+  Receipt,
   Share2,
   Trash2,
   Users,
@@ -62,8 +63,8 @@ const QUICK_ITEM_PRESETS = [
 ];
 
 const MODE_OPTIONS = [
-  { value: 'simple', label: 'Simple' },
-  { value: 'itemized', label: 'Itemized' },
+  { value: 'simple', label: 'Simple', icon: <Receipt className="h-3.5 w-3.5" /> },
+  { value: 'itemized', label: 'Itemized', icon: <UtensilsCrossed className="h-3.5 w-3.5" /> },
 ] as const;
 
 function createIdempotencyKey(): string {

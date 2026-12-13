@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
   Bell,
+  BellDot,
   Check,
   CheckCheck,
   CheckCircle2,
@@ -77,7 +78,9 @@ function formatNotifTimestamp(dateStr: string): string {
 
 function resolveNotificationTarget(item: NotificationRecord): string | null {
   if (item.data?.groupId) return routes.groupDetail(item.data.groupId);
-  if (item.data?.expenseId) return routes.expenseDetail(item.data.expenseId);
+  if (item.data?.expenseId && !item.type?.includes('DELETED')) {
+    return routes.expenseDetail(item.data.expenseId);
+  }
   if (item.type === 'FRIEND_REQUEST') return `${routes.friends}?tab=incoming`;
   if (item.type?.includes('FRIEND')) return routes.friends;
   if (item.type?.includes('SETTLEMENT')) return routes.settlements;
@@ -378,10 +381,12 @@ export default function NotificationsPage() {
 
   const filterOptions = useMemo(
     () => [
-      { value: 'all' as const, label: 'All' },
+      { value: 'all' as const, label: 'All', icon: <Bell className="h-3.5 w-3.5" /> },
       {
         value: 'unread' as const,
-        label: unreadCount > 0 ? `Unread (${unreadCount})` : 'Unread',
+        label: 'Unread',
+        icon: <BellDot className="h-3.5 w-3.5" />,
+        badge: unreadCount > 0 ? unreadCount : undefined,
       },
     ],
     [unreadCount],

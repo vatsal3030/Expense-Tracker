@@ -827,7 +827,7 @@ function ExpensesContent() {
               variant="primary"
               size="md"
               onClick={() => setMobileFilterOpen(false)}
-              className="flex-1 rounded-full"
+              className="flex-1"
             >
               Apply Filters
             </Button>

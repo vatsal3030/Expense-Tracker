@@ -88,9 +88,9 @@ interface FinanceProfilePayload {
 }
 
 const TONE_OPTIONS = [
-  { value: 'GENTLE', label: 'Gentle' },
-  { value: 'STRAIGHT', label: 'Straight' },
-  { value: 'ROAST', label: 'Roast' },
+  { value: 'GENTLE', label: 'Gentle', icon: <Sparkles className="h-3.5 w-3.5" /> },
+  { value: 'STRAIGHT', label: 'Straight', icon: <ShieldCheck className="h-3.5 w-3.5" /> },
+  { value: 'ROAST', label: 'Roast', icon: <Flame className="h-3.5 w-3.5" /> },
 ] as const;
 
 function buildTonePreview(

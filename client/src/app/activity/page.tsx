@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import AppLayout from '@/components/layout/AppLayout';
 import { PageHeader, HeaderActionButton } from '@/components/ui/PageHeader';
+import { SegmentedControl, type SegmentedOption } from '@/components/ui/SegmentedControl';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -70,13 +71,13 @@ interface ActivityRecord {
   } | null;
 }
 
-const FILTER_CHIPS: readonly { value: ActivityCategory; label: string }[] = [
-  { value: 'ALL', label: 'All' },
-  { value: 'EXPENSES', label: 'Expenses' },
-  { value: 'SETTLEMENTS', label: 'Settlements' },
-  { value: 'GROUPS', label: 'Groups' },
-  { value: 'BUDGETS', label: 'Budgets' },
-] as const;
+const FILTER_CHIPS: readonly SegmentedOption<ActivityCategory>[] = [
+  { value: 'ALL', label: 'All', icon: <ActivityIcon className="h-3.5 w-3.5" /> },
+  { value: 'EXPENSES', label: 'Expenses', icon: <Receipt className="h-3.5 w-3.5" /> },
+  { value: 'SETTLEMENTS', label: 'Settlements', icon: <Handshake className="h-3.5 w-3.5" /> },
+  { value: 'GROUPS', label: 'Groups', icon: <Users className="h-3.5 w-3.5" /> },
+  { value: 'BUDGETS', label: 'Budgets', icon: <PiggyBank className="h-3.5 w-3.5" /> },
+];
 
 interface TypeStyleMeta {
   category: Exclude<ActivityCategory, 'ALL'>;
@@ -356,26 +357,14 @@ export default function ActivityPage() {
             />
           </div>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0">
-            {FILTER_CHIPS.map((chip) => {
-              const active = selectedCategory === chip.value;
-              return (
-                <button
-                  key={chip.value}
-                  type="button"
-                  onClick={() => setSelectedCategory(chip.value)}
-                  className={cn(
-                    'h-8 px-3 rounded-full text-xs whitespace-nowrap transition-colors cursor-pointer shrink-0 border',
-                    active
-                      ? 'bg-[#10B981] text-[#04110B] border-[#10B981] font-semibold'
-                      : 'bg-[#141418] text-[#A1A1AA] border-white/[0.08] hover:text-[#F5F5F7] hover:border-white/[0.16] font-medium',
-                  )}
-                >
-                  {chip.label}
-                </button>
-              );
-            })}
-          </div>
+          <SegmentedControl
+            options={FILTER_CHIPS}
+            value={selectedCategory}
+            onChange={setSelectedCategory}
+            size="sm"
+            fullWidthOnMobile
+            aria-label="Filter activity by category"
+          />
         </div>
 
         {/* Feed Content */}

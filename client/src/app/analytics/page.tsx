@@ -18,6 +18,7 @@ import {
   RotateCcw,
   Sparkles,
   TrendingUp,
+  Users,
   Wallet,
 } from 'lucide-react';
 import AppLayout from '@/components/layout/AppLayout';
@@ -123,8 +124,8 @@ const TIMEFRAME_OPTIONS = [
 ] as const;
 
 const VIEW_MODE_OPTIONS = [
-  { value: 'share', label: 'My Share' },
-  { value: 'total', label: 'Total Volume' },
+  { value: 'share', label: 'My Share', icon: <Wallet className="h-3.5 w-3.5" /> },
+  { value: 'total', label: 'Total Volume', shortLabel: 'Total', icon: <Users className="h-3.5 w-3.5" /> },
 ] as const;
 
 const CATEGORY_OPTIONS = [

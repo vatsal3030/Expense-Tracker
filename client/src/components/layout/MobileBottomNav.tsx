@@ -39,7 +39,7 @@ export default function MobileBottomNav() {
             onFocus={() => prefetchRouteData(routes.dashboard, userKey)}
             onClick={() => haptic('tick')}
             className={cn(
-              'relative flex flex-col items-center justify-center min-w-[56px] h-11 rounded-xl transition-colors',
+              'relative flex flex-col items-center justify-center min-w-[56px] h-11 rounded-xl transition-all active:scale-95',
               isActive('/dashboard') ? 'text-[#34D399]' : 'text-[#71717A]',
             )}
           >
@@ -57,7 +57,7 @@ export default function MobileBottomNav() {
             onFocus={() => prefetchRouteData(routes.groups, userKey)}
             onClick={() => haptic('tick')}
             className={cn(
-              'relative flex flex-col items-center justify-center min-w-[56px] h-11 rounded-xl transition-colors',
+              'relative flex flex-col items-center justify-center min-w-[56px] h-11 rounded-xl transition-all active:scale-95',
               isActive('/groups') ? 'text-[#34D399]' : 'text-[#71717A]',
             )}
           >
@@ -90,7 +90,7 @@ export default function MobileBottomNav() {
             onFocus={() => prefetchRouteData(routes.spending, userKey)}
             onClick={() => haptic('tick')}
             className={cn(
-              'relative flex flex-col items-center justify-center min-w-[56px] h-11 rounded-xl transition-colors',
+              'relative flex flex-col items-center justify-center min-w-[56px] h-11 rounded-xl transition-all active:scale-95',
               isActive('/spending') ? 'text-[#34D399]' : 'text-[#71717A]',
             )}
           >
@@ -108,7 +108,7 @@ export default function MobileBottomNav() {
               setMoreSheetOpen(true);
             }}
             aria-label="Open navigation hub"
-            className="flex flex-col items-center justify-center min-w-[56px] h-11 rounded-xl text-[#71717A] hover:text-[#F5F5F7] transition-colors cursor-pointer"
+            className="flex flex-col items-center justify-center min-w-[56px] h-11 rounded-xl text-[#71717A] hover:text-[#F5F5F7] active:scale-95 transition-all cursor-pointer"
           >
             <MoreHorizontal className="h-[19px] w-[19px]" />
             <span className="mt-0.5 text-[10px] font-medium">Hub</span>

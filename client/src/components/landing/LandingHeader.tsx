@@ -1,5 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
+import { OwinoMarkSvg } from '@/components/brand/BrandLogo';
 import LandingAuthCta from './LandingAuthCta';
 
 export default function LandingHeader() {
@@ -8,32 +9,16 @@ export default function LandingHeader() {
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
         <Link
           href="/"
-          className="inline-flex items-center gap-2 owino-tap-target focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2FD39A] rounded-[10px]"
+          className="group inline-flex items-center gap-2.5 owino-tap-target focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2FD39A] rounded-[10px]"
           aria-label="Owino home"
         >
-          <svg
-            width="28"
-            height="28"
-            viewBox="0 0 28 28"
-            fill="none"
-            aria-hidden="true"
-            className="shrink-0"
-          >
-            <rect x="2" y="2" width="24" height="24" rx="6" fill="#2FD39A" />
-            <path
-              d="M8.5 8.5H19.5V19.5L16.75 17.5L14 19.5L11.25 17.5L8.5 19.5V8.5Z"
-              stroke="#0B1F1A"
-              strokeWidth="1.75"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M11.5 12.25H16.5M11.5 14.75H14.5"
-              stroke="#0B1F1A"
-              strokeWidth="1.75"
-              strokeLinecap="round"
-            />
-          </svg>
-          <span className="owino-heading text-[20px] font-bold tracking-[-0.02em] text-[#F3F7F2]">
+          <OwinoMarkSvg
+            sizePx={30}
+            strokeWidth={3.2}
+            gradPrefix="owino-landing-hdr"
+            className="shrink-0 transition-transform duration-200 ease-out group-hover:scale-105 group-hover:-rotate-[3deg]"
+          />
+          <span className="owino-heading text-[20px] font-bold tracking-[-0.025em] text-[#F3F7F2]">
             Owino
           </span>
         </Link>

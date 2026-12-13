@@ -109,9 +109,9 @@ interface SettlementRow {
 
 const PERIOD_OPTIONS = [
   { value: 'last30', label: '30D' },
-  { value: 'thisMonth', label: 'Month' },
-  { value: 'lastMonth', label: 'Last Mo' },
-  { value: 'thisYear', label: 'Year' },
+  { value: 'thisMonth', label: 'Month', shortLabel: '1M' },
+  { value: 'lastMonth', label: 'Last Mo', shortLabel: 'Prev' },
+  { value: 'thisYear', label: 'Year', shortLabel: '1Y' },
   { value: 'allTime', label: 'All' },
 ] as const;
 

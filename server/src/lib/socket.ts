@@ -13,7 +13,7 @@ export function initSocket(server: HttpServer): SocketIOServer {
       credentials: true,
       methods: ['GET', 'POST'],
     },
-    transports: ['websocket', 'polling'],
+    transports: ['polling', 'websocket'],
   });
 
   // Socket authentication middleware

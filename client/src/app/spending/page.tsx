@@ -2,7 +2,7 @@
 
 import React, { useCallback, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { UploadCloud } from 'lucide-react';
+import { LayoutGrid, PiggyBank, Receipt, Sparkles, UploadCloud } from 'lucide-react';
 import AppLayout from '@/components/layout/AppLayout';
 import { PageHeader, HeaderActionButton } from '@/components/ui/PageHeader';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
@@ -36,10 +36,10 @@ import { dispatchWizardAction } from '@/providers/OnboardingProvider';
 type SpendingTab = 'overview' | 'budgets' | 'expenses' | 'insights';
 
 const SPENDING_TABS = [
-  { value: 'overview', label: 'Overview' },
-  { value: 'budgets', label: 'Budgets' },
-  { value: 'expenses', label: 'Expenses' },
-  { value: 'insights', label: 'Insights' },
+  { value: 'overview', label: 'Overview', icon: <LayoutGrid className="h-3.5 w-3.5" /> },
+  { value: 'budgets', label: 'Budgets', icon: <PiggyBank className="h-3.5 w-3.5" /> },
+  { value: 'expenses', label: 'Expenses', icon: <Receipt className="h-3.5 w-3.5" /> },
+  { value: 'insights', label: 'Insights', icon: <Sparkles className="h-3.5 w-3.5" /> },
 ] as const;
 
 export default function SpendingPage() {

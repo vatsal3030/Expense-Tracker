@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Receipt, Search } from 'lucide-react';
+import { Layers, Receipt, Search, User, Users } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -14,9 +14,9 @@ import { cn, formatINR } from '@/lib/utils';
 import { getCategoryBadgeStyle, type SpendingTransaction } from './spendingUtils';
 
 const FILTER_OPTIONS = [
-  { value: 'all', label: 'All' },
-  { value: 'personal', label: 'Personal' },
-  { value: 'shared', label: 'Shared' },
+  { value: 'all', label: 'All', icon: <Layers className="h-3.5 w-3.5" /> },
+  { value: 'personal', label: 'Personal', icon: <User className="h-3.5 w-3.5" /> },
+  { value: 'shared', label: 'Shared', icon: <Users className="h-3.5 w-3.5" /> },
 ] as const;
 
 export interface SpendingExpensesTabProps {

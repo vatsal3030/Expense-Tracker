@@ -86,6 +86,7 @@ export default function ExpenseDetailPage() {
   const expenseQuery = useQuery({
     queryKey: ['expense', expenseId, userKey],
     enabled: Boolean(userKey && expenseId),
+    retry: false,
     queryFn: async () => {
       const res = await expenseApi.get(expenseId);
       return res.data?.data || res.data;
@@ -199,6 +200,8 @@ export default function ExpenseDetailPage() {
   }
 
   if (expenseQuery.isError || !expense) {
+    const errStatus = (expenseQuery.error as any)?.response?.status;
+    const isMissing = errStatus === 404;
     return (
       <AppLayout>
         <div className="space-y-4">
@@ -208,20 +211,32 @@ export default function ExpenseDetailPage() {
             backLabel="All expenses"
           />
           <ErrorState
-            title="Expense not found"
+            title={isMissing ? 'Expense unavailable or deleted' : 'Expense not found'}
             message={
-              (expenseQuery.error as any)?.response?.data?.error ||
-              'This expense does not exist or you do not have access to view it.'
+              isMissing
+                ? 'This expense was removed from the ledger or is no longer accessible.'
+                : (expenseQuery.error as any)?.response?.data?.error ||
+                  'This expense does not exist or you do not have access to view it.'
             }
-            onRetry={() => void expenseQuery.refetch()}
+            onRetry={isMissing ? undefined : () => void expenseQuery.refetch()}
             retrying={expenseQuery.isFetching}
             action={
-              <Link
-                href={routes.expenses}
-                className={buttonVariants({ variant: 'primary', size: 'sm' })}
-              >
-                Back to expenses
-              </Link>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => router.back()}
+                >
+                  Go Back
+                </Button>
+                <Link
+                  href={routes.expenses}
+                  className={buttonVariants({ variant: 'primary', size: 'sm' })}
+                >
+                  All expenses
+                </Link>
+              </div>
             }
           />
         </div>

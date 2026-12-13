@@ -1,22 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
   <defs>
-    <linearGradient id="emeraldArc" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#34d399" />
-      <stop offset="1" stop-color="#059669" />
+    <linearGradient id="owino-bg" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0F2920" />
+      <stop offset="1" stop-color="#070C0A" />
     </linearGradient>
-    <linearGradient id="slateArc" x1="44" y1="4" x2="4" y2="44" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#94a3b8" />
-      <stop offset="1" stop-color="#334155" />
+    <linearGradient id="owino-emerald" x1="11" y1="11" x2="31" y2="27" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#6EE7B7" />
+      <stop offset="1" stop-color="#10B981" />
     </linearGradient>
-    <linearGradient id="coinFill" x1="12" y1="12" x2="36" y2="36" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#16181D" />
-      <stop offset="1" stop-color="#0B0C0E" />
+    <linearGradient id="owino-light" x1="17" y1="36" x2="36" y2="18" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F3F7F2" />
+      <stop offset="1" stop-color="#A7F3D0" />
+    </linearGradient>
+    <linearGradient id="owino-slash" x1="16" y1="32" x2="32" y2="16" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2FD39A" />
+      <stop offset="0.5" stop-color="#F3F7F2" />
+      <stop offset="1" stop-color="#34D399" />
     </linearGradient>
   </defs>
-  <rect x="3" y="3" width="42" height="42" rx="12" fill="url(#coinFill)" stroke="#1D1F24" stroke-width="1.5" />
-  <path d="M14 24C14 18.4772 18.4772 14 24 14C29.5228 14 34 18.4772 34 24" stroke="url(#emeraldArc)" stroke-width="2.6" stroke-linecap="round" />
-  <path d="M34 24C34 29.5228 29.5228 34 24 34C18.4772 34 14 29.5228 14 24" stroke="url(#slateArc)" stroke-width="2.6" stroke-linecap="round" />
-  <line x1="18" y1="24" x2="30" y2="24" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" />
-  <circle cx="20" cy="19" r="2.2" fill="#34d399" />
-  <circle cx="28" cy="29" r="2.2" fill="#94a3b8" />
+  <rect x="3" y="3" width="42" height="42" rx="12" fill="url(#owino-bg)" stroke="#34D399" stroke-opacity="0.38" stroke-width="1.5" />
+  <path d="M34 9.5H36.5C37.6046 9.5 38.5 10.3954 38.5 11.5V14" stroke="#34D399" stroke-opacity="0.35" stroke-width="1.5" stroke-linecap="round" />
+  <path d="M14.2 29.2C11.7 24.4 13.0 18.2 17.5 14.9C21.3 12.1 26.4 12.2 30.0 14.8" stroke="url(#owino-emerald)" stroke-width="3.2" stroke-linecap="round" />
+  <path d="M33.8 18.8C36.3 23.6 35.0 29.8 30.5 33.1C26.7 35.9 21.6 35.8 18.0 33.2" stroke="url(#owino-light)" stroke-width="3.2" stroke-linecap="round" />
+  <line x1="17.5" y1="30.5" x2="30.5" y2="17.5" stroke="url(#owino-slash)" stroke-width="2.7" stroke-linecap="round" />
+  <circle cx="19" cy="19" r="2.35" fill="#34D399" />
+  <circle cx="29" cy="29" r="2.35" fill="#F3F7F2" />
 </svg>

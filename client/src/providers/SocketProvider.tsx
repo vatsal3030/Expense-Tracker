@@ -34,8 +34,13 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
   const activeUserId = user?.id || profile?.id;
 
   useEffect(() => {
-    // Only connect when user is authenticated
-    if (!activeUserId) {
+    const accessToken = session?.access_token;
+    // Wait until both user identity and JWT token exist, and skip if browser is offline
+    if (
+      !activeUserId ||
+      !accessToken ||
+      (typeof navigator !== 'undefined' && navigator.onLine === false)
+    ) {
       if (socketRef.current) {
         socketRef.current.disconnect();
         socketRef.current = null;
@@ -67,11 +72,13 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
 
     const s = io(socketUrl, {
       path: '/socket.io',
-      transports: ['websocket', 'polling'],
-      reconnectionAttempts: 5,
-      reconnectionDelay: 1000,
+      transports: ['polling', 'websocket'],
+      reconnectionAttempts: 3,
+      reconnectionDelay: 2500,
+      reconnectionDelayMax: 12000,
+      timeout: 8000,
       auth: {
-        token: session?.access_token,
+        token: accessToken,
       },
     });
 
@@ -81,6 +88,10 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     });
 
     s.on('disconnect', () => {
+      setIsConnected(false);
+    });
+
+    s.on('connect_error', () => {
       setIsConnected(false);
     });
 

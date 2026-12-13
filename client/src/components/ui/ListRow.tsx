@@ -3,6 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
+import { haptic } from '@/components/feedback/haptic';
 import { cn } from '@/lib/utils';
 
 export type ListRowAccent = 'default' | 'emerald' | 'rose' | 'amber';
@@ -59,13 +60,13 @@ export function ListRow({
   const interactive = Boolean(href || onClick);
 
   const rowClasses = cn(
-    'w-full flex items-center justify-between gap-2.5 px-3 py-2.5 sm:px-4 sm:py-3 text-left transition-colors duration-150',
+    'group/row w-full flex items-center justify-between gap-2.5 px-3 py-2.5 sm:px-4 sm:py-3 text-left transition-all duration-150',
     standalone
       ? 'rounded-lg bg-[#0D0D10] border border-white/[0.09]'
       : 'bg-transparent',
     ACCENT_STYLES[accent],
     interactive &&
-      'hover:bg-white/[0.035] active:bg-white/[0.05] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#10B981]/50',
+      'hover:bg-white/[0.035] active:bg-white/[0.05] active:scale-[0.995] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#10B981]/50',
     className,
   );
 
@@ -115,7 +116,7 @@ export function ListRow({
 
         {showDesktopChevron && interactive ? (
           <ChevronRight
-            className="hidden sm:block h-4 w-4 text-[#52525B] shrink-0"
+            className="hidden sm:block h-4 w-4 text-[#52525B] group-hover/row:text-[#A1A1AA] group-hover/row:translate-x-0.5 transition-all duration-150 shrink-0"
             aria-hidden="true"
           />
         ) : null}
@@ -125,7 +126,7 @@ export function ListRow({
 
   if (href) {
     return (
-      <Link href={href} className={rowClasses}>
+      <Link href={href} onClick={() => haptic('tick')} className={rowClasses}>
         {body}
       </Link>
     );
@@ -133,7 +134,14 @@ export function ListRow({
 
   if (onClick) {
     return (
-      <button type="button" onClick={onClick} className={rowClasses}>
+      <button
+        type="button"
+        onClick={() => {
+          haptic('tick');
+          onClick();
+        }}
+        className={rowClasses}
+      >
         {body}
       </button>
     );

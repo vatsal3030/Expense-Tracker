@@ -429,8 +429,10 @@ expenseRouter.get('/:id', async (req: AuthenticatedRequest, res: Response): Prom
         id,
         isDeleted: false,
         OR: [
+          { createdById: req.user!.id },
           { paidById: req.user!.id },
           { shares: { some: { userId: req.user!.id } } },
+          { group: { members: { some: { userId: req.user!.id } } } },
         ],
       },
       include: {

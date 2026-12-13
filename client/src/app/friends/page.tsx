@@ -3,7 +3,7 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, QrCode, UserPlus } from 'lucide-react';
+import { AlertTriangle, QrCode, Send, UserPlus, Users } from 'lucide-react';
 import AppLayout from '@/components/layout/AppLayout';
 import { PageHeader, HeaderActionButton } from '@/components/ui/PageHeader';
 import { StatStrip } from '@/components/ui/StatStrip';
@@ -417,14 +417,22 @@ function FriendsContent() {
 
   const tabOptions = useMemo(
     () => [
-      { value: 'friends' as const, label: 'Friends' },
+      {
+        value: 'friends' as const,
+        label: 'Friends',
+        icon: <Users className="h-3.5 w-3.5" />,
+      },
       {
         value: 'incoming' as const,
-        label: pending.length > 0 ? `Incoming (${pending.length})` : 'Incoming',
+        label: 'Incoming',
+        icon: <UserPlus className="h-3.5 w-3.5" />,
+        badge: pending.length > 0 ? pending.length : undefined,
       },
       {
         value: 'sent' as const,
-        label: sentRequests.length > 0 ? `Sent (${sentRequests.length})` : 'Sent',
+        label: 'Sent',
+        icon: <Send className="h-3.5 w-3.5" />,
+        badge: sentRequests.length > 0 ? sentRequests.length : undefined,
       },
     ],
     [pending.length, sentRequests.length],

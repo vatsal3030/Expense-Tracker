@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowRight,
+  LayoutGrid,
   Plus,
   Receipt,
   Search,
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react';
 import AppLayout from '@/components/layout/AppLayout';
 import { PageHeader, HeaderActionButton } from '@/components/ui/PageHeader';
+import { SegmentedControl, type SegmentedOption } from '@/components/ui/SegmentedControl';
 import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -30,7 +32,7 @@ import { invalidateAppQueries } from '@/providers/QueryProvider';
 import { groupApi } from '@/lib/api';
 import { useDataRefresh } from '@/lib/events';
 import { routes } from '@/lib/routes';
-import { cn, sortGroups } from '@/lib/utils';
+import { sortGroups } from '@/lib/utils';
 
 const FILTER_TYPES = [
   'ALL',
@@ -42,6 +44,23 @@ const FILTER_TYPES = [
   'FAMILY',
   'PROJECT',
 ] as const;
+
+const FILTER_TYPE_OPTIONS: SegmentedOption<string>[] = FILTER_TYPES.map((typeKey) => {
+  if (typeKey === 'ALL') {
+    return {
+      value: 'ALL',
+      label: 'All',
+      icon: <LayoutGrid className="h-3.5 w-3.5" />,
+    };
+  }
+  const cfg = GROUP_TYPE_CONFIG[typeKey];
+  const TypeIcon = cfg?.icon || Users;
+  return {
+    value: typeKey,
+    label: cfg?.label || typeKey,
+    icon: <TypeIcon className="h-3.5 w-3.5" />,
+  };
+});
 
 export default function GroupsPage() {
   const { user, profile } = useAuth();
@@ -159,30 +178,14 @@ export default function GroupsPage() {
             />
           </div>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0">
-            {FILTER_TYPES.map((typeKey) => {
-              const active = selectedType === typeKey;
-              const label =
-                typeKey === 'ALL'
-                  ? 'All'
-                  : GROUP_TYPE_CONFIG[typeKey]?.label || typeKey;
-              return (
-                <button
-                  key={typeKey}
-                  type="button"
-                  onClick={() => setSelectedType(typeKey)}
-                  className={cn(
-                    'h-8 px-3 rounded-lg text-xs whitespace-nowrap transition-colors cursor-pointer shrink-0 border',
-                    active
-                      ? 'bg-[#10B981] text-[#04110B] border-[#10B981] font-semibold'
-                      : 'bg-[#141418] text-[#A1A1AA] border-white/[0.08] hover:text-[#F5F5F7] hover:border-white/[0.16] font-medium',
-                  )}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </div>
+          <SegmentedControl
+            options={FILTER_TYPE_OPTIONS}
+            value={selectedType}
+            onChange={setSelectedType}
+            size="sm"
+            fullWidthOnMobile
+            aria-label="Filter groups by category"
+          />
         </div>
 
         {/* Main Content */}
@@ -229,10 +232,10 @@ export default function GroupsPage() {
             {!searchQuery.trim() && selectedType === 'ALL' ? (
               <Link
                 href={`${routes.expenses}?groupId=personal`}
-                className="flex items-center justify-between gap-3 rounded-2xl bg-[#0D0D10] border border-white/[0.08] px-4 py-3 hover:bg-[#141418] hover:border-white/[0.16] transition-colors"
+                className="group/link flex items-center justify-between gap-3 rounded-xl bg-[#0D0D10] border border-white/[0.08] px-4 py-3 hover:bg-[#141418] hover:border-white/[0.16] active:scale-[0.995] transition-all"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] border border-white/[0.10] text-[#A1A1AA]">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] border border-white/[0.10] text-[#A1A1AA]">
                     <Receipt className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">
@@ -244,7 +247,7 @@ export default function GroupsPage() {
                     </div>
                   </div>
                 </div>
-                <ArrowRight className="h-4 w-4 text-[#71717A] shrink-0" />
+                <ArrowRight className="h-4 w-4 text-[#71717A] group-hover/link:text-[#F5F5F7] group-hover/link:translate-x-0.5 transition-all shrink-0" />
               </Link>
             ) : null}
           </div>

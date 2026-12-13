@@ -19,7 +19,7 @@ const CARD_VARIANTS: Record<CardVariant, string> = {
   emerald:
     'bg-gradient-to-br from-[#0D1A15] via-[#0D0D10] to-[#0D0D10] border border-[#10B981]/30 shadow-[0_12px_32px_-8px_rgba(16,185,129,0.16)]',
   interactive:
-    'bg-[#0D0D10] border border-white/[0.09] transition-colors duration-150 hover:bg-[#141418] hover:border-white/[0.16] cursor-pointer',
+    'bg-[#0D0D10] border border-white/[0.09] transition-all duration-150 ease-out hover:-translate-y-[1px] hover:bg-[#141418] hover:border-white/[0.17] hover:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.75)] active:translate-y-0 active:scale-[0.995] cursor-pointer',
 };
 
 const Card = React.forwardRef<HTMLDivElement, CardProps>(

@@ -688,7 +688,7 @@ export default function RecurringPage() {
 
                     <div className="pt-3 border-t border-white/[0.07] flex items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2 min-w-0">
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#141418] border border-white/[0.09] px-2.5 py-1 text-[11px] font-medium text-[#A1A1AA] tabular-nums">
+                        <span className="inline-flex items-center gap-1.5 rounded-md bg-[#141418] border border-white/[0.09] px-2.5 py-1 text-[11px] font-medium text-[#A1A1AA] tabular-nums">
                           <Calendar className="h-3 w-3 text-[#34D399] shrink-0" />
                           <span>Next: {formatDatePill(rule.nextDueDate)}</span>
                         </span>

@@ -107,7 +107,7 @@ const MOBILE_SEGMENT_OPTIONS: SegmentedOption<SettingsTabId>[] =
   NAV_SECTIONS.map((s) => ({
     value: s.id,
     label: s.mobileLabel,
-    icon: <s.icon className="h-3.5 w-3.5" />,
+    icon: <s.icon className="h-4 w-4 sm:h-3.5 sm:w-3.5" />,
   }));
 
 function buildInitialForm(
