@@ -1,146 +1,108 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import {
-  ArrowLeft,
-  ArrowRight,
-  CheckCircle2,
-  Handshake,
-  Pause,
-  Play,
-  Sparkles,
-  Trophy,
-  Users,
-  Wallet,
   X,
+  ArrowRight,
+  ArrowLeft,
+  Sparkles,
+  CheckCircle2,
   Zap,
+  Wallet,
+  Handshake,
+  Users,
+  Trophy,
+  Play,
+  SkipForward,
+  Compass,
 } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { useOnboarding, TOUR_STEPS } from '@/providers/OnboardingProvider';
 import { cn } from '@/lib/utils';
-import { TOUR_STEPS, useOnboarding } from '@/providers/OnboardingProvider';
 
 interface TargetRect {
   top: number;
   left: number;
   width: number;
   height: number;
-  bottom: number;
-  right: number;
 }
 
-export default function GuidedTourOverlay() {
+export function GuidedTourOverlay() {
+  const pathname = usePathname();
+  const router = useRouter();
   const {
     isTourActive,
     tourStepIndex,
     currentTourStep,
     totalTourSteps,
-    isAutoPlay,
-    autoPlayProgress,
     showWelcomePill,
+    completedStepIds,
+    justCompletedStepId,
     startTour,
-    pauseTour,
-    resumeTour,
-    toggleAutoPlay,
     nextTourStep,
+    skipTourStep,
     prevTourStep,
     jumpToStep,
     endTour,
     dismissWelcomePill,
   } = useOnboarding();
 
-  const [isMobile, setIsMobile] = useState(false);
   const [rect, setRect] = useState<TargetRect | null>(null);
   const [tooltipPos, setTooltipPos] = useState<{ top: number; left: number } | null>(null);
-  const tooltipRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const mq = window.matchMedia('(max-width: 639px)');
-    const sync = () => setIsMobile(mq.matches);
-    sync();
-    mq.addEventListener('change', sync);
-    return () => mq.removeEventListener('change', sync);
-  }, []);
-
-  const handleMouseEnter = () => {
-    if (isAutoPlay) pauseTour();
-  };
-
-  const handleMouseLeave = () => {
-    resumeTour();
-  };
+  const [isMobile, setIsMobile] = useState(false);
 
   const updateTargetPosition = useCallback(() => {
-    if (!isTourActive || !currentTourStep) {
+    if (!isTourActive || !currentTourStep || typeof window === 'undefined') {
       setRect(null);
+      setTooltipPos(null);
       return;
     }
 
-    let targetEl = document.querySelector(
-      currentTourStep.targetSelector,
-    ) as HTMLElement | null;
+    const mobileView = window.innerWidth < 768;
+    setIsMobile(mobileView);
 
-    if (isMobile) {
-      if (currentTourStep.id === 'sidebar-nav') {
-        targetEl =
-          (document.querySelector('[data-tour="mobile-nav"]') as HTMLElement | null) ||
-          targetEl;
-      } else if (currentTourStep.id === 'fairscore-badge') {
-        targetEl = null;
+    const selectors = currentTourStep.targetSelector.split(',').map((s) => s.trim());
+    let el: HTMLElement | null = null;
+    for (const sel of selectors) {
+      const candidate = document.querySelector(sel) as HTMLElement | null;
+      if (candidate && candidate.offsetParent !== null) {
+        el = candidate;
+        break;
       }
     }
 
-    if (!targetEl || targetEl.offsetParent === null) {
+    if (!el) {
       setRect(null);
-      if (typeof window !== 'undefined') {
-        const tooltipW = 410;
-        const tooltipH = 260;
-        setTooltipPos({
-          top: Math.max(20, Math.floor((window.innerHeight - tooltipH) / 2)),
-          left: Math.max(16, Math.floor((window.innerWidth - tooltipW) / 2)),
-        });
-      }
+      setTooltipPos(null);
       return;
     }
 
-    const clientRect = targetEl.getBoundingClientRect();
-    if (clientRect.width === 0 || clientRect.height === 0) {
-      setRect(null);
-      return;
-    }
-
+    const clientRect = el.getBoundingClientRect();
     setRect({
       top: clientRect.top,
       left: clientRect.left,
       width: clientRect.width,
       height: clientRect.height,
-      bottom: clientRect.bottom,
-      right: clientRect.right,
     });
 
-    if (tooltipRef.current && typeof window !== 'undefined') {
-      const tooltipBox = tooltipRef.current.getBoundingClientRect();
-      const tooltipW = tooltipBox.width || 410;
-      const tooltipH = tooltipBox.height || 260;
+    if (!mobileView) {
+      const tooltipW = Math.min(410, window.innerWidth - 32);
+      const tooltipH = 290;
       const margin = 16;
       const placement = currentTourStep.preferredPlacement || 'bottom';
 
-      let calcTop = 0;
-      let calcLeft = 0;
+      let calcTop = clientRect.bottom + margin;
+      let calcLeft = clientRect.left + clientRect.width / 2 - tooltipW / 2;
 
       if (placement === 'bottom') {
         calcTop = clientRect.bottom + margin;
-        calcLeft = clientRect.left + clientRect.width / 2 - tooltipW / 2;
         if (calcTop + tooltipH > window.innerHeight - 20) {
           calcTop = Math.max(20, clientRect.top - tooltipH - margin);
         }
       } else if (placement === 'top') {
         calcTop = clientRect.top - tooltipH - margin;
-        calcLeft = clientRect.left + clientRect.width / 2 - tooltipW / 2;
-        if (calcTop < 20) {
-          calcTop = clientRect.bottom + margin;
-        }
+        if (calcTop < 20) calcTop = clientRect.bottom + margin;
       } else if (placement === 'right') {
         calcLeft = clientRect.right + margin;
         calcTop = clientRect.top + clientRect.height / 2 - tooltipH / 2;
@@ -150,52 +112,45 @@ export default function GuidedTourOverlay() {
       } else {
         calcLeft = clientRect.left - tooltipW - margin;
         calcTop = clientRect.top + clientRect.height / 2 - tooltipH / 2;
-        if (calcLeft < 20) {
-          calcLeft = clientRect.right + margin;
-        }
+        if (calcLeft < 20) calcLeft = clientRect.right + margin;
       }
 
-      const minLeft = 16;
-      const maxLeft = Math.max(16, window.innerWidth - tooltipW - 16);
-      const minTop = 16;
-      const maxTop = Math.max(16, window.innerHeight - tooltipH - 16);
-
       setTooltipPos({
-        top: Math.min(Math.max(calcTop, minTop), maxTop),
-        left: Math.min(Math.max(calcLeft, minLeft), maxLeft),
+        top: Math.min(Math.max(calcTop, 16), Math.max(16, window.innerHeight - tooltipH - 16)),
+        left: Math.min(Math.max(calcLeft, 16), Math.max(16, window.innerWidth - tooltipW - 16)),
       });
     }
-  }, [isTourActive, currentTourStep, isMobile]);
+  }, [isTourActive, currentTourStep]);
 
   useEffect(() => {
     if (!isTourActive || !currentTourStep) return;
 
     const timer = setTimeout(() => {
-      const targetEl = document.querySelector(
-        currentTourStep.targetSelector,
-      ) as HTMLElement | null;
+      const selectors = currentTourStep.targetSelector.split(',').map((s) => s.trim());
+      let targetEl: HTMLElement | null = null;
+      for (const sel of selectors) {
+        const candidate = document.querySelector(sel) as HTMLElement | null;
+        if (candidate && candidate.offsetParent !== null) {
+          targetEl = candidate;
+          break;
+        }
+      }
+
       if (targetEl) {
-        targetEl.scrollIntoView({
-          behavior: 'smooth',
-          block: 'center',
-          inline: 'nearest',
-        });
-        setTimeout(updateTargetPosition, 300);
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+        setTimeout(updateTargetPosition, 260);
       } else {
         updateTargetPosition();
       }
-    }, 50);
+    }, 120);
 
     return () => clearTimeout(timer);
-  }, [isTourActive, currentTourStep, tourStepIndex, updateTargetPosition]);
+  }, [isTourActive, currentTourStep, tourStepIndex, pathname, updateTargetPosition]);
 
   useEffect(() => {
     if (!isTourActive) return;
 
-    const handleUpdate = () => {
-      requestAnimationFrame(updateTargetPosition);
-    };
-
+    const handleUpdate = () => requestAnimationFrame(updateTargetPosition);
     window.addEventListener('resize', handleUpdate, { passive: true });
     window.addEventListener('scroll', handleUpdate, { passive: true });
 
@@ -218,24 +173,27 @@ export default function GuidedTourOverlay() {
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
         prevTourStep();
-      } else if (e.key === ' ') {
-        const tag = (e.target as HTMLElement)?.tagName?.toLowerCase();
-        if (tag !== 'input' && tag !== 'textarea') {
-          e.preventDefault();
-          toggleAutoPlay();
-        }
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isTourActive, endTour, nextTourStep, prevTourStep, toggleAutoPlay]);
+  }, [isTourActive, endTour, nextTourStep, prevTourStep]);
 
   const pad = 8;
   const cutoutX = rect ? Math.max(0, rect.left - pad) : 0;
   const cutoutY = rect ? Math.max(0, rect.top - pad) : 0;
-  const cutoutW = rect ? rect.width + pad * 2 : 0;
-  const cutoutH = rect ? rect.height + pad * 2 : 0;
+  const cutoutW = rect ? Math.max(0, rect.width + pad * 2) : 0;
+  const cutoutH = rect ? Math.max(0, rect.height + pad * 2) : 0;
+  const cutoutRight = cutoutX + cutoutW;
+  const cutoutBottom = cutoutY + cutoutH;
+
+  const isStepCleared = Boolean(
+    currentTourStep &&
+      (justCompletedStepId === currentTourStep.id ||
+        completedStepIds.includes(currentTourStep.id)),
+  );
+  const needsRouteSwitch = Boolean(currentTourStep && pathname !== currentTourStep.route);
 
   const renderStepIcon = (type: string) => {
     switch (type) {
@@ -246,7 +204,7 @@ export default function GuidedTourOverlay() {
       case 'settle':
         return <Handshake className="h-4 w-4 text-[#34D399]" />;
       case 'workspaces':
-        return <Users className="h-4 w-4 text-[#A5B4FC]" />;
+        return <Users className="h-4 w-4 text-[#2DD4BF]" />;
       case 'fairscore':
         return <Trophy className="h-4 w-4 text-[#FBBF24]" />;
       default:
@@ -255,28 +213,23 @@ export default function GuidedTourOverlay() {
   };
 
   const mobilePlacementStyle: React.CSSProperties = rect
-    ? rect.top > (typeof window !== 'undefined' ? window.innerHeight / 2 : 400)
-      ? { top: 16, left: 14, right: 14 }
-      : { bottom: 76, left: 14, right: 14 }
-    : { bottom: 84, left: 14, right: 14 };
+    ? rect.top > (typeof window !== 'undefined' ? window.innerHeight * 0.45 : 380)
+      ? { top: 14, left: 12, right: 12 }
+      : { bottom: 74, left: 12, right: 12 }
+    : { bottom: 74, left: 12, right: 12 };
 
   const desktopPlacementStyle: React.CSSProperties = tooltipPos
     ? { top: tooltipPos.top, left: tooltipPos.left, width: 410 }
-    : {
-        top: '50%',
-        left: '50%',
-        transform: 'translate(-50%, -50%)',
-        width: 410,
-      };
+    : { top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width: 410 };
 
   return (
     <>
-      {/* 1. Non-Intrusive Welcome Tour Pill */}
-      {showWelcomePill && !isTourActive && (
+      {/* 1. Non-Intrusive Setup Wizard Invite Pill */}
+      {showWelcomePill && !isTourActive ? (
         <div
           role="region"
-          aria-label="Explore FairShare tour invite"
-          className="fixed bottom-20 sm:bottom-6 right-4 sm:right-6 z-[1200] flex items-center gap-3 rounded-xl bg-[#0D0D10]/95 backdrop-blur-xl border border-white/[0.12] shadow-[0_20px_48px_-8px_rgba(0,0,0,0.85)] px-3.5 py-2.5 max-w-[calc(100vw-32px)]"
+          aria-label="Interactive Setup Wizard prompt"
+          className="fixed bottom-20 sm:bottom-6 right-4 sm:right-6 z-[1200] flex items-center gap-3 rounded-xl bg-[#0D0D10]/95 backdrop-blur-xl border border-white/[0.12] shadow-[0_20px_48px_-8px_rgba(0,0,0,0.85)] px-3.5 py-2.5 max-w-[calc(100vw-28px)]"
         >
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#10B981]/15 border border-[#10B981]/35 text-[#34D399]">
             <Sparkles className="h-4 w-4" />
@@ -284,10 +237,10 @@ export default function GuidedTourOverlay() {
 
           <div className="min-w-0 pr-1">
             <div className="text-xs font-semibold text-[#F5F5F7] truncate">
-              Explore FairShare
+              Interactive Setup Wizard
             </div>
             <div className="text-[11px] text-[#71717A] truncate">
-              Quick 5-step feature tour
+              Learn by trying 5 quick quests
             </div>
           </div>
 
@@ -295,174 +248,172 @@ export default function GuidedTourOverlay() {
             type="button"
             variant="primary"
             size="xs"
-            onClick={() => startTour(0, true)}
+            onClick={() => startTour(0, false)}
             className="rounded-full shrink-0"
           >
             <Play className="h-3 w-3" />
-            <span>Start Tour</span>
+            <span>Start</span>
           </Button>
 
           <button
             type="button"
             onClick={dismissWelcomePill}
-            aria-label="Dismiss tour prompt"
+            aria-label="Dismiss setup wizard prompt"
             className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#71717A] hover:text-[#F5F5F7] hover:bg-white/[0.06] transition-colors cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
-      )}
+      ) : null}
 
-      {/* 2. Interactive Spotlight Canvas & Cutout Mask */}
-      {isTourActive && currentTourStep && (
+      {/* 2. Interactive Spotlight Window + Live Click-Through Cutout */}
+      {isTourActive && currentTourStep ? (
         <div className="fixed inset-0 z-[99990] pointer-events-none">
-          <svg
-            width="100%"
-            height="100%"
-            className="fixed inset-0 w-screen h-screen pointer-events-none"
-          >
-            <defs>
-              <mask id="owino-tour-spotlight-mask">
-                <rect x="0" y="0" width="100%" height="100%" fill="white" />
-                {rect ? (
-                  <rect
-                    x={cutoutX}
-                    y={cutoutY}
-                    width={cutoutW}
-                    height={cutoutH}
-                    rx="14"
-                    ry="14"
-                    fill="black"
-                  />
-                ) : null}
-              </mask>
-            </defs>
-            <rect
-              x="0"
-              y="0"
-              width="100%"
-              height="100%"
-              fill="rgba(4, 4, 6, 0.78)"
-              mask="url(#owino-tour-spotlight-mask)"
-              className="pointer-events-auto"
+          {rect ? (
+            <>
+              {/* Top scrim */}
+              <div
+                style={{ top: 0, left: 0, right: 0, height: cutoutY }}
+                className="fixed bg-[#040406]/72 pointer-events-auto transition-all duration-200"
+                onClick={endTour}
+              />
+              {/* Bottom scrim */}
+              <div
+                style={{ top: cutoutBottom, left: 0, right: 0, bottom: 0 }}
+                className="fixed bg-[#040406]/72 pointer-events-auto transition-all duration-200"
+                onClick={endTour}
+              />
+              {/* Left scrim */}
+              <div
+                style={{ top: cutoutY, left: 0, width: cutoutX, height: cutoutH }}
+                className="fixed bg-[#040406]/72 pointer-events-auto transition-all duration-200"
+                onClick={endTour}
+              />
+              {/* Right scrim */}
+              <div
+                style={{ top: cutoutY, left: cutoutRight, right: 0, height: cutoutH }}
+                className="fixed bg-[#040406]/72 pointer-events-auto transition-all duration-200"
+                onClick={endTour}
+              />
+              {/* Live highlight frame (pointer-events-none so inner UI works directly!) */}
+              <div
+                style={{ top: cutoutY, left: cutoutX, width: cutoutW, height: cutoutH }}
+                className={cn(
+                  'fixed rounded-xl pointer-events-none border-2 transition-all duration-200',
+                  isStepCleared
+                    ? 'border-[#34D399] shadow-[0_0_28px_rgba(16,185,129,0.55)]'
+                    : 'border-[#10B981]/85 shadow-[0_0_24px_rgba(16,185,129,0.3)]',
+                )}
+              />
+            </>
+          ) : (
+            <div
+              className="fixed inset-0 bg-[#040406]/75 pointer-events-auto"
               onClick={endTour}
             />
-          </svg>
+          )}
 
-          {/* Emerald Highlight Frame around Target */}
-          {rect ? (
-            <div
-              style={{
-                top: cutoutY,
-                left: cutoutX,
-                width: cutoutW,
-                height: cutoutH,
-              }}
-              className="fixed rounded-[14px] border-2 border-[#10B981]/80 shadow-[0_0_24px_rgba(16,185,129,0.35),inset_0_0_12px_rgba(16,185,129,0.15)] pointer-events-none transition-all duration-300 z-[99995]"
-            />
-          ) : null}
-
-          {/* 3. Pure Obsidian Tour HUD Card */}
+          {/* Quest HUD Card */}
           <div
-            ref={tooltipRef}
-            onMouseEnter={handleMouseEnter}
-            onMouseLeave={handleMouseLeave}
+            role="dialog"
+            aria-label={currentTourStep.title}
             style={isMobile ? mobilePlacementStyle : desktopPlacementStyle}
-            className={cn(
-              'fixed z-[100000] pointer-events-auto overflow-hidden',
-              'rounded-xl bg-[#0D0D10]/96 backdrop-blur-2xl border border-white/[0.12]',
-              'shadow-[0_24px_60px_-10px_rgba(0,0,0,0.9)] p-4 sm:p-5',
-              isMobile ? 'mx-auto max-w-[calc(100vw-28px)]' : 'max-w-[calc(100vw-32px)]',
-            )}
+            className="fixed pointer-events-auto rounded-2xl bg-[#0D0D10]/96 backdrop-blur-xl border border-white/[0.14] shadow-[0_24px_64px_-8px_rgba(0,0,0,0.92)] p-4 sm:p-5 overflow-hidden z-[99995]"
           >
-            {/* Auto-Play Countdown Bar */}
-            {isAutoPlay ? (
-              <div
-                style={{ width: `${autoPlayProgress}%` }}
-                className="absolute top-0 left-0 h-[3px] bg-[#10B981] shadow-[0_0_10px_rgba(16,185,129,0.6)] transition-[width] duration-75 ease-linear"
-              />
-            ) : null}
-
-            {/* HUD Header */}
-            <div className="flex items-center justify-between gap-2 mb-3">
+            {/* Header Row: Quest Badge + Skip Wizard */}
+            <div className="flex items-center justify-between gap-2 mb-2.5">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#141418] border border-white/[0.10]">
+                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#10B981]/15 border border-[#10B981]/35">
                   {renderStepIcon(currentTourStep.iconType)}
-                </span>
-                <Badge variant="emerald" className="uppercase tracking-wider">
+                </div>
+                <span className="rounded-full bg-[#10B981]/14 border border-[#10B981]/35 px-2.5 py-0.5 text-[11px] font-semibold text-[#34D399] tabular-nums">
                   {currentTourStep.badge}
-                </Badge>
+                </span>
               </div>
 
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={toggleAutoPlay}
-                  className={cn(
-                    'inline-flex items-center gap-1 h-6 px-2.5 rounded-full border text-[11px] font-semibold transition-colors cursor-pointer',
-                    isAutoPlay
-                      ? 'bg-[#10B981]/14 border-[#10B981]/35 text-[#34D399]'
-                      : 'bg-transparent border-white/[0.12] text-[#A1A1AA] hover:text-[#F5F5F7]',
-                  )}
-                >
-                  {isAutoPlay ? (
-                    <Pause className="h-3 w-3" />
-                  ) : (
-                    <Play className="h-3 w-3" />
-                  )}
-                  <span>{isAutoPlay ? 'Auto' : 'Paused'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={endTour}
-                  aria-label="Exit tour"
-                  className="flex h-7 w-7 items-center justify-center rounded-lg text-[#71717A] hover:text-[#F5F5F7] hover:bg-white/[0.06] transition-colors cursor-pointer"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={endTour}
+                className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg text-[11px] font-medium text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
+              >
+                <span>Skip Wizard</span>
+                <X className="h-3.5 w-3.5" />
+              </button>
             </div>
 
-            <h3 className="text-base font-bold tracking-tight text-[#F5F5F7]">
+            <h3 className="text-sm sm:text-base font-bold tracking-tight text-[#F5F5F7]">
               {currentTourStep.title}
             </h3>
-            <p className="text-xs font-medium text-[#34D399] mt-0.5 mb-2.5">
+            <p className="text-[11px] sm:text-xs font-medium text-[#34D399] mt-0.5 mb-1.5">
               {currentTourStep.subtitle}
             </p>
-            <p className="text-xs sm:text-[13px] text-[#A1A1AA] leading-relaxed mb-3.5">
+            <p className="text-xs text-[#A1A1AA] leading-relaxed mb-3">
               {currentTourStep.description}
             </p>
 
-            {currentTourStep.gameTip ? (
-              <div className="rounded-xl bg-[#141418] border border-white/[0.08] p-3 flex items-start gap-2 mb-4">
-                <CheckCircle2 className="h-4 w-4 text-[#34D399] shrink-0 mt-0.5" />
-                <span className="text-[11px] font-medium text-[#A1A1AA] leading-relaxed">
-                  {currentTourStep.gameTip}
-                </span>
+            {/* Interactive Action Mission Box */}
+            <div
+              className={cn(
+                'rounded-xl border px-3 py-2.5 flex items-start gap-2.5 mb-3.5 transition-colors',
+                isStepCleared
+                  ? 'bg-[#10B981]/14 border-[#10B981]/45'
+                  : 'bg-[#141418] border-white/[0.09]',
+              )}
+            >
+              <CheckCircle2
+                className={cn(
+                  'h-4 w-4 shrink-0 mt-0.5 transition-colors',
+                  isStepCleared ? 'text-[#34D399]' : 'text-[#FBBF24]',
+                )}
+              />
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div
+                  className={cn(
+                    'text-[11px] font-semibold leading-snug',
+                    isStepCleared ? 'text-[#34D399]' : 'text-[#F5F5F7]',
+                  )}
+                >
+                  {isStepCleared ? 'Mission cleared! Advancing...' : currentTourStep.actionPrompt}
+                </div>
+                {needsRouteSwitch ? (
+                  <Button
+                    type="button"
+                    variant="emerald-outline"
+                    size="xs"
+                    onClick={() => router.push(currentTourStep.route)}
+                  >
+                    <Compass className="h-3 w-3" />
+                    <span>Open Screen</span>
+                  </Button>
+                ) : null}
               </div>
-            ) : null}
+            </div>
 
-            {/* Footer Dots & Navigation */}
+            {/* Footer Controls */}
             <div className="flex items-center justify-between gap-2 pt-1">
               <div className="flex items-center gap-1.5">
-                {TOUR_STEPS.map((step, i) => (
-                  <button
-                    key={step.id}
-                    type="button"
-                    onClick={() => jumpToStep(i)}
-                    aria-label={`Jump to step ${i + 1}`}
-                    className={cn(
-                      'h-1.5 rounded-full transition-all cursor-pointer',
-                      i === tourStepIndex
-                        ? 'w-5 bg-[#10B981]'
-                        : 'w-1.5 bg-white/[0.20] hover:bg-white/[0.40]',
-                    )}
-                  />
-                ))}
+                {TOUR_STEPS.map((step, i) => {
+                  const done = completedStepIds.includes(step.id);
+                  return (
+                    <button
+                      key={step.id}
+                      type="button"
+                      onClick={() => jumpToStep(i)}
+                      aria-label={`Jump to mission ${i + 1}`}
+                      className={cn(
+                        'h-1.5 rounded-full transition-all cursor-pointer',
+                        i === tourStepIndex
+                          ? 'w-5 bg-[#10B981]'
+                          : done
+                            ? 'w-2 bg-[#34D399]/65'
+                            : 'w-1.5 bg-white/[0.20] hover:bg-white/[0.40]',
+                      )}
+                    />
+                  );
+                })}
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 {tourStepIndex > 0 ? (
                   <Button
                     type="button"
@@ -471,9 +422,20 @@ export default function GuidedTourOverlay() {
                     onClick={prevTourStep}
                   >
                     <ArrowLeft className="h-3 w-3" />
-                    <span>Back</span>
+                    <span className="hidden sm:inline">Back</span>
                   </Button>
                 ) : null}
+
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={skipTourStep}
+                  className="text-[#A1A1AA]"
+                >
+                  <SkipForward className="h-3 w-3" />
+                  <span>Skip step</span>
+                </Button>
 
                 <Button
                   type="button"
@@ -483,9 +445,7 @@ export default function GuidedTourOverlay() {
                   className="rounded-full"
                 >
                   <span>
-                    {tourStepIndex === totalTourSteps - 1
-                      ? 'Finish Tour'
-                      : 'Next'}
+                    {tourStepIndex === totalTourSteps - 1 ? 'Finish' : 'Next'}
                   </span>
                   <ArrowRight className="h-3 w-3" />
                 </Button>
@@ -493,7 +453,9 @@ export default function GuidedTourOverlay() {
             </div>
           </div>
         </div>
-      )}
+      ) : null}
     </>
   );
 }
+
+export default GuidedTourOverlay;

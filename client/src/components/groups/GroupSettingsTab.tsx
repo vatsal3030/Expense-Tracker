@@ -31,6 +31,7 @@ import { groupApi } from '@/lib/api';
 import { triggerDataRefresh } from '@/lib/events';
 import { invalidateAppQueries } from '@/providers/QueryProvider';
 import { routes } from '@/lib/routes';
+import { useUnsavedChangesWarning } from '@/lib/useFormDraft';
 import { cn } from '@/lib/utils';
 import {
   GROUP_TYPES,
@@ -100,8 +101,20 @@ export function GroupSettingsTab({
   );
   const isOnlyAdmin =
     isGroupAdmin && adminCount <= 1 && (group.members?.length ?? 0) > 1;
+  const hasUnsavedSettings =
+    form.name.trim() !== (group.name || '').trim() ||
+    form.description.trim() !== (group.description || '').trim() ||
+    form.type !== (group.type || 'OTHER') ||
+    form.currency !== (group.currency || 'INR') ||
+    form.requireAdminApproval !== Boolean(group.requireAdminApproval) ||
+    form.onlyAdminInvite !== Boolean(group.onlyAdminInvite) ||
+    form.onlyAdminEdit !== Boolean(group.onlyAdminEdit) ||
+    form.simplifyDebts !== (group.simplifyDebts !== false);
+
+  useUnsavedChangesWarning(isGroupAdmin && hasUnsavedSettings);
 
   const handleSave = async () => {
+    if (saving) return;
     const trimmedName = form.name.trim();
     if (!trimmedName) {
       showToast('Group name is required', 'error');

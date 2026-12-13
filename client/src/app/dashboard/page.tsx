@@ -3,15 +3,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip as RechartsTooltip,
-  ResponsiveContainer,
-} from 'recharts';
+import type { ChartData, ChartOptions } from 'chart.js';
+import OwinoChart, {
+  buildObsidianCartesianOptions,
+  createVerticalAreaGradient,
+} from '@/components/charts/OwinoChart';
 import {
   Plus,
   Handshake,
@@ -31,6 +27,7 @@ import {
   normalizeTrueSpend,
 } from '@/lib/normalizers';
 import { useDataRefresh } from '@/lib/events';
+import { dispatchWizardAction } from '@/providers/OnboardingProvider';
 import { formatINR, formatShortName } from '@/lib/utils';
 import { routes } from '@/lib/routes';
 import CountUp from '@/components/feedback/CountUp';
@@ -112,54 +109,6 @@ function formatCompactDate(dateStr?: string | Date | null): string {
   const d = new Date(dateStr);
   if (Number.isNaN(d.getTime())) return '';
   return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-}
-
-interface FlowTooltipProps {
-  active?: boolean;
-  payload?: Array<{ payload?: FlowPoint }>;
-}
-
-function FlowTooltip({ active, payload }: FlowTooltipProps) {
-  if (!active || !payload || payload.length === 0) return null;
-  const point = payload[0]?.payload;
-  if (!point) return null;
-
-  return (
-    <div className="rounded-xl bg-[#101014]/95 border border-white/[0.12] px-3.5 py-2.5 shadow-[0_16px_36px_-8px_rgba(0,0,0,0.85)] backdrop-blur-xl text-xs min-w-[168px]">
-      <div className="font-semibold text-[#F5F5F7] mb-1.5">{point.month}</div>
-      <div className="space-y-1 tabular-nums">
-        <div className="flex items-center justify-between gap-4">
-          <span className="flex items-center gap-1.5 text-[#A1A1AA]">
-            <span className="w-2 h-2 rounded-full bg-[#10B981]" />
-            <span>Your Spend</span>
-          </span>
-          <span className="font-semibold text-[#34D399]">
-            {formatINR(point.spending)}
-          </span>
-        </div>
-        <div className="flex items-center justify-between gap-4">
-          <span className="flex items-center gap-1.5 text-[#A1A1AA]">
-            <span className="w-2 h-2 rounded-full bg-[#818CF8]" />
-            <span>Settled</span>
-          </span>
-          <span className="font-semibold text-[#818CF8]">
-            {formatINR(point.settled)}
-          </span>
-        </div>
-        {point.pending > 0 ? (
-          <div className="flex items-center justify-between gap-4">
-            <span className="flex items-center gap-1.5 text-[#A1A1AA]">
-              <span className="w-2 h-2 rounded-full bg-[#FBBF24]" />
-              <span>Pending</span>
-            </span>
-            <span className="font-semibold text-[#FBBF24]">
-              {formatINR(point.pending)}
-            </span>
-          </div>
-        ) : null}
-      </div>
-    </div>
-  );
 }
 
 export default function DashboardPage() {
@@ -358,6 +307,72 @@ export default function DashboardPage() {
 
   const hasFlowValues = flowData.some((pt) => pt.spending > 0 || pt.settled > 0);
 
+  const flowChartData = useMemo<ChartData<'line'>>(
+    () => ({
+      labels: flowData.map((pt) => pt.shortMonth),
+      datasets: [
+        {
+          label: 'Your Spend',
+          data: flowData.map((pt) => pt.spending),
+          borderColor: '#10B981',
+          borderWidth: 2.25,
+          fill: true,
+          backgroundColor: createVerticalAreaGradient('#10B981', 0.28, 0.01),
+          cubicInterpolationMode: 'monotone',
+          tension: 0.35,
+          pointRadius: 0,
+          pointHoverRadius: 4.5,
+          pointHoverBackgroundColor: '#34D399',
+          pointHoverBorderColor: '#060608',
+          pointHoverBorderWidth: 2,
+        },
+        {
+          label: 'Settled',
+          data: flowData.map((pt) => pt.settled),
+          borderColor: '#2DD4BF',
+          borderWidth: 2,
+          borderDash: [4, 4],
+          fill: true,
+          backgroundColor: createVerticalAreaGradient('#2DD4BF', 0.16, 0.01),
+          cubicInterpolationMode: 'monotone',
+          tension: 0.35,
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          pointHoverBackgroundColor: '#2DD4BF',
+          pointHoverBorderColor: '#060608',
+          pointHoverBorderWidth: 2,
+        },
+      ],
+    }),
+    [flowData],
+  );
+
+  const flowChartOptions = useMemo<ChartOptions<'line'>>(
+    () =>
+      buildObsidianCartesianOptions<'line'>({
+        plugins: {
+          tooltip: {
+            callbacks: {
+              title(items) {
+                const idx = items[0]?.dataIndex ?? 0;
+                return flowData[idx]?.month || '';
+              },
+              label(ctx) {
+                const name = ctx.dataset.label || 'Amount';
+                return ` ${name}: ${formatINR(Number(ctx.parsed.y ?? 0))}`;
+              },
+              afterBody(items) {
+                const idx = items[0]?.dataIndex ?? 0;
+                const pending = flowData[idx]?.pending ?? 0;
+                return pending > 0 ? [`Pending: ${formatINR(pending)}`] : [];
+              },
+            },
+          },
+        },
+      }),
+    [flowData],
+  );
+
   const ledgerItems = useMemo<LedgerItem[]>(() => {
     const items: LedgerItem[] = [];
     const expenses = recentExpensesQuery.data ?? [];
@@ -533,7 +548,10 @@ export default function DashboardPage() {
             subtitle="Personal equity, shared expenses, and settlements"
             actions={
               <>
-                <span data-tour="settle-up-btn">
+                <span
+                data-tour="settle-up-btn"
+                onClick={() => dispatchWizardAction('settle_explore')}
+              >
                   <HeaderActionButton
                     icon={Handshake}
                     label="Settle"
@@ -571,7 +589,10 @@ export default function DashboardPage() {
           subtitle={subtitleText}
           actions={
             <>
-              <span data-tour="settle-up-btn">
+              <span
+                data-tour="settle-up-btn"
+                onClick={() => dispatchWizardAction('settle_explore')}
+              >
                 <HeaderActionButton
                   icon={Handshake}
                   label="Settle"
@@ -595,7 +616,10 @@ export default function DashboardPage() {
         <SmartQuickAddBar />
 
         {/* Primary 3-Column StatStrip */}
-        <div data-tour="financial-overview">
+        <div
+          data-tour="financial-overview"
+          onClick={() => dispatchWizardAction('overview_inspect')}
+        >
           {coreLoading ? (
             <StatStripSkeleton columns={3} />
           ) : (
@@ -687,8 +711,8 @@ export default function DashboardPage() {
                       <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
                       <span>Spend · {formatINR(flowTotals.spending, { compact: true })}</span>
                     </Badge>
-                    <Badge variant="indigo" className="tabular-nums">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#818CF8]" />
+                    <Badge variant="teal" className="tabular-nums">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#2DD4BF]" />
                       <span>Settled · {formatINR(flowTotals.settled, { compact: true })}</span>
                     </Badge>
                     {flowTotals.pending > 0 ? (
@@ -719,63 +743,12 @@ export default function DashboardPage() {
                     />
                   ) : mounted ? (
                     <div className="h-[248px] w-full">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart
-                          data={flowData}
-                          margin={{ top: 8, right: 6, left: -16, bottom: 0 }}
-                        >
-                          <defs>
-                            <linearGradient id="dashSpendFill" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor="#10B981" stopOpacity={0.28} />
-                              <stop offset="100%" stopColor="#10B981" stopOpacity={0} />
-                            </linearGradient>
-                            <linearGradient id="dashSettleFill" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor="#818CF8" stopOpacity={0.22} />
-                              <stop offset="100%" stopColor="#818CF8" stopOpacity={0} />
-                            </linearGradient>
-                          </defs>
-                          <CartesianGrid
-                            strokeDasharray="3 3"
-                            stroke="rgba(255,255,255,0.06)"
-                            vertical={false}
-                          />
-                          <XAxis
-                            dataKey="shortMonth"
-                            tick={{ fill: '#71717A', fontSize: 11 }}
-                            axisLine={false}
-                            tickLine={false}
-                          />
-                          <YAxis
-                            tick={{ fill: '#71717A', fontSize: 11 }}
-                            axisLine={false}
-                            tickLine={false}
-                            tickFormatter={(v: number) =>
-                              v >= 1000 ? `₹${(v / 1000).toFixed(0)}k` : `₹${v}`
-                            }
-                          />
-                          <RechartsTooltip content={<FlowTooltip />} />
-                          <Area
-                            type="monotone"
-                            dataKey="spending"
-                            name="Your Spend"
-                            stroke="#10B981"
-                            strokeWidth={2.25}
-                            fillOpacity={1}
-                            fill="url(#dashSpendFill)"
-                            activeDot={{ r: 4, fill: '#34D399', stroke: '#060608', strokeWidth: 2 }}
-                          />
-                          <Area
-                            type="monotone"
-                            dataKey="settled"
-                            name="Settled Flow"
-                            stroke="#818CF8"
-                            strokeWidth={2}
-                            fillOpacity={1}
-                            fill="url(#dashSettleFill)"
-                            activeDot={{ r: 4, fill: '#818CF8', stroke: '#060608', strokeWidth: 2 }}
-                          />
-                        </AreaChart>
-                      </ResponsiveContainer>
+                      <OwinoChart
+                        type="line"
+                        data={flowChartData}
+                        options={flowChartOptions}
+                        ariaLabel="Monthly spending and settlement flow"
+                      />
                     </div>
                   ) : (
                     <Skeleton className="h-[248px] w-full rounded-xl" />

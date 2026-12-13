@@ -4,8 +4,33 @@ import { validate } from '../middleware/validate';
 import { z } from 'zod';
 import prisma from '../lib/prisma';
 import { Decimal } from '@prisma/client/runtime/library';
-import appCache, { bumpUserVersion } from '../lib/cache';
+import appCache, { bumpUserVersionAsync, getUserVersionAsync } from '../lib/cache';
 import { checkAndSetVersionETag } from '../lib/httpCache';
+
+async function getCategorySpendByPeriod(userId: string, periods: string[]) {
+  const uniquePeriods = Array.from(new Set(periods));
+  const map = new Map<string, Map<string, number>>();
+  await Promise.all(
+    uniquePeriods.map(async (period) => {
+      const { start, end } = getPeriodDateRange(period);
+      const rows = await prisma.expense.groupBy({
+        by: ['category'],
+        where: {
+          isDeleted: false,
+          date: { gte: start, lte: end },
+          OR: [{ paidById: userId }, { shares: { some: { userId } } }],
+        },
+        _sum: { amount: true },
+      });
+      const catMap = new Map<string, number>();
+      for (const row of rows) {
+        catMap.set(row.category, Number(row._sum.amount || 0));
+      }
+      map.set(period, catMap);
+    })
+  );
+  return map;
+}
 
 export const budgetRouter = Router();
 budgetRouter.use(authenticate);
@@ -70,8 +95,7 @@ budgetRouter.post(
         isAlerted: false,
       };
 
-      appCache.invalidatePrefix(`budgets:list:${req.user!.id}`);
-      bumpUserVersion(req.user!.id);
+      await bumpUserVersionAsync(req.user!.id);
       res.status(201).json({ success: true, data: budgetData });
     } catch (error: any) {
       console.error('Create budget error:', error);
@@ -84,9 +108,10 @@ budgetRouter.post(
 budgetRouter.get('/', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user!.id;
-    if (checkAndSetVersionETag(req, res, userId, 'budgets')) return;
+    if (await checkAndSetVersionETag(req, res, userId, 'budgets')) return;
+    const ver = await getUserVersionAsync(userId);
 
-    const cacheKey = `budgets:list:${userId}`;
+    const cacheKey = `budgets:list:${userId}:v${ver}`;
     const cached = appCache.getSync(cacheKey) || (await appCache.get(cacheKey));
     if (cached) {
       res.json({ success: true, data: cached });
@@ -98,39 +123,27 @@ budgetRouter.get('/', async (req: AuthenticatedRequest, res: Response): Promise<
       orderBy: { category: 'asc' },
     });
 
-    // Concurrently aggregate spending for all budgets in a single roundtrip
-    const budgetsWithSpending = await Promise.all(
-      budgets.map(async (budget) => {
-        const { start, end } = getPeriodDateRange(budget.period);
-
-        const spending = await prisma.expense.aggregate({
-          where: {
-            isDeleted: false,
-            category: budget.category,
-            date: { gte: start, lte: end },
-            OR: [
-              { paidById: userId },
-              { shares: { some: { userId } } },
-            ],
-          },
-          _sum: { amount: true },
-        });
-
-        const spent = Number(spending._sum.amount || 0);
-        const budgetAmount = Number(budget.amount);
-        const percentage = budgetAmount > 0 ? Math.round((spent / budgetAmount) * 100) : 0;
-
-        return {
-          ...budget,
-          spent,
-          remaining: Math.max(budgetAmount - spent, 0),
-          percentage,
-          isOverBudget: spent > budgetAmount,
-          isAlerted: percentage >= budget.alertAt,
-          periodRange: { start, end },
-        };
-      })
+    const spendByPeriod = await getCategorySpendByPeriod(
+      userId,
+      budgets.map((b) => b.period)
     );
+
+    const budgetsWithSpending = budgets.map((budget) => {
+      const { start, end } = getPeriodDateRange(budget.period);
+      const spent = spendByPeriod.get(budget.period)?.get(budget.category) ?? 0;
+      const budgetAmount = Number(budget.amount);
+      const percentage = budgetAmount > 0 ? Math.round((spent / budgetAmount) * 100) : 0;
+
+      return {
+        ...budget,
+        spent,
+        remaining: Math.max(budgetAmount - spent, 0),
+        percentage,
+        isOverBudget: spent > budgetAmount,
+        isAlerted: percentage >= budget.alertAt,
+        periodRange: { start, end },
+      };
+    });
 
     appCache.set(cacheKey, budgetsWithSpending, 30000);
     res.json({ success: true, data: budgetsWithSpending });
@@ -192,8 +205,7 @@ budgetRouter.put(
         },
       });
 
-      appCache.invalidatePrefix('budgets:');
-      bumpUserVersion(req.user!.id);
+      await bumpUserVersionAsync(req.user!.id);
       res.json({ success: true, data: updated });
     } catch (error: any) {
       console.error('Update budget error:', error);
@@ -206,17 +218,14 @@ budgetRouter.put(
 budgetRouter.delete('/:id', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const id = req.params.id as string;
-    const budget = await prisma.budget.findFirst({
+    const deleted = await prisma.budget.deleteMany({
       where: { id, userId: req.user!.id },
     });
-
-    if (!budget) {
+    if (deleted.count === 0) {
       res.status(404).json({ success: false, error: 'Budget not found.' });
       return;
     }
-
-    await prisma.budget.delete({ where: { id } });
-    appCache.invalidatePrefix('budgets:');
+    await bumpUserVersionAsync(req.user!.id);
     res.json({ success: true, message: 'Budget deleted successfully.' });
   } catch (error: any) {
     console.error('Delete budget error:', error);
@@ -230,7 +239,8 @@ budgetRouter.delete('/:id', async (req: AuthenticatedRequest, res: Response): Pr
 budgetRouter.get('/burn-rate', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user!.id;
-    const cacheKey = `budgets:burn-rate:${userId}`;
+    const ver = await getUserVersionAsync(userId);
+    const cacheKey = `budgets:burn-rate:${userId}:v${ver}`;
     const cached = appCache.getSync(cacheKey) || (await appCache.get(cacheKey));
     if (cached) {
       res.json({ success: true, data: cached });
@@ -243,28 +253,17 @@ budgetRouter.get('/burn-rate', async (req: AuthenticatedRequest, res: Response):
     });
 
     const now = new Date();
-    const burnRates = await Promise.all(
-      budgets.map(async (budget) => {
+    const burnSpendByPeriod = await getCategorySpendByPeriod(
+      userId,
+      budgets.map((b) => b.period)
+    );
+    const burnRates = budgets.map((budget) => {
         const { start, end } = getPeriodDateRange(budget.period);
         const totalDays = Math.max(Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)), 1);
         const elapsedDays = Math.max(Math.ceil((now.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)), 1);
         const remainingDays = Math.max(Math.ceil((end.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)), 1);
 
-        // Concurrently query spending
-        const spending = await prisma.expense.aggregate({
-          where: {
-            isDeleted: false,
-            category: budget.category,
-            date: { gte: start, lte: end },
-            OR: [
-              { paidById: userId },
-              { shares: { some: { userId } } },
-            ],
-          },
-          _sum: { amount: true },
-        });
-
-        const spent = Number(spending._sum.amount || 0);
+        const spent = burnSpendByPeriod.get(budget.period)?.get(budget.category) ?? 0;
         const budgetAmount = Number(budget.amount);
         const remaining = Math.max(budgetAmount - spent, 0);
         const percentage = budgetAmount > 0 ? Math.round((spent / budgetAmount) * 100) : 0;
@@ -309,8 +308,7 @@ budgetRouter.get('/burn-rate', async (req: AuthenticatedRequest, res: Response):
           alertMessage: generateBurnRateAlert(budget.category, dailySpendRate, remaining, remainingDays, pacingStatus),
           periodRange: { start, end },
         };
-      })
-    );
+      });
 
     appCache.set(cacheKey, burnRates, 30000);
     res.json({ success: true, data: burnRates });

@@ -8,6 +8,7 @@ import { SocketProvider } from '@/providers/SocketProvider';
 import { OnboardingProvider } from '@/providers/OnboardingProvider';
 import GuidedTourOverlay from '@/components/onboarding/GuidedTourOverlay';
 import CookieConsentBanner from '@/components/common/CookieConsentBanner';
+import PersistentAppShell from '@/components/layout/PersistentAppShell';
 import { MobileMotionProvider } from '@/providers/MobileMotionProvider';
 import { Toaster } from 'sonner';
 
@@ -189,7 +190,7 @@ export default function RootLayout({
               <SocketProvider>
                 <OnboardingProvider>
                   <MobileMotionProvider>
-                    {children}
+                    <PersistentAppShell>{children}</PersistentAppShell>
                     <GuidedTourOverlay />
                     <CookieConsentBanner />
                     <Toaster

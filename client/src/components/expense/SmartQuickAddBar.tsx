@@ -21,6 +21,7 @@ import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { groupApi, friendApi, expenseApi } from '@/lib/api';
 import { useAuth } from '@/providers/AuthProvider';
+import { dispatchWizardAction } from '@/providers/OnboardingProvider';
 import { triggerDataRefresh } from '@/lib/events';
 import { formatINR } from '@/lib/utils';
 import { routes } from '@/lib/routes';
@@ -82,6 +83,7 @@ interface SmartQuickAddBarProps {
   initialGroupId?: string;
   onExpenseCreated?: () => void;
   placeholder?: string;
+  dismissible?: boolean;
 }
 
 function getEditDistance(a: string, b: string): number {
@@ -110,6 +112,7 @@ export default function SmartQuickAddBar({
   initialGroupId,
   onExpenseCreated,
   placeholder = 'Quick add: "Dinner 1200 Goa" or "Chai 40"',
+  dismissible = true,
 }: SmartQuickAddBarProps) {
   const router = useRouter();
   const { user, profile } = useAuth();
@@ -119,6 +122,7 @@ export default function SmartQuickAddBar({
   const [submitting, setSubmitting] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [acknowledgedUnmatchedInput, setAcknowledgedUnmatchedInput] = useState<string | null>(null);
+  const [collapsed, setCollapsed] = useState(false);
 
   const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
   const [manualCategory, setManualCategory] = useState<string | null>(null);
@@ -130,8 +134,24 @@ export default function SmartQuickAddBar({
   const groupMenuRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
 
+  useEffect(() => {
+    if (!dismissible || typeof window === 'undefined') return;
+    try {
+      const saved = localStorage.getItem(`owino_quickadd_hidden_${userKey || 'default'}`);
+      if (saved === 'true') setCollapsed(true);
+    } catch {}
+  }, [dismissible, userKey]);
+
+  const toggleCollapsed = (next: boolean) => {
+    setCollapsed(next);
+    if (typeof window === 'undefined') return;
+    try {
+      localStorage.setItem(`owino_quickadd_hidden_${userKey || 'default'}`, String(next));
+    } catch {}
+  };
+
   const { data: groups = [] } = useQuery<any[]>({
-    queryKey: ['quick-add', 'groups', userKey],
+    queryKey: ['groups', userKey],
     enabled: Boolean(userKey),
     staleTime: 60_000,
     queryFn: async () => {
@@ -141,7 +161,7 @@ export default function SmartQuickAddBar({
   });
 
   const { data: friends = [] } = useQuery<any[]>({
-    queryKey: ['quick-add', 'friends', userKey],
+    queryKey: ['friends', 'list', userKey],
     enabled: Boolean(userKey),
     staleTime: 60_000,
     queryFn: async () => {
@@ -267,6 +287,12 @@ export default function SmartQuickAddBar({
       });
     }
   };
+
+  useEffect(() => {
+    if (input.trim().length >= 3 || manualCategory !== null || manualGroup !== null) {
+      dispatchWizardAction('quickadd_interact');
+    }
+  }, [input, manualCategory, manualGroup]);
 
   const parsed = useMemo(() => {
     const raw = input.replace(/\s+/g, ' ').trim();
@@ -560,18 +586,40 @@ export default function SmartQuickAddBar({
     router.push(`${routes.expenseNew}?${params.toString()}`);
   };
 
+  if (dismissible && collapsed) {
+    return (
+      <div data-tour="quick-add-bar" className="w-full flex items-center justify-between gap-2 rounded-xl bg-[#0D0D10] border border-white/[0.08] px-3 py-2">
+        <button
+          type="button"
+          onClick={() => toggleCollapsed(false)}
+          className="inline-flex items-center gap-2 text-xs font-medium text-[#A1A1AA] hover:text-[#F5F5F7] transition-colors cursor-pointer"
+        >
+          <Zap className="w-3.5 h-3.5 text-[#10B981]" />
+          <span>Quick Add bar hidden · Tap to show</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => toggleCollapsed(false)}
+          className="rounded-lg bg-white/[0.06] hover:bg-white/[0.1] px-2.5 py-1 text-[11px] font-semibold text-[#34D399] transition-colors cursor-pointer shrink-0"
+        >
+          Show
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div data-tour="quick-add-bar" className="w-full">
       <div
-        className={`rounded-xl bg-[#0D0D10] p-3.5 sm:p-4 transition-colors duration-150 shadow-[0_8px_28px_-8px_rgba(0,0,0,0.65)] border ${
+        className={`rounded-xl bg-[#0D0D10] p-3 sm:p-4 transition-colors duration-150 shadow-[0_8px_28px_-8px_rgba(0,0,0,0.65)] border ${
           isListening
             ? 'border-[#10B981]/60 ring-2 ring-[#10B981]/20'
             : 'border-white/[0.09] hover:border-white/[0.15]'
         }`}
       >
         {/* Main Input Row */}
-        <div className="flex items-center gap-2">
-          <div className="flex flex-1 min-w-0 items-center gap-2 h-11 rounded-xl bg-[#141418] border border-white/[0.09] focus-within:border-[#10B981]/60 focus-within:ring-2 focus-within:ring-[#10B981]/15 px-3 transition-colors">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex flex-1 min-w-0 items-center gap-2 h-10 sm:h-11 rounded-xl bg-[#141418] border border-white/[0.09] focus-within:border-[#10B981]/60 focus-within:ring-2 focus-within:ring-[#10B981]/15 px-2.5 sm:px-3 transition-colors">
             <Zap className="w-4 h-4 text-[#10B981] shrink-0" />
             <input
               type="text"
@@ -607,7 +655,7 @@ export default function SmartQuickAddBar({
               onClick={toggleListening}
               title={isListening ? 'Listening... click to stop' : 'Voice Dictate Expense'}
               aria-label={isListening ? 'Stop voice dictation' : 'Start voice dictation'}
-              className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+              className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
                 isListening
                   ? 'bg-[#FB7185]/15 text-[#FB7185]'
                   : 'text-[#71717A] hover:text-[#F5F5F7] hover:bg-white/[0.06]'
@@ -624,11 +672,23 @@ export default function SmartQuickAddBar({
             disabled={!parsed.isValid || submitting}
             loading={submitting}
             onClick={() => void handleInstantSubmit()}
-            className="h-11 rounded-xl px-3.5 sm:px-4 shrink-0"
+            className="h-10 sm:h-11 rounded-xl px-3 sm:px-4 shrink-0"
           >
             {!submitting ? <Send className="w-4 h-4" /> : null}
             <span className="hidden sm:inline">Quick Log</span>
           </Button>
+
+          {dismissible ? (
+            <button
+              type="button"
+              onClick={() => toggleCollapsed(true)}
+              title="Hide Quick Add"
+              aria-label="Hide Quick Add bar"
+              className="h-10 w-8 sm:h-11 sm:w-9 rounded-xl border border-white/[0.08] bg-[#141418] text-[#71717A] hover:text-[#F5F5F7] hover:bg-white/[0.06] inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          ) : null}
         </div>
 
         {/* Live Parsed Preview & Fast Overrides */}
@@ -727,7 +787,7 @@ export default function SmartQuickAddBar({
                 </button>
 
                 {groupMenuOpen ? (
-                  <div className="absolute left-0 top-full mt-1.5 z-40 w-56 max-h-64 overflow-y-auto rounded-xl bg-[#101014] border border-white/[0.12] p-1 shadow-[0_18px_40px_-8px_rgba(0,0,0,0.88)]">
+                  <div className="absolute right-0 sm:left-0 top-full mt-1.5 z-40 w-56 max-w-[calc(100vw-32px)] max-h-64 overflow-y-auto rounded-xl bg-[#101014] border border-white/[0.12] p-1 shadow-[0_18px_40px_-8px_rgba(0,0,0,0.88)]">
                     <button
                       type="button"
                       onClick={() => {
@@ -787,11 +847,11 @@ export default function SmartQuickAddBar({
             </button>
           </div>
         ) : (
-          /* Quick Presets & Syntax Hint */
-          <div className="mt-2.5 flex items-center gap-1.5 flex-wrap">
-            <span className="inline-flex items-center gap-1 rounded-lg bg-[#141418] border border-dashed border-white/[0.12] px-2 py-1 text-[11px] font-medium text-[#71717A]">
+          /* Quick Presets & Syntax Hint — single compact strip on mobile so primary balances sit higher */
+          <div className="mt-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap sm:overflow-visible">
+            <span className="inline-flex items-center gap-1 rounded-lg bg-[#141418] border border-dashed border-white/[0.12] px-2 py-1 text-[11px] font-medium text-[#71717A] whitespace-nowrap shrink-0">
               <Lightbulb className="w-3 h-3 text-[#FBBF24]" />
-              <span>item amount [group]</span>
+              <span>item ₹ [group]</span>
             </span>
 
             <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-medium text-[#71717A] ml-1">
@@ -799,12 +859,12 @@ export default function SmartQuickAddBar({
               <span>Presets:</span>
             </span>
 
-            {FREQUENT_TEMPLATES.map((tpl) => (
+            {FREQUENT_TEMPLATES.map((tpl, idx) => (
               <button
                 key={tpl.label}
                 type="button"
                 onClick={() => setInput(tpl.text)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.08] hover:border-white/[0.16] px-2.5 py-1 text-[11px] font-medium text-[#E4E4E7] transition-colors cursor-pointer"
+                className={`${idx >= 2 ? 'hidden sm:inline-flex' : 'inline-flex'} items-center gap-1.5 rounded-lg bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.08] hover:border-white/[0.16] px-2.5 py-1 text-[11px] font-medium text-[#E4E4E7] transition-colors cursor-pointer whitespace-nowrap shrink-0`}
               >
                 <CategoryIconView category={tpl.category} size={12} />
                 <span>{tpl.label}</span>

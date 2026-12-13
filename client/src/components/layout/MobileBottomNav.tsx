@@ -7,11 +7,15 @@ import { LayoutGrid, Users, Plus, Wallet, MoreHorizontal } from 'lucide-react';
 import { haptic } from '@/components/feedback/haptic';
 import AddExpenseSheet from '@/components/expense/AddExpenseSheet';
 import MoreSheet from '@/components/layout/MoreSheet';
+import { useAuth } from '@/providers/AuthProvider';
+import { prefetchRouteData } from '@/providers/QueryProvider';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 
 export default function MobileBottomNav() {
   const pathname = usePathname();
+  const { user, profile } = useAuth();
+  const userKey = profile?.id || user?.id || null;
   const [addSheetOpen, setAddSheetOpen] = useState(false);
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
 
@@ -30,6 +34,9 @@ export default function MobileBottomNav() {
         <div className="flex items-center justify-around h-14 px-2 max-w-[460px] mx-auto">
           <Link
             href={routes.dashboard}
+            scroll={false}
+            onTouchStart={() => prefetchRouteData(routes.dashboard, userKey)}
+            onFocus={() => prefetchRouteData(routes.dashboard, userKey)}
             onClick={() => haptic('tick')}
             className={cn(
               'relative flex flex-col items-center justify-center min-w-[56px] h-11 rounded-xl transition-colors',
@@ -45,6 +52,9 @@ export default function MobileBottomNav() {
 
           <Link
             href={routes.groups}
+            scroll={false}
+            onTouchStart={() => prefetchRouteData(routes.groups, userKey)}
+            onFocus={() => prefetchRouteData(routes.groups, userKey)}
             onClick={() => haptic('tick')}
             className={cn(
               'relative flex flex-col items-center justify-center min-w-[56px] h-11 rounded-xl transition-colors',
@@ -75,6 +85,9 @@ export default function MobileBottomNav() {
 
           <Link
             href={routes.spending}
+            scroll={false}
+            onTouchStart={() => prefetchRouteData(routes.spending, userKey)}
+            onFocus={() => prefetchRouteData(routes.spending, userKey)}
             onClick={() => haptic('tick')}
             className={cn(
               'relative flex flex-col items-center justify-center min-w-[56px] h-11 rounded-xl transition-colors',

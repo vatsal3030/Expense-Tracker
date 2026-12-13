@@ -5,13 +5,13 @@ import Link from 'next/link';
 import { Lock } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import UserAvatar from '@/components/common/UserAvatar';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import {
   GROUP_TYPE_CONFIG,
   type GroupRecord,
   formatGroupMoney,
-  getMemberInitials,
   cleanMemberName,
 } from './groupTypes';
 
@@ -98,14 +98,18 @@ export function GroupCard({ group }: GroupCardProps) {
               <div className="flex items-center -space-x-1.5 shrink-0">
                 {visibleMembers.map((member, index) => {
                   const rawName = member.user?.name;
-                  const initials = getMemberInitials(rawName);
                   return (
                     <span
                       key={member.userId || member.user?.id || index}
                       title={cleanMemberName(rawName)}
-                      className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#1B1B21] border border-[#0D0D10] ring-1 ring-white/[0.12] text-[10px] font-semibold text-[#F5F5F7]"
+                      className="inline-flex rounded-full ring-1 ring-[#0D0D10]"
                     >
-                      {initials}
+                      <UserAvatar
+                        name={rawName}
+                        avatarUrl={member.user?.avatarUrl}
+                        size="xs"
+                        className="h-6 w-6 text-[10px]"
+                      />
                     </span>
                   );
                 })}

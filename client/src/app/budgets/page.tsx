@@ -31,6 +31,13 @@ import { useAuth } from '@/providers/AuthProvider';
 import { invalidateAppQueries } from '@/providers/QueryProvider';
 import { budgetApi } from '@/lib/api';
 import { triggerDataRefresh, useDataRefresh } from '@/lib/events';
+import {
+  buildDraftKey,
+  clearScopedDraft,
+  readScopedDraft,
+  useDebouncedScopedDraft,
+  useUnsavedChangesWarning,
+} from '@/lib/useFormDraft';
 import { cn, formatINR } from '@/lib/utils';
 
 type BudgetPeriod = 'WEEKLY' | 'MONTHLY' | 'QUARTERLY' | 'YEARLY';
@@ -173,6 +180,16 @@ export default function BudgetsPage() {
   const [formAlertAt, setFormAlertAt] = useState<string>('80');
   const [formError, setFormError] = useState<string>('');
 
+  const draftKey = useMemo(() => buildDraftKey('budget_new', userKey), [userKey]);
+  const isCreateDirty = sheetMode === 'create' && formAmount.trim().length > 0;
+  useDebouncedScopedDraft({
+    storageKey: draftKey,
+    userKey,
+    data: { formCategory, formAmount, formPeriod, formAlertAt },
+    enabled: isCreateDirty,
+  });
+  useUnsavedChangesWarning(sheetMode !== null && formAmount.trim().length > 0);
+
   const budgetsQuery = useQuery<BudgetRecord[]>({
     queryKey: ['budgets', 'list', userKey],
     enabled: Boolean(userKey),
@@ -210,14 +227,50 @@ export default function BudgetsPage() {
       amount: number;
       period: BudgetPeriod;
       alertAt: number;
-    }) => budgetApi.create(payload),
-    onSuccess: async () => {
+      tempId: string;
+    }) =>
+      budgetApi.create({
+        category: payload.category,
+        amount: payload.amount,
+        period: payload.period,
+        alertAt: payload.alertAt,
+      }),
+    onMutate: async (payload) => {
+      await queryClient.cancelQueries({ queryKey: ['budgets', 'list', userKey] });
+      const previous = queryClient.getQueryData<BudgetRecord[]>(['budgets', 'list', userKey]);
+      const optimisticBudget: BudgetRecord = {
+        id: payload.tempId,
+        category: payload.category,
+        amount: payload.amount,
+        period: payload.period,
+        alertAt: payload.alertAt,
+        spent: 0,
+        remaining: payload.amount,
+        percentage: 0,
+      };
+      queryClient.setQueryData<BudgetRecord[]>(['budgets', 'list', userKey], (old = []) => [
+        optimisticBudget,
+        ...old,
+      ]);
       setSheetMode(null);
       resetForm();
-      await syncAfterMutation();
-      showToast('Budget cap created.', 'success');
+      clearScopedDraft(draftKey);
+      return { previous, tempId: payload.tempId };
     },
-    onError: (err: unknown) => {
+    onSuccess: (res, _vars, context) => {
+      const created = res.data?.data as BudgetRecord | undefined;
+      if (created?.id) {
+        queryClient.setQueryData<BudgetRecord[]>(['budgets', 'list', userKey], (old = []) =>
+          old.map((b) => (b.id === context?.tempId ? created : b)),
+        );
+      }
+      showToast('Budget cap created.', 'success');
+      void syncAfterMutation();
+    },
+    onError: (err: unknown, _vars, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(['budgets', 'list', userKey], context.previous);
+      }
       const msg =
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
         'Failed to create budget.';
@@ -238,14 +291,37 @@ export default function BudgetsPage() {
         period: payload.period,
         alertAt: payload.alertAt,
       }),
-    onSuccess: async () => {
+    onMutate: async (payload) => {
+      await queryClient.cancelQueries({ queryKey: ['budgets', 'list', userKey] });
+      const previous = queryClient.getQueryData<BudgetRecord[]>(['budgets', 'list', userKey]);
+      queryClient.setQueryData<BudgetRecord[]>(['budgets', 'list', userKey], (old = []) =>
+        old.map((b) => {
+          if (b.id !== payload.id) return b;
+          const spent = Number(b.spent || 0);
+          const pct = payload.amount > 0 ? Math.round((spent / payload.amount) * 100) : 0;
+          return {
+            ...b,
+            amount: payload.amount,
+            period: payload.period,
+            alertAt: payload.alertAt,
+            remaining: Math.max(0, payload.amount - spent),
+            percentage: pct,
+          };
+        }),
+      );
       setSheetMode(null);
       setEditingBudget(null);
       resetForm();
-      await syncAfterMutation();
-      showToast('Budget updated.', 'success');
+      return { previous };
     },
-    onError: (err: unknown) => {
+    onSuccess: () => {
+      showToast('Budget updated.', 'success');
+      void syncAfterMutation();
+    },
+    onError: (err: unknown, _vars, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(['budgets', 'list', userKey], context.previous);
+      }
       const msg =
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
         'Failed to update budget.';
@@ -256,12 +332,23 @@ export default function BudgetsPage() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => budgetApi.delete(id),
-    onSuccess: async () => {
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: ['budgets', 'list', userKey] });
+      const previous = queryClient.getQueryData<BudgetRecord[]>(['budgets', 'list', userKey]);
+      queryClient.setQueryData<BudgetRecord[]>(['budgets', 'list', userKey], (old = []) =>
+        old.filter((b) => b.id !== id),
+      );
       setDeleteTarget(null);
-      await syncAfterMutation();
-      showToast('Budget deleted.', 'info');
+      return { previous };
     },
-    onError: (err: unknown) => {
+    onSuccess: () => {
+      showToast('Budget deleted.', 'info');
+      void syncAfterMutation();
+    },
+    onError: (err: unknown, _id, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(['budgets', 'list', userKey], context.previous);
+      }
       const msg =
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
         'Failed to delete budget.';
@@ -280,6 +367,18 @@ export default function BudgetsPage() {
   const openCreateSheet = () => {
     setEditingBudget(null);
     resetForm();
+    const restored = readScopedDraft<{
+      formCategory?: string;
+      formAmount?: string;
+      formPeriod?: BudgetPeriod;
+      formAlertAt?: string;
+    }>(draftKey, userKey);
+    if (restored?.data) {
+      if (restored.data.formCategory) setFormCategory(restored.data.formCategory);
+      if (restored.data.formAmount) setFormAmount(restored.data.formAmount);
+      if (restored.data.formPeriod) setFormPeriod(restored.data.formPeriod);
+      if (restored.data.formAlertAt) setFormAlertAt(restored.data.formAlertAt);
+    }
     setSheetMode('create');
   };
 
@@ -295,6 +394,7 @@ export default function BudgetsPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isMutating) return;
     const parsedAmount = parseFloat(formAmount);
     if (Number.isNaN(parsedAmount) || parsedAmount < 1) {
       setFormError('Budget amount must be at least ₹1.');
@@ -324,6 +424,7 @@ export default function BudgetsPage() {
         amount: parsedAmount,
         period: formPeriod,
         alertAt: parsedAlert,
+        tempId: `temp-${Date.now()}`,
       });
     }
   };
@@ -722,6 +823,7 @@ export default function BudgetsPage() {
                 size="md"
                 disabled={isMutating}
                 onClick={() => {
+                  clearScopedDraft(draftKey);
                   setSheetMode(null);
                   setEditingBudget(null);
                   setFormError('');

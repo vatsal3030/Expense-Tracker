@@ -92,6 +92,7 @@ export function ProfileSettingsTab({
 
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (verifyingOtp) return;
     if (enteredOtp.trim() !== generatedOtp.trim()) {
       setOtpError('Invalid 6-digit code. Enter the code displayed above.');
       return;
@@ -107,8 +108,8 @@ export function ProfileSettingsTab({
       }
       onPhoneVerified();
       setOtpSheetOpen(false);
-      await refreshProfile();
-      await invalidateAppQueries([['dashboard']]);
+      void refreshProfile();
+      void invalidateAppQueries([['dashboard']]);
       showToast('Phone number verified and linked to your profile.', 'success');
     } catch (err: unknown) {
       const msg =

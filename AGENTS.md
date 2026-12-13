@@ -23,21 +23,23 @@ Owino solves the multi-party group expense problem. When roommates, travel group
 ```text
 e:\Expense_tracker/
 ├── AGENTS.md                          # Master project rules and agent guidelines
+├── README.md                          # Monorepo overview & quickstart
+├── docs/                              # Single canonical documentation hub (architecture, design system, landing, deployment)
 ├── package.json                       # Monorepo root scripts (dev, build, lint, db:*)
 ├── docker-compose.yml                 # Local development Docker setup (Monolith :5000 + Client :3000)
 ├── docker-compose.prod.yml            # Production setup (NGINX + Redis + 4 Microservices + Client)
-├── client/                            # Next.js 16 App Router frontend
+├── client/                            # Next.js 16.5 App Router frontend
 │   ├── src/
 │   │   ├── app/                       # App Router pages (landing, dashboard, expenses, groups, settlements, docs, etc.)
-│   │   ├── components/                # UI primitives, 3D landing showcase, onboarding survey & tour, sheets
-│   │   ├── lib/                       # api.ts (Axios), supabase.ts, exportLedger.ts, normalizers.ts, utils.ts
+│   │   ├── components/                # UI primitives, PersistentAppShell, OwinoChart (Chart.js), loaders, onboarding tour, sheets
+│   │   ├── lib/                       # api.ts (Axios), supabase.ts, exportLedger.ts, normalizers.ts, cartoonAvatars.ts, useFormDraft.ts
 │   │   ├── providers/                 # AuthProvider, QueryProvider (SWR cache), OnboardingProvider, ThemeProvider
 │   │   └── styles/                    # tokens.css & calibrated Obsidian geometry tokens
-│   └── package.json                   # Client dependencies (React 19, Tailwind v4, Recharts, Three.js, Lucide)
+│   └── package.json                   # Client dependencies (React 19, Tailwind v4, Chart.js, GSAP, Lucide)
 ├── server/                            # Node.js + Express + TypeScript backend
 │   ├── src/
 │   │   ├── index.ts                   # Monolithic Express entry point (:5000)
-│   │   ├── lib/                       # prisma.ts, cache.ts (L1/L2), jwtVerify.ts, httpCache.ts, exportFormatters.ts, socket.ts
+│   │   ├── lib/                       # prisma.ts, redis.ts (Upstash), cache.ts (L1/L2), jwtVerify.ts, httpCache.ts, exportFormatters.ts, socket.ts
 │   │   ├── middleware/                # auth.ts (local jose JWKS/HS256 + L1 cache), validate.ts (Zod), errorHandler.ts
 │   │   ├── routes/                    # Express route modules (incl. /api/users/onboarding & /api/users/consent)
 │   │   └── services/                  # 4 decoupled microservices for production
@@ -110,7 +112,7 @@ Owino operates in two runtime paradigms. Any backend change MUST be compatible w
 
 ## 6. Frontend Conventions & Obsidian FinTech Design System
 
-- **Stack:** Next.js 16 (App Router) + React 19 + TypeScript + Tailwind CSS v4 + offline-proof self-hosted `next/font/local` (`@fontsource-variable/inter`, `@fontsource-variable/plus-jakarta-sans`, `@fontsource-variable/jetbrains-mono`) + Three.js (`OwinoWebGLShowcase`) + Recharts.
+- **Stack:** Next.js `16.5.1` (App Router) + React 19 + TypeScript + Tailwind CSS v4 + offline-proof self-hosted `next/font/local` (`@fontsource-variable/*`) + Chart.js (`OwinoChart`) + GSAP (`docs/landing.md`). See `docs/ARCHITECTURE.md` and `docs/DESIGN_SYSTEM.md`.
 - **Client Components:** Default to React Server Components; use `'use client'` only for interactive state, browser hooks, or event listeners.
 - **Calibrated Visual Geometry & Colors:**
   - Obsidian neutral dark canvas `#060608`, elevated card surface `#0D0D10`, nested control `#141418`, neutral white-alpha hairline borders (`rgba(255,255,255,0.09)` — zero blue tints).

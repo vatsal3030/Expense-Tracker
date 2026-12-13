@@ -4,7 +4,8 @@ import { validate } from '../middleware/validate';
 import { z } from 'zod';
 import prisma from '../lib/prisma';
 import bcrypt from 'bcryptjs';
-import appCache from '../lib/cache';
+import appCache, { bumpUserVersionAsync, getGroupVersionAsync, getUserVersionAsync } from '../lib/cache';
+import { checkAndSetVersionETag } from '../lib/httpCache';
 import { parseGroupMeta } from '../lib/groupMeta';
 
 export { parseGroupMeta };
@@ -245,13 +246,7 @@ groupRouter.post(
         },
       });
 
-      // Invalidate relevant user caches
-      appCache.invalidatePrefix(`groups:list:${req.user!.id}`);
-      appCache.invalidatePrefix(`dashboard:${req.user!.id}`);
-      for (const mId of memberIds || []) {
-        appCache.invalidatePrefix(`groups:list:${mId}`);
-        appCache.invalidatePrefix(`dashboard:${mId}`);
-      }
+      await bumpUserVersionAsync([req.user!.id, ...(memberIds || [])]);
 
       const meta = parseGroupMeta(group.description);
       res.status(201).json({
@@ -277,7 +272,9 @@ const inFlightGroups = new Map<string, Promise<any>>();
 groupRouter.get('/', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user!.id;
-    const cacheKey = `groups:list:${userId}`;
+    if (await checkAndSetVersionETag(req, res, userId, 'groups-list')) return;
+    const ver = await getUserVersionAsync(userId);
+    const cacheKey = `groups:list:${userId}:v${ver}`;
     const cached = appCache.getSync(cacheKey) || (await appCache.get(cacheKey));
     if (cached) {
       res.json({ success: true, data: cached });
@@ -493,8 +490,9 @@ groupRouter.get('/:id', async (req: AuthenticatedRequest, res: Response): Promis
     const limit = isAll ? 5000 : Math.min(250, Math.max(1, parseInt(limitQuery) || 50));
     const skip = isAll ? 0 : (page - 1) * limit;
 
-    const cacheKey = `group:${id}:${req.user!.id}:p${page}:l${limitQuery || 50}`;
-    const cached = await appCache.get(cacheKey);
+    const gVer = await getGroupVersionAsync(id);
+    const cacheKey = `group:${id}:${req.user!.id}:p${page}:l${limitQuery || 50}:gv${gVer}`;
+    const cached = appCache.getSync(cacheKey) || (await appCache.get(cacheKey));
     if (cached) {
       res.json({ success: true, data: cached });
       return;
@@ -662,9 +660,10 @@ groupRouter.put(
         },
       });
 
-      appCache.invalidatePrefix(`groups:list`);
-      appCache.invalidatePrefix(`group:${id}`);
-      appCache.invalidatePrefix(`dashboard`);
+      await bumpUserVersionAsync(
+        updated.members ? updated.members.map((m: any) => m.userId) : [req.user!.id],
+        id
+      );
 
       const meta = parseGroupMeta(updated.description);
       res.json({
@@ -717,8 +716,7 @@ groupRouter.delete('/:id', async (req: AuthenticatedRequest, res: Response): Pro
       },
     });
 
-    appCache.invalidatePrefix(`groups:list`);
-    appCache.invalidatePrefix(`dashboard`);
+    await bumpUserVersionAsync([req.user!.id], id);
 
     res.json({ success: true, message: 'Group deleted successfully.' });
   } catch (error: any) {
@@ -779,9 +777,7 @@ groupRouter.post('/:id/leave', async (req: AuthenticatedRequest, res: Response):
       },
     });
 
-    appCache.invalidatePrefix(`groups:list`);
-    appCache.invalidatePrefix(`group:${id}`);
-    appCache.invalidatePrefix(`dashboard`);
+    await bumpUserVersionAsync([req.user!.id], id);
 
     res.json({ success: true, message: 'You have left the group successfully.' });
   } catch (error: any) {
@@ -1003,8 +999,7 @@ groupRouter.post(
       },
     });
 
-    appCache.invalidatePrefix(`groups:list:${userId}`);
-    appCache.invalidatePrefix(`dashboard:${userId}`);
+    await bumpUserVersionAsync([userId], id);
 
     res.json({
       success: true,
@@ -1131,9 +1126,7 @@ groupRouter.post(
         },
       }).catch(() => {});
 
-      appCache.invalidatePrefix(`group:${id}`);
-      appCache.invalidatePrefix(`groups:list:${targetUserId}`);
-      appCache.invalidatePrefix(`groups:list:${req.user!.id}`);
+      await bumpUserVersionAsync([req.user!.id, targetUserId], id);
 
       res.status(201).json({ success: true, data: member });
     } catch (error: any) {
@@ -1173,9 +1166,7 @@ groupRouter.delete('/:id/members/:userId', async (req: AuthenticatedRequest, res
       },
     });
 
-    appCache.invalidatePrefix(`groups:list:${userId}`);
-    appCache.invalidatePrefix(`dashboard:${userId}`);
-    appCache.invalidatePrefix(`group:${id}`);
+    await bumpUserVersionAsync([req.user!.id, userId], id);
 
     res.json({ success: true, message: 'Member removed successfully.' });
   } catch (error: any) {
@@ -1256,7 +1247,7 @@ groupRouter.patch(
         },
       });
 
-      appCache.invalidatePrefix(`group:${id}`);
+      await bumpUserVersionAsync([req.user!.id, targetMembership.userId], id);
       res.json({ success: true, data: updated });
     } catch (error: any) {
       console.error('Update member role error:', error);
@@ -1269,8 +1260,9 @@ groupRouter.patch(
 groupRouter.get('/:id/balances', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const id = req.params.id as string;
-    const cacheKey = `group:${id}:balances`;
-    const cached = await appCache.get(cacheKey);
+    const gVer = await getGroupVersionAsync(id);
+    const cacheKey = `group:${id}:balances:gv${gVer}`;
+    const cached = appCache.getSync(cacheKey) || (await appCache.get(cacheKey));
     if (cached) {
       res.json({ success: true, data: cached });
       return;

@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
-import { getApiBaseUrl } from '@/lib/api';
+import { clearApiEtagCache, getApiBaseUrl, setApiActiveUserId } from '@/lib/api';
 import { clearAllUserCaches } from '@/lib/normalizers';
 import { getQueryClient, hydrateQueryCacheForUser } from '@/providers/QueryProvider';
 
@@ -17,6 +17,7 @@ interface UserProfile {
   defaultCurrency: string;
   timezone: string;
   isAdmin?: boolean;
+  preferences?: Record<string, unknown> | null;
 }
 
 interface AuthContextType {
@@ -30,6 +31,7 @@ interface AuthContextType {
   signInWithGithub: (redirectPath?: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
+  updateProfileOptimistic: (patch: Partial<UserProfile>) => UserProfile | null;
   resetPasswordForEmail: (email: string) => Promise<{ error: string | null }>;
   updatePassword: (password: string) => Promise<{ error: string | null }>;
 }
@@ -98,6 +100,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const data = await res.json();
         if (data.success) {
           setProfile(data.data);
+          if (data.data?.id) {
+            setApiActiveUserId(String(data.data.id));
+          }
           try {
             localStorage.setItem('fairshare_user_profile', JSON.stringify(data.data));
             if (data.data?.id) {
@@ -166,6 +171,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (event === 'SIGNED_OUT' || !nextUserId) {
           syncAuthCookie(null);
           clearAllUserCaches();
+          clearApiEtagCache();
+          setApiActiveUserId(null);
           getQueryClient()?.clear();
           userRef.current = null;
           sessionRef.current = null;
@@ -372,6 +379,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOut = async () => {
     syncAuthCookie(null);
     clearAllUserCaches();
+    clearAllUserCaches();
+    clearApiEtagCache();
+    setApiActiveUserId(null);
     try {
       localStorage.removeItem('fairshare_user_profile');
       localStorage.removeItem('owino_active_uid');
@@ -385,9 +395,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshProfile = async () => {
     if (session?.access_token) {
+      clearApiEtagCache();
       await fetchProfile(session.access_token);
     }
   };
+
+  const updateProfileOptimistic = useCallback((patch: Partial<UserProfile>): UserProfile | null => {
+    let previous: UserProfile | null = null;
+    setProfile((curr) => {
+      previous = curr;
+      const next: UserProfile = {
+        id: curr?.id || userRef.current?.id || '',
+        email: curr?.email || userRef.current?.email || '',
+        name: curr?.name || 'User',
+        username: curr?.username ?? null,
+        avatarUrl: curr?.avatarUrl ?? null,
+        phone: curr?.phone ?? null,
+        defaultCurrency: curr?.defaultCurrency || 'INR',
+        timezone: curr?.timezone || 'Asia/Kolkata',
+        isAdmin: curr?.isAdmin,
+        preferences: curr?.preferences ?? null,
+        ...patch,
+      };
+      try {
+        localStorage.setItem('fairshare_user_profile', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+    return previous;
+  }, []);
 
   return (
     <AuthContext.Provider
@@ -402,6 +438,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signInWithGithub,
         signOut,
         refreshProfile,
+        updateProfileOptimistic,
         resetPasswordForEmail,
         updatePassword,
       }}

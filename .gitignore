@@ -72,3 +72,4 @@ client/public/workbox-*.js.map
 # Test outputs
 **/playwright-report/
 **/test-results/
+.playwright-mcp/

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Check,
   Copy,
@@ -17,6 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import Sheet from '@/components/ui/Sheet';
+import UserAvatar from '@/components/common/UserAvatar';
 import { showToast } from '@/components/feedback/Toast';
 import { groupApi } from '@/lib/api';
 import { triggerDataRefresh } from '@/lib/events';
@@ -24,7 +26,6 @@ import { invalidateAppQueries } from '@/providers/QueryProvider';
 import {
   cleanMemberName,
   getInviteUrl,
-  getMemberInitials,
   isCurrentUserTarget,
   isSyntheticUser,
   type GroupMemberRecord,
@@ -54,6 +55,7 @@ export function GroupMembersTab({
   onCloseAddSheet,
   onRefreshGroup,
 }: GroupMembersTabProps) {
+  const queryClient = useQueryClient();
   const [copied, setCopied] = useState(false);
   const [contactInput, setContactInput] = useState('');
   const [addingMember, setAddingMember] = useState(false);
@@ -83,6 +85,7 @@ export function GroupMembersTab({
 
   const handleAddMember = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (addingMember) return;
     const contact = contactInput.trim();
     if (!contact) return;
 
@@ -97,7 +100,7 @@ export function GroupMembersTab({
       setContactInput('');
       onCloseAddSheet();
       triggerDataRefresh({ type: 'group' });
-      await invalidateAppQueries([['group', group.id], ['groups']]);
+      void invalidateAppQueries([['group', group.id], ['groups']]);
       onRefreshGroup();
     } catch (err: unknown) {
       const msg =
@@ -111,11 +114,22 @@ export function GroupMembersTab({
 
   const handleToggleRole = async (member: GroupMemberRecord) => {
     const targetId = member.userId || member.user?.id || member.id;
-    if (!targetId) return;
+    if (!targetId || memberActionBusyId === targetId) return;
     const nextRole = member.role === 'ADMIN' ? 'MEMBER' : 'ADMIN';
     const displayName = cleanMemberName(member.user?.name);
+    const prevGroup = queryClient.getQueryData<GroupRecord>(['group', group.id]);
 
     setMemberActionBusyId(targetId);
+    queryClient.setQueryData<GroupRecord>(['group', group.id], (old) => {
+      if (!old) return old;
+      return {
+        ...old,
+        members: (old.members ?? []).map((m) =>
+          (m.userId || m.user?.id || m.id) === targetId ? { ...m, role: nextRole } : m,
+        ),
+      };
+    });
+
     try {
       await groupApi.updateMemberRole(group.id, targetId, nextRole);
       showToast(
@@ -125,9 +139,12 @@ export function GroupMembersTab({
         'success',
       );
       triggerDataRefresh({ type: 'group' });
-      await invalidateAppQueries([['group', group.id], ['groups']]);
+      void invalidateAppQueries([['group', group.id], ['groups']]);
       onRefreshGroup();
     } catch (err: unknown) {
+      if (prevGroup !== undefined) {
+        queryClient.setQueryData(['group', group.id], prevGroup);
+      }
       const msg =
         (err as { response?: { data?: { error?: string } } })?.response?.data
           ?.error || 'Could not update member role.';
@@ -138,25 +155,39 @@ export function GroupMembersTab({
   };
 
   const handleConfirmRemove = async () => {
-    if (!removeTarget) return;
+    if (!removeTarget || removing) return;
     const targetId =
       removeTarget.userId || removeTarget.user?.id || removeTarget.id;
     if (!targetId) return;
     const displayName = cleanMemberName(removeTarget.user?.name);
+    const prevGroup = queryClient.getQueryData<GroupRecord>(['group', group.id]);
 
     setRemoving(true);
+    queryClient.setQueryData<GroupRecord>(['group', group.id], (old) => {
+      if (!old) return old;
+      return {
+        ...old,
+        members: (old.members ?? []).filter(
+          (m) => (m.userId || m.user?.id || m.id) !== targetId,
+        ),
+      };
+    });
+    setRemoveTarget(null);
+
     try {
       await groupApi.removeMember(group.id, targetId);
       showToast(`Removed ${displayName}`, 'info');
-      setRemoveTarget(null);
       triggerDataRefresh({ type: 'group' });
-      await invalidateAppQueries([
+      void invalidateAppQueries([
         ['group', group.id],
         ['group-balances', group.id],
         ['groups'],
       ]);
       onRefreshGroup();
     } catch (err: unknown) {
+      if (prevGroup !== undefined) {
+        queryClient.setQueryData(['group', group.id], prevGroup);
+      }
       const msg =
         (err as { response?: { data?: { error?: string } } })?.response?.data
           ?.error || 'Could not remove member.';
@@ -216,9 +247,11 @@ export function GroupMembersTab({
                     className="flex items-center justify-between gap-3 px-4 py-3.5"
                   >
                     <div className="flex items-center gap-3 min-w-0 flex-1">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1B1B21] border border-white/[0.12] text-xs font-semibold text-[#F5F5F7]">
-                        {getMemberInitials(member.user?.name)}
-                      </span>
+                      <UserAvatar
+                        name={member.user?.name}
+                        avatarUrl={member.user?.avatarUrl}
+                        size="md"
+                      />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                           <span className="text-sm font-medium text-[#F5F5F7] truncate">

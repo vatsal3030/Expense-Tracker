@@ -37,13 +37,13 @@ import {
 } from '@/components/settings/AvatarMonogramPicker';
 import {
   PREFERENCES_STORAGE_KEY,
-  isValidHttpUrl,
+  isValidAvatarValue,
   loadStoredPreferences,
   sanitizeAvatarUrl,
   type DefaultSplitType,
   type MonogramSwatchId,
 } from '@/components/settings/settingsTypes';
-import { financeApi, userApi } from '@/lib/api';
+import { budgetApi, financeApi, userApi } from '@/lib/api';
 import { triggerDataRefresh } from '@/lib/events';
 import { routes } from '@/lib/routes';
 import { cn, formatINR } from '@/lib/utils';
@@ -99,7 +99,7 @@ const STEPS = [
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { user, profile, loading: authLoading, refreshProfile } = useAuth();
+  const { user, profile, loading: authLoading, refreshProfile, updateProfileOptimistic } = useAuth();
   const { startTour } = useOnboarding();
 
   const [currentStep, setCurrentStep] = useState(0);
@@ -148,7 +148,35 @@ export default function OnboardingPage() {
       defaultSplit: stored.defaultSplitType || prev.defaultSplit,
       enableGreedyDAG: stored.autoSimplifyDebts ?? prev.enableGreedyDAG,
     }));
-  }, []);
+
+    if (!user?.id) return;
+    let active = true;
+    void Promise.allSettled([userApi.getOnboarding(), financeApi.getProfile()]).then(
+      ([onbRes, finRes]) => {
+        if (!active) return;
+        const survey =
+          onbRes.status === 'fulfilled' ? onbRes.value?.data?.data?.survey : null;
+        const finProfile =
+          finRes.status === 'fulfilled' ? finRes.value?.data?.data?.profile : null;
+
+        setFormData((prev) => ({
+          ...prev,
+          upiId: survey?.upiVpa || prev.upiId,
+          defaultSplit:
+            (survey?.preferredSplitType as DefaultSplitType | undefined) || prev.defaultSplit,
+          monthlyBudgetCap: Number(survey?.monthlyBudgetTarget) || prev.monthlyBudgetCap,
+          monthlyIncome: Number(finProfile?.monthlyIncome) || prev.monthlyIncome,
+          budgetTone:
+            (finProfile?.budgetTone as 'GENTLE' | 'STRAIGHT' | 'ROAST' | undefined) ||
+            (survey?.budgetTone as 'GENTLE' | 'STRAIGHT' | 'ROAST' | undefined) ||
+            prev.budgetTone,
+        }));
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
 
   useEffect(() => {
     if (user || profile) {
@@ -211,12 +239,55 @@ export default function OnboardingPage() {
     return () => clearTimeout(timer);
   }, [formData.username, profile?.username]);
 
+  const handleSkipInitialOnboarding = async () => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      await userApi.saveOnboarding({ completed: true, skipped: true });
+      if (user?.id) {
+        try {
+          localStorage.setItem(`owino_onboarding_done_${user.id}`, '1');
+        } catch {}
+      }
+      showToast('Initial setup skipped — starting interactive tour.', 'info');
+      router.push(routes.dashboard);
+      setTimeout(() => startTour(0, false), 350);
+    } catch {
+      router.push(routes.dashboard);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleComplete = async () => {
+    if (saving) return;
     setSaving(true);
     try {
       const cleanAvatar = sanitizeAvatarUrl(formData.avatarUrl);
       const validAvatarUrl =
-        cleanAvatar && isValidHttpUrl(cleanAvatar) ? cleanAvatar : null;
+        cleanAvatar && isValidAvatarValue(cleanAvatar) ? cleanAvatar : null;
+
+      const nextPrefs = {
+        ...loadStoredPreferences(),
+        upiId: formData.upiId.trim(),
+        defaultSplitType: formData.defaultSplit,
+        autoSimplifyDebts: formData.enableGreedyDAG,
+        avatarSwatch,
+        budgetAlertThreshold: String(
+          [50, 75, 80, 90, 100].includes(formData.budgetThreshold)
+            ? formData.budgetThreshold
+            : 80,
+        ),
+      };
+
+      updateProfileOptimistic({
+        name: formData.name.trim() || profile?.name || 'Member',
+        username: formData.username.trim().toLowerCase() || profile?.username || null,
+        avatarUrl: validAvatarUrl,
+        phone: formData.phone.trim() || null,
+        defaultCurrency: formData.currency,
+        preferences: nextPrefs as unknown as Record<string, unknown>,
+      });
 
       await userApi.updateProfile({
         name: formData.name.trim() || undefined,
@@ -224,33 +295,39 @@ export default function OnboardingPage() {
         avatarUrl: validAvatarUrl,
         phone: formData.phone.trim() || null,
         defaultCurrency: formData.currency,
+        preferences: nextPrefs as unknown as Record<string, unknown>,
       });
 
-      try {
-        await financeApi.updateProfile({
+      const budgetTasks: Array<Promise<unknown>> = [
+        financeApi.updateProfile({
           monthlyIncome: Math.max(1, Number(formData.monthlyIncome) || 45000),
           budgetTone: formData.budgetTone,
-        });
-      } catch {}
+        }),
+      ];
+
+      const catPairs: Array<[string, number]> = [
+        ['FOOD', Number(formData.categoryBudgets.food) || 0],
+        ['GROCERIES', Number(formData.categoryBudgets.groceries) || 0],
+        ['SHOPPING', Number(formData.categoryBudgets.shopping) || 0],
+        ['ENTERTAINMENT', Number(formData.categoryBudgets.entertainment) || 0],
+      ];
+      for (const [cat, amt] of catPairs) {
+        if (amt >= 1) {
+          budgetTasks.push(
+            budgetApi.create({
+              category: cat,
+              amount: amt,
+              period: 'MONTHLY',
+              alertAt: Math.min(100, Math.max(1, Number(formData.budgetThreshold) || 80)),
+            }),
+          );
+        }
+      }
+      await Promise.allSettled(budgetTasks);
 
       try {
-        const existingPrefs = loadStoredPreferences();
         localStorage.setItem('fairshare_onboarding_completed', 'true');
-        localStorage.setItem(
-          PREFERENCES_STORAGE_KEY,
-          JSON.stringify({
-            ...existingPrefs,
-            upiId: formData.upiId.trim(),
-            defaultSplitType: formData.defaultSplit,
-            autoSimplifyDebts: formData.enableGreedyDAG,
-            avatarSwatch,
-            budgetAlertThreshold: String(
-              [50, 75, 80, 90, 100].includes(formData.budgetThreshold)
-                ? formData.budgetThreshold
-                : 80,
-            ),
-          }),
-        );
+        localStorage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify(nextPrefs));
       } catch {}
 
       const normalizedSplit =
@@ -275,10 +352,10 @@ export default function OnboardingPage() {
         } catch {}
       }
 
-      await refreshProfile();
-      await invalidateAppQueries([['dashboard'], ['pulse'], ['finance']]);
+      void refreshProfile();
+      void invalidateAppQueries([['dashboard'], ['pulse'], ['finance'], ['budgets']]);
       triggerDataRefresh({ type: 'all' });
-      showToast('Onboarding complete! Your Owino workspace is ready.', 'success');
+      showToast('Account setup complete! Explore your workspace with quick quests.', 'success');
       router.push(routes.dashboard);
       if (user?.id) {
         try {
@@ -320,7 +397,7 @@ export default function OnboardingPage() {
         <PageHeader
           title="Welcome to Owino"
           subtitle="Configure your identity, UPI payment rails, currency, and spending guardrails"
-          badge={<Badge variant="emerald">Setup Wizard</Badge>}
+          badge={<Badge variant="emerald">Initial Setup</Badge>}
           actions={
             <div className="text-right">
               <div className="text-[11px] font-medium text-[#71717A]">
@@ -377,7 +454,7 @@ export default function OnboardingPage() {
                 <div className="space-y-5">
                   <div>
                     <h2 className="text-lg font-bold text-[#F5F5F7]">
-                      Choose Monogram &amp; Handle
+                      Choose Avatar &amp; Handle
                     </h2>
                     <p className="text-xs text-[#A1A1AA] mt-0.5">
                       Friends and group members recognize you across ledgers and settlements by this name and monogram.
@@ -923,15 +1000,24 @@ export default function OnboardingPage() {
                   <span>Back</span>
                 </Button>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={saving}
+                    onClick={() => void handleSkipInitialOnboarding()}
+                    className="text-[#A1A1AA]"
+                  >
+                    Skip Initial Setup
+                  </Button>
                   {currentStep < STEPS.length - 1 ? (
                     <Button
                       type="button"
-                      variant="ghost"
+                      variant="secondary"
                       disabled={saving}
                       onClick={handleNext}
                     >
-                      Skip
+                      Skip step
                     </Button>
                   ) : null}
 

@@ -2,20 +2,11 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  AreaChart,
-  Area,
-  BarChart,
-  Bar,
-  PieChart,
-  Pie,
-  Cell,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip as RechartsTooltip,
-  ResponsiveContainer,
-} from 'recharts';
+import type { ChartData, ChartOptions } from 'chart.js';
+import OwinoChart, {
+  buildObsidianCartesianOptions,
+  createVerticalAreaGradient,
+} from '@/components/charts/OwinoChart';
 import {
   Activity,
   ArrowRightLeft,
@@ -183,51 +174,6 @@ function getTimeframeDays(tf: Timeframe): number {
     default:
       return 30;
   }
-}
-
-interface ChartTooltipProps {
-  active?: boolean;
-  label?: string;
-  payload?: Array<{
-    name?: string;
-    value?: number | string;
-    color?: string;
-    payload?: Record<string, unknown>;
-  }>;
-  labelKey?: string;
-}
-
-function ObsidianChartTooltip({ active, label, payload, labelKey }: ChartTooltipProps) {
-  if (!active || !payload || payload.length === 0) return null;
-
-  const customHeading =
-    labelKey && payload[0]?.payload?.[labelKey]
-      ? String(payload[0].payload[labelKey])
-      : label || String(payload[0]?.name || '');
-
-  return (
-    <div className="rounded-xl bg-[#101014]/95 border border-white/[0.12] px-3.5 py-2.5 shadow-[0_16px_36px_-8px_rgba(0,0,0,0.85)] backdrop-blur-xl text-xs min-w-[152px]">
-      {customHeading ? (
-        <div className="font-semibold text-[#F5F5F7] mb-1.5">{customHeading}</div>
-      ) : null}
-      <div className="space-y-1 tabular-nums">
-        {payload.map((entry, idx) => (
-          <div key={idx} className="flex items-center justify-between gap-4">
-            <span className="flex items-center gap-1.5 text-[#A1A1AA]">
-              <span
-                className="h-2 w-2 rounded-full shrink-0"
-                style={{ backgroundColor: entry.color || '#10B981' }}
-              />
-              <span>{entry.name || 'Amount'}</span>
-            </span>
-            <span className="font-semibold text-[#F5F5F7]">
-              {formatINR(Number(entry.value || 0))}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
 }
 
 export default function AnalyticsPage() {
@@ -412,6 +358,175 @@ export default function AnalyticsPage() {
   const hasCashflowValues = normalized.cashflow.some((c) => c.paidOut > 0 || c.reimbursed > 0);
   const hasWeeklyValues = normalized.dayOfWeekData.some((d) => d.amount > 0);
 
+  const velocityChartData = useMemo<ChartData<'line'>>(
+    () => ({
+      labels: normalized.dailyTrends.map((d) => d.date),
+      datasets: [
+        {
+          label: 'Cumulative',
+          data: normalized.dailyTrends.map((d) => d.cumulative),
+          borderColor: '#10B981',
+          borderWidth: 2.25,
+          fill: true,
+          backgroundColor: createVerticalAreaGradient('#10B981', 0.3, 0.01),
+          cubicInterpolationMode: 'monotone',
+          tension: 0.32,
+          pointRadius: 0,
+          pointHoverRadius: 4.5,
+          pointHoverBackgroundColor: '#34D399',
+          pointHoverBorderColor: '#060608',
+          pointHoverBorderWidth: 2,
+        },
+      ],
+    }),
+    [normalized.dailyTrends],
+  );
+
+  const velocityChartOptions = useMemo<ChartOptions<'line'>>(
+    () =>
+      buildObsidianCartesianOptions<'line'>({
+        plugins: {
+          tooltip: {
+            callbacks: {
+              label(ctx) {
+                return ` Cumulative: ${formatINR(Number(ctx.parsed.y ?? 0))}`;
+              },
+              afterBody(items) {
+                const idx = items[0]?.dataIndex ?? 0;
+                const daily = normalized.dailyTrends[idx]?.amount ?? 0;
+                return daily > 0 ? [`Day spend: ${formatINR(daily)}`] : [];
+              },
+            },
+          },
+        },
+      }),
+    [normalized.dailyTrends],
+  );
+
+  const categoryChartData = useMemo<ChartData<'doughnut'>>(
+    () => ({
+      labels: normalized.categories.map((c) => c.label),
+      datasets: [
+        {
+          data: normalized.categories.map((c) => c.amount),
+          backgroundColor: normalized.categories.map((c) => c.color),
+          borderColor: '#0D0D10',
+          borderWidth: 2,
+          spacing: 3,
+          hoverOffset: 6,
+        },
+      ],
+    }),
+    [normalized.categories],
+  );
+
+  const categoryChartOptions = useMemo<ChartOptions<'doughnut'>>(
+    () => ({
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '66%',
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: 'rgba(13, 13, 18, 0.96)',
+          borderColor: 'rgba(255, 255, 255, 0.14)',
+          borderWidth: 1,
+          cornerRadius: 10,
+          padding: { top: 9, right: 12, bottom: 9, left: 12 },
+          titleColor: '#F5F5F7',
+          bodyColor: '#D4D4D8',
+          usePointStyle: true,
+          boxWidth: 8,
+          boxHeight: 8,
+          callbacks: {
+            label(ctx) {
+              const item = normalized.categories[ctx.dataIndex];
+              const pct = item ? `${item.percentage}%` : '';
+              return ` ${ctx.label}: ${formatINR(Number(ctx.parsed ?? 0))}${pct ? ` (${pct})` : ''}`;
+            },
+          },
+        },
+      },
+    }),
+    [normalized.categories],
+  );
+
+  const cashflowChartData = useMemo<ChartData<'bar'>>(
+    () => ({
+      labels: normalized.cashflow.map((c) => c.month),
+      datasets: [
+        {
+          label: 'Paid Out',
+          data: normalized.cashflow.map((c) => c.paidOut),
+          backgroundColor: '#FB7185',
+          borderRadius: 5,
+          borderSkipped: false,
+          maxBarThickness: 26,
+        },
+        {
+          label: 'Reimbursed',
+          data: normalized.cashflow.map((c) => c.reimbursed),
+          backgroundColor: '#10B981',
+          borderRadius: 5,
+          borderSkipped: false,
+          maxBarThickness: 26,
+        },
+      ],
+    }),
+    [normalized.cashflow],
+  );
+
+  const cashflowChartOptions = useMemo<ChartOptions<'bar'>>(
+    () => buildObsidianCartesianOptions<'bar'>(),
+    [],
+  );
+
+  const weeklyChartData = useMemo<ChartData<'bar'>>(
+    () => ({
+      labels: normalized.dayOfWeekData.map((d) => d.shortDay),
+      datasets: [
+        {
+          label: 'Spend',
+          data: normalized.dayOfWeekData.map((d) => d.amount),
+          backgroundColor: normalized.dayOfWeekData.map((d) =>
+            d.isToday ? '#10B981' : 'rgba(45, 212, 191, 0.42)',
+          ),
+          hoverBackgroundColor: normalized.dayOfWeekData.map((d) =>
+            d.isToday ? '#34D399' : '#2DD4BF',
+          ),
+          borderColor: normalized.dayOfWeekData.map((d) =>
+            d.isToday ? '#34D399' : '#2DD4BF',
+          ),
+          borderWidth: 1,
+          borderRadius: 6,
+          borderSkipped: false,
+          maxBarThickness: 34,
+        },
+      ],
+    }),
+    [normalized.dayOfWeekData],
+  );
+
+  const weeklyChartOptions = useMemo<ChartOptions<'bar'>>(
+    () =>
+      buildObsidianCartesianOptions<'bar'>({
+        plugins: {
+          tooltip: {
+            callbacks: {
+              title(items) {
+                const idx = items[0]?.dataIndex ?? 0;
+                return normalized.dayOfWeekData[idx]?.fullLabel || '';
+              },
+              label(ctx) {
+                return ` Spend: ${formatINR(Number(ctx.parsed.y ?? 0))}`;
+              },
+            },
+          },
+        },
+      }),
+    [normalized.dayOfWeekData],
+  );
+
   if (analyticsQuery.isLoading && !analyticsQuery.data) {
     return (
       <AppLayout>
@@ -593,51 +708,12 @@ export default function AnalyticsPage() {
                     />
                   ) : mounted ? (
                     <div className="h-[280px] w-full">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart
-                          data={normalized.dailyTrends}
-                          margin={{ top: 10, right: 8, left: -12, bottom: 0 }}
-                        >
-                          <defs>
-                            <linearGradient id="analyticsEmeraldFill" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor="#10B981" stopOpacity={0.32} />
-                              <stop offset="100%" stopColor="#10B981" stopOpacity={0} />
-                            </linearGradient>
-                          </defs>
-                          <CartesianGrid
-                            strokeDasharray="3 3"
-                            stroke="rgba(255,255,255,0.06)"
-                            vertical={false}
-                          />
-                          <XAxis
-                            dataKey="date"
-                            tick={{ fill: '#71717A', fontSize: 11 }}
-                            tickLine={false}
-                            axisLine={false}
-                            interval="preserveStartEnd"
-                            minTickGap={24}
-                          />
-                          <YAxis
-                            tick={{ fill: '#71717A', fontSize: 11 }}
-                            tickLine={false}
-                            axisLine={false}
-                            tickFormatter={(v: number) =>
-                              v >= 1000 ? `₹${(v / 1000).toFixed(0)}k` : `₹${v}`
-                            }
-                          />
-                          <RechartsTooltip content={<ObsidianChartTooltip />} />
-                          <Area
-                            type="monotone"
-                            dataKey="cumulative"
-                            name="Cumulative"
-                            stroke="#10B981"
-                            strokeWidth={2.25}
-                            fillOpacity={1}
-                            fill="url(#analyticsEmeraldFill)"
-                            activeDot={{ r: 4, fill: '#34D399', stroke: '#060608', strokeWidth: 2 }}
-                          />
-                        </AreaChart>
-                      </ResponsiveContainer>
+                      <OwinoChart
+                        type="line"
+                        data={velocityChartData}
+                        options={velocityChartOptions}
+                        ariaLabel="Daily cumulative spending velocity"
+                      />
                     </div>
                   ) : (
                     <Skeleton className="h-[280px] w-full rounded-xl" />
@@ -669,26 +745,12 @@ export default function AnalyticsPage() {
                     <>
                       {mounted ? (
                         <div className="h-[180px] w-full">
-                          <ResponsiveContainer width="100%" height="100%">
-                            <PieChart>
-                              <Pie
-                                data={normalized.categories}
-                                dataKey="amount"
-                                nameKey="label"
-                                cx="50%"
-                                cy="50%"
-                                innerRadius={50}
-                                outerRadius={76}
-                                paddingAngle={3}
-                                stroke="none"
-                              >
-                                {normalized.categories.map((entry) => (
-                                  <Cell key={entry.category} fill={entry.color} />
-                                ))}
-                              </Pie>
-                              <RechartsTooltip content={<ObsidianChartTooltip />} />
-                            </PieChart>
-                          </ResponsiveContainer>
+                          <OwinoChart
+                            type="doughnut"
+                            data={categoryChartData}
+                            options={categoryChartOptions}
+                            ariaLabel="Category spend breakdown"
+                          />
                         </div>
                       ) : (
                         <Skeleton className="h-[180px] w-full rounded-xl" />
@@ -768,45 +830,12 @@ export default function AnalyticsPage() {
                     />
                   ) : mounted ? (
                     <div className="h-[250px] w-full">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <BarChart
-                          data={normalized.cashflow}
-                          margin={{ top: 10, right: 8, left: -12, bottom: 0 }}
-                        >
-                          <CartesianGrid
-                            strokeDasharray="3 3"
-                            stroke="rgba(255,255,255,0.06)"
-                            vertical={false}
-                          />
-                          <XAxis
-                            dataKey="month"
-                            tick={{ fill: '#71717A', fontSize: 11 }}
-                            tickLine={false}
-                            axisLine={false}
-                          />
-                          <YAxis
-                            tick={{ fill: '#71717A', fontSize: 11 }}
-                            tickLine={false}
-                            axisLine={false}
-                            tickFormatter={(v: number) =>
-                              v >= 1000 ? `₹${(v / 1000).toFixed(0)}k` : `₹${v}`
-                            }
-                          />
-                          <RechartsTooltip content={<ObsidianChartTooltip />} />
-                          <Bar
-                            dataKey="paidOut"
-                            name="Paid Out"
-                            fill="#FB7185"
-                            radius={[4, 4, 0, 0]}
-                          />
-                          <Bar
-                            dataKey="reimbursed"
-                            name="Reimbursed"
-                            fill="#10B981"
-                            radius={[4, 4, 0, 0]}
-                          />
-                        </BarChart>
-                      </ResponsiveContainer>
+                      <OwinoChart
+                        type="bar"
+                        data={cashflowChartData}
+                        options={cashflowChartOptions}
+                        ariaLabel="Six month paid out versus reimbursed cashflow"
+                      />
                     </div>
                   ) : (
                     <Skeleton className="h-[250px] w-full rounded-xl" />
@@ -836,43 +865,12 @@ export default function AnalyticsPage() {
                     />
                   ) : mounted ? (
                     <div className="h-[250px] w-full">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <BarChart
-                          data={normalized.dayOfWeekData}
-                          margin={{ top: 10, right: 8, left: -12, bottom: 0 }}
-                        >
-                          <CartesianGrid
-                            strokeDasharray="3 3"
-                            stroke="rgba(255,255,255,0.06)"
-                            vertical={false}
-                          />
-                          <XAxis
-                            dataKey="shortDay"
-                            tick={{ fill: '#71717A', fontSize: 11 }}
-                            tickLine={false}
-                            axisLine={false}
-                          />
-                          <YAxis
-                            tick={{ fill: '#71717A', fontSize: 11 }}
-                            tickLine={false}
-                            axisLine={false}
-                            tickFormatter={(v: number) =>
-                              v >= 1000 ? `₹${(v / 1000).toFixed(0)}k` : `₹${v}`
-                            }
-                          />
-                          <RechartsTooltip
-                            content={<ObsidianChartTooltip labelKey="fullLabel" />}
-                          />
-                          <Bar dataKey="amount" name="Spend" radius={[4, 4, 0, 0]}>
-                            {normalized.dayOfWeekData.map((entry, idx) => (
-                              <Cell
-                                key={idx}
-                                fill={entry.isToday ? '#10B981' : '#818CF8'}
-                              />
-                            ))}
-                          </Bar>
-                        </BarChart>
-                      </ResponsiveContainer>
+                      <OwinoChart
+                        type="bar"
+                        data={weeklyChartData}
+                        options={weeklyChartOptions}
+                        ariaLabel="Rolling 7-day weekly spending rhythm"
+                      />
                     </div>
                   ) : (
                     <Skeleton className="h-[250px] w-full rounded-xl" />

@@ -31,9 +31,17 @@ import Sheet from '@/components/ui/Sheet';
 import CategoryIcon from '@/components/common/CategoryIcon';
 import { showToast } from '@/components/feedback/Toast';
 import { useAuth } from '@/providers/AuthProvider';
+import { dispatchWizardAction } from '@/providers/OnboardingProvider';
 import { invalidateAppQueries } from '@/providers/QueryProvider';
 import { recurringApi } from '@/lib/api';
 import { triggerDataRefresh, useDataRefresh } from '@/lib/events';
+import {
+  buildDraftKey,
+  clearScopedDraft,
+  readScopedDraft,
+  useDebouncedScopedDraft,
+  useUnsavedChangesWarning,
+} from '@/lib/useFormDraft';
 import { cn, formatINR } from '@/lib/utils';
 
 type Frequency = 'DAILY' | 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY' | 'QUARTERLY' | 'YEARLY';
@@ -135,6 +143,7 @@ export default function RecurringPage() {
   const [sheetMode, setSheetMode] = useState<'create' | 'edit' | null>(null);
   const [editingRule, setEditingRule] = useState<RecurringRule | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<RecurringRule | null>(null);
+  const [busyRuleIds, setBusyRuleIds] = useState<Set<string>>(() => new Set());
 
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
@@ -143,6 +152,20 @@ export default function RecurringPage() {
   const [startDate, setStartDate] = useState<string>(() => getTodayDateString());
   const [endDate, setEndDate] = useState<string>('');
   const [formError, setFormError] = useState<string>('');
+
+  const draftKey = useMemo(() => buildDraftKey('recurring_new', userKey), [userKey]);
+  const isCreateDirty =
+    sheetMode === 'create' && (description.trim().length > 0 || amount.trim().length > 0);
+  const isSheetDirty =
+    sheetMode !== null && (description.trim().length > 0 || amount.trim().length > 0);
+
+  useDebouncedScopedDraft({
+    storageKey: draftKey,
+    userKey,
+    data: { description, amount, category, frequency, startDate, endDate },
+    enabled: isCreateDirty,
+  });
+  useUnsavedChangesWarning(isSheetDirty);
 
   const rulesQuery = useQuery<RecurringRule[]>({
     queryKey: ['recurring', 'list', userKey],
@@ -173,14 +196,56 @@ export default function RecurringPage() {
       frequency: Frequency;
       startDate: string;
       endDate: string | null;
-    }) => recurringApi.create(payload),
-    onSuccess: async () => {
+      tempId: string;
+    }) =>
+      recurringApi.create({
+        description: payload.description,
+        amount: payload.amount,
+        category: payload.category,
+        frequency: payload.frequency,
+        startDate: payload.startDate,
+        endDate: payload.endDate,
+      }),
+    onMutate: async (payload) => {
+      await queryClient.cancelQueries({ queryKey: ['recurring', 'list', userKey] });
+      const previous = queryClient.getQueryData<RecurringRule[]>(['recurring', 'list', userKey]);
+      const optimisticRule: RecurringRule = {
+        id: payload.tempId,
+        description: payload.description,
+        amount: payload.amount,
+        category: payload.category,
+        frequency: payload.frequency,
+        nextDueDate: payload.startDate,
+        startDate: payload.startDate,
+        endDate: payload.endDate,
+        isActive: true,
+        isDueSoon: false,
+        isOverdue: false,
+        totalGenerated: 0,
+      };
+      queryClient.setQueryData<RecurringRule[]>(['recurring', 'list', userKey], (old = []) => [
+        optimisticRule,
+        ...old,
+      ]);
       setSheetMode(null);
       resetForm();
-      await syncAfterMutation();
-      showToast('Recurring rule scheduled.', 'success');
+      clearScopedDraft(draftKey);
+      return { previous, tempId: payload.tempId };
     },
-    onError: (err: unknown) => {
+    onSuccess: (res, _vars, context) => {
+      const created = res.data?.data as RecurringRule | undefined;
+      if (created?.id) {
+        queryClient.setQueryData<RecurringRule[]>(['recurring', 'list', userKey], (old = []) =>
+          old.map((r) => (r.id === context?.tempId ? created : r)),
+        );
+      }
+      showToast('Recurring rule scheduled.', 'success');
+      void syncAfterMutation();
+    },
+    onError: (err: unknown, _vars, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(['recurring', 'list', userKey], context.previous);
+      }
       const msg =
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
         'Failed to create recurring rule.';
@@ -201,13 +266,36 @@ export default function RecurringPage() {
         isActive?: boolean;
       };
     }) => recurringApi.update(payload.id, payload.data),
-    onSuccess: async (_res, vars) => {
+    onMutate: async (vars) => {
+      dispatchWizardAction('guardrail_explore');
+      setBusyRuleIds((prev) => new Set(prev).add(vars.id));
+      await queryClient.cancelQueries({ queryKey: ['recurring', 'list', userKey] });
+      const previous = queryClient.getQueryData<RecurringRule[]>(['recurring', 'list', userKey]);
+      queryClient.setQueryData<RecurringRule[]>(['recurring', 'list', userKey], (old = []) =>
+        old.map((rule) =>
+          rule.id === vars.id
+            ? {
+                ...rule,
+                ...vars.data,
+                amount: vars.data.amount ?? rule.amount,
+              }
+            : rule,
+        ),
+      );
       if (sheetMode === 'edit') {
         setSheetMode(null);
         setEditingRule(null);
         resetForm();
       }
-      await syncAfterMutation();
+      return { previous };
+    },
+    onSuccess: (res, vars) => {
+      const updated = res.data?.data as RecurringRule | undefined;
+      if (updated?.id) {
+        queryClient.setQueryData<RecurringRule[]>(['recurring', 'list', userKey], (old = []) =>
+          old.map((r) => (r.id === updated.id ? { ...r, ...updated } : r)),
+        );
+      }
       if (vars.data.isActive !== undefined) {
         showToast(
           vars.data.isActive ? 'Recurring rule resumed.' : 'Recurring rule paused.',
@@ -216,28 +304,58 @@ export default function RecurringPage() {
       } else {
         showToast('Recurring rule updated.', 'success');
       }
+      void syncAfterMutation();
     },
-    onError: (err: unknown) => {
+    onError: (err: unknown, _vars, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(['recurring', 'list', userKey], context.previous);
+      }
       const msg =
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
         'Failed to update recurring rule.';
       setFormError(msg);
       showToast(msg, 'error');
     },
+    onSettled: (_res, _err, vars) => {
+      setBusyRuleIds((prev) => {
+        const next = new Set(prev);
+        next.delete(vars.id);
+        return next;
+      });
+    },
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => recurringApi.delete(id),
-    onSuccess: async () => {
+    onMutate: async (id) => {
+      setBusyRuleIds((prev) => new Set(prev).add(id));
+      await queryClient.cancelQueries({ queryKey: ['recurring', 'list', userKey] });
+      const previous = queryClient.getQueryData<RecurringRule[]>(['recurring', 'list', userKey]);
+      queryClient.setQueryData<RecurringRule[]>(['recurring', 'list', userKey], (old = []) =>
+        old.filter((rule) => rule.id !== id),
+      );
       setDeleteTarget(null);
-      await syncAfterMutation();
-      showToast('Recurring rule deleted.', 'info');
+      return { previous };
     },
-    onError: (err: unknown) => {
+    onSuccess: () => {
+      showToast('Recurring rule deleted.', 'info');
+      void syncAfterMutation();
+    },
+    onError: (err: unknown, _id, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(['recurring', 'list', userKey], context.previous);
+      }
       const msg =
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
         'Failed to delete recurring rule.';
       showToast(msg, 'error');
+    },
+    onSettled: (_res, _err, id) => {
+      setBusyRuleIds((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
     },
   });
 
@@ -277,8 +395,25 @@ export default function RecurringPage() {
   };
 
   const openCreateSheet = () => {
+    dispatchWizardAction('guardrail_explore');
     setEditingRule(null);
     resetForm();
+    const restored = readScopedDraft<{
+      description?: string;
+      amount?: string;
+      category?: string;
+      frequency?: Frequency;
+      startDate?: string;
+      endDate?: string;
+    }>(draftKey, userKey);
+    if (restored?.data) {
+      if (restored.data.description) setDescription(restored.data.description);
+      if (restored.data.amount) setAmount(restored.data.amount);
+      if (restored.data.category) setCategory(restored.data.category);
+      if (restored.data.frequency) setFrequency(restored.data.frequency);
+      if (restored.data.startDate) setStartDate(restored.data.startDate);
+      if (restored.data.endDate) setEndDate(restored.data.endDate);
+    }
     setSheetMode('create');
   };
 
@@ -296,6 +431,7 @@ export default function RecurringPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isFormSubmitting) return;
     if (!description.trim()) {
       setFormError('Description is required.');
       return;
@@ -330,6 +466,7 @@ export default function RecurringPage() {
         frequency,
         startDate: startDate || getTodayDateString(),
         endDate: endDate || null,
+        tempId: `temp-${Date.now()}`,
       });
     }
   };
@@ -466,13 +603,13 @@ export default function RecurringPage() {
             />
 
             {/* Pure Obsidian Recurring Rule Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            <div
+              data-tour="recurring-grid"
+              className="grid grid-cols-1 md:grid-cols-2 gap-3.5"
+            >
               {rules.map((rule) => {
                 const status = getRuleStatus(rule);
-                const isToggling =
-                  updateMutation.isPending &&
-                  updateMutation.variables?.id === rule.id &&
-                  updateMutation.variables?.data?.isActive !== undefined;
+                const isToggling = busyRuleIds.has(rule.id);
 
                 return (
                   <Card
@@ -738,6 +875,7 @@ export default function RecurringPage() {
                 size="md"
                 disabled={isFormSubmitting}
                 onClick={() => {
+                  clearScopedDraft(draftKey);
                   setSheetMode(null);
                   setEditingRule(null);
                   setFormError('');

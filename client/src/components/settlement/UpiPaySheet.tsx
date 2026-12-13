@@ -200,6 +200,7 @@ export default function UpiPaySheet({
   };
 
   const handleRecordSettlement = async (userClaimedSuccess: boolean) => {
+    if (isSubmitting) return;
     if (!userClaimedSuccess) {
       setResultStatus('error');
       setResultTitle("Payment didn't go through");

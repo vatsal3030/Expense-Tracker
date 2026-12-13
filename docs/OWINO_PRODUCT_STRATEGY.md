@@ -113,10 +113,10 @@ In the UPI era the app can't just "see" payments. Options, honestly assessed:
 | Doc | Fix |
 |---|---|
 | PRD §1.2 / §3 | Reword "provably fair/DAG/70–80%" per §8; add Module 10 **"Personal Spending & True Spend"** (this is the missing feature). |
-| PRD §7 | Obsidian base listed as `#05070B`; design system uses `#070A12`. Use `OWINO_DESIGN_SYSTEM.md` tokens. |
+| PRD §7 | Updated canonical Obsidian v3 design system is maintained in [`docs/DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md). |
 | PRD §5/§10 | Dual-mode "microservices/Redis L2/K8s" vs README monolith — document the **actual** deployed architecture; move K8s to "Later". |
 | PRD §10 | Roadmap marks "Stitch 5-batch (20+ screens)" done; the exported zip contained 5 screens. Re-baseline after the new design batches. |
-| README | Update links (PRD/doc paths), rename consistently, list real stack (Next version, MUI vs custom Glassy tokens), remove PWA/"production-ready" claims until true. |
+| README | Updated [`README.md`](../README.md) with `docs/` index links and active Next.js 16.5 / Tailwind v4 / Chart.js / Upstash Redis stack. |
 | PRD §9 | Sitemap omits `/reports`, `/recurring`, `/notifications`, `/onboarding` sub-steps, `/settings/import` — reconcile against `client/src/app`. |
 
 ## 10. Next 30 days (concrete)

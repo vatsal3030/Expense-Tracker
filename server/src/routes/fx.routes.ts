@@ -58,8 +58,8 @@ fxRouter.get('/rates', async (req: AuthenticatedRequest, res: Response): Promise
       symbols: CURRENCY_SYMBOLS,
     };
 
-    // Cache for 1 hour
-    appCache.set(cacheKey, result, 3600 * 1000);
+    // Cache in process L1 memory for 1 hour (0 Upstash quota)
+    appCache.setLocal(cacheKey, result, 3600 * 1000);
 
     // Persist to database for offline access
     const upsertPromises = Object.entries(rates).map(([currency, rate]) =>

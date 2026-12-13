@@ -1,6 +1,6 @@
 # 🚀 Owino — Cloud & Production Deployment Guide
 
-This guide provides step-by-step instructions for deploying **Owino** to **AWS**, **Vercel**, and **Render** using free tier options.
+This guide provides step-by-step instructions for deploying **Owino** to **AWS**, **Vercel**, and **Render** using free tier options, backed by **Supabase PostgreSQL** and **Upstash Serverless Redis**.
 
 ---
 
@@ -43,6 +43,8 @@ AWS App Runner automatically builds and runs containerized applications with zer
    - `SUPABASE_ANON_KEY`: `your_anon_key`
    - `SUPABASE_SERVICE_ROLE_KEY`: `your_service_role_key`
    - `JWT_SECRET`: `your_secure_jwt_secret`
+   - `UPSTASH_REDIS_REST_URL`: `https://<your-upstash-db>.upstash.io`
+   - `UPSTASH_REDIS_REST_TOKEN`: `your_upstash_rest_token`
 7. Click **Create & Deploy**. App Runner will provide an HTTPS endpoint like `https://xyz.awsapprunner.com`.
 
 ---
@@ -81,10 +83,10 @@ If you prefer running both containers together on a single VM within the Free Ti
 2. Select your repository `vatsal3030/Expense-Tracker`.
 3. Set **Root Directory** to `client`.
 4. Configure Environment Variables:
-   - `NEXT_PUBLIC_SUPABASE_URL`: `https://eqtmygiizyehikodaxpe.supabase.co`
+   - `NEXT_PUBLIC_SUPABASE_URL`: `https://<your-project-ref>.supabase.co`
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`: `your_supabase_anon_key`
    - `NEXT_PUBLIC_API_URL`: `https://your-backend-service.onrender.com/api` (or your AWS App Runner URL)
-5. Click **Deploy**. Vercel will build the standalone Next.js application and assign an SSL domain.
+5. Click **Deploy**. Vercel will build the Next.js 16.5 standalone application and assign an SSL domain.
 
 ---
 
@@ -94,7 +96,7 @@ If you prefer running both containers together on a single VM within the Free Ti
 2. Click **New > Blueprint**.
 3. Select your repository `vatsal3030/Expense-Tracker`.
 4. Render automatically detects `render.yaml` and sets up the Node.js Express service.
-5. In the Render Dashboard, confirm the secret environment variables (`DATABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `JWT_SECRET`).
+5. In the Render Dashboard, confirm the secret environment variables (`DATABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `JWT_SECRET`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`).
 6. Click **Apply**.
 
 ---

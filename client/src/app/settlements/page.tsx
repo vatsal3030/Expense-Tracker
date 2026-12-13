@@ -41,9 +41,11 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import Sheet from '@/components/ui/Sheet';
+import UserAvatar from '@/components/common/UserAvatar';
 import UpiPaymentModal from '@/components/settlement/UpiPaymentModal';
 import { showToast } from '@/components/feedback/Toast';
 import { useAuth } from '@/providers/AuthProvider';
+import { dispatchWizardAction } from '@/providers/OnboardingProvider';
 import { invalidateAppQueries } from '@/providers/QueryProvider';
 import { settlementApi } from '@/lib/api';
 import { useDataRefresh, triggerDataRefresh, type DataRefreshDetail } from '@/lib/events';
@@ -223,7 +225,97 @@ export default function SettlementsPage() {
     mutationFn: (id: string) => settlementApi.confirm(id),
     onMutate: async (id) => {
       await queryClient.cancelQueries({ queryKey: ['settlements', 'list', profileId] });
-      const previous = queryClient.getQueriesData<SettlementListPayload>({
+      await queryClient.cancelQueries({ queryKey: ['settlements', 'simplified', profileId] });
+
+      const previousList = queryClient.getQueriesData<SettlementListPayload>({
+        queryKey: ['settlements', 'list', profileId],
+      });
+      const previousSimplified = queryClient.getQueryData<SimplifiedBalancesData>([
+        'settlements',
+        'simplified',
+        profileId,
+      ]);
+
+      let targetRecord: SettlementRecord | undefined;
+      for (const [, listData] of previousList) {
+        const hit = listData?.items?.find((item) => item.id === id);
+        if (hit) {
+          targetRecord = hit;
+          break;
+        }
+      }
+
+      queryClient.setQueriesData<SettlementListPayload>(
+        { queryKey: ['settlements', 'list', profileId] },
+        (old) => {
+          if (!old) return old;
+          return {
+            ...old,
+            items: old.items
+              .map((item) =>
+                item.id === id
+                  ? {
+                      ...item,
+                      status: 'CONFIRMED' as const,
+                      settledAt: new Date().toISOString(),
+                    }
+                  : item,
+              )
+              .filter((item) => (statusTab === 'PENDING' ? item.status === 'PENDING' : true)),
+          };
+        },
+      );
+
+      if (targetRecord && previousSimplified?.simplifiedDebts) {
+        const paidAmt = Number(targetRecord.amount || 0);
+        queryClient.setQueryData<SimplifiedBalancesData>(
+          ['settlements', 'simplified', profileId],
+          (old) => {
+            if (!old) return old;
+            const nextDebts = old.simplifiedDebts
+              .map((d) => {
+                const sameParties =
+                  d.from.id === targetRecord!.payerId && d.to.id === targetRecord!.payeeId;
+                const sameGroup =
+                  !targetRecord!.groupId || !d.groupId || d.groupId === targetRecord!.groupId;
+                if (!sameParties || !sameGroup) return d;
+                const rem = round2(Number(d.amount || 0) - paidAmt);
+                return rem > 0.01 ? { ...d, amount: rem } : null;
+              })
+              .filter((d): d is SimplifiedDebt => d !== null);
+            return { ...old, simplifiedDebts: nextDebts };
+          },
+        );
+      }
+
+      return { previousList, previousSimplified };
+    },
+    onError: (error: any, _id, context) => {
+      if (context?.previousList) {
+        context.previousList.forEach(([key, data]) => {
+          queryClient.setQueryData(key, data);
+        });
+      }
+      if (context?.previousSimplified !== undefined) {
+        queryClient.setQueryData(['settlements', 'simplified', profileId], context.previousSimplified);
+      }
+      showToast(
+        error?.response?.data?.error || 'Could not confirm settlement.',
+        'error',
+      );
+    },
+    onSuccess: () => {
+      triggerDataRefresh({ type: 'settlement' });
+      void invalidateAppQueries();
+      showToast('Settlement confirmed and balance updated.', 'success');
+    },
+  });
+
+  const rejectMutation = useMutation({
+    mutationFn: (id: string) => settlementApi.reject(id),
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: ['settlements', 'list', profileId] });
+      const previousList = queryClient.getQueriesData<SettlementListPayload>({
         queryKey: ['settlements', 'list', profileId],
       });
       queryClient.setQueriesData<SettlementListPayload>(
@@ -232,62 +324,69 @@ export default function SettlementsPage() {
           if (!old) return old;
           return {
             ...old,
-            items: old.items.map((item) =>
-              item.id === id
-                ? { ...item, status: 'CONFIRMED', settledAt: new Date().toISOString() }
-                : item,
-            ),
+            items: old.items
+              .map((item) =>
+                item.id === id ? { ...item, status: 'REJECTED' as const } : item,
+              )
+              .filter((item) => (statusTab === 'PENDING' ? item.status === 'PENDING' : true)),
           };
         },
       );
-      return { previous };
+      setConfirmAction(null);
+      return { previousList };
     },
     onError: (error: any, _id, context) => {
-      if (context?.previous) {
-        context.previous.forEach(([key, data]) => {
+      if (context?.previousList) {
+        context.previousList.forEach(([key, data]) => {
           queryClient.setQueryData(key, data);
         });
       }
-      showToast(
-        error?.response?.data?.error || 'Could not confirm settlement.',
-        'error',
-      );
-    },
-    onSuccess: async () => {
-      triggerDataRefresh({ type: 'settlement' });
-      await invalidateAppQueries();
-      showToast('Settlement confirmed and balance updated.', 'success');
-    },
-  });
-
-  const rejectMutation = useMutation({
-    mutationFn: (id: string) => settlementApi.reject(id),
-    onError: (error: any) => {
       showToast(
         error?.response?.data?.error || 'Could not reject settlement.',
         'error',
       );
     },
-    onSuccess: async () => {
-      setConfirmAction(null);
+    onSuccess: () => {
       triggerDataRefresh({ type: 'settlement' });
-      await invalidateAppQueries();
+      void invalidateAppQueries();
       showToast('Settlement request rejected.', 'success');
     },
   });
 
   const cancelMutation = useMutation({
     mutationFn: (id: string) => settlementApi.cancel(id),
-    onError: (error: any) => {
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: ['settlements', 'list', profileId] });
+      const previousList = queryClient.getQueriesData<SettlementListPayload>({
+        queryKey: ['settlements', 'list', profileId],
+      });
+      queryClient.setQueriesData<SettlementListPayload>(
+        { queryKey: ['settlements', 'list', profileId] },
+        (old) => {
+          if (!old) return old;
+          return {
+            ...old,
+            items: old.items.filter((item) => item.id !== id),
+          };
+        },
+      );
+      setConfirmAction(null);
+      return { previousList };
+    },
+    onError: (error: any, _id, context) => {
+      if (context?.previousList) {
+        context.previousList.forEach(([key, data]) => {
+          queryClient.setQueryData(key, data);
+        });
+      }
       showToast(
         error?.response?.data?.error || 'Could not cancel settlement.',
         'error',
       );
     },
-    onSuccess: async () => {
-      setConfirmAction(null);
+    onSuccess: () => {
       triggerDataRefresh({ type: 'settlement' });
-      await invalidateAppQueries();
+      void invalidateAppQueries();
       showToast('Pending settlement cancelled.', 'success');
     },
   });
@@ -379,6 +478,7 @@ export default function SettlementsPage() {
   }, [settlements, statusTab, profileId, queryClient]);
 
   const openPayForDebt = (debt: SimplifiedDebt) => {
+    dispatchWizardAction('settle_explore');
     setUpiModal({
       open: true,
       payeeId: debt.to.id,
@@ -404,6 +504,7 @@ export default function SettlementsPage() {
   };
 
   const handleWhatsAppRemind = (debt: SimplifiedDebt) => {
+    dispatchWizardAction('settle_explore');
     const fromShort = shortName(debt.from.name) || 'friend';
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
     const shareText = encodeURIComponent(
@@ -527,7 +628,7 @@ export default function SettlementsPage() {
               {/* Left Main Column */}
               <div className="lg:col-span-8 space-y-5 min-w-0">
                 {/* Recommended Simplified Transfers */}
-                <Card>
+                <Card data-tour="settlements-simplify">
                   <CardHeader className="pb-3 border-b border-white/[0.07]">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5 min-w-0">
@@ -549,7 +650,10 @@ export default function SettlementsPage() {
                         aria-label="Filter simplified debts"
                         options={DEBT_FILTER_OPTIONS}
                         value={debtFilter}
-                        onChange={setDebtFilter}
+                        onChange={(next) => {
+                          dispatchWizardAction('settle_explore');
+                          setDebtFilter(next);
+                        }}
                       />
                     </div>
                   </CardHeader>
@@ -633,10 +737,7 @@ export default function SettlementsPage() {
                           const toLabel = isUserReceiving
                             ? 'You'
                             : shortName(debt.to.name) || 'Member';
-                          const avatarInitial =
-                            (shortName(debt.from.name) || debt.from.name || 'M')
-                              .charAt(0)
-                              .toUpperCase();
+                          const leadParty = isUserPaying ? debt.to : debt.from;
 
                           return (
                             <ListRow
@@ -649,18 +750,18 @@ export default function SettlementsPage() {
                                   : 'default'
                               }
                               leading={
-                                <div
-                                  className={cn(
-                                    'h-9 w-9 rounded-full flex items-center justify-center text-xs font-bold border',
+                                <UserAvatar
+                                  name={leadParty.name}
+                                  avatarUrl={leadParty.avatarUrl}
+                                  size="md"
+                                  tone={
                                     isUserPaying
-                                      ? 'bg-[#FB7185]/12 border-[#FB7185]/30 text-[#FB7185]'
+                                      ? 'rose'
                                       : isUserReceiving
-                                      ? 'bg-[#10B981]/12 border-[#10B981]/30 text-[#34D399]'
-                                      : 'bg-[#141418] border-white/[0.10] text-[#A1A1AA]',
-                                  )}
-                                >
-                                  {avatarInitial}
-                                </div>
+                                        ? 'emerald'
+                                        : 'default'
+                                  }
+                                />
                               }
                               title={
                                 <span className="inline-flex items-center gap-1.5 min-w-0 max-w-full">

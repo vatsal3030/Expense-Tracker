@@ -13,6 +13,7 @@ export type BadgeVariant =
   | 'amber'
   | 'warning'
   | 'indigo'
+  | 'teal'
   | 'outline';
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
@@ -29,6 +30,7 @@ const BADGE_VARIANTS: Record<BadgeVariant, string> = {
   amber: 'bg-[#FBBF24]/14 text-[#FBBF24] border-[#FBBF24]/30',
   warning: 'bg-[#FBBF24]/14 text-[#FBBF24] border-[#FBBF24]/30',
   indigo: 'bg-[#818CF8]/14 text-[#818CF8] border-[#818CF8]/30',
+  teal: 'bg-[#2DD4BF]/14 text-[#2DD4BF] border-[#2DD4BF]/30',
   outline: 'bg-transparent text-[#A1A1AA] border-white/[0.14]',
 };
 

@@ -3,7 +3,7 @@ import { authenticate, AuthenticatedRequest } from '../middleware/auth';
 import { validate } from '../middleware/validate';
 import { z } from 'zod';
 import prisma from '../lib/prisma';
-import appCache, { bumpUserVersion } from '../lib/cache';
+import appCache, { bumpUserVersionAsync, getUserVersionAsync } from '../lib/cache';
 import { checkAndSetVersionETag, runAfterResponse } from '../lib/httpCache';
 
 export const friendRouter = Router();
@@ -103,6 +103,14 @@ friendRouter.post(
         },
       });
 
+      await appCache.delAsync(
+        `friends:${userId}`,
+        `friends:${targetFriendId}`,
+        `friends:list:${userId}`,
+        `friends:list:${targetFriendId}`
+      );
+      await bumpUserVersionAsync([userId, targetFriendId]);
+
       res.status(201).json({ success: true, data: friendship });
 
       runAfterResponse('friend:request', async () => {
@@ -116,10 +124,6 @@ friendRouter.post(
             data: { friendshipId: friendship.id },
           },
         });
-
-        appCache.invalidatePrefix(`friends:${userId}`);
-        appCache.invalidatePrefix(`friends:${targetFriendId}`);
-        bumpUserVersion([userId, targetFriendId]);
       });
     } catch (error: any) {
       console.error('Friend request error:', error);
@@ -132,9 +136,10 @@ friendRouter.post(
 friendRouter.get('/', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user!.id;
-    if (checkAndSetVersionETag(req, res, userId, 'friends')) return;
+    if (await checkAndSetVersionETag(req, res, userId, 'friends')) return;
+    const ver = await getUserVersionAsync(userId);
 
-    const cacheKey = `friends:list:${userId}`;
+    const cacheKey = `friends:list:${userId}:v${ver}`;
     const cached = await appCache.get(cacheKey);
     if (cached) {
       res.json({ success: true, data: cached });
@@ -227,10 +232,13 @@ friendRouter.patch('/:id/accept', async (req: AuthenticatedRequest, res: Respons
       },
     });
 
-    appCache.invalidatePrefix(`friends:${req.user!.id}`);
-    appCache.invalidatePrefix(`friends:${friendship.userId}`);
-    appCache.invalidatePrefix(`dashboard:${req.user!.id}`);
-    appCache.invalidatePrefix(`dashboard:${friendship.userId}`);
+    await appCache.delAsync(
+      `friends:${req.user!.id}`,
+      `friends:${friendship.userId}`,
+      `friends:list:${req.user!.id}`,
+      `friends:list:${friendship.userId}`
+    );
+    await bumpUserVersionAsync([req.user!.id, friendship.userId]);
 
     res.json({ success: true, data: updated });
   } catch (error: any) {
@@ -260,12 +268,13 @@ friendRouter.delete('/:id', async (req: AuthenticatedRequest, res: Response): Pr
 
     await prisma.friendship.delete({ where: { id } });
 
-    appCache.invalidatePrefix(`friends:${req.user!.id}`);
-    appCache.invalidatePrefix(`friends:${friendship.userId}`);
-    appCache.invalidatePrefix(`friends:${friendship.friendId}`);
-    appCache.invalidatePrefix(`dashboard:${req.user!.id}`);
-    appCache.invalidatePrefix(`dashboard:${friendship.userId}`);
-    appCache.invalidatePrefix(`dashboard:${friendship.friendId}`);
+    await appCache.delAsync(
+      `friends:${friendship.userId}`,
+      `friends:${friendship.friendId}`,
+      `friends:list:${friendship.userId}`,
+      `friends:list:${friendship.friendId}`
+    );
+    await bumpUserVersionAsync([friendship.userId, friendship.friendId]);
 
     res.json({ success: true, message: 'Friend removed.' });
   } catch (error: any) {

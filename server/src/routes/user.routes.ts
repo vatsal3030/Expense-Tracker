@@ -1,11 +1,11 @@
 import { Router, Response } from 'express';
-import { authenticate, AuthenticatedRequest } from '../middleware/auth';
+import { authenticate, AuthenticatedRequest, evictUserAuthCache } from '../middleware/auth';
 import { validate } from '../middleware/validate';
 import { z } from 'zod';
 import prisma from '../lib/prisma';
 import supabaseAdmin from '../lib/supabase';
-import appCache, { bumpUserVersion } from '../lib/cache';
-import { checkAndSetVersionETag, runAfterResponse } from '../lib/httpCache';
+import appCache, { bumpUserVersionAsync } from '../lib/cache';
+import { checkAndSetVersionETag } from '../lib/httpCache';
 
 export const userRouter = Router();
 
@@ -16,7 +16,7 @@ userRouter.use(authenticate);
 userRouter.get('/profile', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user!.id;
-    if (checkAndSetVersionETag(req, res, userId, 'profile')) return;
+    if (await checkAndSetVersionETag(req, res, userId, 'profile')) return;
 
     const cacheKey = `user:profile:${userId}`;
     const cached = appCache.getSync(cacheKey) || (await appCache.get(cacheKey));
@@ -177,13 +177,25 @@ userRouter.get('/check-username', async (req: AuthenticatedRequest, res: Respons
 });
 
 // PUT /api/users/profile — Update user profile
+const avatarSchema = z
+  .string()
+  .trim()
+  .max(512)
+  .refine(
+    (val) => /^https?:\/\/.+/i.test(val) || /^preset:[a-z0-9-]{2,40}$/i.test(val),
+    'Avatar must be an http(s) URL or cartoon preset ID'
+  )
+  .nullable()
+  .optional();
+
 const updateProfileSchema = z.object({
   name: z.string().min(2).max(100).optional(),
   username: z.string().min(3).max(30).regex(/^[a-zA-Z0-9_]+$/, 'Username can only contain letters, numbers, and underscores').optional(),
   phone: z.string().max(20).nullable().optional(),
   defaultCurrency: z.string().length(3).optional(),
   timezone: z.string().optional(),
-  avatarUrl: z.string().url().nullable().optional(),
+  avatarUrl: avatarSchema,
+  preferences: z.record(z.string(), z.any()).optional(),
 });
 
 userRouter.put(
@@ -191,7 +203,9 @@ userRouter.put(
   validate({ body: updateProfileSchema }),
   async (req: AuthenticatedRequest, res: Response): Promise<void> => {
     try {
-      const dataToUpdate: any = { ...req.body };
+      const userId = req.user!.id;
+      const { preferences, ...profileFields } = req.body;
+      const dataToUpdate: any = { ...profileFields };
 
       if (dataToUpdate.username) {
         const normalized = dataToUpdate.username.trim().toLowerCase();
@@ -203,7 +217,7 @@ userRouter.put(
         const existing = await prisma.user.findFirst({
           where: {
             username: { equals: normalized, mode: 'insensitive' },
-            id: { not: req.user!.id },
+            id: { not: userId },
           },
         });
 
@@ -216,19 +230,42 @@ userRouter.put(
       }
 
       const updated = await prisma.user.update({
-        where: { id: req.user!.id },
+        where: { id: userId },
         data: dataToUpdate,
       });
 
-      appCache.delete(`user:profile:${req.user!.id}`);
-      if (updated.supabaseId) {
-        appCache.delete(`user:sub:${updated.supabaseId}`);
+      let savedPreferences = preferences ?? null;
+      if (preferences && updated.supabaseId) {
+        try {
+          const { data: existingAuth } = await supabaseAdmin.auth.admin.getUserById(updated.supabaseId);
+          const existingMeta = (existingAuth?.user?.user_metadata as Record<string, any>) || {};
+          const mergedPrefs = {
+            ...(existingMeta.owino_preferences || {}),
+            ...preferences,
+          };
+          await supabaseAdmin.auth.admin.updateUserById(updated.supabaseId, {
+            user_metadata: {
+              ...existingMeta,
+              owino_preferences: mergedPrefs,
+            },
+          });
+          savedPreferences = mergedPrefs;
+        } catch {
+          // Non-fatal fallback if auth metadata store is unreachable
+        }
       }
-      bumpUserVersion(req.user!.id);
+
+      evictUserAuthCache(updated.supabaseId);
+      await appCache.delAsync(
+        `user:profile:${userId}`,
+        `auth:me:${userId}`,
+        `user:onboarding:${userId}`
+      );
+      await bumpUserVersionAsync(userId);
 
       res.json({
         success: true,
-        data: updated,
+        data: { ...updated, preferences: savedPreferences },
         message: 'Profile updated successfully.',
       });
     } catch (error: any) {
@@ -326,7 +363,8 @@ userRouter.post(
         });
       }
 
-      appCache.delete(`user:onboarding:${userId}`);
+      await appCache.delAsync(`user:onboarding:${userId}`, `user:profile:${userId}`, `auth:me:${userId}`);
+      await bumpUserVersionAsync(userId);
       res.json({ success: true, data: consentRecord });
     } catch (error: any) {
       console.error('Record DPDP consent error:', error);
@@ -412,22 +450,29 @@ userRouter.post(
 
       await Promise.all(ops);
 
-      appCache.delete(`user:onboarding:${userId}`);
-      appCache.delete(`user:profile:${userId}`);
-      bumpUserVersion(userId);
+      if (dbUser?.supabaseId) {
+        try {
+          const { data: existingAuth } = await supabaseAdmin.auth.admin.getUserById(dbUser.supabaseId);
+          const existingMeta = (existingAuth?.user?.user_metadata as Record<string, any>) || {};
+          await supabaseAdmin.auth.admin.updateUserById(dbUser.supabaseId, {
+            user_metadata: {
+              ...existingMeta,
+              owino_onboarding: onboardingRecord,
+            },
+          });
+        } catch {
+          // Graceful fallback if auth metadata call fails
+        }
+      }
 
-      // Persist survey metadata to Supabase user_metadata outside critical latency when possible
-      runAfterResponse('onboarding:meta', async () => {
-        if (!dbUser?.supabaseId) return;
-        const { data: existingAuth } = await supabaseAdmin.auth.admin.getUserById(dbUser.supabaseId);
-        const existingMeta = (existingAuth?.user?.user_metadata as Record<string, any>) || {};
-        await supabaseAdmin.auth.admin.updateUserById(dbUser.supabaseId, {
-          user_metadata: {
-            ...existingMeta,
-            owino_onboarding: onboardingRecord,
-          },
-        });
-      });
+      evictUserAuthCache(dbUser?.supabaseId);
+      await appCache.delAsync(
+        `user:onboarding:${userId}`,
+        `user:profile:${userId}`,
+        `auth:me:${userId}`,
+        `finance:profile:${userId}`
+      );
+      await bumpUserVersionAsync(userId);
 
       res.json({ success: true, data: onboardingRecord });
     } catch (error: any) {
@@ -730,9 +775,14 @@ userRouter.delete('/me', async (req: AuthenticatedRequest, res: Response): Promi
       }
     }
 
-    // Invalidate caches
-    appCache.delete(`dashboard:summary:${userId}`);
-    appCache.delete(`user:${userId}`);
+    evictUserAuthCache(dbUser?.supabaseId);
+    await appCache.delAsync(
+      `user:profile:${userId}`,
+      `auth:me:${userId}`,
+      `user:onboarding:${userId}`,
+      `finance:profile:${userId}`
+    );
+    await bumpUserVersionAsync(userId);
 
     res.json({
       success: true,

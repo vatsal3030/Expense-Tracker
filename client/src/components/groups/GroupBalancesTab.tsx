@@ -10,11 +10,11 @@ import {
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/EmptyState';
+import UserAvatar from '@/components/common/UserAvatar';
 import { cn } from '@/lib/utils';
 import {
   cleanMemberName,
   formatGroupMoney,
-  getMemberInitials,
   isCurrentUserTarget,
   type GroupBalancesData,
   type SimplifiedDebt,
@@ -105,9 +105,11 @@ export function GroupBalancesTab({
                     )}
                   >
                     <div className="flex items-center gap-3 min-w-0 flex-1">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1B1B21] border border-white/[0.12] text-xs font-semibold text-[#F5F5F7]">
-                        {getMemberInitials(debt.from?.name)}
-                      </span>
+                      <UserAvatar
+                        name={debt.from?.name}
+                        avatarUrl={debt.from?.avatarUrl}
+                        size="md"
+                      />
 
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5 text-sm font-medium text-[#F5F5F7] truncate">
@@ -205,9 +207,11 @@ export function GroupBalancesTab({
                     className="flex items-center justify-between gap-3 px-4 py-3"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#141418] border border-white/[0.10] text-xs font-semibold text-[#F5F5F7]">
-                        {getMemberInitials(item.user?.name)}
-                      </span>
+                      <UserAvatar
+                        name={item.user?.name}
+                        avatarUrl={item.user?.avatarUrl}
+                        size="sm"
+                      />
                       <div className="min-w-0">
                         <div className="text-sm font-medium text-[#F5F5F7] truncate">
                           {cleanMemberName(item.user?.name)}

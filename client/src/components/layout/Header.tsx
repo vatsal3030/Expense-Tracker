@@ -23,6 +23,7 @@ import { notificationApi, groupApi } from '@/lib/api';
 import { useDataRefresh } from '@/lib/events';
 import { routes } from '@/lib/routes';
 import BrandLogo from '@/components/brand/BrandLogo';
+import UserAvatar from '@/components/common/UserAvatar';
 import GlobalSearchModal from '@/components/search/GlobalSearchModal';
 import { showToast } from '@/components/feedback/Toast';
 import { cn } from '@/lib/utils';
@@ -161,7 +162,6 @@ export default function Header({ onMenuToggle: _onMenuToggle }: HeaderProps) {
   const displayName =
     profile?.name || user?.email?.split('@')[0] || 'Account';
   const displayEmail = profile?.email || user?.email || '';
-  const initial = displayName.charAt(0).toUpperCase() || 'O';
 
   const updateLocalNotifications = (
     updater: (prev: HeaderNotification[]) => HeaderNotification[],
@@ -351,7 +351,7 @@ export default function Header({ onMenuToggle: _onMenuToggle }: HeaderProps) {
               </button>
 
               {notifOpen ? (
-                <div className="absolute right-0 mt-2 w-[310px] sm:w-[376px] rounded-xl bg-[#101014] border border-white/[0.12] shadow-[0_24px_48px_-8px_rgba(0,0,0,0.85)] overflow-hidden z-50">
+                <div className="fixed top-[68px] inset-x-3 sm:inset-x-auto sm:absolute sm:right-0 sm:top-auto sm:mt-2 w-auto sm:w-[376px] max-w-[calc(100vw-24px)] rounded-xl bg-[#101014] border border-white/[0.12] shadow-[0_24px_48px_-8px_rgba(0,0,0,0.85)] overflow-hidden z-50">
                   <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.08]">
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-semibold text-[#F5F5F7]">
@@ -476,9 +476,14 @@ export default function Header({ onMenuToggle: _onMenuToggle }: HeaderProps) {
                 }}
                 aria-label="Open account menu"
                 aria-expanded={profileOpen}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-[#141418] border border-white/[0.14] hover:border-[#10B981]/50 text-xs font-bold text-[#F5F5F7] transition-colors cursor-pointer overflow-hidden"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-[#141418] border border-white/[0.14] hover:border-[#10B981]/50 transition-colors cursor-pointer overflow-hidden"
               >
-                <span>{initial}</span>
+                <UserAvatar
+                  name={displayName}
+                  avatarUrl={profile?.avatarUrl}
+                  size="md"
+                  className="h-9 w-9 border-0"
+                />
               </button>
 
               {profileOpen ? (

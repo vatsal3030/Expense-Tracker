@@ -31,6 +31,7 @@ import { budgetApi, dashboardApi, expenseApi, importApi } from '@/lib/api';
 import { useDataRefresh } from '@/lib/events';
 import { normalizeTrueSpend } from '@/lib/normalizers';
 import { useAuth } from '@/providers/AuthProvider';
+import { dispatchWizardAction } from '@/providers/OnboardingProvider';
 
 type SpendingTab = 'overview' | 'budgets' | 'expenses' | 'insights';
 
@@ -184,14 +185,19 @@ export default function SpendingPage() {
           }
         />
 
-        <SegmentedControl
-          options={SPENDING_TABS}
-          value={activeTab}
-          onChange={setActiveTab}
-          size="sm"
-          fullWidthOnMobile
-          aria-label="Spending views"
-        />
+        <div data-tour="spending-tabs">
+          <SegmentedControl
+            options={SPENDING_TABS}
+            value={activeTab}
+            onChange={(next) => {
+              setActiveTab(next);
+              dispatchWizardAction('spending_explore');
+            }}
+            size="sm"
+            fullWidthOnMobile
+            aria-label="Spending views"
+          />
+        </div>
 
         {activeTab === 'overview' ? (
           trueSpendQuery.isLoading || expensesQuery.isLoading || budgetsQuery.isLoading ? (

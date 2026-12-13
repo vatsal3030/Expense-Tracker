@@ -126,20 +126,37 @@ export function prefetchRouteData(path: string, userId?: string | null): void {
     });
   } else if (cleanPath === '/friends') {
     void client.prefetchQuery({
-      queryKey: ['friends', userId],
+      queryKey: ['friends', 'list', userId],
       queryFn: async () => (await friendApi.list()).data?.data ?? [],
       staleTime: 30_000,
     });
   } else if (cleanPath === '/activity') {
     void client.prefetchQuery({
-      queryKey: ['activities', userId],
-      queryFn: async () => (await activityApi.list({ page: 1, limit: 30 })).data,
+      queryKey: ['activities', userId, 1],
+      queryFn: async () => {
+        const res = await activityApi.list({ page: 1, limit: 30 });
+        return {
+          items: Array.isArray(res.data?.data) ? res.data.data : [],
+          totalPages: Number(res.data?.pagination?.totalPages ?? 1) || 1,
+        };
+      },
       staleTime: 25_000,
     });
   } else if (cleanPath === '/recurring') {
     void client.prefetchQuery({
-      queryKey: ['recurring', userId],
+      queryKey: ['recurring', 'list', userId],
       queryFn: async () => (await recurringApi.list()).data?.data ?? [],
+      staleTime: 30_000,
+    });
+  } else if (cleanPath === '/spending') {
+    void client.prefetchQuery({
+      queryKey: ['budgets', 'list', userId],
+      queryFn: async () => (await budgetApi.list()).data?.data ?? [],
+      staleTime: 30_000,
+    });
+    void client.prefetchQuery({
+      queryKey: ['groups', userId],
+      queryFn: async () => (await groupApi.list()).data?.data ?? [],
       staleTime: 30_000,
     });
   } else if (cleanPath.startsWith('/settings')) {

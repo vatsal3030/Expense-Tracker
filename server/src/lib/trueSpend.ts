@@ -27,61 +27,62 @@ export async function calculateTrueSpend(
 ): Promise<TrueSpendResult> {
   const zero = new Prisma.Decimal(0);
 
-  // 1. Raw money debited from user's bank (user is payer)
-  const rawOutflows = await prisma.expense.aggregate({
-    where: {
-      paidById: userId,
-      date: { gte: startDate, lte: endDate },
-      isDeleted: false,
-      source: { not: 'SETTLEMENT_AUTO' },
-    },
-    _sum: { amount: true },
-  });
+  // Execute all four aggregate legs concurrently instead of sequentially
+  const [rawOutflows, moneyOthersOweMe, myShareOfOthersExpenses, fixedBillExpenses] =
+    await Promise.all([
+      // 1. Raw money debited from user's bank (user is payer)
+      prisma.expense.aggregate({
+        where: {
+          paidById: userId,
+          date: { gte: startDate, lte: endDate },
+          isDeleted: false,
+          source: { not: 'SETTLEMENT_AUTO' },
+        },
+        _sum: { amount: true },
+      }),
+      // 2. Fronted portions that others owe back (Accounts Receivable)
+      prisma.expenseShare.aggregate({
+        where: {
+          expense: {
+            paidById: userId,
+            date: { gte: startDate, lte: endDate },
+            isDeleted: false,
+            source: { not: 'SETTLEMENT_AUTO' },
+          },
+          userId: { not: userId },
+        },
+        _sum: { amount: true },
+      }),
+      // 3. User's share of expenses fronted by friends/roommates
+      prisma.expenseShare.aggregate({
+        where: {
+          userId,
+          expense: {
+            paidById: { not: userId },
+            date: { gte: startDate, lte: endDate },
+            isDeleted: false,
+            source: { not: 'SETTLEMENT_AUTO' },
+          },
+        },
+        _sum: { amount: true },
+      }),
+      // 4. Fixed Bills exclusion for variable Safe-to-Spend pool
+      prisma.expense.aggregate({
+        where: {
+          paidById: userId,
+          date: { gte: startDate, lte: endDate },
+          isDeleted: false,
+          fixedBillId: { not: null },
+        },
+        _sum: { amount: true },
+      }),
+    ]);
+
   const totalBankOutflow = rawOutflows._sum.amount ?? zero;
-
-  // 2. Fronted portions that others owe back (Accounts Receivable)
-  const moneyOthersOweMe = await prisma.expenseShare.aggregate({
-    where: {
-      expense: {
-        paidById: userId,
-        date: { gte: startDate, lte: endDate },
-        isDeleted: false,
-        source: { not: 'SETTLEMENT_AUTO' },
-      },
-      userId: { not: userId },
-    },
-    _sum: { amount: true },
-  });
   const receivableFronted = moneyOthersOweMe._sum.amount ?? zero;
-
-  // 3. User's share of expenses fronted by friends/roommates
-  const myShareOfOthersExpenses = await prisma.expenseShare.aggregate({
-    where: {
-      userId,
-      expense: {
-        paidById: { not: userId },
-        date: { gte: startDate, lte: endDate },
-        isDeleted: false,
-        source: { not: 'SETTLEMENT_AUTO' },
-      },
-    },
-    _sum: { amount: true },
-  });
   const incurredFromFriends = myShareOfOthersExpenses._sum.amount ?? zero;
-
-  // True Spend = Outflow - Receivable Fronted + Incurred from Friends
   const trueSpend = totalBankOutflow.minus(receivableFronted).plus(incurredFromFriends);
 
-  // 4. Fixed Bills exclusion for variable Safe-to-Spend pool
-  const fixedBillExpenses = await prisma.expense.aggregate({
-    where: {
-      paidById: userId,
-      date: { gte: startDate, lte: endDate },
-      isDeleted: false,
-      fixedBillId: { not: null },
-    },
-    _sum: { amount: true },
-  });
   const fixedAmountPaid = fixedBillExpenses._sum.amount ?? zero;
   const variableDiff = trueSpend.minus(fixedAmountPaid);
   const variableSpend = variableDiff.isNegative() ? zero : variableDiff;

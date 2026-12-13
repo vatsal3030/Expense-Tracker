@@ -1,8 +1,8 @@
 'use client';
 
-import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Lock,
   Plus,
@@ -77,7 +77,9 @@ function GroupDetailContent() {
   const groupId = params?.id as string;
 
   const { user, profile } = useAuth();
+  const queryClient = useQueryClient();
   const { joinGroup, leaveGroup } = useSocket();
+  const deletingExpenseIdsRef = useRef<Set<string>>(new Set());
 
   const initialTabParam = searchParams.get('tab') as GroupTabKey | null;
   const [activeTab, setActiveTab] = useState<GroupTabKey>(
@@ -247,26 +249,45 @@ function GroupDetailContent() {
   };
 
   const handleDeleteExpense = async (expenseId: string) => {
-    const previous = extraExpenses;
+    if (deletingExpenseIdsRef.current.has(expenseId)) return;
+    deletingExpenseIdsRef.current.add(expenseId);
+
+    const previousExtra = extraExpenses;
+    const previousGroup = queryClient.getQueryData<GroupRecord>(['group', groupId]);
+
     if (extraExpenses) {
       setExtraExpenses(extraExpenses.filter((e) => e.id !== expenseId));
     }
+    queryClient.setQueryData<GroupRecord>(['group', groupId], (old) => {
+      if (!old) return old;
+      return {
+        ...old,
+        expenses: (old.expenses ?? []).filter((e) => e.id !== expenseId),
+        totalExpensesCount: Math.max(0, (old.totalExpensesCount ?? 1) - 1),
+      };
+    });
+
     try {
       await expenseApi.delete(expenseId);
       showToast('Expense removed', 'info');
       triggerDataRefresh({ type: 'expense' });
-      await invalidateAppQueries([
+      void invalidateAppQueries([
         ['group', groupId],
         ['group-balances', groupId],
         ['groups'],
         ['dashboard'],
       ]);
     } catch (err: unknown) {
-      if (previous) setExtraExpenses(previous);
+      if (previousExtra) setExtraExpenses(previousExtra);
+      if (previousGroup !== undefined) {
+        queryClient.setQueryData(['group', groupId], previousGroup);
+      }
       const msg =
         (err as { response?: { data?: { error?: string } } })?.response?.data
           ?.error || 'Could not delete expense.';
       showToast(msg, 'error');
+    } finally {
+      deletingExpenseIdsRef.current.delete(expenseId);
     }
   };
 

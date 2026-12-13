@@ -1,0 +1,125 @@
+@font-face {
+  font-family: 'Bricolage Grotesque Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url('@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-ext-wght-normal.woff2')
+    format('woff2-variations');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Bricolage Grotesque Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url('@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2')
+    format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@font-face {
+  font-family: 'Figtree Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 900;
+  src: url('@fontsource-variable/figtree/files/figtree-latin-ext-wght-normal.woff2')
+    format('woff2-variations');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Figtree Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 900;
+  src: url('@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2')
+    format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+.owino-landing {
+  --ow-bg: #0b1f1a;
+  --ow-panel: #102b24;
+  --ow-border: rgba(243, 247, 242, 0.14);
+  --ow-paper: #f3f7f2;
+  --ow-paper-muted: #dbe5dd;
+  --ow-paper-ink: #0b1f1a;
+  --ow-paper-sub: #3b554d;
+  --ow-text: #f3f7f2;
+  --ow-text-sub: #cde0d8;
+  --ow-mint: #2fd39a;
+  --ow-coral: #ff7a6b;
+  --ow-marigold: #ffc247;
+
+  background-color: var(--ow-bg);
+  color: var(--ow-text);
+  font-family: 'Figtree Variable', 'Figtree', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-x: clip;
+}
+
+.owino-landing h1,
+.owino-landing h2,
+.owino-landing h3,
+.owino-heading {
+  font-family: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.owino-money {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+.owino-header-glass {
+  background-color: rgba(11, 31, 26, 0.86);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(243, 247, 242, 0.12);
+}
+
+.owino-receipt-shadow {
+  filter: drop-shadow(0 10px 22px rgba(4, 14, 11, 0.45));
+}
+
+/* Uniform pixel-width serrated paper teeth regardless of receipt width */
+.owino-torn-top {
+  height: 7px;
+  width: 100%;
+  margin-bottom: -1px;
+  background-color: transparent;
+  background-image:
+    linear-gradient(135deg, transparent 50%, #f3f7f2 50%),
+    linear-gradient(225deg, transparent 50%, #f3f7f2 50%);
+  background-position: top left;
+  background-size: 10px 7px;
+  background-repeat: repeat-x;
+}
+
+.owino-torn-bottom {
+  height: 7px;
+  width: 100%;
+  margin-top: -1px;
+  background-color: transparent;
+  background-image:
+    linear-gradient(315deg, transparent 50%, #f3f7f2 50%),
+    linear-gradient(45deg, transparent 50%, #f3f7f2 50%);
+  background-position: top left;
+  background-size: 10px 7px;
+  background-repeat: repeat-x;
+}
+
+.owino-tap-target {
+  min-height: 44px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .owino-landing *,
+  .owino-landing *::before,
+  .owino-landing *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

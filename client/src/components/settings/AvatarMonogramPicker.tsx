@@ -1,9 +1,14 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Check, Image as ImageIcon, RotateCcw } from 'lucide-react';
-import { Input } from '@/components/ui/input';
+import React from 'react';
+import { Check, RotateCcw, Sparkles } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import UserAvatar, { CartoonMascotSvg } from '@/components/common/UserAvatar';
+import {
+  CARTOON_AVATARS,
+  getCartoonAvatarPreset,
+  isCartoonAvatarPreset,
+} from '@/lib/cartoonAvatars';
 import { cn } from '@/lib/utils';
 import {
   MONOGRAM_SWATCHES,
@@ -37,48 +42,18 @@ export function AvatarMonogramBadge({
   size?: 'sm' | 'md' | 'lg' | 'xl';
   className?: string;
 }) {
-  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const cleanUrl = sanitizeAvatarUrl(avatarUrl);
-  const showImage = Boolean(cleanUrl && isValidHttpUrl(cleanUrl) && failedUrl !== cleanUrl);
   const config = getMonogramSwatch(swatch);
-  const initials = getInitials(name, 'O');
-
-  const sizes: Record<'sm' | 'md' | 'lg' | 'xl', string> = {
-    sm: 'h-9 w-9 text-xs',
-    md: 'h-12 w-12 text-sm',
-    lg: 'h-16 w-16 text-lg',
-    xl: 'h-20 w-20 text-xl',
-  };
-
-  if (showImage) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={cleanUrl}
-        alt={name || 'Profile avatar'}
-        referrerPolicy="no-referrer"
-        onError={() => setFailedUrl(cleanUrl)}
-        className={cn(
-          'rounded-2xl object-cover border border-white/[0.14] bg-[#141418] shrink-0',
-          sizes[size],
-          className,
-        )}
-      />
-    );
-  }
 
   return (
-    <div
-      aria-label={`${name || 'User'} initials avatar`}
-      className={cn(
-        'rounded-2xl border flex items-center justify-center font-bold tracking-tight shrink-0 select-none',
-        sizes[size],
-        config.avatarClass,
-        className,
-      )}
-    >
-      {initials}
-    </div>
+    <UserAvatar
+      name={name}
+      avatarUrl={cleanUrl}
+      size={size}
+      shape="rounded"
+      monogramClassName={config.avatarClass}
+      className={className}
+    />
   );
 }
 
@@ -93,14 +68,11 @@ export function AvatarMonogramPicker({
 }: AvatarMonogramPickerProps) {
   const cleanAvatarUrl = sanitizeAvatarUrl(avatarUrl);
   const cleanGoogleUrl = sanitizeAvatarUrl(googleAvatarUrl);
-  const isCustomPhoto = Boolean(cleanAvatarUrl && isValidHttpUrl(cleanAvatarUrl));
+  const activePreset = getCartoonAvatarPreset(cleanAvatarUrl);
+  const isPreset = isCartoonAvatarPreset(cleanAvatarUrl) && Boolean(activePreset);
+  const isCustomPhoto = !isPreset && Boolean(cleanAvatarUrl && isValidHttpUrl(cleanAvatarUrl));
   const isGoogleSelected = Boolean(cleanGoogleUrl && cleanAvatarUrl === cleanGoogleUrl);
   const initials = getInitials(name, 'O');
-
-  const urlError =
-    avatarUrl.trim().length > 0 && !isValidHttpUrl(avatarUrl.trim())
-      ? 'Enter a valid https:// image URL or choose a monogram swatch.'
-      : null;
 
   return (
     <div className="space-y-4">
@@ -118,19 +90,21 @@ export function AvatarMonogramPicker({
               <span className="text-sm font-semibold text-[#F5F5F7] truncate">
                 {name.trim() || 'Your Profile'}
               </span>
-              <Badge variant={isCustomPhoto ? 'secondary' : 'emerald'}>
-                {isCustomPhoto ? 'Photo' : 'Monogram'}
+              <Badge variant={isPreset || !isCustomPhoto ? 'emerald' : 'secondary'}>
+                {isPreset ? activePreset!.label : isCustomPhoto ? 'Google' : 'Monogram'}
               </Badge>
             </div>
             <p className="text-xs text-[#71717A] mt-0.5">
-              {isCustomPhoto
-                ? 'Using external profile photo'
-                : `${getMonogramSwatch(swatch).label} initial monogram (${initials})`}
+              {isPreset
+                ? `${activePreset!.tagline} mascot selected`
+                : isCustomPhoto
+                  ? 'Using Google profile photo'
+                  : `${getMonogramSwatch(swatch).label} initial monogram (${initials})`}
             </p>
           </div>
         </div>
 
-        {isCustomPhoto ? (
+        {(isPreset || isCustomPhoto) ? (
           <button
             type="button"
             onClick={() => onChangeAvatarUrl('')}
@@ -141,6 +115,55 @@ export function AvatarMonogramPicker({
             <span>Reset</span>
           </button>
         ) : null}
+      </div>
+
+      {/* Funny Cartoon Mascot Presets */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#A1A1AA]">
+            <Sparkles className="h-3.5 w-3.5 text-[#34D399]" />
+            <span>Cartoon Character Presets</span>
+          </span>
+          <span className="text-[11px] text-[#71717A]">Tap to equip</span>
+        </div>
+
+        <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+          {CARTOON_AVATARS.map((item) => {
+            const active = activePreset?.id === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onChangeAvatarUrl(item.presetValue)}
+                aria-label={`Select ${item.label} cartoon avatar`}
+                aria-pressed={active}
+                className={cn(
+                  'flex flex-col items-center gap-1.5 rounded-xl border py-2.5 px-2 transition-all cursor-pointer',
+                  active
+                    ? 'bg-[#10B981]/14 border-[#10B981]/55 shadow-[0_0_16px_-6px_rgba(16,185,129,0.5)]'
+                    : 'bg-[#141418] border-white/[0.09] hover:border-white/[0.20]',
+                )}
+              >
+                <div className="relative h-11 w-11 rounded-xl overflow-hidden border border-white/[0.12]">
+                  <CartoonMascotSvg presetId={item.id} />
+                  {active ? (
+                    <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#10B981] text-[#04110B]">
+                      <Check className="h-2.5 w-2.5 stroke-[3]" />
+                    </span>
+                  ) : null}
+                </div>
+                <span
+                  className={cn(
+                    'text-[11px] font-medium truncate max-w-full',
+                    active ? 'text-[#34D399]' : 'text-[#A1A1AA]',
+                  )}
+                >
+                  {item.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Optional Google Account Photo */}
@@ -156,12 +179,11 @@ export function AvatarMonogramPicker({
           )}
         >
           <div className="flex items-center gap-3 min-w-0">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={cleanGoogleUrl}
-              alt="Google account photo"
-              referrerPolicy="no-referrer"
-              className="h-9 w-9 rounded-xl object-cover border border-white/[0.14] shrink-0"
+            <UserAvatar
+              name={name}
+              avatarUrl={cleanGoogleUrl}
+              size="md"
+              shape="rounded"
             />
             <div className="min-w-0">
               <div className="text-xs font-semibold text-[#F5F5F7]">
@@ -188,12 +210,12 @@ export function AvatarMonogramPicker({
           <span className="text-xs font-medium text-[#A1A1AA]">
             Initial Monogram Swatches
           </span>
-          <span className="text-[11px] text-[#71717A]">Clean &amp; fast</span>
+          <span className="text-[11px] text-[#71717A]">Minimalist fallback</span>
         </div>
 
         <div className="grid grid-cols-3 gap-2">
           {MONOGRAM_SWATCHES.map((item) => {
-            const active = !isCustomPhoto && swatch === item.id;
+            const active = !isPreset && !isCustomPhoto && swatch === item.id;
             return (
               <button
                 key={item.id}
@@ -234,32 +256,6 @@ export function AvatarMonogramPicker({
             );
           })}
         </div>
-      </div>
-
-      {/* Optional Custom Photo URL */}
-      <div className="space-y-1.5">
-        <label
-          htmlFor="settings-custom-avatar-url"
-          className="block text-xs font-medium text-[#A1A1AA]"
-        >
-          Custom Photo URL (Optional)
-        </label>
-        <Input
-          id="settings-custom-avatar-url"
-          type="url"
-          value={cleanAvatarUrl}
-          onChange={(e) => onChangeAvatarUrl(e.target.value)}
-          placeholder="https://example.com/photo.jpg"
-          leadingIcon={<ImageIcon className="h-4 w-4" />}
-          error={Boolean(urlError)}
-        />
-        {urlError ? (
-          <p className="text-[11px] text-[#FB7185]">{urlError}</p>
-        ) : (
-          <p className="text-[11px] text-[#71717A]">
-            Leave empty to use your selected initial monogram across Owino.
-          </p>
-        )}
       </div>
     </div>
   );

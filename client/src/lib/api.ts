@@ -31,12 +31,39 @@ const api = axios.create({
 });
 
 let inMemoryToken: string | null = null;
+let inMemoryUserId: string | null = null;
 let tokenExpiresAt = 0;
+let refreshSessionPromise: Promise<string | null> | null = null;
+
+interface CachedEtagEntry {
+  etag: string;
+  response: any;
+  storedAt: number;
+}
+
+const ETAG_CACHE_MAX = 250;
+const etagGetCache = new Map<string, CachedEtagEntry>();
+
+export function setApiActiveUserId(userId: string | null): void {
+  if (inMemoryUserId !== userId) {
+    inMemoryUserId = userId;
+    etagGetCache.clear();
+  }
+}
+
+export function clearApiEtagCache(): void {
+  etagGetCache.clear();
+}
 
 if (typeof window !== 'undefined') {
-  supabase.auth.onAuthStateChange((_, session) => {
+  supabase.auth.onAuthStateChange((event, session) => {
     inMemoryToken = session?.access_token || null;
     tokenExpiresAt = (session?.expires_at || 0) * 1000;
+    const nextUid = session?.user?.id || null;
+    if (event === 'SIGNED_OUT' || inMemoryUserId !== nextUid) {
+      inMemoryUserId = nextUid;
+      etagGetCache.clear();
+    }
   });
 }
 
@@ -53,65 +80,124 @@ api.interceptors.request.use(
       const { data: { session } } = await supabase.auth.getSession();
       token = session?.access_token || null;
       inMemoryToken = token;
+      inMemoryUserId = session?.user?.id || inMemoryUserId;
       tokenExpiresAt = (session?.expires_at || 0) * 1000;
     }
-    
+
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
-    
+
     return config;
   },
   (error) => Promise.reject(error)
 );
 
-// Response interceptor — handle token refresh
+// Response interceptor — single-flight 401 refresh + automatic ETag cache clear on writes
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const method = (response.config?.method || 'get').toLowerCase();
+    if (method !== 'get' && method !== 'head') {
+      etagGetCache.clear();
+    }
+    return response;
+  },
   async (error) => {
     const originalRequest = error.config;
-    
-    if (error.response?.status === 401 && !originalRequest._retry) {
+
+    if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {
       originalRequest._retry = true;
-      
+
       try {
-        const { data: { session }, error: refreshError } = await supabase.auth.refreshSession();
-        
-        if (session && !refreshError) {
-          originalRequest.headers.Authorization = `Bearer ${session.access_token}`;
+        if (!refreshSessionPromise) {
+          refreshSessionPromise = supabase.auth
+            .refreshSession()
+            .then(({ data: { session }, error: refreshError }) => {
+              if (session && !refreshError) {
+                inMemoryToken = session.access_token;
+                tokenExpiresAt = (session.expires_at || 0) * 1000;
+                return session.access_token;
+              }
+              return null;
+            })
+            .catch(() => null)
+            .finally(() => {
+              refreshSessionPromise = null;
+            });
+        }
+
+        const refreshedToken = await refreshSessionPromise;
+        if (refreshedToken) {
+          originalRequest.headers.Authorization = `Bearer ${refreshedToken}`;
           return api(originalRequest);
         }
+
+        inMemoryToken = null;
+        if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/auth')) {
+          window.location.href = '/auth/login';
+        }
       } catch {
-        // Refresh failed — redirect to login (avoid infinite loop if already on auth page)
         if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/auth')) {
           window.location.href = '/auth/login';
         }
       }
     }
-    
+
     return Promise.reject(error);
   }
 );
 
-// In-Flight GET Request Deduplication:
-// Merges simultaneous duplicate GET queries triggered by React mount lifecycles or parallel components
+// In-Flight GET Request Deduplication + Conditional ETag 304 Cache
 const inFlightGetRequests = new Map<string, Promise<any>>();
 
 const originalGet = api.get.bind(api);
 (api as any).get = function (url: string, config?: any): Promise<any> {
   const paramsKey = config?.params ? JSON.stringify(config.params) : '';
-  const requestKey = `${url}?${paramsKey}`;
+  const uidScope = inMemoryUserId || 'anon';
+  const requestKey = `${uidScope}:${url}?${paramsKey}`;
 
   if (inFlightGetRequests.has(requestKey)) {
     return inFlightGetRequests.get(requestKey)!;
   }
 
-  const promise = originalGet(url, config).finally(() => {
-    // Keep cached for 350ms to swallow simultaneous component mounts
-    setTimeout(() => {
-      inFlightGetRequests.delete(requestKey);
-    }, 350);
-  });
+  const cachedEntry = etagGetCache.get(requestKey);
+  const nextConfig = {
+    ...config,
+    headers: {
+      ...(config?.headers || {}),
+      ...(cachedEntry ? { 'If-None-Match': cachedEntry.etag } : {}),
+    },
+    validateStatus: (status: number) => (status >= 200 && status < 300) || status === 304,
+  };
+
+  const promise = originalGet(url, nextConfig)
+    .then((response: any) => {
+      if (response.status === 304 && cachedEntry) {
+        return {
+          ...cachedEntry.response,
+          status: 200,
+          headers: { ...cachedEntry.response.headers, ...response.headers },
+        };
+      }
+      const nextEtag = response.headers?.etag || response.headers?.ETag;
+      if (nextEtag && response.status >= 200 && response.status < 300) {
+        if (etagGetCache.size >= ETAG_CACHE_MAX) {
+          const oldest = etagGetCache.keys().next().value;
+          if (oldest) etagGetCache.delete(oldest);
+        }
+        etagGetCache.set(requestKey, {
+          etag: String(nextEtag),
+          response,
+          storedAt: Date.now(),
+        });
+      }
+      return response;
+    })
+    .finally(() => {
+      setTimeout(() => {
+        inFlightGetRequests.delete(requestKey);
+      }, 300);
+    });
 
   inFlightGetRequests.set(requestKey, promise);
   return promise;

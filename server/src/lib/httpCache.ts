@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
-import { getUserVersion } from './cache';
+import { getUserVersionAsync } from './cache';
 
 /**
  * Lightweight Server-Timing instrumentation for every backend request.
@@ -25,18 +25,19 @@ export function serverTimingMiddleware(req: Request, res: Response, next: NextFu
 }
 
 /**
- * Checks ETag against If-None-Match and sends 304 cleanly or sets Cache-Control + ETag.
+ * Checks distributed ETag version against If-None-Match and returns 304 cleanly or sets private caching headers.
  */
-export function checkAndSetVersionETag(
+export async function checkAndSetVersionETag(
   req: Request,
   res: Response,
   userId: string,
   scopeKey: string
-): boolean {
-  const ver = getUserVersion(userId);
+): Promise<boolean> {
+  const ver = await getUserVersionAsync(userId);
   const etag = `W/"${scopeKey}-v${ver}"`;
   res.setHeader('ETag', etag);
   res.setHeader('Cache-Control', 'private, max-age=0, must-revalidate');
+  res.setHeader('Vary', 'Authorization');
 
   if (req.headers['if-none-match'] === etag) {
     res.status(304).end();
@@ -48,6 +49,7 @@ export function checkAndSetVersionETag(
 /**
  * Runs non-critical side effects (notifications, audit logs, balance recomputes)
  * strictly after the HTTP response has been dispatched to the client.
+ * Note: Cache invalidation and version bumps MUST finish before sending the response.
  */
 export function runAfterResponse(label: string, task: () => Promise<void> | void): void {
   setImmediate(async () => {

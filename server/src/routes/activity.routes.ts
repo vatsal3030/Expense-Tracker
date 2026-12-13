@@ -1,7 +1,7 @@
 import { Router, Response } from 'express';
 import { authenticate, AuthenticatedRequest } from '../middleware/auth';
 import prisma from '../lib/prisma';
-import appCache from '../lib/cache';
+import appCache, { getUserVersionAsync } from '../lib/cache';
 import { checkAndSetVersionETag } from '../lib/httpCache';
 
 export const activityRouter = Router();
@@ -16,8 +16,9 @@ activityRouter.get('/', async (req: AuthenticatedRequest, res: Response): Promis
     const userId = req.user!.id;
 
     const querySig = `${groupId || 'all'}:${pageNum}:${limitNum}`;
-    const cacheKey = `activities:list:${userId}:${querySig}`;
-    if (checkAndSetVersionETag(req, res, userId, `act-${querySig}`)) return;
+    const ver = await getUserVersionAsync(userId);
+    const cacheKey = `activities:list:${userId}:v${ver}:${querySig}`;
+    if (await checkAndSetVersionETag(req, res, userId, `act-${querySig}`)) return;
 
     const cached = appCache.getSync(cacheKey) || (await appCache.get(cacheKey));
     if (cached) {

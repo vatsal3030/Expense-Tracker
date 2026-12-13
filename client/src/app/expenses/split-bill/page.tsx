@@ -38,6 +38,13 @@ import { invalidateAppQueries } from '@/providers/QueryProvider';
 import { expenseApi, groupApi } from '@/lib/api';
 import { triggerDataRefresh } from '@/lib/events';
 import { routes } from '@/lib/routes';
+import {
+  buildDraftKey,
+  clearScopedDraft,
+  readScopedDraft,
+  useDebouncedScopedDraft,
+  useUnsavedChangesWarning,
+} from '@/lib/useFormDraft';
 import { cn, sortGroups } from '@/lib/utils';
 
 export interface BillLineItem {
@@ -115,21 +122,54 @@ function SplitBillContent() {
 
   const idempotencyKeyRef = useRef<string>(createIdempotencyKey());
   const draftConsumedRef = useRef(false);
+  const splitDraftKey = useMemo(() => buildDraftKey('split_bill', userKey), [userKey]);
+  const hasSplitBillDraftData =
+    billTitle.trim().length > 0 ||
+    items.some((it) => it.name.trim().length > 0 || (parseFloat(it.amount) || 0) > 0);
 
-  // Consume optional handoff draft from /expenses/new -> Itemized
+  // Restore saved itemized bill draft or handoff draft from /expenses/new -> Itemized
   useEffect(() => {
-    if (draftConsumedRef.current || typeof window === 'undefined') return;
+    if (draftConsumedRef.current || !userKey || typeof window === 'undefined') return;
     draftConsumedRef.current = true;
     try {
-      const raw = sessionStorage.getItem('owino_draft_expense');
-      if (raw) {
-        const draft = JSON.parse(raw);
+      const handoffRaw = sessionStorage.getItem('owino_draft_expense');
+      if (handoffRaw) {
+        const draft = JSON.parse(handoffRaw);
         if (draft?.description && !billTitle) setBillTitle(draft.description);
         if (draft?.groupId && !selectedGroupId) setSelectedGroupId(draft.groupId);
         sessionStorage.removeItem('owino_draft_expense');
+        return;
+      }
+      const saved = readScopedDraft<{
+        selectedGroupId?: string;
+        billTitle?: string;
+        taxPercent?: string;
+        tipPercent?: string;
+        paidById?: string;
+        items?: BillLineItem[];
+      }>(splitDraftKey, userKey);
+      if (saved?.data) {
+        if (saved.data.billTitle) setBillTitle(saved.data.billTitle);
+        if (saved.data.taxPercent !== undefined) setTaxPercent(saved.data.taxPercent);
+        if (saved.data.tipPercent !== undefined) setTipPercent(saved.data.tipPercent);
+        if (saved.data.paidById) setPaidById(saved.data.paidById);
+        if (Array.isArray(saved.data.items) && saved.data.items.length > 0) {
+          setItems(saved.data.items);
+        }
+        if (saved.data.selectedGroupId && !selectedGroupId) {
+          setSelectedGroupId(saved.data.selectedGroupId);
+        }
       }
     } catch {}
-  }, [billTitle, selectedGroupId]);
+  }, [billTitle, selectedGroupId, splitDraftKey, userKey]);
+
+  useDebouncedScopedDraft({
+    storageKey: splitDraftKey,
+    userKey,
+    data: { selectedGroupId, billTitle, taxPercent, tipPercent, paidById, items },
+    enabled: Boolean(userKey) && hasSplitBillDraftData,
+  });
+  useUnsavedChangesWarning(hasSplitBillDraftData);
 
   const groupsQuery = useQuery<EditorGroup[]>({
     queryKey: ['groups', userKey],
@@ -367,7 +407,7 @@ function SplitBillContent() {
   };
 
   const handleCreateExpense = async () => {
-    if (!selectedGroupId || calculations.grandTotal <= 0 || members.length === 0) {
+    if (submitting || !selectedGroupId || calculations.grandTotal <= 0 || members.length === 0) {
       return;
     }
 
@@ -399,9 +439,10 @@ function SplitBillContent() {
       );
 
       idempotencyKeyRef.current = createIdempotencyKey();
+      clearScopedDraft(splitDraftKey);
       showToast('Itemized expense created', 'success');
       triggerDataRefresh({ type: 'expense' });
-      await invalidateAppQueries();
+      void invalidateAppQueries();
       router.push(routes.groupDetail(selectedGroupId));
     } catch (err: any) {
       showToast(

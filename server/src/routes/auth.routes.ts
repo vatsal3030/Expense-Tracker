@@ -1,11 +1,13 @@
 import { Router, Response } from 'express';
-import { authenticate, AuthenticatedRequest } from '../middleware/auth';
+import { authenticate, AuthenticatedRequest, evictUserAuthCache } from '../middleware/auth';
 import { validate } from '../middleware/validate';
 import { z } from 'zod';
 import rateLimit from 'express-rate-limit';
 import prisma from '../lib/prisma';
 import supabaseAdmin from '../lib/supabase';
-import appCache from '../lib/cache';
+import appCache, { bumpUserVersionAsync } from '../lib/cache';
+import { distributedAuthRateLimit } from '../lib/redis';
+import { checkAndSetVersionETag } from '../lib/httpCache';
 
 export const authRouter = Router();
 
@@ -19,9 +21,9 @@ const authRateLimiter = rateLimit({
   message: { success: false, error: 'Too many authentication attempts. Please try again after 15 minutes.' },
 });
 
-authRouter.use('/login', authRateLimiter);
-authRouter.use('/signup', authRateLimiter);
-authRouter.use('/reset-password', authRateLimiter);
+authRouter.use('/login', distributedAuthRateLimit, authRateLimiter);
+authRouter.use('/signup', distributedAuthRateLimit, authRateLimiter);
+authRouter.use('/reset-password', distributedAuthRateLimit, authRateLimiter);
 
 // POST /api/auth/signup — Register a new user
 const signupSchema = z.object({
@@ -172,10 +174,13 @@ authRouter.post('/refresh', async (req: AuthenticatedRequest, res: Response): Pr
   }
 });
 
-// GET /api/auth/me — Get current user info (cached for 10 minutes)
+// GET /api/auth/me — Get current user info (dedicated cache key + distributed ETag)
 authRouter.get('/me', authenticate, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
-    const cacheKey = `user:profile:${req.user!.id}`;
+    const userId = req.user!.id;
+    if (await checkAndSetVersionETag(req, res, userId, 'auth-me')) return;
+
+    const cacheKey = `auth:me:${userId}`;
     const cached = await appCache.get(cacheKey);
     if (cached) {
       res.json({ success: true, data: cached });
@@ -183,7 +188,7 @@ authRouter.get('/me', authenticate, async (req: AuthenticatedRequest, res: Respo
     }
 
     const user = await prisma.user.findUnique({
-      where: { id: req.user!.id },
+      where: { id: userId },
       select: {
         id: true,
         email: true,
@@ -193,6 +198,7 @@ authRouter.get('/me', authenticate, async (req: AuthenticatedRequest, res: Respo
         phone: true,
         defaultCurrency: true,
         timezone: true,
+        supabaseId: true,
         createdAt: true,
       },
     });
@@ -202,8 +208,24 @@ authRouter.get('/me', authenticate, async (req: AuthenticatedRequest, res: Respo
       return;
     }
 
-    appCache.set(cacheKey, user, 10 * 60 * 1000);
-    res.json({ success: true, data: user });
+    let preferences: Record<string, any> | null = null;
+    if (user.supabaseId) {
+      try {
+        const { data: authData } = await supabaseAdmin.auth.admin.getUserById(user.supabaseId);
+        const meta = (authData?.user?.user_metadata as Record<string, any>) || {};
+        if (meta.owino_preferences && typeof meta.owino_preferences === 'object') {
+          preferences = meta.owino_preferences;
+        }
+      } catch {
+        // Resilient fallback if metadata lookup fails
+      }
+    }
+
+    const { supabaseId: _sub, ...safeUser } = user;
+    const payload = { ...safeUser, preferences };
+
+    appCache.set(cacheKey, payload, 5 * 60 * 1000);
+    res.json({ success: true, data: payload });
   } catch (error: any) {
     console.error('Get me error:', error);
     res.status(500).json({ success: false, error: 'Failed to fetch user info.' });
@@ -221,8 +243,9 @@ authRouter.post('/logout', authenticate, async (req: AuthenticatedRequest, res: 
     }
 
     if (req.user?.id) {
-      appCache.delete(`user:profile:${req.user.id}`);
-      appCache.delete(`user:sub:${req.user.supabaseId}`);
+      evictUserAuthCache(req.user.supabaseId);
+      await appCache.delAsync(`auth:me:${req.user.id}`, `user:profile:${req.user.id}`, `user:onboarding:${req.user.id}`);
+      await bumpUserVersionAsync(req.user.id);
     }
 
     res.json({ success: true, message: 'Signed out successfully.' });

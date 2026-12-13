@@ -166,16 +166,15 @@ export async function calculateSafeToSpend(
     .minus(totalFixedBills)
     .minus(savingsGoalAmount);
 
-  // 5. Spend prior to today in current cycle (cycleStartDate to todayStart - 1ms)
+  // 5 & 6. Spend prior to today + spend today concurrently
   const priorSpendEnd = new Date(todayStart.getTime() - 1);
-  let priorVariableSpend = zero;
-  if (priorSpendEnd > cycleStartDate) {
-    const priorSpendResult = await calculateTrueSpend(userId, cycleStartDate, priorSpendEnd);
-    priorVariableSpend = priorSpendResult.variableSpend;
-  }
-
-  // 6. Spend today
-  const todaySpendResult = await calculateTrueSpend(userId, todayStart, todayEnd);
+  const [priorSpendResult, todaySpendResult] = await Promise.all([
+    priorSpendEnd > cycleStartDate
+      ? calculateTrueSpend(userId, cycleStartDate, priorSpendEnd)
+      : Promise.resolve(null),
+    calculateTrueSpend(userId, todayStart, todayEnd),
+  ]);
+  const priorVariableSpend = priorSpendResult ? priorSpendResult.variableSpend : zero;
   const spentToday = todaySpendResult.variableSpend;
 
   // 7. Start of day discretionary pool

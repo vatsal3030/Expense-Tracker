@@ -33,6 +33,13 @@ import { showToast } from '@/components/feedback/Toast';
 import { haptic } from '@/components/feedback/haptic';
 import { financeApi } from '@/lib/api';
 import { triggerDataRefresh } from '@/lib/events';
+import {
+  buildDraftKey,
+  clearScopedDraft,
+  readScopedDraft,
+  useDebouncedScopedDraft,
+  useUnsavedChangesWarning,
+} from '@/lib/useFormDraft';
 import { cn, formatINR } from '@/lib/utils';
 import { useAuth } from '@/providers/AuthProvider';
 import { invalidateAppQueries } from '@/providers/QueryProvider';
@@ -100,6 +107,40 @@ export default function FinancialProfilePage() {
   const [newBillAmount, setNewBillAmount] = useState('');
   const [newBillDueDay, setNewBillDueDay] = useState(1);
   const [newBillCategory, setNewBillCategory] = useState('RENT');
+  const [savedSnapshot, setSavedSnapshot] = useState('');
+
+  const userKey = user?.id ?? null;
+  const draftKey = useMemo(() => buildDraftKey('finance_profile', userKey), [userKey]);
+  const currentConfigSnapshot = JSON.stringify({
+    monthlyIncome,
+    budgetCycleDay,
+    savingsGoalRate,
+    budgetTone,
+    morningBriefTime,
+    nightlyVerdictTime,
+  });
+  const isProfileDirty = hydrated && Boolean(savedSnapshot) && currentConfigSnapshot !== savedSnapshot;
+  const hasUnsavedInputs =
+    isProfileDirty || newBillName.trim().length > 0 || newBillAmount.trim().length > 0;
+
+  useDebouncedScopedDraft({
+    storageKey: draftKey,
+    userKey,
+    data: {
+      monthlyIncome,
+      budgetCycleDay,
+      savingsGoalRate,
+      budgetTone,
+      morningBriefTime,
+      nightlyVerdictTime,
+      newBillName,
+      newBillAmount,
+      newBillDueDay,
+      newBillCategory,
+    },
+    enabled: hydrated && hasUnsavedInputs,
+  });
+  useUnsavedChangesWarning(hasUnsavedInputs);
 
   const profileQuery = useQuery<FinanceProfilePayload>({
     queryKey: ['finance', 'profile'],
@@ -116,20 +157,53 @@ export default function FinancialProfilePage() {
   useEffect(() => {
     if (hydrated || !profileQuery.data) return;
     const { profile, fixedBills: bills } = profileQuery.data;
-    if (profile) {
-      setMonthlyIncome(profile.monthlyIncome || '60000');
-      setBudgetCycleDay(profile.budgetCycleDay || 1);
-      setSavingsGoalRate(profile.savingsGoalRate ?? 20);
-      setBudgetTone(profile.budgetTone || 'GENTLE');
-      setTonePausedUntil(profile.tonePausedUntil || null);
-      setMorningBriefTime(profile.morningBriefTime || '08:30');
-      setNightlyVerdictTime(profile.nightlyVerdictTime || '21:30');
-    }
+    const baseIncome = profile?.monthlyIncome || '60000';
+    const baseCycle = profile?.budgetCycleDay || 1;
+    const baseSavings = profile?.savingsGoalRate ?? 20;
+    const baseTone = profile?.budgetTone || 'GENTLE';
+    const baseMorning = profile?.morningBriefTime || '08:30';
+    const baseNightly = profile?.nightlyVerdictTime || '21:30';
+
+    const baselineSnap = JSON.stringify({
+      monthlyIncome: baseIncome,
+      budgetCycleDay: baseCycle,
+      savingsGoalRate: baseSavings,
+      budgetTone: baseTone,
+      morningBriefTime: baseMorning,
+      nightlyVerdictTime: baseNightly,
+    });
+    setSavedSnapshot(baselineSnap);
+
+    const restored = readScopedDraft<{
+      monthlyIncome?: string;
+      budgetCycleDay?: number;
+      savingsGoalRate?: number;
+      budgetTone?: BudgetTone;
+      morningBriefTime?: string;
+      nightlyVerdictTime?: string;
+      newBillName?: string;
+      newBillAmount?: string;
+      newBillDueDay?: number;
+      newBillCategory?: string;
+    }>(draftKey, userKey);
+
+    setMonthlyIncome(restored?.data?.monthlyIncome ?? baseIncome);
+    setBudgetCycleDay(restored?.data?.budgetCycleDay ?? baseCycle);
+    setSavingsGoalRate(restored?.data?.savingsGoalRate ?? baseSavings);
+    setBudgetTone(restored?.data?.budgetTone ?? baseTone);
+    setTonePausedUntil(profile?.tonePausedUntil || null);
+    setMorningBriefTime(restored?.data?.morningBriefTime ?? baseMorning);
+    setNightlyVerdictTime(restored?.data?.nightlyVerdictTime ?? baseNightly);
+    if (restored?.data?.newBillName) setNewBillName(restored.data.newBillName);
+    if (restored?.data?.newBillAmount) setNewBillAmount(restored.data.newBillAmount);
+    if (restored?.data?.newBillDueDay) setNewBillDueDay(restored.data.newBillDueDay);
+    if (restored?.data?.newBillCategory) setNewBillCategory(restored.data.newBillCategory);
+
     if (Array.isArray(bills)) {
       setFixedBills(bills);
     }
     setHydrated(true);
-  }, [hydrated, profileQuery.data]);
+  }, [hydrated, profileQuery.data, draftKey, userKey]);
 
   const parsedIncome = Math.max(0, parseFloat(monthlyIncome) || 0);
   const totalFixed = useMemo(
@@ -161,8 +235,10 @@ export default function FinancialProfilePage() {
         nightlyVerdictTime,
       });
     },
-    onSuccess: async () => {
-      await invalidateAppQueries([
+    onSuccess: () => {
+      setSavedSnapshot(currentConfigSnapshot);
+      clearScopedDraft(draftKey);
+      void invalidateAppQueries([
         ['finance'],
         ['pulse'],
         ['spending'],
@@ -184,30 +260,52 @@ export default function FinancialProfilePage() {
   });
 
   const addBillMutation = useMutation({
-    mutationFn: async () => {
-      const amt = parseFloat(newBillAmount);
-      if (!newBillName.trim() || Number.isNaN(amt) || amt <= 0) {
-        throw new Error('Enter a valid commitment name and positive amount.');
-      }
+    mutationFn: async (draft: {
+      name: string;
+      amount: number;
+      dueDay: number;
+      category: string;
+      tempId: string;
+    }) => {
       const res = await financeApi.createFixedBill({
-        name: newBillName.trim(),
-        amount: amt,
-        dueDay: newBillDueDay,
-        category: newBillCategory,
+        name: draft.name,
+        amount: draft.amount,
+        dueDay: draft.dueDay,
+        category: draft.category,
       });
       return res.data?.data as FixedBill;
     },
-    onSuccess: async (created) => {
-      if (created) {
-        setFixedBills((prev) => [...prev, created]);
-      }
+    onMutate: (draft) => {
+      const prevBills = fixedBills;
+      const prevName = newBillName;
+      const prevAmount = newBillAmount;
+      const optimistic: FixedBill = {
+        id: draft.tempId,
+        name: draft.name,
+        amount: String(draft.amount),
+        dueDay: draft.dueDay,
+        category: draft.category,
+        isAutoPaid: false,
+      };
+      setFixedBills((prev) => [...prev, optimistic]);
       setNewBillName('');
       setNewBillAmount('');
-      await invalidateAppQueries([['finance'], ['pulse'], ['spending']]);
+      return { prevBills, prevName, prevAmount, tempId: draft.tempId };
+    },
+    onSuccess: (created, _vars, context) => {
+      if (created) {
+        setFixedBills((prev) =>
+          prev.map((b) => (b.id === context?.tempId ? created : b)),
+        );
+      }
+      void invalidateAppQueries([['finance'], ['pulse'], ['spending']]);
       triggerDataRefresh({ type: 'all' });
       showToast(`Added ${created?.name || 'commitment'} to fixed bills.`, 'success');
     },
-    onError: (err: unknown) => {
+    onError: (err: unknown, _vars, context) => {
+      if (context?.prevBills) setFixedBills(context.prevBills);
+      if (context?.prevName !== undefined) setNewBillName(context.prevName);
+      if (context?.prevAmount !== undefined) setNewBillAmount(context.prevAmount);
       const msg =
         (err as { response?: { data?: { error?: string } } })?.response?.data
           ?.error ||
@@ -219,20 +317,25 @@ export default function FinancialProfilePage() {
   const deleteBillMutation = useMutation({
     mutationFn: async ({ id }: { id: string; name: string }) =>
       financeApi.deleteFixedBill(id),
-    onSuccess: async (_, variables) => {
+    onMutate: (variables) => {
+      const prevBills = fixedBills;
       setFixedBills((prev) => prev.filter((b) => b.id !== variables.id));
-      await invalidateAppQueries([['finance'], ['pulse'], ['spending']]);
+      return { prevBills };
+    },
+    onSuccess: (_, variables) => {
+      void invalidateAppQueries([['finance'], ['pulse'], ['spending']]);
       triggerDataRefresh({ type: 'all' });
       showToast(`Removed ${variables.name} from fixed bills.`, 'info');
     },
-    onError: () => {
+    onError: (_err, _vars, context) => {
+      if (context?.prevBills) setFixedBills(context.prevBills);
       showToast('Failed to remove fixed bill.', 'error');
     },
   });
 
   const toggleToneMutation = useMutation({
-    mutationFn: async () => {
-      if (isTonePaused) {
+    mutationFn: async (currentlyPaused: boolean) => {
+      if (currentlyPaused) {
         await financeApi.resumeTone();
         return null;
       }
@@ -242,9 +345,17 @@ export default function FinancialProfilePage() {
         new Date(Date.now() + 7 * 86400000).toISOString()
       );
     },
-    onSuccess: async (nextPausedUntil) => {
+    onMutate: (currentlyPaused) => {
+      const prevPausedUntil = tonePausedUntil;
+      const optimisticUntil = currentlyPaused
+        ? null
+        : new Date(Date.now() + 7 * 86400000).toISOString();
+      setTonePausedUntil(optimisticUntil);
+      return { prevPausedUntil };
+    },
+    onSuccess: (nextPausedUntil) => {
       setTonePausedUntil(nextPausedUntil);
-      await invalidateAppQueries([['finance'], ['pulse']]);
+      void invalidateAppQueries([['finance'], ['pulse']]);
       showToast(
         nextPausedUntil
           ? 'Roast tone paused for 7 days. Gentle tone active.'
@@ -252,7 +363,8 @@ export default function FinancialProfilePage() {
         nextPausedUntil ? 'info' : 'success',
       );
     },
-    onError: () => {
+    onError: (_err, _vars, context) => {
+      if (context) setTonePausedUntil(context.prevPausedUntil);
       showToast('Failed to update tone pause status.', 'error');
     },
   });
@@ -271,7 +383,9 @@ export default function FinancialProfilePage() {
               variant="primary"
               size="sm"
               loading={saveProfileMutation.isPending}
+              disabled={saveProfileMutation.isPending}
               onClick={() => {
+                if (saveProfileMutation.isPending) return;
                 haptic('tick');
                 saveProfileMutation.mutate();
               }}
@@ -461,6 +575,10 @@ export default function FinancialProfilePage() {
                           </span>
                           <button
                             type="button"
+                            disabled={
+                              deleteBillMutation.isPending &&
+                              deleteBillMutation.variables?.id === bill.id
+                            }
                             onClick={() => {
                               haptic('light');
                               deleteBillMutation.mutate({
@@ -469,7 +587,7 @@ export default function FinancialProfilePage() {
                               });
                             }}
                             aria-label={`Remove ${bill.name}`}
-                            className="p-1.5 rounded-lg text-[#71717A] hover:text-[#FB7185] hover:bg-[#FB7185]/10 transition-colors cursor-pointer"
+                            className="p-1.5 rounded-lg text-[#71717A] hover:text-[#FB7185] hover:bg-[#FB7185]/10 disabled:opacity-40 transition-colors cursor-pointer"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -553,7 +671,22 @@ export default function FinancialProfilePage() {
                       variant="secondary"
                       size="sm"
                       loading={addBillMutation.isPending}
-                      onClick={() => addBillMutation.mutate()}
+                      disabled={addBillMutation.isPending}
+                      onClick={() => {
+                        if (addBillMutation.isPending) return;
+                        const amt = parseFloat(newBillAmount);
+                        if (!newBillName.trim() || Number.isNaN(amt) || amt <= 0) {
+                          showToast('Enter a valid commitment name and positive amount.', 'error');
+                          return;
+                        }
+                        addBillMutation.mutate({
+                          name: newBillName.trim(),
+                          amount: amt,
+                          dueDay: newBillDueDay,
+                          category: newBillCategory,
+                          tempId: `temp-bill-${Date.now()}`,
+                        });
+                      }}
                     >
                       <Plus className="h-3.5 w-3.5" />
                       <span>Add Fixed Bill</span>
@@ -576,9 +709,11 @@ export default function FinancialProfilePage() {
                     variant="secondary"
                     size="xs"
                     loading={toggleToneMutation.isPending}
+                    disabled={toggleToneMutation.isPending}
                     onClick={() => {
+                      if (toggleToneMutation.isPending) return;
                       haptic('tick');
-                      toggleToneMutation.mutate();
+                      toggleToneMutation.mutate(isTonePaused);
                     }}
                   >
                     {isTonePaused ? (

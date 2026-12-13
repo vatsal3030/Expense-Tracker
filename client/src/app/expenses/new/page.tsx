@@ -10,7 +10,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/ErrorState';
-import { PageHeaderSkeleton, Skeleton } from '@/components/ui/Skeletons';
+import OwinoInteractiveLoader from '@/components/common/OwinoInteractiveLoader';
 import ItemizedBillSplitModal from '@/components/expense/ItemizedBillSplitModal';
 import { ExpenseDetailsCard } from '@/components/expense/editor/ExpenseDetailsCard';
 import { ExpenseParticipantsCard } from '@/components/expense/editor/ExpenseParticipantsCard';
@@ -35,6 +35,7 @@ import { invalidateAppQueries } from '@/providers/QueryProvider';
 import { expenseApi, friendApi, groupApi } from '@/lib/api';
 import { triggerDataRefresh } from '@/lib/events';
 import { routes } from '@/lib/routes';
+import { buildDraftKey, clearScopedDraft, useUnsavedChangesWarning } from '@/lib/useFormDraft';
 import { sortGroups } from '@/lib/utils';
 
 const VALID_SPLIT_TYPES: readonly SplitType[] = [
@@ -44,52 +45,6 @@ const VALID_SPLIT_TYPES: readonly SplitType[] = [
   'SHARES',
   'ADJUSTMENT',
 ];
-
-function NewExpenseSkeleton() {
-  return (
-    <div className="space-y-5">
-      <PageHeaderSkeleton hasActions={false} />
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <div className="lg:col-span-7 xl:col-span-8 space-y-4">
-          <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-5 space-y-4">
-            <Skeleton className="h-4 w-32 rounded" />
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
-              <Skeleton className="h-11 sm:col-span-8 rounded-xl" />
-              <Skeleton className="h-11 sm:col-span-4 rounded-xl" />
-              <Skeleton className="h-11 sm:col-span-6 rounded-xl" />
-              <Skeleton className="h-11 sm:col-span-6 rounded-xl" />
-            </div>
-          </div>
-          <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-5 space-y-4">
-            <Skeleton className="h-4 w-40 rounded" />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <Skeleton className="h-11 rounded-xl" />
-              <Skeleton className="h-11 rounded-xl" />
-            </div>
-            <div className="flex gap-2">
-              <Skeleton className="h-7 w-24 rounded-full" />
-              <Skeleton className="h-7 w-24 rounded-full" />
-              <Skeleton className="h-7 w-24 rounded-full" />
-            </div>
-          </div>
-          <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-5 space-y-4">
-            <Skeleton className="h-4 w-44 rounded" />
-            <Skeleton className="h-14 w-full rounded-xl" />
-            <Skeleton className="h-24 w-full rounded-xl" />
-          </div>
-        </div>
-        <div className="lg:col-span-5 xl:col-span-4">
-          <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-5 space-y-4">
-            <Skeleton className="h-4 w-28 rounded" />
-            <Skeleton className="h-10 w-40 rounded-lg" />
-            <Skeleton className="h-20 w-full rounded-xl" />
-            <Skeleton className="h-11 w-full rounded-full" />
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 function createIdempotencyKey(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -169,14 +124,32 @@ function NewExpenseContent() {
   const [errorMsg, setErrorMsg] = useState('');
 
   const hasInitializedRef = useRef(false);
+  const lastTargetRef = useRef<string | null>(targetExpenseId);
   const isFormDirtyRef = useRef(false);
   const idempotencyKeyRef = useRef<string>(createIdempotencyKey());
+  const activeDraftKey = useMemo(
+    () =>
+      isEditMode && editId
+        ? buildDraftKey(`expense_edit_${editId}`, userKey)
+        : getDraftStorageKey(userKey),
+    [isEditMode, editId, userKey],
+  );
 
-  // Reset initialization if user identity or target expense changes
+  // Preserve typed fields if profile resolves after initial interaction; only reset on target switch
   useEffect(() => {
-    hasInitializedRef.current = false;
-    setHasInitialized(false);
-    idempotencyKeyRef.current = createIdempotencyKey();
+    if (lastTargetRef.current !== targetExpenseId) {
+      lastTargetRef.current = targetExpenseId;
+      hasInitializedRef.current = false;
+      setHasInitialized(false);
+      isFormDirtyRef.current = false;
+      idempotencyKeyRef.current = createIdempotencyKey();
+      return;
+    }
+    if (!isFormDirtyRef.current) {
+      hasInitializedRef.current = false;
+      setHasInitialized(false);
+      idempotencyKeyRef.current = createIdempotencyKey();
+    }
   }, [userKey, targetExpenseId]);
 
   const groupsQuery = useQuery<EditorGroup[]>({
@@ -197,7 +170,7 @@ function NewExpenseContent() {
   });
 
   const friendsQuery = useQuery<any[]>({
-    queryKey: ['friends', userKey],
+    queryKey: ['friends', 'list', userKey],
     enabled: Boolean(userKey),
     queryFn: async () => {
       const res = await friendApi.list();
@@ -317,15 +290,23 @@ function NewExpenseContent() {
     [currentUserId, fetchGroupMembers],
   );
 
-  // One-time initialization once queries resolve
+  // Render create mode immediately without blocking on groups/friends network calls;
+  // only wait for sourceExpenseQuery when opening an existing expense to edit/clone.
+  const isWaitingForEditTarget = Boolean(targetExpenseId) && !hasInitialized && sourceExpenseQuery.isLoading;
+
   useEffect(() => {
     if (
       !userKey ||
       hasInitializedRef.current ||
-      groupsQuery.isLoading ||
-      friendsQuery.isLoading ||
       (targetExpenseId && sourceExpenseQuery.isLoading)
     ) {
+      return;
+    }
+
+    // If create mode has groups/friends still loading, keep UI interactive and populate
+    // default scope once groups & friends settle without wiping user-typed fields.
+    if (!targetExpenseId && (groupsQuery.isLoading || friendsQuery.isLoading)) {
+      setHasInitialized((prev) => (prev ? prev : true));
       return;
     }
 
@@ -392,14 +373,28 @@ function NewExpenseContent() {
         }
 
         setHasInitialized(true);
+        if (activeDraftKey) {
+          try {
+            const rawEditDraft = localStorage.getItem(activeDraftKey);
+            if (rawEditDraft) {
+              const parsed = JSON.parse(rawEditDraft) as EditorDraftData;
+              if (
+                parsed &&
+                parsed.userId === userKey &&
+                (parsed.description || (parsed.amount && parseFloat(parsed.amount) > 0))
+              ) {
+                setAvailableDraft(parsed);
+              }
+            }
+          } catch {}
+        }
         return;
       }
 
-      // Check user-scoped draft (only in fresh create mode without query prefill)
-      const draftKey = getDraftStorageKey(userKey);
-      if (draftKey && !isEditMode && !isCloneMode && !queryDescription && !queryAmount) {
+      // Check user-scoped draft (in fresh create mode without query prefill)
+      if (activeDraftKey && !isEditMode && !isCloneMode && !queryDescription && !queryAmount) {
         try {
-          const raw = localStorage.getItem(draftKey);
+          const raw = localStorage.getItem(activeDraftKey);
           if (raw) {
             const parsed = JSON.parse(raw) as EditorDraftData;
             if (
@@ -409,35 +404,39 @@ function NewExpenseContent() {
             ) {
               setAvailableDraft(parsed);
             } else if (parsed && parsed.userId !== userKey) {
-              localStorage.removeItem(draftKey);
+              localStorage.removeItem(activeDraftKey);
             }
           }
         } catch {}
       }
 
-      try {
-        const prefsRaw = localStorage.getItem('owino_user_preferences');
-        if (prefsRaw) {
-          const prefs = JSON.parse(prefsRaw);
-          if (VALID_SPLIT_TYPES.includes(prefs.defaultSplitType)) {
-            setSplitType(prefs.defaultSplitType);
+      if (!isFormDirtyRef.current) {
+        try {
+          const prefsRaw = localStorage.getItem('owino_user_preferences');
+          if (prefsRaw) {
+            const prefs = JSON.parse(prefsRaw);
+            if (VALID_SPLIT_TYPES.includes(prefs.defaultSplitType)) {
+              setSplitType(prefs.defaultSplitType);
+            }
           }
+        } catch {}
+
+        const finalGid = preselectedGroupId
+          ? preselectedGroupId
+          : preselectedFriendId
+            ? ''
+            : groups.length > 0
+              ? groups[0].id
+              : '';
+
+        setGroupId(finalGid);
+        if (finalGid) {
+          await applyGroupScope(finalGid);
+        } else {
+          applyPersonalScope(friends);
         }
-      } catch {}
-
-      const finalGid = preselectedGroupId
-        ? preselectedGroupId
-        : preselectedFriendId
-          ? ''
-          : groups.length > 0
-            ? groups[0].id
-            : '';
-
-      setGroupId(finalGid);
-      if (finalGid) {
-        await applyGroupScope(finalGid);
       } else {
-        applyPersonalScope(friends);
+        setAllMembers((prev) => (prev.length > 0 ? prev : buildPersonalMembers(friends)));
       }
       setHasInitialized(true);
     };
@@ -459,34 +458,34 @@ function NewExpenseContent() {
     groups,
     friends,
     currentUserId,
+    buildPersonalMembers,
     applyGroupScope,
     applyPersonalScope,
+    activeDraftKey,
   ]);
 
-  // Mark form dirty on edits
+  const hasAnyTypedInput =
+    description.trim().length > 0 ||
+    (Boolean(amount) && parseFloat(amount) > 0) ||
+    notes.trim().length > 0 ||
+    Object.keys(exactAmounts).length > 0 ||
+    Object.keys(percentages).length > 0 ||
+    Object.keys(shares).length > 0 ||
+    Object.keys(adjustments).length > 0;
+
+  // Mark form dirty on meaningful edits
   useEffect(() => {
-    if (description.trim() || (amount && parseFloat(amount) > 0)) {
+    if (!hasInitialized) return;
+    if (hasAnyTypedInput) {
       isFormDirtyRef.current = true;
     }
-  }, [description, amount]);
+  }, [hasInitialized, hasAnyTypedInput]);
 
-  // Warn before closing tab with unsaved changes
-  useEffect(() => {
-    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (isFormDirtyRef.current) {
-        e.preventDefault();
-        e.returnValue = '';
-      }
-    };
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, []);
+  useUnsavedChangesWarning(hasInitialized && hasAnyTypedInput);
 
-  // Save user-scoped draft debounced
+  // Save user-scoped draft debounced across create and edit modes
   useEffect(() => {
-    if (!hasInitialized || isEditMode || !userKey) return;
-    const draftKey = getDraftStorageKey(userKey);
-    if (!draftKey) return;
+    if (!hasInitialized || !userKey || !activeDraftKey) return;
     if (!isFormDirtyRef.current || (!description.trim() && (!amount || parseFloat(amount) <= 0))) {
       return;
     }
@@ -510,14 +509,14 @@ function NewExpenseContent() {
           adjustments,
           timestamp: Date.now(),
         };
-        localStorage.setItem(draftKey, JSON.stringify(draftData));
+        localStorage.setItem(activeDraftKey, JSON.stringify(draftData));
       } catch {}
-    }, 500);
+    }, 450);
 
     return () => clearTimeout(timer);
   }, [
     hasInitialized,
-    isEditMode,
+    activeDraftKey,
     userKey,
     description,
     amount,
@@ -589,16 +588,14 @@ function NewExpenseContent() {
   };
 
   const handleDiscardDraft = () => {
-    const draftKey = getDraftStorageKey(userKey);
-    if (draftKey) localStorage.removeItem(draftKey);
+    clearScopedDraft(activeDraftKey);
     setAvailableDraft(null);
     setDraftRestored(false);
   };
 
   const handleClearForm = () => {
     isFormDirtyRef.current = false;
-    const draftKey = getDraftStorageKey(userKey);
-    if (draftKey) localStorage.removeItem(draftKey);
+    clearScopedDraft(activeDraftKey);
     setAvailableDraft(null);
     setDraftRestored(false);
     setDescription('');
@@ -797,6 +794,7 @@ function NewExpenseContent() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     if (!description.trim()) {
       setErrorMsg('Please enter an expense description.');
       return;
@@ -916,20 +914,38 @@ function NewExpenseContent() {
 
       if (isEditMode) {
         await expenseApi.update(editId, payload);
+        isFormDirtyRef.current = false;
+        clearScopedDraft(activeDraftKey);
         showToast('Expense updated', 'success');
       } else {
-        await expenseApi.create(payload, {
+        const createdRes = await expenseApi.create(payload, {
           headers: { 'Idempotency-Key': idempotencyKeyRef.current },
         });
+        const created = createdRes.data?.data;
+        if (created?.id) {
+          queryClient.setQueryData<any[]>(
+            ['dashboard', 'recent-expenses', userKey],
+            (old = []) => [created, ...old.filter((item) => item.id !== created.id).slice(0, 5)],
+          );
+          if (groupId) {
+            queryClient.setQueryData<any>(['group', groupId], (old: any) => {
+              if (!old) return old;
+              return {
+                ...old,
+                expenses: [created, ...(old.expenses || [])],
+                totalExpensesCount: (old.totalExpensesCount || 0) + 1,
+              };
+            });
+          }
+        }
         idempotencyKeyRef.current = createIdempotencyKey();
         isFormDirtyRef.current = false;
-        const draftKey = getDraftStorageKey(userKey);
-        if (draftKey) localStorage.removeItem(draftKey);
+        clearScopedDraft(activeDraftKey);
         showToast('Expense saved', 'success');
       }
 
       triggerDataRefresh({ type: 'expense' });
-      await invalidateAppQueries();
+      void invalidateAppQueries();
 
       if (groupId) {
         router.push(routes.groupDetail(groupId));
@@ -1000,8 +1016,11 @@ function NewExpenseContent() {
 
   return (
     <AppLayout>
-      {!hasInitialized ? (
-        <NewExpenseSkeleton />
+      {isWaitingForEditTarget ? (
+        <OwinoInteractiveLoader
+          variant="inline"
+          statusText="Loading expense details..."
+        />
       ) : (
         <div className="space-y-4 sm:space-y-5">
           <PageHeader
@@ -1226,7 +1245,10 @@ export default function NewExpensePage() {
     <Suspense
       fallback={
         <AppLayout>
-          <NewExpenseSkeleton />
+          <OwinoInteractiveLoader
+            variant="inline"
+            statusText="Opening expense composer..."
+          />
         </AppLayout>
       }
     >

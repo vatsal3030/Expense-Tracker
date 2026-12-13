@@ -4,7 +4,7 @@ import { validate } from '../middleware/validate';
 import { z } from 'zod';
 import prisma from '../lib/prisma';
 import { Prisma } from '@prisma/client';
-import appCache, { bumpUserVersion } from '../lib/cache';
+import appCache, { bumpUserVersionAsync, getUserVersionAsync } from '../lib/cache';
 import { checkAndSetVersionETag, runAfterResponse } from '../lib/httpCache';
 import { parseGroupMeta } from '../lib/groupMeta';
 import { emitToUser, emitToGroup } from '../lib/socket';
@@ -90,10 +90,11 @@ settlementRouter.post(
         },
       });
 
+      const actorId = req.user!.id;
       appCache.set(`idempotent:${idempotencyKey}`, settlement, 8000);
+      await bumpUserVersionAsync([actorId, payeeId], groupId);
       res.status(201).json({ success: true, data: settlement });
 
-      const actorId = req.user!.id;
       runAfterResponse('settlement:create', async () => {
         const notifType = autoConfirm ? 'SETTLEMENT_CONFIRMED' : 'SETTLEMENT_REQUEST';
         const notifTitle = autoConfirm ? 'Payment Settled' : 'Settlement Request';
@@ -126,15 +127,9 @@ settlementRouter.post(
         emitToUser(actorId, 'settlement:created', settlement);
         if (groupId) {
           emitToGroup(groupId, 'settlement:created', settlement);
-          appCache.invalidatePrefix(`group:${groupId}`);
-          appCache.invalidatePrefix('groups:list');
         }
 
-        appCache.invalidatePrefix('dashboard:');
-        appCache.invalidatePrefix('settlements:');
-        appCache.invalidatePrefix('activities:');
         invalidateAndPrecomputeSimplifiedBalances([actorId, payeeId]);
-        bumpUserVersion([actorId, payeeId]);
       });
     } catch (error: any) {
       console.error('Create settlement error:', error);
@@ -151,7 +146,8 @@ const inFlightSimplified = new Map<string, Promise<any>>();
  * Stores result in durable cache with 24h retention.
  */
 export async function computeSimplifiedBalances(currentUserId: string): Promise<any> {
-  const cacheKey = `settlements:simplified:${currentUserId}`;
+  const ver = await getUserVersionAsync(currentUserId);
+  const cacheKey = `settlements:simplified:${currentUserId}:v${ver}`;
 
   if (inFlightSimplified.has(currentUserId)) {
     return inFlightSimplified.get(currentUserId)!;
@@ -282,8 +278,8 @@ export async function computeSimplifiedBalances(currentUserId: string): Promise<
       computedAt: new Date().toISOString(),
     };
 
-    // Store in durable cache (24 hours = 86400000 ms)
-    appCache.set(cacheKey, responseData, 86400000);
+    // Store in L1 + L2 cache (30m TTL, invalidated cleanly via version bump)
+    appCache.set(cacheKey, responseData, 1800_000);
     return responseData;
   })();
 
@@ -301,7 +297,7 @@ export async function computeSimplifiedBalances(currentUserId: string): Promise<
 export function invalidateAndPrecomputeSimplifiedBalances(userIds: string[]): void {
   const uniqueUserIds = Array.from(new Set(userIds.filter(Boolean)));
   for (const uid of uniqueUserIds) {
-    appCache.delete(`settlements:simplified:${uid}`);
+    appCache.invalidatePrefix(`settlements:simplified:${uid}:`);
     setImmediate(() => {
       computeSimplifiedBalances(uid).catch((err) => {
         console.error(`Background balance precomputation failed for user ${uid}:`, err);
@@ -314,9 +310,10 @@ export function invalidateAndPrecomputeSimplifiedBalances(userIds: string[]): vo
 settlementRouter.get('/simplified', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const currentUserId = req.user!.id;
-    if (checkAndSetVersionETag(req, res, currentUserId, 'stl-simp')) return;
+    if (await checkAndSetVersionETag(req, res, currentUserId, 'stl-simp')) return;
+    const ver = await getUserVersionAsync(currentUserId);
 
-    const cacheKey = `settlements:simplified:${currentUserId}`;
+    const cacheKey = `settlements:simplified:${currentUserId}:v${ver}`;
 
     const cached = appCache.getSync(cacheKey) || (await appCache.get(cacheKey));
     if (cached) {
@@ -344,8 +341,9 @@ settlementRouter.get('/', async (req: AuthenticatedRequest, res: Response): Prom
     const userId = req.user!.id;
 
     const querySig = `${groupId || 'all'}:${status || 'all'}:${pageNum}:${limitNum}`;
-    const cacheKey = `settlements:list:${userId}:${querySig}`;
-    if (checkAndSetVersionETag(req, res, userId, `stl-${querySig}`)) return;
+    const ver = await getUserVersionAsync(userId);
+    const cacheKey = `settlements:list:${userId}:v${ver}:${querySig}`;
+    if (await checkAndSetVersionETag(req, res, userId, `stl-${querySig}`)) return;
 
     const cached = appCache.getSync(cacheKey) || (await appCache.get(cacheKey));
     if (cached) {
@@ -420,9 +418,10 @@ settlementRouter.patch('/:id/confirm', async (req: AuthenticatedRequest, res: Re
       return;
     }
 
+    const actorId = req.user!.id;
+    await bumpUserVersionAsync([updated.payerId, actorId], updated.groupId);
     res.json({ success: true, data: updated });
 
-    const actorId = req.user!.id;
     runAfterResponse('settlement:confirm', async () => {
       await Promise.allSettled([
         prisma.notification.create({
@@ -444,19 +443,13 @@ settlementRouter.patch('/:id/confirm', async (req: AuthenticatedRequest, res: Re
         }),
       ]);
 
-      appCache.invalidatePrefix('dashboard:');
-      appCache.invalidatePrefix('settlements:');
-      appCache.invalidatePrefix('activities:');
       if (updated.groupId) {
-        appCache.invalidatePrefix(`group:${updated.groupId}`);
-        appCache.invalidatePrefix('groups:list');
         emitToGroup(updated.groupId, 'settlement:confirmed', updated);
       }
       emitToUser(updated.payerId, 'settlement:confirmed', updated);
       emitToUser(actorId, 'settlement:confirmed', updated);
 
       invalidateAndPrecomputeSimplifiedBalances([updated.payerId, actorId]);
-      bumpUserVersion([updated.payerId, actorId]);
     });
   } catch (error: any) {
     console.error('Confirm settlement error:', error);
@@ -491,6 +484,7 @@ settlementRouter.patch('/:id/reject', async (req: AuthenticatedRequest, res: Res
       return;
     }
 
+    await bumpUserVersionAsync([updated.payerId, req.user!.id], updated.groupId);
     invalidateAndPrecomputeSimplifiedBalances([updated.payerId, req.user!.id]);
 
     res.json({ success: true, data: updated });
@@ -522,8 +516,7 @@ settlementRouter.delete('/:id', async (req: AuthenticatedRequest, res: Response)
       return;
     }
 
-    appCache.invalidatePrefix('dashboard:');
-    appCache.invalidatePrefix('settlements:');
+    await bumpUserVersionAsync([settlement.payerId, settlement.payeeId], settlement.groupId);
     invalidateAndPrecomputeSimplifiedBalances([settlement.payerId, settlement.payeeId]);
 
     res.json({ success: true, message: 'Settlement request cancelled successfully.' });

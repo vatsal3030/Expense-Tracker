@@ -186,7 +186,7 @@ flowchart LR
 graph TD
     subgraph Client["Frontend Architecture (Next.js 16)"]
         AppRouter["Next.js App Router (18+ Routes)"]
-        UI["Liquid Glass Design System<br>Tailwind CSS v4 + MUI v9 + Lucide"]
+        UI["Obsidian FinTech Design System<br>Tailwind CSS v4 + Lucide + Chart.js"]
         State["Axios + React Hooks + Socket.io Client"]
     end
 
@@ -228,7 +228,7 @@ graph TD
 | Layer | Component | Specification |
 | :--- | :--- | :--- |
 | **Frontend Framework** | Next.js 16 (React 19) | App Router, Server & Client Components, TypeScript 5.x |
-| **Styling & Design System** | Tailwind CSS v4 + MUI v9 | Obsidian Liquid Glass tokens, CSS Variables, Lucide React icons |
+| **Styling & Design System** | Tailwind CSS v4 + Obsidian v3 | Obsidian design tokens (`tokens.css`), CSS Variables, Lucide React icons |
 | **State & Networking** | Axios + Socket.io-client | Interceptors, Bearer JWT, WebSocket live audit stream |
 | **Monolith Server** | Node.js + Express | `server/src/index.ts` listening on port `5000` |
 | **Production Services** | 4 Microservices | Identity (`:5001`), Expense (`:5002`), Settlement (`:5003`), Notification (`:5004`) |
@@ -285,7 +285,7 @@ erDiagram
 
 ## 7. Owino Liquid Glass FinTech Design System
 
-The visual design system is defined in `OWINO_DESIGN_SYSTEM.md` and Stitch MCP project `4088169376612453189`:
+The active visual design system is defined in [`docs/DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) and `client/src/styles/tokens.css`:
 
 ### 7.1 Visual Tokens & Color Hierarchy
 - **Canvas Base Void:** `#05070B` (Deep atmospheric black)

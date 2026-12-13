@@ -1,3 +1,5 @@
+import { isCartoonAvatarPreset } from '@/lib/cartoonAvatars';
+
 export type SettingsTabId = 'profile' | 'financial' | 'preferences' | 'security';
 
 export type MonogramSwatchId =
@@ -177,6 +179,12 @@ export function isValidHttpUrl(url?: string | null): boolean {
   } catch {
     return false;
   }
+}
+
+export function isValidAvatarValue(url?: string | null): boolean {
+  const trimmed = (url || '').trim();
+  if (!trimmed) return false;
+  return isCartoonAvatarPreset(trimmed) || isValidHttpUrl(trimmed);
 }
 
 export function loadStoredPreferences(): UserPreferencesState {

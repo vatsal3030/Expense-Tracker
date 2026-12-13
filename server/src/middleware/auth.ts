@@ -32,6 +32,19 @@ const TOKEN_CACHE_MAX = 5000;
 const tokenCache = new Map<string, CachedUserSession>();
 const inFlightAuth = new Map<string, Promise<{ id: string; email: string; supabaseId: string } | null>>();
 
+/**
+ * Evicts L1 token cache & L1/L2 user lookup cache after profile edits, logout, or erasure.
+ */
+export function evictUserAuthCache(supabaseId?: string | null): void {
+  if (!supabaseId) return;
+  for (const [tokenKey, entry] of tokenCache.entries()) {
+    if (entry.user.supabaseId === supabaseId) {
+      tokenCache.delete(tokenKey);
+    }
+  }
+  appCache.delete(`user:sub:${supabaseId}`);
+}
+
 // Periodic cleanup: evict expired entries every 5 minutes
 setInterval(() => {
   const now = Date.now();
@@ -159,13 +172,9 @@ export async function verifyAndResolveUser(token: string): Promise<{ id: string;
         }).catch(() => {});
       }
     } else {
-      // Auto-backfill Google avatar and name if missing
-      const googleAvatar = userMeta.avatar_url || userMeta.picture;
+      // Only backfill missing name or username; never overwrite intentionally cleared or preset avatars
       const googleName = userMeta.full_name || userMeta.name;
       const updates: any = {};
-      if (!found.avatarUrl && googleAvatar) {
-        updates.avatarUrl = googleAvatar;
-      }
       if ((!found.name || found.name === 'User') && googleName) {
         updates.name = googleName;
       }

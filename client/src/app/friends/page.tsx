@@ -235,17 +235,48 @@ function FriendsContent() {
       : 'https://owino.app/friends';
 
   const handleAcceptRequest = async (id: string) => {
+    if (requestBusyId === id) return;
     setRequestBusyId(id);
+
+    const prevPending = queryClient.getQueryData<FriendRequestItem[]>(['friends', 'pending', profileId]);
+    const prevList = queryClient.getQueryData<FriendListItem[]>(['friends', 'list', profileId]);
+    const acceptedReq = prevPending?.find((r) => r.id === id);
+    const acceptedUser = acceptedReq?.user ?? acceptedReq?.friend ?? null;
+
+    queryClient.setQueryData<FriendRequestItem[]>(
+      ['friends', 'pending', profileId],
+      (old = []) => old.filter((r) => r.id !== id),
+    );
+    if (acceptedUser) {
+      queryClient.setQueryData<FriendListItem[]>(
+        ['friends', 'list', profileId],
+        (old = []) => [
+          {
+            friendshipId: id,
+            since: acceptedReq?.createdAt,
+            friend: acceptedUser,
+          },
+          ...old,
+        ],
+      );
+    }
+
     try {
       await friendApi.accept(id);
       showToast('Friend request accepted.', 'success');
       triggerDataRefresh({ type: 'all' });
-      await invalidateAppQueries([
+      void invalidateAppQueries([
         ['friends'],
         ['dashboard'],
         ['header-notifications'],
       ]);
     } catch (err: unknown) {
+      if (prevPending !== undefined) {
+        queryClient.setQueryData(['friends', 'pending', profileId], prevPending);
+      }
+      if (prevList !== undefined) {
+        queryClient.setQueryData(['friends', 'list', profileId], prevList);
+      }
       const msg =
         (err as { response?: { data?: { error?: string } } })?.response?.data
           ?.error || 'Could not accept friend request.';
@@ -256,7 +287,17 @@ function FriendsContent() {
   };
 
   const handleDeclineOrCancel = async (id: string, isSent: boolean) => {
+    if (requestBusyId === id) return;
     setRequestBusyId(id);
+    const cacheKey = isSent
+      ? (['friends', 'sent', profileId] as const)
+      : (['friends', 'pending', profileId] as const);
+    const previous = queryClient.getQueryData<FriendRequestItem[]>(cacheKey);
+
+    queryClient.setQueryData<FriendRequestItem[]>(cacheKey, (old = []) =>
+      old.filter((r) => r.id !== id),
+    );
+
     try {
       await friendApi.remove(id);
       showToast(
@@ -264,8 +305,11 @@ function FriendsContent() {
         'info',
       );
       triggerDataRefresh({ type: 'all' });
-      await invalidateAppQueries([['friends'], ['header-notifications']]);
+      void invalidateAppQueries([['friends'], ['header-notifications']]);
     } catch (err: unknown) {
+      if (previous !== undefined) {
+        queryClient.setQueryData(cacheKey, previous);
+      }
       const msg =
         (err as { response?: { data?: { error?: string } } })?.response?.data
           ?.error || 'Could not update friend request.';
@@ -276,19 +320,30 @@ function FriendsContent() {
   };
 
   const handleConfirmRemove = async () => {
-    if (!removeTarget) return;
+    if (!removeTarget || removing) return;
     setRemoving(true);
+    const target = removeTarget;
+    const prevList = queryClient.getQueryData<FriendListItem[]>(['friends', 'list', profileId]);
+
+    queryClient.setQueryData<FriendListItem[]>(
+      ['friends', 'list', profileId],
+      (old = []) => old.filter((f) => f.friend?.id !== target.id && f.friendshipId !== target.id),
+    );
+    setRemoveTarget(null);
+    setSelectedFriend(null);
+
     try {
-      await friendApi.remove(removeTarget.id);
+      await friendApi.remove(target.id);
       showToast(
-        `Removed ${formatFriendName(removeTarget.name)} from friends.`,
+        `Removed ${formatFriendName(target.name)} from friends.`,
         'info',
       );
-      setRemoveTarget(null);
-      setSelectedFriend(null);
       triggerDataRefresh({ type: 'all' });
-      await invalidateAppQueries([['friends'], ['dashboard'], ['groups']]);
+      void invalidateAppQueries([['friends'], ['dashboard'], ['groups']]);
     } catch (err: unknown) {
+      if (prevList !== undefined) {
+        queryClient.setQueryData(['friends', 'list', profileId], prevList);
+      }
       const msg =
         (err as { response?: { data?: { error?: string } } })?.response?.data
           ?.error || 'Failed to remove friend.';

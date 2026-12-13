@@ -8,6 +8,7 @@ import {
   findSpendingLeaks,
 } from '../lib/merchantLearner';
 import { ExpenseCategory, Prisma } from '@prisma/client';
+import { bumpUserVersionAsync } from '../lib/cache';
 
 export const importRouter = Router();
 importRouter.use(authenticate);
@@ -176,19 +177,22 @@ importRouter.post('/commit', async (req: AuthenticatedRequest, res: Response): P
       })
     );
 
-    // Optionally learn re-categorization rules
     if (learnRules) {
-      for (const item of toInsert) {
-        if (item.merchant || item.description) {
-          await learnMerchantRule(
-            userId,
-            item.merchant || item.description,
-            item.category,
-            Boolean(item.isShared)
-          );
-        }
-      }
+      await Promise.all(
+        toInsert
+          .filter((item) => Boolean(item.merchant || item.description))
+          .map((item) =>
+            learnMerchantRule(
+              userId,
+              item.merchant || item.description,
+              item.category,
+              Boolean(item.isShared)
+            )
+          )
+      );
     }
+
+    await bumpUserVersionAsync(userId);
 
     res.json({
       success: true,

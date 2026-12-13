@@ -5,8 +5,23 @@ import { z } from 'zod';
 import prisma from '../lib/prisma';
 import { Decimal } from '@prisma/client/runtime/library';
 import { emitToUser } from '../lib/socket';
-import appCache, { bumpUserVersion } from '../lib/cache';
+import appCache, { bumpUserVersionAsync, getUserVersionAsync } from '../lib/cache';
 import { checkAndSetVersionETag } from '../lib/httpCache';
+
+function enrichRecurringRule(rule: any, now = new Date()) {
+  const daysUntilDue = Math.ceil(
+    (new Date(rule.nextDueDate).getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
+  );
+  const totalGenerated = rule._count?.expenses ?? 0;
+  return {
+    ...rule,
+    amount: Number(rule.amount),
+    daysUntilDue,
+    isDueSoon: daysUntilDue <= 2 && daysUntilDue >= 0,
+    isOverdue: daysUntilDue < 0 && rule.isActive,
+    totalGenerated,
+  };
+}
 
 export const recurringRouter = Router();
 recurringRouter.use(authenticate);
@@ -50,9 +65,10 @@ const updateRecurringSchema = z.object({
 recurringRouter.get('/', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user!.id;
-    if (checkAndSetVersionETag(req, res, userId, 'recurring')) return;
+    if (await checkAndSetVersionETag(req, res, userId, 'recurring')) return;
+    const ver = await getUserVersionAsync(userId);
 
-    const cacheKey = `recurring:list:${userId}`;
+    const cacheKey = `recurring:list:${userId}:v${ver}`;
     const cached = appCache.getSync(cacheKey) || (await appCache.get(cacheKey));
     if (cached) {
       res.json({ success: true, data: cached });
@@ -67,21 +83,8 @@ recurringRouter.get('/', async (req: AuthenticatedRequest, res: Response): Promi
       },
     });
 
-    // Attach upcoming status
     const now = new Date();
-    const enriched = rules.map((rule) => {
-      const daysUntilDue = Math.ceil(
-        (new Date(rule.nextDueDate).getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
-      );
-      return {
-        ...rule,
-        amount: Number(rule.amount),
-        daysUntilDue,
-        isDueSoon: daysUntilDue <= 2 && daysUntilDue >= 0,
-        isOverdue: daysUntilDue < 0 && rule.isActive,
-        totalGenerated: rule._count.expenses,
-      };
-    });
+    const enriched = rules.map((rule) => enrichRecurringRule(rule, now));
 
     appCache.set(cacheKey, enriched, 30000);
     res.json({ success: true, data: enriched });
@@ -145,11 +148,13 @@ recurringRouter.post(
           nextDueDate: nextDue,
           isActive: true,
         },
+        include: {
+          _count: { select: { expenses: true } },
+        },
       });
 
-      appCache.delete(`recurring:list:${req.user!.id}`);
-      bumpUserVersion(req.user!.id);
-      res.status(201).json({ success: true, data: { ...rule, amount: Number(rule.amount) } });
+      await bumpUserVersionAsync(req.user!.id);
+      res.status(201).json({ success: true, data: enrichRecurringRule(rule) });
     } catch (error: any) {
       console.error('Create recurring error:', error);
       res.status(500).json({ success: false, error: 'Failed to create recurring expense.' });
@@ -165,38 +170,58 @@ recurringRouter.put(
   validate({ body: updateRecurringSchema }),
   async (req: AuthenticatedRequest, res: Response): Promise<void> => {
     try {
-      const existing = await prisma.recurringExpense.findFirst({
-        where: { id: req.params.id as string, userId: req.user!.id },
-      });
+      const isSimpleUpdate = !req.body.frequency;
 
-      if (!existing) {
-        res.status(404).json({ success: false, error: 'Recurring rule not found.' });
-        return;
+      let updated: any;
+      if (isSimpleUpdate) {
+        const updateData: any = {};
+        if (req.body.description) updateData.description = req.body.description;
+        if (req.body.amount) updateData.amount = new Decimal(req.body.amount);
+        if (req.body.category) updateData.category = req.body.category;
+        if (req.body.isActive !== undefined) updateData.isActive = req.body.isActive;
+        if (req.body.endDate !== undefined) {
+          updateData.endDate = req.body.endDate ? new Date(req.body.endDate) : null;
+        }
+
+        try {
+          updated = await prisma.recurringExpense.update({
+            where: { id: req.params.id as string, userId: req.user!.id },
+            data: updateData,
+            include: { _count: { select: { expenses: true } } },
+          });
+        } catch {
+          res.status(404).json({ success: false, error: 'Recurring rule not found.' });
+          return;
+        }
+      } else {
+        const existing = await prisma.recurringExpense.findFirst({
+          where: { id: req.params.id as string, userId: req.user!.id },
+        });
+        if (!existing) {
+          res.status(404).json({ success: false, error: 'Recurring rule not found.' });
+          return;
+        }
+        const updateData: any = {};
+        if (req.body.description) updateData.description = req.body.description;
+        if (req.body.amount) updateData.amount = new Decimal(req.body.amount);
+        if (req.body.category) updateData.category = req.body.category;
+        if (req.body.isActive !== undefined) updateData.isActive = req.body.isActive;
+        if (req.body.endDate !== undefined) {
+          updateData.endDate = req.body.endDate ? new Date(req.body.endDate) : null;
+        }
+        if (req.body.frequency !== existing.frequency) {
+          updateData.frequency = req.body.frequency;
+          updateData.nextDueDate = computeNextDueDate(new Date(), req.body.frequency);
+        }
+        updated = await prisma.recurringExpense.update({
+          where: { id: req.params.id as string },
+          data: updateData,
+          include: { _count: { select: { expenses: true } } },
+        });
       }
 
-      const updateData: any = {};
-      if (req.body.description) updateData.description = req.body.description;
-      if (req.body.amount) updateData.amount = new Decimal(req.body.amount);
-      if (req.body.category) updateData.category = req.body.category;
-      if (req.body.isActive !== undefined) updateData.isActive = req.body.isActive;
-      if (req.body.endDate !== undefined) {
-        updateData.endDate = req.body.endDate ? new Date(req.body.endDate) : null;
-      }
-
-      // If frequency changes, recalculate next due date
-      if (req.body.frequency && req.body.frequency !== existing.frequency) {
-        updateData.frequency = req.body.frequency;
-        updateData.nextDueDate = computeNextDueDate(new Date(), req.body.frequency);
-      }
-
-      const updated = await prisma.recurringExpense.update({
-        where: { id: req.params.id as string },
-        data: updateData,
-      });
-
-      appCache.delete(`recurring:list:${req.user!.id}`);
-      bumpUserVersion(req.user!.id);
-      res.json({ success: true, data: { ...updated, amount: Number(updated.amount) } });
+      await bumpUserVersionAsync(req.user!.id);
+      res.json({ success: true, data: enrichRecurringRule(updated) });
     } catch (error: any) {
       console.error('Update recurring error:', error);
       res.status(500).json({ success: false, error: 'Failed to update recurring expense.' });
@@ -209,18 +234,14 @@ recurringRouter.put(
 // =============================================================================
 recurringRouter.delete('/:id', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
-    const existing = await prisma.recurringExpense.findFirst({
+    const deleted = await prisma.recurringExpense.deleteMany({
       where: { id: req.params.id as string, userId: req.user!.id },
     });
-
-    if (!existing) {
+    if (deleted.count === 0) {
       res.status(404).json({ success: false, error: 'Recurring rule not found.' });
       return;
     }
-
-    await prisma.recurringExpense.delete({ where: { id: req.params.id as string } });
-    appCache.delete(`recurring:list:${req.user!.id}`);
-    bumpUserVersion(req.user!.id);
+    await bumpUserVersionAsync(req.user!.id);
     res.json({ success: true, message: 'Recurring rule deleted.' });
   } catch (error: any) {
     console.error('Delete recurring error:', error);
@@ -260,9 +281,9 @@ recurringRouter.post('/process', async (req: AuthenticatedRequest, res: Response
     });
 
     let created = 0;
-    for (const rule of dueRules) {
-      try {
-        // Create the expense
+    const affectedUserIds = new Set<string>();
+    const results = await Promise.allSettled(
+      dueRules.map(async (rule) => {
         await prisma.$transaction(async (tx) => {
           const expense = await tx.expense.create({
             data: {
@@ -284,14 +305,12 @@ recurringRouter.post('/process', async (req: AuthenticatedRequest, res: Response
             },
           });
 
-          // Advance the next due date
           const nextDue = computeNextDueDate(now, rule.frequency);
           await tx.recurringExpense.update({
             where: { id: rule.id },
             data: { nextDueDate: nextDue },
           });
 
-          // Create notification
           await tx.notification.create({
             data: {
               userId: rule.userId,
@@ -301,22 +320,18 @@ recurringRouter.post('/process', async (req: AuthenticatedRequest, res: Response
               data: { expenseId: expense.id, recurringId: rule.id },
             },
           });
-
-          created++;
         });
 
-        // Real-time notification
+        affectedUserIds.add(rule.userId);
         emitToUser(rule.userId, 'notification', {
           title: 'Recurring Expense Logged',
           message: `₹${Number(rule.amount).toLocaleString('en-IN')} for "${rule.description}"`,
         });
         emitToUser(rule.userId, 'data-refresh', { type: 'expense' });
-      } catch (err) {
-        console.error(`Failed to process recurring rule ${rule.id}:`, err);
-      }
-    }
+      })
+    );
+    created = results.filter((r) => r.status === 'fulfilled').length;
 
-    // Also send reminders for rules due in 2 days
     const twoDaysFromNow = new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000);
     const upcomingRules = await prisma.recurringExpense.findMany({
       where: {
@@ -328,25 +343,37 @@ recurringRouter.post('/process', async (req: AuthenticatedRequest, res: Response
       },
     });
 
+    const reminderBatch: Array<{
+      userId: string;
+      type: 'RECURRING_DUE';
+      title: string;
+      message: string;
+      data: { recurringId: string };
+    }> = [];
+
     for (const rule of upcomingRules) {
       const daysUntil = Math.ceil(
         (new Date(rule.nextDueDate).getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
       );
-
-      // Only send reminder once (check cache)
       const cacheKey = `recurring-reminder:${rule.id}:${rule.nextDueDate.toISOString().slice(0, 10)}`;
       if (!appCache.getSync(cacheKey)) {
-        await prisma.notification.create({
-          data: {
-            userId: rule.userId,
-            type: 'RECURRING_DUE',
-            title: 'Upcoming Recurring Expense',
-            message: `₹${Number(rule.amount).toLocaleString('en-IN')} for "${rule.description}" will be logged in ${daysUntil} day${daysUntil > 1 ? 's' : ''}.`,
-            data: { recurringId: rule.id },
-          },
+        reminderBatch.push({
+          userId: rule.userId,
+          type: 'RECURRING_DUE',
+          title: 'Upcoming Recurring Expense',
+          message: `₹${Number(rule.amount).toLocaleString('en-IN')} for "${rule.description}" will be logged in ${daysUntil} day${daysUntil > 1 ? 's' : ''}.`,
+          data: { recurringId: rule.id },
         });
-        appCache.set(cacheKey, true, 86400 * 3 * 1000); // Cache for 3 days (in ms)
+        appCache.setLocal(cacheKey, true, 86400 * 3 * 1000);
       }
+    }
+
+    if (reminderBatch.length > 0) {
+      await prisma.notification.createMany({ data: reminderBatch });
+    }
+
+    if (affectedUserIds.size > 0) {
+      await bumpUserVersionAsync(Array.from(affectedUserIds));
     }
 
     res.json({

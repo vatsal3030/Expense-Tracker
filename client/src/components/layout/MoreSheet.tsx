@@ -18,13 +18,16 @@ import {
   Bell,
   FileSpreadsheet,
   Settings,
+  Sparkles,
   Trash2,
   LogOut,
   ChevronRight,
   type LucideIcon,
 } from 'lucide-react';
 import Sheet from '@/components/ui/Sheet';
+import UserAvatar from '@/components/common/UserAvatar';
 import { useAuth } from '@/providers/AuthProvider';
+import { useOnboarding } from '@/providers/OnboardingProvider';
 import { dashboardApi } from '@/lib/api';
 import { normalizeDashboardSummary } from '@/lib/normalizers';
 import { routes } from '@/lib/routes';
@@ -55,6 +58,7 @@ const ICON_TONES = {
 
 export default function MoreSheet({ open, onClose }: MoreSheetProps) {
   const { user, profile, signOut } = useAuth();
+  const { startTour } = useOnboarding();
   const router = useRouter();
 
   const { data: stats } = useQuery({
@@ -81,7 +85,6 @@ export default function MoreSheet({ open, onClose }: MoreSheetProps) {
   const displayName =
     profile?.name || user?.email?.split('@')[0] || 'Account';
   const displayEmail = profile?.email || user?.email || '';
-  const initial = displayName.charAt(0).toUpperCase() || 'O';
 
   const sections: Array<{ title: string; items: HubLinkItem[] }> = [
     {
@@ -209,9 +212,13 @@ export default function MoreSheet({ open, onClose }: MoreSheetProps) {
           className="flex items-center justify-between gap-3 rounded-xl bg-[#141418] border border-white/[0.09] p-3.5 hover:border-white/[0.16] transition-colors"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#10B981]/18 border border-[#10B981]/35 text-sm font-bold text-[#34D399]">
-              {initial}
-            </div>
+            <UserAvatar
+              name={displayName}
+              avatarUrl={profile?.avatarUrl}
+              size="md"
+              tone="emerald"
+              className="h-10 w-10"
+            />
             <div className="min-w-0">
               <div className="text-sm font-semibold text-[#F5F5F7] truncate">
                 {displayName}
@@ -305,15 +312,30 @@ export default function MoreSheet({ open, onClose }: MoreSheetProps) {
           </div>
         ))}
 
-        {/* Sign Out */}
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="flex w-full items-center justify-center gap-2 h-11 rounded-full border border-[#FB7185]/35 bg-[#FB7185]/10 text-[#FB7185] text-xs font-semibold hover:bg-[#FB7185]/18 transition-colors cursor-pointer"
-        >
-          <LogOut className="h-4 w-4" />
-          <span>Sign out of Owino</span>
-        </button>
+        {/* Sign Out & Interactive Setup Wizard */}
+        <div className="space-y-2">
+          <button
+            type="button"
+            onClick={() => {
+              haptic('light');
+              onClose();
+              startTour(0, false);
+            }}
+            className="flex w-full items-center justify-center gap-2 h-11 rounded-xl border border-[#10B981]/35 bg-[#10B981]/12 text-[#34D399] text-xs font-semibold hover:bg-[#10B981]/18 transition-colors cursor-pointer"
+          >
+            <Sparkles className="h-4 w-4" />
+            <span>Launch Interactive Setup Wizard</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="flex w-full items-center justify-center gap-2 h-11 rounded-full border border-[#FB7185]/35 bg-[#FB7185]/10 text-[#FB7185] text-xs font-semibold hover:bg-[#FB7185]/18 transition-colors cursor-pointer"
+          >
+            <LogOut className="h-4 w-4" />
+            <span>Sign out of Owino</span>
+          </button>
+        </div>
       </div>
     </Sheet>
   );

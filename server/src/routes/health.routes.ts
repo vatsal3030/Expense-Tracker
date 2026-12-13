@@ -24,9 +24,9 @@ healthRouter.get('/', async (req: Request, res: Response) => {
   }
 
   try {
-    // Check database connectivity
+    // Check database connectivity (cache health flag in L1 only so polls spend 0 Redis quota)
     await prisma.$queryRaw`SELECT 1`;
-    appCache.set(HEALTH_CACHE_KEY, true, 15000);
+    appCache.setLocal(HEALTH_CACHE_KEY, true, 15000);
 
     res.json({
       success: true,

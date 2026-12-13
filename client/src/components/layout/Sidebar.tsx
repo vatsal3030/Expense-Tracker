@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import BrandLogo from '@/components/brand/BrandLogo';
 import { useAuth } from '@/providers/AuthProvider';
+import { useOnboarding } from '@/providers/OnboardingProvider';
 import { prefetchRouteData } from '@/providers/QueryProvider';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
@@ -79,7 +80,6 @@ const NAV_SECTIONS: NavSection[] = [
 
 const BOTTOM_NAV_ITEMS: NavItem[] = [
   { label: 'Admin Portal', icon: Shield, path: '/admin' },
-  { label: 'Setup Wizard', icon: Sparkles, path: routes.onboarding },
   { label: 'Settings', icon: Settings, path: routes.settings() },
 ];
 
@@ -92,6 +92,7 @@ export default function Sidebar({
   const pathname = usePathname();
   const router = useRouter();
   const { user, profile } = useAuth();
+  const { isTourActive, startTour } = useOnboarding();
   const userKey = profile?.id || user?.id || null;
 
   const isActive = (path: string) => {
@@ -218,6 +219,30 @@ export default function Sidebar({
 
       {/* Bottom Utility Links */}
       <div className="p-2.5 border-t border-white/[0.08] space-y-0.5">
+        <button
+          type="button"
+          onClick={() => {
+            startTour(0, false);
+            onClose?.();
+          }}
+          title={collapsed ? 'Setup Wizard' : undefined}
+          className={cn(
+            'w-full flex items-center gap-3 rounded-lg px-2.5 py-2 text-[13px] transition-all duration-150 border cursor-pointer text-left',
+            collapsed && 'justify-center px-0 h-10 w-10 mx-auto',
+            isTourActive
+              ? 'bg-[#10B981]/14 border-[#10B981]/40 text-[#34D399] font-semibold'
+              : 'border-transparent text-[#A1A1AA] font-medium hover:text-[#F5F5F7] hover:bg-white/[0.045]',
+          )}
+        >
+          <Sparkles
+            className={cn(
+              'h-[17px] w-[17px] shrink-0',
+              isTourActive ? 'text-[#34D399]' : 'text-[#71717A]',
+            )}
+          />
+          {!collapsed ? <span className="truncate">Setup Wizard</span> : null}
+        </button>
+
         {BOTTOM_NAV_ITEMS.filter(
           (item) => item.path !== '/admin' || Boolean(profile?.isAdmin),
         ).map((item) => {

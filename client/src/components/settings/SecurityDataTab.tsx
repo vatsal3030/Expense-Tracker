@@ -74,6 +74,7 @@ export function SecurityDataTab({
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (updatingPassword) return;
     if (newPassword.length < 8) {
       showToast('Password must be at least 8 characters long.', 'error');
       return;
@@ -96,6 +97,7 @@ export function SecurityDataTab({
   };
 
   const handleExportFullArchive = async () => {
+    if (exporting) return;
     setExporting(true);
     try {
       const [expensesRes, groupsRes] = await Promise.allSettled([

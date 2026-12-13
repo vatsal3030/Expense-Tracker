@@ -1,7 +1,8 @@
 import { Router, Response } from 'express';
 import { authenticate, AuthenticatedRequest } from '../middleware/auth';
 import prisma from '../lib/prisma';
-import appCache, { getUserVersion } from '../lib/cache';
+import appCache, { bumpUserVersionAsync, getUserVersionAsync } from '../lib/cache';
+import { checkAndSetVersionETag } from '../lib/httpCache';
 import { calculateTrueSpend } from '../lib/trueSpend';
 import { calculateSafeToSpend } from '../lib/safeToSpend';
 import { generateNightlyVerdict } from '../lib/toneEngine';
@@ -12,20 +13,11 @@ dashboardRouter.use(authenticate);
 // GET /api/dashboard/overview — Consolidated ultra-fast dashboard endpoint (Phase C5 & C3)
 dashboardRouter.get('/overview', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const userId = req.user!.id;
-  const userVersion = getUserVersion(userId);
-  const etag = `W/"overview-${userId}-${userVersion}"`;
-
-  res.setHeader('ETag', etag);
-  res.setHeader('Cache-Control', 'private, max-age=0, must-revalidate');
-
-  // 1. Fast 304 response before querying any database or redis (Phase C3)
-  if (req.headers['if-none-match'] === etag) {
-    res.status(304).end();
-    return;
-  }
+  if (await checkAndSetVersionETag(req, res, userId, 'overview')) return;
+  const ver = await getUserVersionAsync(userId);
 
   // 2. Multi-tier cache check (L1 Map + L2 Redis)
-  const cacheKey = `dashboard:overview:${userId}`;
+  const cacheKey = `dashboard:overview:${userId}:v${ver}`;
   const cached = await appCache.get(cacheKey);
   if (cached) {
     res.json({ success: true, data: cached });
@@ -250,7 +242,9 @@ dashboardRouter.get('/overview', async (req: AuthenticatedRequest, res: Response
 // GET /api/dashboard/summary — Get dashboard summary data
 dashboardRouter.get('/summary', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const userId = req.user!.id;
-  const cacheKey = `dashboard:summary:${userId}`;
+  if (await checkAndSetVersionETag(req, res, userId, 'summary')) return;
+  const ver = await getUserVersionAsync(userId);
+  const cacheKey = `dashboard:summary:${userId}:v${ver}`;
   const cached = await appCache.get(cacheKey);
 
   try {
@@ -403,7 +397,9 @@ dashboardRouter.get('/summary', async (req: AuthenticatedRequest, res: Response)
 dashboardRouter.get('/spending-trend', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user!.id;
-    const cacheKey = `dashboard:trend:${userId}`;
+    if (await checkAndSetVersionETag(req, res, userId, 'trend')) return;
+    const ver = await getUserVersionAsync(userId);
+    const cacheKey = `dashboard:trend:${userId}:v${ver}`;
     const cached = await appCache.get(cacheKey);
     if (cached) {
       res.json({ success: true, data: cached });
@@ -480,7 +476,10 @@ dashboardRouter.get('/analytics', async (req: AuthenticatedRequest, res: Respons
       viewType?: string;
     };
 
-    const cacheKey = `dashboard:analytics:${userId}:${timeframe}:${groupId || 'all'}:${category || 'all'}:${viewType}`;
+    const ver = await getUserVersionAsync(userId);
+    if (await checkAndSetVersionETag(req, res, userId, `analytics-${timeframe}-${groupId || 'all'}-${category || 'all'}-${viewType}`)) return;
+
+    const cacheKey = `dashboard:analytics:${userId}:v${ver}:${timeframe}:${groupId || 'all'}:${category || 'all'}:${viewType}`;
     const cached = await appCache.get(cacheKey);
     if (cached) {
       res.json({ success: true, data: cached });
@@ -741,7 +740,9 @@ const inFlightGamification = new Map<string, Promise<any>>();
 dashboardRouter.get('/gamification', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user!.id;
-    const cacheKey = `dashboard:gamification:${userId}`;
+    if (await checkAndSetVersionETag(req, res, userId, 'gamification')) return;
+    const ver = await getUserVersionAsync(userId);
+    const cacheKey = `dashboard:gamification:${userId}:v${ver}`;
 
     // 0ms synchronous memory check then async L2 check
     const cached = appCache.getSync(cacheKey) || (await appCache.get(cacheKey));
@@ -1093,7 +1094,9 @@ dashboardRouter.get('/true-spend', async (req: AuthenticatedRequest, res: Respon
     const start = startDate ? new Date(startDate as string) : new Date(new Date().getFullYear(), new Date().getMonth(), 1);
     const end = endDate ? new Date(endDate as string) : new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0, 23, 59, 59, 999);
 
-    const cacheKey = `dashboard:true-spend:${userId}:${start.toISOString()}:${end.toISOString()}`;
+    const ver = await getUserVersionAsync(userId);
+    const cacheKey = `dashboard:true-spend:${userId}:v${ver}:${start.toISOString()}:${end.toISOString()}`;
+    if (await checkAndSetVersionETag(req, res, userId, `true-spend-${start.toISOString().slice(0, 10)}`)) return;
     const cached = await appCache.get(cacheKey);
     if (cached) {
       res.json({ success: true, data: cached });
@@ -1113,7 +1116,7 @@ dashboardRouter.get('/true-spend', async (req: AuthenticatedRequest, res: Respon
       summaryHeadline: `True spend: ₹${result.trueSpend.toFixed(2)} (₹${result.totalBankOutflow.toFixed(2)} debited; ₹${result.receivableFronted.toFixed(2)} fronted for friends; ₹${result.incurredFromFriends.toFixed(2)} incurred).`,
     };
 
-    await appCache.set(cacheKey, payload, 30);
+    appCache.set(cacheKey, payload, 30_000);
 
     res.json({
       success: true,
@@ -1129,7 +1132,9 @@ dashboardRouter.get('/true-spend', async (req: AuthenticatedRequest, res: Respon
 dashboardRouter.get('/safe-to-spend', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user!.id;
-    const cacheKey = `dashboard:safe-to-spend:${userId}`;
+    if (await checkAndSetVersionETag(req, res, userId, 'safe-to-spend')) return;
+    const ver = await getUserVersionAsync(userId);
+    const cacheKey = `dashboard:safe-to-spend:${userId}:v${ver}`;
     const cached = await appCache.get(cacheKey);
     if (cached) {
       res.json({ success: true, data: cached });
@@ -1157,7 +1162,7 @@ dashboardRouter.get('/safe-to-spend', async (req: AuthenticatedRequest, res: Res
       summaryText: result.summaryText,
     };
 
-    await appCache.set(cacheKey, payload, 30);
+    appCache.set(cacheKey, payload, 30_000);
 
     res.json({
       success: true,
@@ -1173,7 +1178,9 @@ dashboardRouter.get('/safe-to-spend', async (req: AuthenticatedRequest, res: Res
 dashboardRouter.get('/daily-pulse/today', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user!.id;
-    const cacheKey = `dashboard:daily-pulse:${userId}`;
+    if (await checkAndSetVersionETag(req, res, userId, 'daily-pulse')) return;
+    const ver = await getUserVersionAsync(userId);
+    const cacheKey = `dashboard:daily-pulse:${userId}:v${ver}`;
     const cached = await appCache.get(cacheKey);
     if (cached) {
       res.json({ success: true, data: cached });
@@ -1229,7 +1236,7 @@ dashboardRouter.get('/daily-pulse/today', async (req: AuthenticatedRequest, res:
       snapshotTaken: !!snapshot,
     };
 
-    await appCache.set(cacheKey, payload, 30);
+    appCache.set(cacheKey, payload, 30_000);
 
     res.json({
       success: true,
@@ -1245,16 +1252,18 @@ dashboardRouter.get('/daily-pulse/today', async (req: AuthenticatedRequest, res:
 dashboardRouter.post('/daily-pulse/snapshot', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user!.id;
-    const safeToSpend = await calculateSafeToSpend(userId);
-    const profile = await prisma.userFinancialProfile.findUnique({ where: { userId } });
-    const topExpense = await prisma.expense.findFirst({
-      where: {
-        paidById: userId,
-        isDeleted: false,
-      },
-      orderBy: { amount: 'desc' },
-      select: { category: true },
-    });
+    const [safeToSpend, profile, topExpense] = await Promise.all([
+      calculateSafeToSpend(userId),
+      prisma.userFinancialProfile.findUnique({ where: { userId } }),
+      prisma.expense.findFirst({
+        where: {
+          paidById: userId,
+          isDeleted: false,
+        },
+        orderBy: { amount: 'desc' },
+        select: { category: true },
+      }),
+    ]);
 
     const verdict = generateNightlyVerdict({
       dailyAllowance: safeToSpend.dailyAllowance,
@@ -1292,6 +1301,8 @@ dashboardRouter.post('/daily-pulse/snapshot', async (req: AuthenticatedRequest, 
         verdictCopy: verdict.verdictCopy,
       },
     });
+
+    await bumpUserVersionAsync(userId);
 
     res.json({
       success: true,

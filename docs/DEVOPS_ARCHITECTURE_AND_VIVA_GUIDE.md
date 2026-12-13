@@ -44,7 +44,7 @@ Alice -> David ($20)  [Net zero balance for Bob & Charlie]
 
 ### The "Restaurant Analogy" (Easy-to-Remember Mental Model)
 When presenting to your professor, use this intuitive analogy:
-* **Frontend (`client/`)** = **The Dining Room & Waiter**. Handles the customer interface, displays menus, and takes orders (Next.js 15 SSR).
+* **Frontend (`client/`)** = **The Dining Room & Waiter**. Handles the customer interface, displays menus, and takes orders (Next.js 16.5 SSR).
 * **API Gateway (`nginx/`)** = **The Front Desk Concierge**. Directs food requests to the kitchen and seat reservations to the host (Reverse Proxy on Port 80).
 * **Backend API (`server/`)** = **The Master Kitchen & Chef**. Executes recipes, calculates bills, runs the debt graph algorithm (Express + TypeScript on Port 5000).
 * **Cache (`redis/`)** = **The Chef's Prep Counter**. Keeps frequently accessed items right at hand in RAM so the chef doesn't walk to the cold room for every request (Port 6379).
@@ -70,7 +70,7 @@ flowchart TD
     end
 
     subgraph ContainerZone ["📦 Containerized Microservices Tier (Docker / Kubernetes Pods)"]
-        ClientService["🖥️ Client Service (Next.js 15)\nContainer Port: 3000\nReplica Count: 2 (HPA Max: 8)"]
+        ClientService["🖥️ Client Service (Next.js 16.5)\nContainer Port: 3000\nReplica Count: 2 (HPA Max: 8)"]
         ServerService["⚙️ Backend Service (Express.js + TypeScript)\nContainer Port: 5000\nReplica Count: 2 (HPA Max: 10)"]
         RedisService["⚡ Redis In-Memory Store\nContainer Port: 6379\nRate Limiting & LRU Cache"]
     end
@@ -110,7 +110,7 @@ Expense_tracker/
 ├── .github/
 │   └── workflows/
 │       └── ci.yml               # 🚀 Automated CI/CD & DevSecOps pipeline
-├── client/                      # 🖥️ Next.js 15 Standalone Microservice
+├── client/                      # 🖥️ Next.js 16.5 Standalone Microservice
 │   ├── src/
 │   │   ├── app/                 # Next.js App Router (pages & server actions)
 │   │   ├── components/          # Modular UI components (charts, forms, dialogs)
@@ -144,7 +144,8 @@ Expense_tracker/
 ├── docker-compose.prod.yml      # 🐳 Production-grade stack (Client + Server + Redis + Nginx)
 ├── deploy-aws.sh                # ☁️ 1-Click automated AWS EC2 bash provisioning script
 ├── render.yaml                  # ☁️ Infrastructure-as-code blueprint for Render PaaS
-└── DEPLOYMENT_GUIDE.md          # 📄 Step-by-step submission and hosting instructions
+├── docs/                        # 📚 System Architecture, Design System, Landing & Deployment Docs
+└── ...
 ```
 
 ---
@@ -160,7 +161,7 @@ A microservices architecture separates business capabilities into distinct, loos
 | Microservice Name | Runtime / Stack | Responsibility | Port |
 | :--- | :--- | :--- | :--- |
 | **`fairshare-gateway`** | NGINX Alpine | API Gateway, SSL termination, reverse proxy, path routing | `80` / `443` |
-| **`fairshare-client`** | Next.js 15 (Node 20) | Server-Side Rendering (SSR), UI components, responsive client logic | `3000` |
+| **`fairshare-client`** | Next.js 16.5 (Node 20) | Server-Side Rendering (SSR), UI components, responsive client logic | `3000` |
 | **`fairshare-server`** | Express + TypeScript | Core REST API, authentication middleware, business logic | `5000` |
 | **`debt-solver-engine`** | Node.js Math module | Greedy Directed Graph Debt Minimization engine | Internal |
 | **`fairshare-redis`** | Redis 7 Alpine | Distributed cache, API rate-limiting token bucket | `6379` |
@@ -389,7 +390,7 @@ Our deployment strategy guarantees resilience by demonstrating both public cloud
          ▼                                 ▼                                ▼
 ┌──────────────────┐             ┌──────────────────┐             ┌──────────────────┐
 │   VERCEL EDGE    │             │   RENDER PAAS    │             │   SUPABASE AWS   │
-│  Next.js 15 UI   │             │ Express Backend  │             │ Managed Postgres │
+│ Next.js 16.5 UI  │             │ Express Backend  │             │ Managed Postgres │
 │  Global CDN      │             │ Docker Container │             │ Sydney Region    │
 └──────────────────┘             └──────────────────┘             └──────────────────┘
 ```
@@ -530,7 +531,7 @@ Copy and paste these exact values into the submission form:
 ```text
 Owino FairShare is a cloud-native, microservices-based financial expense sharing and debt settlement platform engineered with modern DevOps principles. The system solves complex group financial splitting through a specialized greedy directed graph debt minimization algorithm that reduces transaction volumes by up to 70%, integrated with real-time dynamic UPI payment QR generation.
 
-From an engineering and DevOps perspective, the platform is decoupled into containerized microservices: an SSR Next.js 15 frontend, an Express/TypeScript REST API gateway, a graph-based settlement engine, and a managed cloud PostgreSQL database with connection pooling. The entire infrastructure is declaratively managed via Terraform (IaC) and orchestrated on Kubernetes with automated Horizontal Pod Autoscaling (HPA) and NGINX Ingress routing. A comprehensive GitHub Actions CI/CD pipeline enforces DevSecOps by integrating GitLeaks secret detection, Trivy vulnerability audits, and automated zero-downtime deployment to Vercel and Render.
+From an engineering and DevOps perspective, the platform is decoupled into containerized microservices: an SSR Next.js 16.5 frontend, an Express/TypeScript REST API gateway, a graph-based settlement engine, and a managed cloud PostgreSQL database with connection pooling. The entire infrastructure is declaratively managed via Terraform (IaC) and orchestrated on Kubernetes with automated Horizontal Pod Autoscaling (HPA) and NGINX Ingress routing. A comprehensive GitHub Actions CI/CD pipeline enforces DevSecOps by integrating GitLeaks secret detection, Trivy vulnerability audits, and automated zero-downtime deployment to Vercel and Render.
 ```
 
 ### Tech stack checkboxes to check:

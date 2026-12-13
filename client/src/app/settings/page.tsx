@@ -38,7 +38,7 @@ import { SecurityDataTab } from '@/components/settings/SecurityDataTab';
 import {
   DEFAULT_USER_PREFERENCES,
   PREFERENCES_STORAGE_KEY,
-  isValidHttpUrl,
+  isValidAvatarValue,
   loadStoredPreferences,
   sanitizeAvatarUrl,
   type ProfileFormState,
@@ -48,6 +48,7 @@ import {
 } from '@/components/settings/settingsTypes';
 import { userApi } from '@/lib/api';
 import { triggerDataRefresh } from '@/lib/events';
+import { useUnsavedChangesWarning } from '@/lib/useFormDraft';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/providers/AuthProvider';
 import { invalidateAppQueries } from '@/providers/QueryProvider';
@@ -125,13 +126,22 @@ function buildInitialForm(
     phone: profile?.phone || '',
     defaultCurrency: profile?.defaultCurrency || 'INR',
     timezone: profile?.timezone || 'Asia/Kolkata',
-    avatarUrl: sanitizeAvatarUrl(profile?.avatarUrl) || sanitizeAvatarUrl(googleAvatar),
+    avatarUrl: profile
+      ? sanitizeAvatarUrl(profile.avatarUrl)
+      : sanitizeAvatarUrl(googleAvatar),
   };
 }
 
 function SettingsContent() {
   const searchParams = useSearchParams();
-  const { profile, signOut, refreshProfile, user, updatePassword } = useAuth();
+  const {
+    profile,
+    signOut,
+    refreshProfile,
+    updateProfileOptimistic,
+    user,
+    updatePassword,
+  } = useAuth();
   const { accent, setAccent } = useThemeMode();
 
   const tabQuery = searchParams.get('tab');
@@ -222,12 +232,34 @@ function SettingsContent() {
     }
   }, [preferences.effectsLevel]);
 
+  const isDirty = useMemo(() => {
+    return (
+      JSON.stringify(form) !== JSON.stringify(savedForm) ||
+      JSON.stringify(preferences) !== JSON.stringify(savedPreferences)
+    );
+  }, [form, savedForm, preferences, savedPreferences]);
+
+  useUnsavedChangesWarning(isDirty);
+
   useEffect(() => {
-    if (profile && !hasLoadedProfileRef.current) {
+    if (profile && (!hasLoadedProfileRef.current || !isDirty)) {
       hasLoadedProfileRef.current = true;
       const hydrated = buildInitialForm(profile, user, googleName, googleAvatar);
       setForm(hydrated);
       setSavedForm(hydrated);
+
+      if (profile.preferences && typeof profile.preferences === 'object') {
+        const mergedPrefs: UserPreferencesState = {
+          ...DEFAULT_USER_PREFERENCES,
+          ...loadStoredPreferences(),
+          ...(profile.preferences as Partial<UserPreferencesState>),
+        };
+        setPreferences(mergedPrefs);
+        setSavedPreferences(mergedPrefs);
+        try {
+          localStorage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify(mergedPrefs));
+        } catch {}
+      }
 
       if (profile.phone && typeof window !== 'undefined') {
         try {
@@ -249,7 +281,7 @@ function SettingsContent() {
       setForm(fallback);
       setSavedForm(fallback);
     }
-  }, [profile, user, googleAvatar, googleName]);
+  }, [profile, user, googleAvatar, googleName, isDirty]);
 
   // Debounced Username Availability Check
   useEffect(() => {
@@ -308,13 +340,6 @@ function SettingsContent() {
     return () => clearTimeout(timer);
   }, [form.username, profile?.username]);
 
-  const isDirty = useMemo(() => {
-    return (
-      JSON.stringify(form) !== JSON.stringify(savedForm) ||
-      JSON.stringify(preferences) !== JSON.stringify(savedPreferences)
-    );
-  }, [form, savedForm, preferences, savedPreferences]);
-
   const handleFormChange = (patch: Partial<ProfileFormState>) => {
     setForm((prev) => {
       const next = { ...prev, ...patch };
@@ -345,6 +370,7 @@ function SettingsContent() {
   };
 
   const handleSaveAll = async () => {
+    if (saving) return;
     if (usernameStatus.available === false && !usernameStatus.isCurrent) {
       showToast(
         usernameStatus.message || 'Please choose a valid, available username.',
@@ -354,54 +380,95 @@ function SettingsContent() {
     }
 
     const trimmedAvatar = sanitizeAvatarUrl(form.avatarUrl);
-    if (form.avatarUrl.trim() && trimmedAvatar && !isValidHttpUrl(trimmedAvatar)) {
+    if (form.avatarUrl.trim() && trimmedAvatar && !isValidAvatarValue(trimmedAvatar)) {
       showToast(
-        'Custom Avatar URL must start with https:// or http:// (or choose a monogram).',
+        'Select a cartoon preset, monogram swatch, or valid https:// photo URL.',
         'error',
       );
       return;
     }
 
     setSaving(true);
-    const cleanAvatar = trimmedAvatar && isValidHttpUrl(trimmedAvatar) ? trimmedAvatar : null;
-    let profileUpdated = false;
+    const cleanAvatar =
+      trimmedAvatar && isValidAvatarValue(trimmedAvatar) ? trimmedAvatar : null;
+
+    const prevFormSnapshot = savedForm;
+    const prevPreferencesSnapshot = savedPreferences;
+    const prevProfileSnapshot = profile
+      ? {
+          name: profile.name,
+          username: profile.username ?? null,
+          phone: profile.phone,
+          defaultCurrency: profile.defaultCurrency,
+          timezone: profile.timezone,
+          avatarUrl: profile.avatarUrl,
+          preferences: profile.preferences ?? null,
+        }
+      : null;
+
+    const normalizedSaved: ProfileFormState = {
+      ...form,
+      name: form.name.trim(),
+      username: form.username.trim().toLowerCase(),
+      phone: form.phone.trim(),
+      avatarUrl: cleanAvatar || '',
+    };
+
+    // Apply instantaneously across Header, MoreSheet, and profile card before awaiting network
+    updateProfileOptimistic({
+      name: normalizedSaved.name || profile?.name || 'Member',
+      username: normalizedSaved.username || profile?.username || null,
+      phone: normalizedSaved.phone || null,
+      defaultCurrency: normalizedSaved.defaultCurrency,
+      timezone: normalizedSaved.timezone,
+      avatarUrl: cleanAvatar,
+      preferences: preferences as unknown as Record<string, unknown>,
+    });
+    setForm(normalizedSaved);
+    setSavedForm(normalizedSaved);
+    setSavedPreferences(preferences);
+    try {
+      localStorage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify(preferences));
+    } catch {}
 
     try {
       await userApi.updateProfile({
-        name: form.name.trim() || undefined,
-        username: form.username.trim().toLowerCase() || undefined,
-        phone: form.phone.trim() || null,
-        defaultCurrency: form.defaultCurrency,
-        timezone: form.timezone,
+        name: normalizedSaved.name || undefined,
+        username: normalizedSaved.username || undefined,
+        phone: normalizedSaved.phone || null,
+        defaultCurrency: normalizedSaved.defaultCurrency,
+        timezone: normalizedSaved.timezone,
         avatarUrl: cleanAvatar,
+        preferences: preferences as unknown as Record<string, unknown>,
       });
-      profileUpdated = true;
+
+      showToast('Account settings and preferences saved.', 'success');
+      triggerDataRefresh({ type: 'all' });
+      void invalidateAppQueries([['dashboard'], ['friends'], ['groups']]);
+      void refreshProfile();
     } catch (err: unknown) {
+      // Roll back optimistic state smoothly if server update rejected
+      setForm(normalizedSaved);
+      setSavedForm(prevFormSnapshot);
+      setPreferences(prevPreferencesSnapshot);
+      setSavedPreferences(prevPreferencesSnapshot);
+      try {
+        localStorage.setItem(
+          PREFERENCES_STORAGE_KEY,
+          JSON.stringify(prevPreferencesSnapshot),
+        );
+      } catch {}
+      if (prevProfileSnapshot) {
+        updateProfileOptimistic(prevProfileSnapshot);
+      }
+
       const msg =
         (err as { response?: { data?: { error?: string } } })?.response?.data
-          ?.error || 'Server profile update failed. Local preferences were saved.';
+          ?.error || 'Could not save settings. Changes rolled back.';
       showToast(msg, 'error');
+    } finally {
+      setSaving(false);
     }
-
-    try {
-      localStorage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify(preferences));
-      setSavedPreferences(preferences);
-    } catch {}
-
-    if (profileUpdated) {
-      const normalizedSaved: ProfileFormState = {
-        ...form,
-        avatarUrl: cleanAvatar || '',
-      };
-      setForm(normalizedSaved);
-      setSavedForm(normalizedSaved);
-      await refreshProfile();
-      await invalidateAppQueries([['dashboard'], ['friends'], ['groups']]);
-      triggerDataRefresh({ type: 'all' });
-      showToast('Account settings and preferences saved.', 'success');
-    }
-
-    setSaving(false);
   };
 
   const handleCopyAccountId = () => {

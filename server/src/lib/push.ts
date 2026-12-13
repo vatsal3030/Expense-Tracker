@@ -1,16 +1,12 @@
-import * as webpushImport from 'web-push';
+import webpushDefault, * as webpushImport from 'web-push';
 import prisma from './prisma';
 
-let webpush: any = webpushImport;
+let webpush: any = webpushDefault || webpushImport;
 if (!webpush?.setVapidDetails && (webpush as any)?.default?.setVapidDetails) {
   webpush = (webpush as any).default;
 }
-if (!webpush?.setVapidDetails) {
-  try {
-    // Fallback to standard CommonJS require for runtime reliability
-    const cjs = require('web-push');
-    webpush = cjs?.default?.setVapidDetails ? cjs.default : cjs;
-  } catch {}
+if (!webpush?.setVapidDetails && (webpushImport as any)?.setVapidDetails) {
+  webpush = webpushImport;
 }
 
 const vapidPublicKey = process.env.VAPID_PUBLIC_KEY || 'BEm0sG_ZcfCz9mhevRykExapHf9AdsQKjCxsToTd3l6eObU01_Y-Z3UtI0WUmw8kTRYgZJZW9qyMvqPjJrXc26o';

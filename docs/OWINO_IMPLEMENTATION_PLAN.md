@@ -2,7 +2,7 @@
 
 **Document Version:** 2.0 (Amended & Corrected)  
 **Status:** Approved for Execution (Pre-Coding Verification Complete)  
-**Reference Documents:** `docs/OWINO_PRODUCT_STRATEGY.md`, `docs/PRODUCT_REQUIREMENTS_DOCUMENT.md`, `extracted_files/OWINO_DESIGN_SYSTEM.md`  
+**Reference Documents:** `docs/OWINO_PRODUCT_STRATEGY.md`, `docs/PRODUCT_REQUIREMENTS_DOCUMENT.md`, `docs/DESIGN_SYSTEM.md`  
 **Target Milestone:** v2.4 "True Spend & Daily Pulse" (15-User Private Beta $\to$ Public Launch)  
 **Runtime Architecture:** Dual-Mode Parity — Monolith Dev (`:5000`) / 4 Decoupled Microservices Prod (`:5001–:5004`) + Next.js 16 App Router Client (`:3000`)  
 
@@ -32,7 +32,7 @@ flowchart TD
 ### The Four Engineering Pillars of this Plan:
 1. **Mathematical Accuracy Over Heuristics:** Decimal-exact monetary calculation end-to-end (`Prisma.Decimal` / `decimal.js`). Zero IEEE-754 binary floating-point conversions.
 2. **Double-Counting Prevention:** Fixed commitments (rent, EMI, SIP) are strictly isolated from variable discretionary spend.
-3. **Canonical Design System Fidelity:** Exact compliance with `OWINO_DESIGN_SYSTEM.md` (`--canvas: #070A12`, 3 glass tiers, 2 fonts, zero hover-scale bloat).
+3. **Canonical Design System Fidelity:** Alignment with `docs/DESIGN_SYSTEM.md` (`client/src/styles/tokens.css`, Obsidian v3 `#060608`, calibrated geometry, self-hosted fonts).
 4. **Pragmatic Staged Delivery:** 15-user private beta deployed at the end of Sprint 2 (weeks 1–4) before expanding to statement imports and public marketing.
 
 ---
@@ -52,7 +52,7 @@ This amended plan resolves all critical issues identified during architectural r
 | **7** | **Delivery** | Nightly Verdict had no real delivery ticket (only an in-app modal). | Added Ticket OW-107: Service Worker + Web Push (VAPID) + email fallback + cron scheduler with Postgres advisory lock. | §4.2, §5.2 |
 | **8** | **Dependencies** | Financial profile UI and 1-tap personal quick-add were missing from tickets. | Added Ticket OW-108 (Income & Fixed Bills Setup) and OW-109 (1-Tap Personal Quick-Add P0). | §5.1 |
 | **9** | **Data Schema** | Plan referenced `MerchantRule` and dedupe key but omitted them from Prisma schema. | Added `MerchantRule` model and `externalRef` unique constraint (`@@unique([userId, externalRef])`) to schema. | §3.1 |
-| **10** | **Design System** | Plan used `#05070B` and inverted Glass Tiers (T1 refractive vs T1 solid). | Replaced with exact `OWINO_DESIGN_SYSTEM.md` tokens (`--canvas #070A12`, T1 Solid, T2 Frosted, T3 Refractive). | §3.4 |
+| **10** | **Design System** | Plan used `#05070B` and inverted Glass Tiers (T1 refractive vs T1 solid). | Standardized onto `docs/DESIGN_SYSTEM.md` (`client/src/styles/tokens.css`, Obsidian v3). | §3.4 |
 | **11** | **Safety & Tone** | "Roast" tone could mock sensitive spending (hospital/rent) during crises. | Added one-tap "Pause Tone (7 Days)" switch; hardcoded permanent exemption: **Medical, Emergency & Rent are NEVER roasted.** | §4.3 |
 | **12** | **Marketing** | Overclaims ("up to 70%", "100% free", "cryptographic SHA-256"). | Scaled back: "Eliminates redundant transfers (measured per-group reduction)", "No ads. Splitting is free forever.", strip jargon. | §5.4 |
 | **13** | **Execution** | Screen migration timeline (9 days for 12 screens) was unrealistic. | Re-scoped: Sprint 2 migrates 3 core screens (Dashboard, New Expense, Settle) + Private Beta; Sprint 3 migrates remaining screens. | §5 |
@@ -386,9 +386,9 @@ export async function calculateTrueSpend(
 
 ---
 
-### 3.4 Canonical Design System Tokens (`OWINO_DESIGN_SYSTEM.md` Parity)
+### 3.4 Canonical Design System Tokens (`docs/DESIGN_SYSTEM.md` Parity)
 
-The Next.js 16 client must enforce exact alignment with `OWINO_DESIGN_SYSTEM.md`:
+The Next.js 16 client follows the canonical tokens in `docs/DESIGN_SYSTEM.md` (`client/src/styles/tokens.css`):
 
 ```css
 /* client/src/styles/tokens.css */
@@ -618,9 +618,9 @@ flowchart TD
 - **Verification:** Automated unit test suite verifying all 6 money invariants (§7).
 
 ##### Ticket OW-104: Design System Tokens & Glass Primitives Port
-- **Files:** `client/src/styles/tokens.css`, `client/src/components/ui/glass.tsx`, `client/src/theme/theme.ts`
+- **Files:** `client/src/styles/tokens.css`, `client/src/components/ui/glass.tsx`, `client/src/app/globals.css`
 - **Scope:**
-  - Wire all canonical tokens from `OWINO_DESIGN_SYSTEM.md`: `--canvas: #070A12`, `--surface-1: #0D1321`, `--text-1: #E6EAF2`.
+  - Wire all canonical tokens defined in `docs/DESIGN_SYSTEM.md` and `client/src/styles/tokens.css` (Obsidian v3 `#060608` base canvas).
   - Implement `.glass-t1` (solid E0), `.glass-t2` (frosted E1/E2), and `.glass-t3` (optical refractive E3 with SVG filter).
   - Enforce tabular numbers `font-variant-numeric: tabular-nums` and 2 font families (Plus Jakarta Sans + Inter).
 - **Verification:** Lighthouse accessibility $\ge 95$; visual token test sheet rendered in Storybook/dev route.

@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import express, { Express, Router } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';

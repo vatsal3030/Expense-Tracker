@@ -4,7 +4,7 @@ import { validate } from '../middleware/validate';
 import { z } from 'zod';
 import prisma from '../lib/prisma';
 import { Prisma } from '@prisma/client';
-import appCache, { bumpUserVersion } from '../lib/cache';
+import appCache, { bumpUserVersionAsync, getUserVersionAsync } from '../lib/cache';
 import { checkAndSetVersionETag } from '../lib/httpCache';
 
 export const financeRouter = Router();
@@ -37,9 +37,10 @@ const fixedBillSchema = z.object({
 financeRouter.get('/profile', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user!.id;
-    if (checkAndSetVersionETag(req, res, userId, 'fin-profile')) return;
+    if (await checkAndSetVersionETag(req, res, userId, 'fin-profile')) return;
+    const ver = await getUserVersionAsync(userId);
 
-    const cacheKey = `finance:profile:${userId}`;
+    const cacheKey = `finance:profile:${userId}:v${ver}`;
     const cached = appCache.getSync(cacheKey) || (await appCache.get(cacheKey));
     if (cached) {
       res.json({ success: true, data: cached });
@@ -119,9 +120,8 @@ financeRouter.put(
         },
       });
 
-      appCache.delete(`finance:profile:${userId}`);
-      appCache.delete(`user:onboarding:${userId}`);
-      bumpUserVersion(userId);
+      await appCache.delAsync(`finance:profile:${userId}`, `user:onboarding:${userId}`);
+      await bumpUserVersionAsync(userId);
 
       res.json({
         success: true,
@@ -156,6 +156,8 @@ financeRouter.post(
           isAutoPaid,
         },
       });
+
+      await bumpUserVersionAsync(userId);
 
       res.status(201).json({
         success: true,
@@ -199,6 +201,8 @@ financeRouter.put(
         data: updateData,
       });
 
+      await bumpUserVersionAsync(userId);
+
       res.json({
         success: true,
         data: {
@@ -219,19 +223,17 @@ financeRouter.delete('/fixed-bills/:id', async (req: AuthenticatedRequest, res: 
     const userId = req.user!.id;
     const id = req.params.id as string;
 
-    const existing = await prisma.fixedBill.findFirst({
-      where: { id, userId },
+    const updated = await prisma.fixedBill.updateMany({
+      where: { id, userId, isActive: true },
+      data: { isActive: false },
     });
 
-    if (!existing) {
+    if (updated.count === 0) {
       res.status(404).json({ success: false, error: 'Fixed bill not found.' });
       return;
     }
 
-    await prisma.fixedBill.update({
-      where: { id },
-      data: { isActive: false },
-    });
+    await bumpUserVersionAsync(userId);
 
     res.json({ success: true, message: 'Fixed bill removed.' });
   } catch (error: any) {
@@ -250,6 +252,8 @@ financeRouter.post('/tone/pause', async (req: AuthenticatedRequest, res: Respons
       where: { userId },
       data: { tonePausedUntil: sevenDaysLater },
     });
+
+    await bumpUserVersionAsync(userId);
 
     res.json({
       success: true,
@@ -273,6 +277,8 @@ financeRouter.post('/tone/resume', async (req: AuthenticatedRequest, res: Respon
       where: { userId },
       data: { tonePausedUntil: null },
     });
+
+    await bumpUserVersionAsync(userId);
 
     res.json({
       success: true,
