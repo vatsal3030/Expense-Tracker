@@ -136,11 +136,19 @@ fxRouter.get('/rates', async (req: AuthenticatedRequest, res: Response): Promise
 // =============================================================================
 fxRouter.get('/convert', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
-    const from = ((req.query.from as string) || 'USD').toUpperCase();
-    const to = ((req.query.to as string) || 'INR').toUpperCase();
-    const amount = parseFloat(req.query.amount as string);
+    const rawFrom = typeof req.query.from === 'string' ? req.query.from : 'USD';
+    const rawTo = typeof req.query.to === 'string' ? req.query.to : 'INR';
+    const from = rawFrom.trim().toUpperCase();
+    const to = rawTo.trim().toUpperCase();
+    const rawAmount = typeof req.query.amount === 'string' ? req.query.amount.trim() : '';
+    const amount = Number(rawAmount);
 
-    if (isNaN(amount) || amount <= 0) {
+    if (!SUPPORTED_CURRENCIES.includes(from) || !SUPPORTED_CURRENCIES.includes(to)) {
+      res.status(400).json({ success: false, error: 'Unsupported currency code.' });
+      return;
+    }
+
+    if (!rawAmount || !Number.isFinite(amount) || amount <= 0 || amount > 1e12) {
       res.status(400).json({ success: false, error: 'Invalid amount.' });
       return;
     }

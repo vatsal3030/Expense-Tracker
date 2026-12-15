@@ -7,10 +7,12 @@ import bcrypt from 'bcryptjs';
 import appCache, { bumpUserVersionAsync, getGroupVersionAsync, getUserVersionAsync } from '../lib/cache';
 import { checkAndSetVersionETag } from '../lib/httpCache';
 import { parseGroupMeta } from '../lib/groupMeta';
+import { validateUuidParam } from '../lib/validators';
 
 export { parseGroupMeta };
 
 export const groupRouter = Router();
+groupRouter.param('id', validateUuidParam('id'));
 
 // Helper to provide comprehensive group rules & guidelines
 function getGroupRules(type: string, isApprovalRequired: boolean, isPasswordProtected: boolean, currency: string): string[] {
@@ -580,6 +582,7 @@ const updateGroupSchema = z.object({
   onlyAdminInvite: z.boolean().optional(),
   onlyAdminEdit: z.boolean().optional(),
   simplifyDebts: z.boolean().optional(),
+  requireSettlementConfirmation: z.boolean().optional(),
 });
 
 groupRouter.put(
@@ -935,7 +938,7 @@ groupRouter.post(
       },
     });
 
-    if (!group) {
+    if (!group || !group.isActive) {
       res.status(404).json({ success: false, error: 'Group not found or invite expired.' });
       return;
     }
@@ -1155,6 +1158,25 @@ groupRouter.delete('/:id/members/:userId', async (req: AuthenticatedRequest, res
       return;
     }
 
+    // Prevent leaving or removing the sole admin of a multi-member group
+    const groupMembers = await prisma.groupMember.findMany({
+      where: { groupId: id },
+      select: { userId: true, role: true, user: { select: { supabaseId: true } } },
+    });
+    const targetMember = groupMembers.find(
+      (m) => m.userId === userId || m.user?.supabaseId === userId
+    );
+    if (targetMember && targetMember.role === 'ADMIN' && groupMembers.length > 1) {
+      const adminCount = groupMembers.filter((m) => m.role === 'ADMIN').length;
+      if (adminCount <= 1) {
+        res.status(400).json({
+          success: false,
+          error: 'Promote another member to Admin before leaving or removing the sole admin.',
+        });
+        return;
+      }
+    }
+
     await prisma.groupMember.deleteMany({
       where: {
         groupId: id,
@@ -1260,15 +1282,8 @@ groupRouter.patch(
 groupRouter.get('/:id/balances', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const id = req.params.id as string;
-    const gVer = await getGroupVersionAsync(id);
-    const cacheKey = `group:${id}:balances:gv${gVer}`;
-    const cached = appCache.getSync(cacheKey) || (await appCache.get(cacheKey));
-    if (cached) {
-      res.json({ success: true, data: cached });
-      return;
-    }
 
-    // Verify membership
+    // Verify membership BEFORE reading shared group cache (prevents IDOR)
     const userIds = [req.user!.id, req.user!.supabaseId].filter(Boolean);
     const membership = await prisma.groupMember.findFirst({
       where: { groupId: id, userId: { in: userIds } },
@@ -1276,6 +1291,14 @@ groupRouter.get('/:id/balances', async (req: AuthenticatedRequest, res: Response
 
     if (!membership) {
       res.status(403).json({ success: false, error: 'Not a member of this group.' });
+      return;
+    }
+
+    const gVer = await getGroupVersionAsync(id);
+    const cacheKey = `group:${id}:balances:gv${gVer}`;
+    const cached = appCache.getSync(cacheKey) || (await appCache.get(cacheKey));
+    if (cached) {
+      res.json({ success: true, data: cached });
       return;
     }
 

@@ -15,6 +15,7 @@ import {
 import { useAuth, sanitizeInternalRedirect } from '@/providers/AuthProvider';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import AuthSuccessOverlay from '@/components/auth/AuthSuccessOverlay';
 import {
   AuthLoadingFallback,
   AuthSplitShell,
@@ -60,6 +61,7 @@ function LoginForm() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [signedInSuccess, setSignedInSuccess] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState(() =>
     formatOAuthQueryError(queryErrorCode, queryErrorDesc)
@@ -84,10 +86,10 @@ function LoginForm() {
   }, [redirectTarget]);
 
   useEffect(() => {
-    if (!authLoading && user) {
+    if (!authLoading && user && !signedInSuccess) {
       router.push(effectiveRedirect);
     }
-  }, [user, authLoading, router, effectiveRedirect]);
+  }, [user, authLoading, signedInSuccess, router, effectiveRedirect]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -101,7 +103,7 @@ function LoginForm() {
       return;
     }
 
-    router.push(effectiveRedirect);
+    setSignedInSuccess(true);
     setLoading(false);
   };
 
@@ -116,6 +118,13 @@ function LoginForm() {
   };
 
   return (
+    <>
+    <AuthSuccessOverlay
+      visible={signedInSuccess}
+      title="Welcome back"
+      subtitle="Opening your Owino ledger..."
+      onComplete={() => router.push(effectiveRedirect)}
+    />
     <AuthSplitShell badgeText="Free Forever">
       <div className="mb-5">
         <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#F5F5F7]">
@@ -276,6 +285,7 @@ function LoginForm() {
         </p>
       </div>
     </AuthSplitShell>
+    </>
   );
 }
 

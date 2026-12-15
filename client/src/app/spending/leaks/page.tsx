@@ -116,6 +116,17 @@ export default function LeakFinderPage() {
         emailEnabled: current.emailEnabled ?? false,
       });
     },
+    onMutate: async (nextPushEnabled: boolean) => {
+      await queryClient.cancelQueries({ queryKey: ['pulse', 'profile'] });
+      const prev = queryClient.getQueryData<any>(['pulse', 'profile']);
+      if (prev?.profile) {
+        queryClient.setQueryData(['pulse', 'profile'], {
+          ...prev,
+          profile: { ...prev.profile, pushEnabled: nextPushEnabled },
+        });
+      }
+      return { prev };
+    },
     onSuccess: (_, nextPushEnabled) => {
       queryClient.invalidateQueries({ queryKey: ['pulse', 'profile'] });
       showToast({
@@ -123,7 +134,10 @@ export default function LeakFinderPage() {
         severity: 'success',
       });
     },
-    onError: (err: unknown) => {
+    onError: (err: unknown, _next, context) => {
+      if (context?.prev) {
+        queryClient.setQueryData(['pulse', 'profile'], context.prev);
+      }
       const msg =
         err instanceof Error ? err.message : 'Unable to update alert preference.';
       showToast({ message: msg, severity: 'error' });

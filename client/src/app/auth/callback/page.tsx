@@ -11,6 +11,7 @@ import {
   sanitizeInternalRedirect,
 } from '@/providers/AuthProvider';
 import BrandLogo from '@/components/brand/BrandLogo';
+import AuthSuccessOverlay from '@/components/auth/AuthSuccessOverlay';
 
 function isAllowedDevOrCanonicalOrigin(origin: string): boolean {
   try {
@@ -20,9 +21,10 @@ function isAllowedDevOrCanonicalOrigin(origin: string): boolean {
     return (
       host === 'localhost' ||
       host === '127.0.0.1' ||
-      host === '16.192.15.202.sslip.io' ||
       host === 'owino-app.vercel.app' ||
-      host.endsWith('.vercel.app') ||
+      host === 'owino-rose.vercel.app' ||
+      host === '13-60-225-165.sslip.io' ||
+      (host.startsWith('owino-') && host.endsWith('-vatsal3030s-projects.vercel.app')) ||
       host.endsWith('.local') ||
       /^192\.168\.\d+\.\d+$/.test(host) ||
       /^10\.\d+\.\d+\.\d+$/.test(host) ||
@@ -36,6 +38,7 @@ function isAllowedDevOrCanonicalOrigin(origin: string): boolean {
 export default function AuthCallbackPage() {
   const router = useRouter();
   const [stalled, setStalled] = useState(false);
+  const [nextRoute, setNextRoute] = useState<string | null>(null);
 
   useEffect(() => {
     const stallTimer = setTimeout(() => setStalled(true), 8000);
@@ -43,13 +46,6 @@ export default function AuthCallbackPage() {
     const handleCallback = async () => {
       try {
         if (typeof window !== 'undefined') {
-          if (window.location.hostname === '16.192.15.202') {
-            window.location.replace(
-              `https://16.192.15.202.sslip.io${window.location.pathname}${window.location.search}${window.location.hash}`
-            );
-            return;
-          }
-
           let oauthOrigin: string | null = null;
           try {
             oauthOrigin = localStorage.getItem(OAUTH_ORIGIN_STORAGE_KEY);
@@ -154,10 +150,10 @@ export default function AuthCallbackPage() {
 
         if (activeSession) {
           if (pendingInvite && pendingInvite !== activeSession.user.id) {
-            router.replace(`/friends?invite=${encodeURIComponent(pendingInvite)}`);
+            setNextRoute(`/friends?invite=${encodeURIComponent(pendingInvite)}`);
             return;
           }
-          router.replace(savedRedirect || '/dashboard');
+          setNextRoute(savedRedirect || '/dashboard');
         } else {
           router.replace('/auth/login?verified=true');
         }
@@ -172,6 +168,15 @@ export default function AuthCallbackPage() {
   }, [router]);
 
   return (
+    <>
+    <AuthSuccessOverlay
+      visible={Boolean(nextRoute)}
+      title="You're signed in"
+      subtitle="Syncing your workspace..."
+      onComplete={() => {
+        if (nextRoute) router.replace(nextRoute);
+      }}
+    />
     <div className="relative min-h-[100dvh] w-full bg-[#060608] text-[#F5F5F7] flex items-center justify-center px-4 overflow-hidden">
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
         <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[320px] rounded-full bg-[#10B981]/[0.07] blur-[120px]" />
@@ -210,5 +215,6 @@ export default function AuthCallbackPage() {
         )}
       </div>
     </div>
+    </>
   );
 }

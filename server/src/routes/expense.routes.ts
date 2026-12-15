@@ -8,16 +8,18 @@ import appCache, { bumpUserVersionAsync, getUserVersionAsync } from '../lib/cach
 import { checkAndSetVersionETag, runAfterResponse } from '../lib/httpCache';
 import { emitToUser, emitToGroup, emitToUsers } from '../lib/socket';
 import { invalidateAndPrecomputeSimplifiedBalances } from './settlement.routes';
+import { isValidUuid, sanitizeIdempotencyKey, validateUuidParam } from '../lib/validators';
 
 export const expenseRouter = Router();
 expenseRouter.use(authenticate);
+expenseRouter.param('id', validateUuidParam('id'));
 
 // POST /api/expenses — Create a new expense
 const createExpenseSchema = z.object({
-  groupId: z.string().nullish().transform((val) => (val && val.trim() !== '' ? val : null)),
+  groupId: z.string().nullish().transform((val) => (val && val.trim() !== '' ? val.trim() : null)).refine((val) => !val || isValidUuid(val), 'Invalid group ID format'),
   description: z.string().trim().max(150, 'Description cannot exceed 150 characters').optional(),
   title: z.string().trim().max(150, 'Title cannot exceed 150 characters').optional(),
-  amount: z.number().positive('Amount must be positive').min(0.01, 'Minimum amount is ₹0.01').max(10000000, 'Amount cannot exceed ₹10,000,000'),
+  amount: z.number().finite().positive('Amount must be positive').min(0.01, 'Minimum amount is ₹0.01').max(10000000, 'Amount cannot exceed ₹10,000,000'),
   currency: z.string().trim().length(3).default('INR'),
   category: z.enum([
     'FOOD', 'TRANSPORT', 'ENTERTAINMENT', 'SHOPPING', 'UTILITIES', 'RENT',
@@ -27,18 +29,19 @@ const createExpenseSchema = z.object({
   splitType: z.enum(['EQUAL', 'EXACT', 'PERCENTAGE', 'SHARES', 'ADJUSTMENT']).default('EQUAL'),
   date: z.any().optional(),
   notes: z.string().trim().max(500, 'Notes cannot exceed 500 characters').nullish(),
-  paidById: z.string().nullish(),
-  source: z.enum(['MANUAL', 'STATEMENT_IMPORT', 'SETTLEMENT_AUTO', 'RECURRING_CRON']).default('MANUAL'),
-  merchant: z.string().nullish(),
-  externalRef: z.string().nullish(),
-  fixedBillId: z.string().nullish(),
+  paidById: z.string().nullish().transform((val) => (val && val.trim() !== '' ? val.trim() : null)).refine((val) => !val || isValidUuid(val), 'Invalid payer ID format'),
+  source: z.enum(['MANUAL', 'STATEMENT_IMPORT']).default('MANUAL'),
+  isShared: z.boolean().optional(),
+  merchant: z.string().trim().max(150).nullish(),
+  externalRef: z.string().trim().max(128).nullish(),
+  fixedBillId: z.string().nullish().transform((val) => (val && val.trim() !== '' ? val.trim() : null)).refine((val) => !val || isValidUuid(val), 'Invalid fixed bill ID format'),
   splits: z.array(z.object({
-    userId: z.string().trim().min(1, 'User ID is required'),
-    amount: z.number().min(0, 'Split amount cannot be negative').max(10000000).optional(),
-    percentage: z.number().min(0, 'Percentage cannot be negative').max(100, 'Percentage cannot exceed 100%').optional(),
-    shares: z.number().positive('Shares must be positive').max(1000, 'Shares cannot exceed 1000').optional(),
-    adjustment: z.number().min(-10000000).max(10000000).optional(),
-  })).optional(),
+    userId: z.string().trim().uuid('Invalid split participant ID'),
+    amount: z.number().finite().min(0, 'Split amount cannot be negative').max(10000000).optional(),
+    percentage: z.number().finite().min(0, 'Percentage cannot be negative').max(100, 'Percentage cannot exceed 100%').optional(),
+    shares: z.number().finite().positive('Shares must be positive').max(1000, 'Shares cannot exceed 1000').optional(),
+    adjustment: z.number().finite().min(-10000000).max(10000000).optional(),
+  })).max(100, 'Maximum 100 split participants allowed').optional(),
 }).refine((data) => Boolean(data.description || data.title), {
   message: 'Description or title is required',
   path: ['description'],
@@ -52,12 +55,26 @@ expenseRouter.post(
       const { groupId, description, title, amount, currency, category, splitType, date, notes, paidById, splits, source, merchant, externalRef, fixedBillId } = req.body;
       const effectiveDescription = (description || title)!.trim();
 
-      // Idempotency guard: prevent duplicate submission within 8 seconds
-      const idempotencyKey = (req.headers['idempotency-key'] as string) || `expense:${req.user!.id}:${effectiveDescription}:${amount}:${groupId || 'none'}`;
+      // Idempotency guard scoped to authenticated user (prevents cross-user replay leaks)
+      const clientIdemKey = sanitizeIdempotencyKey(req.headers['idempotency-key']);
+      const idempotencyKey = clientIdemKey
+        ? `${req.user!.id}:${clientIdemKey}`
+        : `expense:${req.user!.id}:${effectiveDescription}:${amount}:${groupId || 'none'}`;
       const cachedExpense = appCache.getSync(`idempotent:${idempotencyKey}`);
       if (cachedExpense) {
         res.status(200).json({ success: true, data: cachedExpense, idempotent: true });
         return;
+      }
+
+      if (fixedBillId) {
+        const ownedBill = await prisma.fixedBill.findFirst({
+          where: { id: fixedBillId, userId: req.user!.id },
+          select: { id: true },
+        });
+        if (!ownedBill) {
+          res.status(403).json({ success: false, error: 'Access denied: fixed bill not found for your account.' });
+          return;
+        }
       }
 
       const actualPaidBy = paidById && paidById.trim() !== '' ? paidById : req.user!.id;
@@ -110,7 +127,11 @@ expenseRouter.post(
         if (u.supabaseId) idMap.set(u.supabaseId, u.id);
       });
 
-      const resolvedPaidById = idMap.get(actualPaidBy) || req.user!.id;
+      const resolvedPaidById = idMap.get(actualPaidBy);
+      if (!resolvedPaidById) {
+        res.status(400).json({ success: false, error: 'Specified payer does not exist.' });
+        return;
+      }
 
       const resolvedSplits = rawSplits.map((s: any) => ({
         ...s,
@@ -158,6 +179,10 @@ expenseRouter.post(
       }
 
       const expenseDate = date ? new Date(date) : new Date();
+      if (date && Number.isNaN(expenseDate.getTime())) {
+        res.status(400).json({ success: false, error: 'Invalid expense date.' });
+        return;
+      }
 
       const expense = await prisma.expense.create({
         data: {
@@ -472,11 +497,11 @@ const updateExpenseSchema = z.object({
   notes: z.string().trim().max(500, 'Notes cannot exceed 500 characters').nullable().optional(),
   splitType: z.enum(['EQUAL', 'EXACT', 'PERCENTAGE', 'SHARES']).optional(),
   splits: z.array(z.object({
-    userId: z.string().trim().min(1, 'User ID is required'),
-    amount: z.number().min(0, 'Split amount cannot be negative').max(10000000).optional(),
-    percentage: z.number().min(0, 'Percentage cannot be negative').max(100, 'Percentage cannot exceed 100%').optional(),
-    shares: z.number().positive('Shares must be positive').max(1000, 'Shares cannot exceed 1000').optional(),
-  })).optional(),
+    userId: z.string().trim().uuid('Invalid split participant ID'),
+    amount: z.number().finite().min(0, 'Split amount cannot be negative').max(10000000).optional(),
+    percentage: z.number().finite().min(0, 'Percentage cannot be negative').max(100, 'Percentage cannot exceed 100%').optional(),
+    shares: z.number().finite().positive('Shares must be positive').max(1000, 'Shares cannot exceed 1000').optional(),
+  })).max(100, 'Maximum 100 split participants allowed').optional(),
 });
 
 expenseRouter.put(
@@ -518,7 +543,14 @@ expenseRouter.put(
       const updateData: any = {};
       if (description) updateData.description = description;
       if (category) updateData.category = category;
-      if (date) updateData.date = new Date(date);
+      if (date) {
+        const parsedDate = new Date(date);
+        if (Number.isNaN(parsedDate.getTime())) {
+          res.status(400).json({ success: false, error: 'Invalid expense date.' });
+          return;
+        }
+        updateData.date = parsedDate;
+      }
       if (notes !== undefined) updateData.notes = notes;
 
       const effectiveAmount = amount ? Number(amount) : Number(existing.amount);
@@ -885,7 +917,13 @@ function calculateShares(
       const sum = round2(calculated.reduce((acc, curr) => acc + curr.amount, 0));
       const diff = round2(totalAmount - sum);
       if (diff !== 0 && calculated.length > 0) {
-        calculated[0].amount = round2(calculated[0].amount + diff);
+        let targetIdx = 0;
+        if (calculated[0].amount + diff < 0) {
+          for (let i = 1; i < calculated.length; i++) {
+            if (calculated[i].amount > calculated[targetIdx].amount) targetIdx = i;
+          }
+        }
+        calculated[targetIdx].amount = round2(calculated[targetIdx].amount + diff);
       }
       return calculated;
     }
@@ -922,7 +960,13 @@ function calculateShares(
       const sum = round2(calculated.reduce((acc, curr) => acc + curr.amount, 0));
       const diff = round2(totalAmount - sum);
       if (diff !== 0 && calculated.length > 0) {
-        calculated[0].amount = round2(calculated[0].amount + diff);
+        let targetIdx = 0;
+        if (calculated[0].amount + diff < 0) {
+          for (let i = 1; i < calculated.length; i++) {
+            if (calculated[i].amount > calculated[targetIdx].amount) targetIdx = i;
+          }
+        }
+        calculated[targetIdx].amount = round2(calculated[targetIdx].amount + diff);
       }
       return calculated;
     }

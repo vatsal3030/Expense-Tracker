@@ -67,7 +67,7 @@ export default function UpiPaySheet({
   currency = 'INR',
   settlementId,
   onSettledSuccess,
-  isLastDebt = false,
+  isLastDebt: _isLastDebt = false,
 }: UpiPaySheetProps) {
   const [state, setState] = useState<PayFlowState>('idle');
   const [resultStatus, setResultStatus] = useState<ResultStatus>('success');
@@ -217,19 +217,32 @@ export default function UpiPaySheet({
 
     try {
       if (settlementId) {
+        setRecordedStatusLabel('Syncing confirmation...');
+        setResultStatus('success');
+        setResultTitle('Payment sent');
+        setResultSubtitle(`Notifying ${payeeName} to confirm receipt.`);
+        setState('result');
+        haptic('success');
+
+        await settlementApi.confirm(settlementId);
         setRecordedStatusLabel('Pending confirmation');
+        setResultSubtitle(`Waiting for ${payeeName} to confirm receipt.`);
         triggerDataRefresh({ type: 'settlement' });
-        await invalidateAppQueries();
+        void invalidateAppQueries();
         showToast(
           `Payment marked sent — awaiting ${payeeName}'s confirmation.`,
           'success',
         );
-        if (onSettledSuccess) await onSettledSuccess();
-
+        if (onSettledSuccess) void onSettledSuccess();
+      } else if (payeeId) {
+        // Optimistic GPay-style instant confirmation screen; rolls back cleanly if backend rejects
+        setRecordedStatusLabel('Syncing ledger...');
         setResultStatus('success');
         setResultTitle('Payment sent');
-        setResultSubtitle(`Waiting for ${payeeName} to confirm receipt.`);
-      } else if (payeeId) {
+        setResultSubtitle(`Recording ${formatINR(normalizedAmount)} to ${payeeName}...`);
+        setState('result');
+        haptic('success');
+
         const res = await settlementApi.create(
           {
             payeeId,
@@ -247,37 +260,33 @@ export default function UpiPaySheet({
         const isConfirmed = serverStatus === 'CONFIRMED';
 
         setRecordedStatusLabel(isConfirmed ? 'Confirmed' : 'Pending confirmation');
-        triggerDataRefresh({ type: 'settlement' });
-        await invalidateAppQueries();
-        showToast(
-          isConfirmed
-            ? `Settled ${formatINR(normalizedAmount)} with ${payeeName}`
-            : `Settlement recorded — awaiting ${payeeName}'s confirmation`,
-          'success',
-        );
-        if (onSettledSuccess) await onSettledSuccess();
-
-        setResultStatus('success');
         setResultTitle(isConfirmed ? 'Payment settled' : 'Payment recorded');
         setResultSubtitle(
           isConfirmed
             ? 'Balances updated across your ledger.'
             : `Waiting for ${payeeName} to confirm receipt.`,
         );
+        triggerDataRefresh({ type: 'settlement' });
+        void invalidateAppQueries();
+        showToast(
+          isConfirmed
+            ? `Settled ${formatINR(normalizedAmount)} with ${payeeName}`
+            : `Settlement recorded — awaiting ${payeeName}'s confirmation`,
+          'success',
+        );
+        if (onSettledSuccess) void onSettledSuccess();
       } else {
         setRecordedStatusLabel('Recorded');
-        if (onSettledSuccess) await onSettledSuccess();
-        triggerDataRefresh({ type: 'settlement' });
-        await invalidateAppQueries();
-        showToast(`Payment of ${formatINR(normalizedAmount)} recorded`, 'success');
-
         setResultStatus('success');
         setResultTitle('Payment sent');
         setResultSubtitle('Settlement recorded successfully.');
+        setState('result');
+        haptic('success');
+        if (onSettledSuccess) void onSettledSuccess();
+        triggerDataRefresh({ type: 'settlement' });
+        void invalidateAppQueries();
+        showToast(`Payment of ${formatINR(normalizedAmount)} recorded`, 'success');
       }
-
-      setState('result');
-      haptic('success');
     } catch (err: any) {
       const errorMsg =
         err?.response?.data?.error ||
@@ -323,7 +332,7 @@ export default function UpiPaySheet({
         subtitle={resultSubtitle}
         amount={normalizedAmount}
         payeeName={payeeName}
-        triggerConfetti={resultStatus === 'success' && isLastDebt}
+        triggerConfetti={resultStatus === 'success'}
         receiptRows={receiptRows}
         primaryAction={{
           label: resultStatus === 'success' ? 'Done' : 'Try Again',
@@ -476,7 +485,7 @@ export default function UpiPaySheet({
                       autoComplete="off"
                       spellCheck={false}
                       error={showVpaValidationHint}
-                      className="font-mono text-xs sm:text-sm"
+                      className="font-mono text-base sm:text-sm"
                     />
                     {showVpaValidationHint ? (
                       <p className="text-[11px] text-[#FB7185] flex items-center gap-1">

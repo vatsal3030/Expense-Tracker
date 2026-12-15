@@ -46,6 +46,25 @@ test.describe('Owino Client Smoke & Layout Integrity Tests', () => {
     expect(errors.filter((e) => !IGNORABLE_PAGE_ERROR.test(e))).toHaveLength(0);
   });
 
+  test('auth inputs keep focus while typing and enforce 16px mobile font floor', async ({
+    page,
+    viewport,
+  }) => {
+    await page.goto('/auth/login');
+    const emailInput = page.getByRole('textbox', { name: /email/i });
+    await emailInput.click();
+    await emailInput.pressSequentially('user@owino.app');
+    await expect(emailInput).toBeFocused();
+    await expect(emailInput).toHaveValue('user@owino.app');
+
+    if (viewport && viewport.width < 640) {
+      const fontSize = await emailInput.evaluate((el) =>
+        parseFloat(window.getComputedStyle(el).fontSize),
+      );
+      expect(fontSize).toBeGreaterThanOrEqual(16);
+    }
+  });
+
   test('unauthenticated visits to protected routes redirect to login with preserve param', async ({
     page,
   }) => {

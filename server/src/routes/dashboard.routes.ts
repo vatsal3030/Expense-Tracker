@@ -812,11 +812,6 @@ dashboardRouter.get('/gamification', async (req: AuthenticatedRequest, res: Resp
           where: { id: userId },
           select: { name: true, avatarUrl: true },
         }),
-        prisma.user.findMany({
-          where: { id: { not: userId }, isActive: true },
-          select: { id: true, name: true, avatarUrl: true },
-          take: 5,
-        }),
       ]);
 
       const confirmedSettlements = results[0].status === 'fulfilled' ? results[0].value : 0;
@@ -828,7 +823,6 @@ dashboardRouter.get('/gamification', async (req: AuthenticatedRequest, res: Resp
       const recentUserActivities = results[6].status === 'fulfilled' ? results[6].value : [];
       const recentUserExpenses = results[7].status === 'fulfilled' ? results[7].value : [];
       const currentUser = results[8].status === 'fulfilled' ? results[8].value : null;
-      const friends = results[9].status === 'fulfilled' ? results[9].value : [];
 
       return {
         confirmedSettlements,
@@ -840,7 +834,6 @@ dashboardRouter.get('/gamification', async (req: AuthenticatedRequest, res: Resp
         recentUserActivities,
         recentUserExpenses,
         currentUser,
-        friends,
       };
     })();
 
@@ -863,7 +856,6 @@ dashboardRouter.get('/gamification', async (req: AuthenticatedRequest, res: Resp
       recentUserActivities,
       recentUserExpenses,
       currentUser,
-      friends,
     } = metrics;
 
     const activeDatesSet = new Set<string>();
@@ -1006,7 +998,7 @@ dashboardRouter.get('/gamification', async (req: AuthenticatedRequest, res: Resp
       },
     ];
 
-    // Friend Leaderboard (uses currentUser & friends from parallel Promise.all)
+    // Self-only leaderboard (prevents leaking non-friend user PII or fabricating peer scores)
     const leaderboard = [
       {
         rank: 1,
@@ -1017,19 +1009,7 @@ dashboardRouter.get('/gamification', async (req: AuthenticatedRequest, res: Resp
         avatarUrl: currentUser?.avatarUrl || null,
         streak: streakDays,
       },
-      ...friends.map((f, idx) => ({
-        rank: idx + 2,
-        name: f.name,
-        score: Math.max(520, Math.round(fairScore * (0.95 - idx * 0.08))),
-        tier: idx === 0 ? 'Platinum' : 'Gold',
-        isCurrentUser: false,
-        avatarUrl: f.avatarUrl,
-        streak: Math.max(1, Math.min(streakDays + (2 - idx), 25)),
-      })),
-    ].sort((a, b) => b.score - a.score).map((item, index) => ({
-      ...item,
-      rank: index + 1,
-    }));
+    ];
 
     const gamificationData = {
       fairScore,

@@ -248,13 +248,36 @@ export default function DailyPulsePage() {
       }
     },
     onError: () => {
-      showToast({ message: 'Failed to save tone preference', severity: 'error' });
+      setToneOverride(null);
+      showToast({ message: 'Failed to save tone preference — reverted.', severity: 'error' });
     },
   });
 
   const pauseToneMutation = useMutation({
     mutationFn: async (pause: boolean) => {
       return pause ? financeApi.pauseTone() : financeApi.resumeTone();
+    },
+    onMutate: async (pause: boolean) => {
+      await queryClient.cancelQueries({ queryKey: ['pulse'] });
+      const prevProfile = queryClient.getQueryData<FinanceProfilePayload>(['pulse', 'profile']);
+      const prevPulse = queryClient.getQueryData<DailyPulseResponse | null>(['pulse', 'today']);
+      const pauseUntil = pause ? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString() : null;
+      if (prevProfile?.profile) {
+        queryClient.setQueryData<FinanceProfilePayload>(['pulse', 'profile'], {
+          ...prevProfile,
+          profile: { ...prevProfile.profile, tonePausedUntil: pauseUntil },
+        });
+      }
+      if (prevPulse?.verdict) {
+        queryClient.setQueryData<DailyPulseResponse | null>(['pulse', 'today'], {
+          ...prevPulse,
+          verdict: {
+            ...prevPulse.verdict,
+            effectiveTone: pause ? 'GENTLE' : (prevProfile?.profile?.budgetTone ?? 'STRAIGHT'),
+          },
+        });
+      }
+      return { prevProfile, prevPulse };
     },
     onSuccess: (_, pause) => {
       queryClient.invalidateQueries({ queryKey: ['pulse'] });
@@ -263,8 +286,14 @@ export default function DailyPulsePage() {
         severity: 'success',
       });
     },
-    onError: () => {
-      showToast({ message: 'Could not update tone pause status', severity: 'error' });
+    onError: (_err, _pause, context) => {
+      if (context?.prevProfile) {
+        queryClient.setQueryData(['pulse', 'profile'], context.prevProfile);
+      }
+      if (context?.prevPulse !== undefined) {
+        queryClient.setQueryData(['pulse', 'today'], context.prevPulse);
+      }
+      showToast({ message: 'Could not update tone pause status — reverted.', severity: 'error' });
     },
   });
 

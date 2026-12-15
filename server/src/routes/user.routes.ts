@@ -6,6 +6,7 @@ import prisma from '../lib/prisma';
 import supabaseAdmin from '../lib/supabase';
 import appCache, { bumpUserVersionAsync } from '../lib/cache';
 import { checkAndSetVersionETag } from '../lib/httpCache';
+import { isValidIanaTimeZone } from '../lib/validators';
 
 export const userRouter = Router();
 
@@ -193,9 +194,12 @@ const updateProfileSchema = z.object({
   username: z.string().min(3).max(30).regex(/^[a-zA-Z0-9_]+$/, 'Username can only contain letters, numbers, and underscores').optional(),
   phone: z.string().max(20).nullable().optional(),
   defaultCurrency: z.string().length(3).optional(),
-  timezone: z.string().optional(),
+  timezone: z.string().trim().refine(isValidIanaTimeZone, 'Invalid IANA timezone').optional(),
   avatarUrl: avatarSchema,
-  preferences: z.record(z.string(), z.any()).optional(),
+  preferences: z
+    .record(z.string(), z.any())
+    .refine((val) => JSON.stringify(val).length <= 16384, 'Preferences payload exceeds 16KB limit')
+    .optional(),
 });
 
 userRouter.put(

@@ -170,14 +170,38 @@ export default function AdminPage() {
 
   const toggleStatusMutation = useMutation({
     mutationFn: async (userId: string) => adminApi.toggleUserStatus(userId),
+    onMutate: async (userId: string) => {
+      await queryClient.cancelQueries({ queryKey: ['admin', 'users'] });
+      const snapshots = queryClient.getQueriesData<AdminUsersPayload>({
+        queryKey: ['admin', 'users'],
+      });
+      queryClient.setQueriesData<AdminUsersPayload>(
+        { queryKey: ['admin', 'users'] },
+        (old) => {
+          if (!old) return old;
+          return {
+            ...old,
+            users: old.users.map((u) =>
+              u.id === userId ? { ...u, isActive: !u.isActive } : u,
+            ),
+          };
+        },
+      );
+      return { snapshots };
+    },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['admin'] });
       showToast('User status updated.', 'success');
     },
-    onError: (err: unknown) => {
+    onError: (err: unknown, _userId, context) => {
+      if (context?.snapshots) {
+        for (const [key, data] of context.snapshots) {
+          queryClient.setQueryData(key, data);
+        }
+      }
       const msg =
         (err as { response?: { data?: { error?: string } } })?.response?.data
-          ?.error || 'Failed to update user status.';
+          ?.error || 'Failed to update user status — reverted.';
       showToast(msg, 'error');
     },
   });

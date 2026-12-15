@@ -533,7 +533,7 @@ export default function SafeToSpendSetupPage() {
                           onChange={(e) => setNewBillName(e.target.value)}
                           placeholder="e.g. Apartment Rent"
                           containerClassName="h-10"
-                          className="h-10 text-xs"
+                          className="h-10 text-base sm:text-xs"
                         />
                       </div>
                       <div className="sm:col-span-3">
@@ -544,7 +544,7 @@ export default function SafeToSpendSetupPage() {
                           onChange={(e) => setNewBillAmount(e.target.value)}
                           placeholder="Amount ₹"
                           containerClassName="h-10"
-                          className="h-10 text-xs tabular-nums"
+                          className="h-10 text-base sm:text-xs tabular-nums"
                         />
                       </div>
                       <div className="sm:col-span-2">
@@ -552,7 +552,7 @@ export default function SafeToSpendSetupPage() {
                           value={newBillDueDay}
                           onChange={(e) => setNewBillDueDay(e.target.value)}
                           aria-label="Bill due day"
-                          className="w-full h-10 rounded-xl bg-[#141418] border border-white/[0.10] px-2.5 text-xs text-[#F5F5F7] focus:outline-none focus:border-[#10B981]/60"
+                          className="w-full h-10 rounded-xl bg-[#141418] border border-white/[0.10] px-2.5 text-base sm:text-xs text-[#F5F5F7] focus:outline-none focus:border-[#10B981]/60"
                         >
                           {CYCLE_DAYS.map((d) => (
                             <option key={d} value={d}>

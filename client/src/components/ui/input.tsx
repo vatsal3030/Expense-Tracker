@@ -18,7 +18,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           ref={ref}
           type={type}
           className={cn(
-            'flex h-10 sm:h-11 w-full rounded-lg bg-[#141418] px-3 text-sm text-[#F5F5F7] placeholder:text-[#71717A]',
+            'flex h-11 sm:h-11 w-full rounded-lg bg-[#141418] px-3 text-base sm:text-sm text-[#F5F5F7] placeholder:text-[#71717A]',
             'border transition-colors duration-150',
             error
               ? 'border-[#FB7185]/60 focus:border-[#FB7185] focus:ring-2 focus:ring-[#FB7185]/20'
@@ -34,7 +34,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     return (
       <div
         className={cn(
-          'flex h-10 sm:h-11 w-full items-center gap-2 rounded-lg bg-[#141418] px-3',
+          'flex h-11 sm:h-11 w-full items-center gap-2 rounded-lg bg-[#141418] px-3',
           'border transition-colors duration-150',
           error
             ? 'border-[#FB7185]/60 focus-within:border-[#FB7185] focus-within:ring-2 focus-within:ring-[#FB7185]/20'
@@ -47,7 +47,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           ref={ref}
           type={type}
           className={cn(
-            'h-full w-full min-w-0 bg-transparent text-sm text-[#F5F5F7] placeholder:text-[#71717A] focus:outline-none focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50',
+            'h-full w-full min-w-0 bg-transparent text-base sm:text-sm text-[#F5F5F7] placeholder:text-[#71717A] focus:outline-none focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50',
             className,
           )}
           {...props}

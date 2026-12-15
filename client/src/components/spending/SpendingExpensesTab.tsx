@@ -66,8 +66,8 @@ export function SpendingExpensesTab({ transactions, monthName }: SpendingExpense
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           leadingIcon={<Search className="h-3.5 w-3.5" />}
-          containerClassName="h-9 flex-1 sm:max-w-sm"
-          className="text-xs"
+          containerClassName="h-10 sm:h-9 flex-1 sm:max-w-sm"
+          className="text-base sm:text-xs"
         />
 
         <SegmentedControl

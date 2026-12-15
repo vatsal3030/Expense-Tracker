@@ -144,12 +144,44 @@ notificationRouter.get('/push/vapid-public-key', (_req: AuthenticatedRequest, re
 notificationRouter.post('/push/subscribe', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user!.id;
-    const { endpoint, keys, userAgent } = req.body;
+    const { endpoint, keys, userAgent } = req.body ?? {};
 
-    if (!endpoint || !keys?.p256dh || !keys?.auth) {
+    if (
+      typeof endpoint !== 'string' ||
+      endpoint.length > 2048 ||
+      typeof keys?.p256dh !== 'string' ||
+      keys.p256dh.length < 16 ||
+      keys.p256dh.length > 512 ||
+      typeof keys?.auth !== 'string' ||
+      keys.auth.length < 8 ||
+      keys.auth.length > 256
+    ) {
       res.status(400).json({ success: false, error: 'Invalid subscription payload.' });
       return;
     }
+
+    const { isSafePushEndpoint } = await import('../lib/validators');
+    if (!isSafePushEndpoint(endpoint)) {
+      res.status(400).json({ success: false, error: 'Unsupported push notification endpoint.' });
+      return;
+    }
+
+    const existing = await prisma.pushSubscription.findUnique({
+      where: { endpoint },
+      select: { id: true, userId: true },
+    });
+
+    if (existing && existing.userId !== userId) {
+      res.status(403).json({ success: false, error: 'Subscription endpoint belongs to another account.' });
+      return;
+    }
+
+    const safeAgent =
+      typeof userAgent === 'string'
+        ? userAgent.slice(0, 300)
+        : typeof req.headers['user-agent'] === 'string'
+          ? req.headers['user-agent'].slice(0, 300)
+          : null;
 
     const sub = await prisma.pushSubscription.upsert({
       where: { endpoint },
@@ -158,13 +190,12 @@ notificationRouter.post('/push/subscribe', async (req: AuthenticatedRequest, res
         endpoint,
         p256dh: keys.p256dh,
         auth: keys.auth,
-        userAgent: userAgent || req.headers['user-agent'] || null,
+        userAgent: safeAgent,
       },
       update: {
-        userId,
         p256dh: keys.p256dh,
         auth: keys.auth,
-        userAgent: userAgent || req.headers['user-agent'] || null,
+        userAgent: safeAgent,
       },
     });
 
@@ -181,14 +212,14 @@ notificationRouter.post('/push/subscribe', async (req: AuthenticatedRequest, res
 // POST /api/notifications/push/unsubscribe — Remove a Web Push subscription
 notificationRouter.post('/push/unsubscribe', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
-    const { endpoint } = req.body;
-    if (!endpoint) {
-      res.status(400).json({ success: false, error: 'Endpoint is required.' });
+    const { endpoint } = req.body ?? {};
+    if (typeof endpoint !== 'string' || !endpoint.trim() || endpoint.length > 2048) {
+      res.status(400).json({ success: false, error: 'Valid endpoint is required.' });
       return;
     }
 
     await prisma.pushSubscription.deleteMany({
-      where: { endpoint },
+      where: { endpoint: endpoint.trim(), userId: req.user!.id },
     });
 
     res.json({ success: true, message: 'Unsubscribed from push notifications.' });

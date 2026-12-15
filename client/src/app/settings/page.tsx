@@ -448,7 +448,7 @@ function SettingsContent() {
       void refreshProfile();
     } catch (err: unknown) {
       // Roll back optimistic state smoothly if server update rejected
-      setForm(normalizedSaved);
+      setForm(prevFormSnapshot);
       setSavedForm(prevFormSnapshot);
       setPreferences(prevPreferencesSnapshot);
       setSavedPreferences(prevPreferencesSnapshot);

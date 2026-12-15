@@ -38,20 +38,30 @@ export default function Sheet({
   const velocityRef = useRef(0);
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const historyPushedRef = useRef(false);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  // Android hardware back button handling via popstate
+  // Android hardware back button handling via popstate — keep effect keyed only on [open]
+  // so typing inside Sheet inputs never tears down/re-pushes history or triggers popstate close.
   useEffect(() => {
     if (!open || typeof window === 'undefined') return;
-    window.history.pushState({ owinoSheetOpen: true }, '');
+    const prevState =
+      window.history.state && typeof window.history.state === 'object'
+        ? window.history.state
+        : {};
+    window.history.pushState({ ...prevState, owinoSheetOpen: true }, '');
     historyPushedRef.current = true;
 
     const handlePopState = () => {
       historyPushedRef.current = false;
-      onClose();
+      onCloseRef.current();
     };
 
     window.addEventListener('popstate', handlePopState);
@@ -64,16 +74,16 @@ export default function Sheet({
         }
       }
     };
-  }, [open, onClose]);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') onCloseRef.current();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open, onClose]);
+  }, [open]);
 
   const handlePointerDown = (e: React.PointerEvent) => {
     setIsDragging(true);

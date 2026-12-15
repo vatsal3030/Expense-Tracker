@@ -11,12 +11,12 @@ import {
   EyeOff,
   Lock,
   Mail,
-  MailCheck,
   User,
 } from 'lucide-react';
 import { useAuth, sanitizeInternalRedirect } from '@/providers/AuthProvider';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import ResultMark from '@/components/feedback/ResultMark';
 import {
   AuthLoadingFallback,
   AuthSplitShell,
@@ -164,8 +164,8 @@ function SignupForm() {
 
       {success ? (
         <div className="py-3 text-center space-y-5">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#10B981]/12 border border-[#10B981]/30 text-[#34D399]">
-            <MailCheck className="h-8 w-8" />
+          <div className="flex justify-center">
+            <ResultMark status="success" size={76} />
           </div>
 
           <p className="text-xs sm:text-[13px] text-[#B4B4BC] leading-relaxed">

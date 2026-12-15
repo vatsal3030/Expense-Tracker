@@ -72,11 +72,7 @@ export async function distributedAuthRateLimit(
     return;
   }
 
-  const forwarded = req.headers['x-forwarded-for'];
-  const clientIp =
-    (typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : null) ||
-    req.ip ||
-    'unknown';
+  const clientIp = req.ip || req.socket?.remoteAddress || 'unknown';
 
   try {
     const result = await authUpstashLimiter.limit(clientIp);

@@ -801,7 +801,7 @@ export default function SplitwiseMigrationPage() {
                           }
                           placeholder="Optional guest email"
                           containerClassName="h-10 bg-[#0D0D10]"
-                          className="text-xs"
+                          className="text-base sm:text-xs"
                         />
                       </div>
                     ) : null}

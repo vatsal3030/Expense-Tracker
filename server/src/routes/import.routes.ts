@@ -1,6 +1,8 @@
 import { Router, Response } from 'express';
 import crypto from 'crypto';
+import { z } from 'zod';
 import { authenticate, AuthenticatedRequest } from '../middleware/auth';
+import { validate } from '../middleware/validate';
 import prisma from '../lib/prisma';
 import {
   categorizeMerchant,
@@ -106,30 +108,44 @@ importRouter.post('/parse', async (req: AuthenticatedRequest, res: Response): Pr
   }
 });
 
+const commitImportSchema = z.object({
+  items: z.array(
+    z.object({
+      date: z.string().trim().min(1).max(64).refine((d) => !Number.isNaN(new Date(d).getTime()), 'Invalid transaction date'),
+      amount: z.number().finite().positive('Amount must be positive').min(0.01).max(100000000),
+      description: z.string().trim().min(1, 'Description is required').max(150),
+      merchant: z.string().trim().max(150).nullish(),
+      category: z.enum([
+        'FOOD', 'TRANSPORT', 'ENTERTAINMENT', 'SHOPPING', 'UTILITIES', 'RENT',
+        'HEALTH', 'EDUCATION', 'TRAVEL', 'GROCERIES', 'SUBSCRIPTIONS', 'INSURANCE',
+        'GIFTS', 'DONATIONS', 'INVESTMENTS', 'SALARY', 'FREELANCE', 'GENERAL', 'OTHER',
+      ]).default('GENERAL'),
+      isShared: z.boolean().optional(),
+      externalRef: z.string().trim().min(1, 'externalRef is required').max(128),
+    })
+  ).min(1, 'No items to commit.').max(500, 'Maximum 500 transactions per commit.'),
+  learnRules: z.boolean().default(true),
+});
+
 // POST /api/import/commit — Commit approved transactions to ledger
-importRouter.post('/commit', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+importRouter.post(
+  '/commit',
+  validate({ body: commitImportSchema }),
+  async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user!.id;
-    const { items, learnRules = true } = req.body as {
-      items: Array<{
-        date: string;
-        amount: number;
-        description: string;
-        merchant?: string;
-        category: ExpenseCategory;
-        isShared?: boolean;
-        externalRef: string;
-      }>;
-      learnRules?: boolean;
-    };
+    const { items, learnRules } = req.body as z.infer<typeof commitImportSchema>;
 
-    if (!Array.isArray(items) || items.length === 0) {
-      res.status(400).json({ success: false, error: 'No items to commit.' });
-      return;
-    }
+    // Deduplicate within the submitted batch first
+    const seenBatchRefs = new Set<string>();
+    const uniqueItems = items.filter((i) => {
+      if (seenBatchRefs.has(i.externalRef)) return false;
+      seenBatchRefs.add(i.externalRef);
+      return true;
+    });
 
     // Filter out already existing externalRefs to guarantee idempotency
-    const refs = items.map((i) => i.externalRef);
+    const refs = uniqueItems.map((i) => i.externalRef);
     const existing = await prisma.expense.findMany({
       where: {
         createdById: userId,
@@ -140,7 +156,7 @@ importRouter.post('/commit', async (req: AuthenticatedRequest, res: Response): P
     });
     const existingSet = new Set(existing.map((e) => e.externalRef));
 
-    const toInsert = items.filter((i) => !existingSet.has(i.externalRef));
+    const toInsert = uniqueItems.filter((i) => !existingSet.has(i.externalRef));
 
     if (toInsert.length === 0) {
       res.json({ success: true, count: 0, message: 'All items were already imported.' });
@@ -203,7 +219,8 @@ importRouter.post('/commit', async (req: AuthenticatedRequest, res: Response): P
     console.error('Import commit error:', error);
     res.status(500).json({ success: false, error: 'Failed to commit imported transactions.' });
   }
-});
+  }
+);
 
 // GET /api/import/leaks — Leak finder analysis
 importRouter.get('/leaks', async (req: AuthenticatedRequest, res: Response): Promise<void> => {

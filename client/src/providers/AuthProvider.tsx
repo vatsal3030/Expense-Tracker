@@ -67,10 +67,7 @@ function syncAuthCookie(token: string | null, expiresIn = 3600 * 24 * 7) {
 
 export const getCanonicalOrigin = (): string => {
   if (typeof window !== 'undefined') {
-    if (window.location.hostname === '16.192.15.202') {
-      return 'https://16.192.15.202.sslip.io';
-    }
-    // Preserve exact localhost, 127.0.0.1, LAN dev IP, or production origin (e.g. Vercel)
+    // Always preserve exact runtime origin (Vercel, localhost, LAN IP, EC2)
     return window.location.origin;
   }
   return (
@@ -118,13 +115,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    // Enforce canonical domain if accessed directly via raw IP address
-    if (typeof window !== 'undefined' && window.location.hostname === '16.192.15.202') {
-      const canonicalUrl = `https://16.192.15.202.sslip.io${window.location.pathname}${window.location.search}${window.location.hash}`;
-      window.location.replace(canonicalUrl);
-      return;
-    }
-
     // Restore cached profile and query cache immediately on client mount
     try {
       const saved = localStorage.getItem('fairshare_user_profile');
@@ -298,10 +288,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       let origin = getCanonicalOrigin();
       if (typeof window !== 'undefined') {
         const currentOrigin = window.location.origin;
-        origin =
-          window.location.hostname === '16.192.15.202'
-            ? 'https://16.192.15.202.sslip.io'
-            : currentOrigin;
+        origin = currentOrigin;
 
         try {
           localStorage.setItem(OAUTH_ORIGIN_STORAGE_KEY, currentOrigin);

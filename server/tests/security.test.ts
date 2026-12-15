@@ -95,7 +95,7 @@ describe('Security Suite: Hardened Endpoints & Authorization Rules', () => {
   });
 
   it('7. /api/groups/public/:id returns 404 for non-existent public group preview', async () => {
-    const res = await fetch(`${baseUrl}/api/groups/public/non-existent-group-id`);
+    const res = await fetch(`${baseUrl}/api/groups/public/00000000-0000-0000-0000-000000000000`);
     assert.equal(res.status, 404);
     const json = await res.json() as { success: boolean };
     assert.equal(json.success, false);

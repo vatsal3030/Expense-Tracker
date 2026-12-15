@@ -133,8 +133,13 @@ export async function verifyAndResolveUser(token: string): Promise<{ id: string;
   if (!dbUser) {
     let found = await prisma.user.findUnique({
       where: { supabaseId },
-      select: { id: true, email: true, supabaseId: true, lastLoginAt: true, username: true, name: true, avatarUrl: true },
+      select: { id: true, email: true, supabaseId: true, isActive: true, lastLoginAt: true, username: true, name: true, avatarUrl: true },
     });
+
+    if (found && found.isActive === false) {
+      tokenCache.delete(token);
+      return null;
+    }
 
     if (!found) {
       const base = (email ? email.split('@')[0] : 'user').toLowerCase().replace(/[^a-z0-9]/g, '') || 'user';
@@ -152,7 +157,7 @@ export async function verifyAndResolveUser(token: string): Promise<{ id: string;
           avatarUrl: googleAvatar,
           lastLoginAt: new Date(),
         },
-        select: { id: true, email: true, supabaseId: true, lastLoginAt: true, username: true, name: true, avatarUrl: true },
+        select: { id: true, email: true, supabaseId: true, isActive: true, lastLoginAt: true, username: true, name: true, avatarUrl: true },
       });
 
       // Record explicit statutory consent in Notification audit ledger

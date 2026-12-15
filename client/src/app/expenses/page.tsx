@@ -2,7 +2,7 @@
 
 import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ChevronLeft,
   ChevronRight,
@@ -39,6 +39,8 @@ import {
 import { showToast } from '@/components/feedback/Toast';
 import { useAuth } from '@/providers/AuthProvider';
 import { invalidateAppQueries } from '@/providers/QueryProvider';
+import { applyOptimisticQueries } from '@/lib/optimistic';
+import { haptic } from '@/components/feedback/haptic';
 import { expenseApi, groupApi } from '@/lib/api';
 import { triggerDataRefresh, useDataRefresh } from '@/lib/events';
 import { routes } from '@/lib/routes';
@@ -53,6 +55,7 @@ type DatePreset = 'all' | 'today' | 'week' | 'month';
 
 function ExpensesContent() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const searchParams = useSearchParams();
   const { user, profile } = useAuth();
   const userKey = profile?.id || user?.id || null;
@@ -90,17 +93,25 @@ function ExpensesContent() {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  // Keep URL query parameters synchronized cleanly
+  // Keep URL query parameters synchronized cleanly without wiping router/sheet history state
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams();
     if (page > 1) params.set('page', String(page));
     if (filterCategory) params.set('category', filterCategory);
     if (filterGroup) params.set('groupId', filterGroup);
-    if (searchQuery.trim()) params.set('search', searchQuery.trim());
+    if (debouncedSearch) params.set('search', debouncedSearch);
     const qs = params.toString();
-    window.history.replaceState(null, '', qs ? `${routes.expenses}?${qs}` : routes.expenses);
-  }, [page, filterCategory, filterGroup, searchQuery]);
+    const nextUrl = qs ? `${routes.expenses}?${qs}` : routes.expenses;
+    const currentUrl = `${window.location.pathname}${window.location.search}`;
+    if (nextUrl !== currentUrl) {
+      const prevState =
+        window.history.state && typeof window.history.state === 'object'
+          ? window.history.state
+          : {};
+      window.history.replaceState(prevState, '', nextUrl);
+    }
+  }, [page, filterCategory, filterGroup, debouncedSearch]);
 
   const groupsQuery = useQuery<EditorGroup[]>({
     queryKey: ['groups', userKey],
@@ -271,18 +282,34 @@ function ExpensesContent() {
 
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
+    const target = deleteTarget;
     setDeleting(true);
+    setDeleteTarget(null);
+    haptic('light');
+
+    const rollback = await applyOptimisticQueries<{
+      items: any[];
+      totalPages: number;
+      totalCount: number;
+    }>(queryClient, ['expenses'], (old) => {
+      if (!old) return old;
+      const nextItems = old.items.filter((item) => item.id !== target.id);
+      return {
+        ...old,
+        items: nextItems,
+        totalCount: Math.max(0, old.totalCount - (old.items.length - nextItems.length)),
+      };
+    });
+
+    showToast(
+      target.description ? `Deleted "${target.description}"` : 'Expense deleted',
+      'info',
+    );
+
     try {
-      await expenseApi.delete(deleteTarget.id);
-      showToast(
-        deleteTarget.description
-          ? `Deleted "${deleteTarget.description}"`
-          : 'Expense deleted',
-        'info',
-      );
-      setDeleteTarget(null);
+      await expenseApi.delete(target.id);
       triggerDataRefresh({ type: 'expense' });
-      await invalidateAppQueries([
+      void invalidateAppQueries([
         ['expenses'],
         ['groups'],
         ['group'],
@@ -292,8 +319,9 @@ function ExpensesContent() {
         ['settlements'],
       ]);
     } catch (error: any) {
+      rollback();
       showToast(
-        error?.response?.data?.error || 'Could not delete expense.',
+        error?.response?.data?.error || 'Could not delete expense — restored.',
         'error',
       );
     } finally {

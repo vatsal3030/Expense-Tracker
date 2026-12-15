@@ -344,8 +344,8 @@ export function ExpenseSplitMethodCard({
                             {currencySymbol}
                           </span>
                         }
-                        containerClassName="h-9 w-36"
-                        className="text-xs font-semibold tabular-nums"
+                        containerClassName="h-10 sm:h-9 w-36"
+                        className="text-base sm:text-xs font-semibold tabular-nums"
                       />
                     ) : null}
 
@@ -363,8 +363,8 @@ export function ExpenseSplitMethodCard({
                           trailingElement={
                             <span className="text-xs font-semibold text-[#A1A1AA]">%</span>
                           }
-                          containerClassName="h-9 w-28"
-                          className="text-xs font-semibold tabular-nums"
+                          containerClassName="h-10 sm:h-9 w-28"
+                          className="text-base sm:text-xs font-semibold tabular-nums"
                         />
                         <span className="text-xs font-semibold text-[#A1A1AA] tabular-nums min-w-[72px] text-right">
                           = {currencySymbol}
@@ -389,8 +389,8 @@ export function ExpenseSplitMethodCard({
                               sh
                             </span>
                           }
-                          containerClassName="h-9 w-28"
-                          className="text-xs font-semibold tabular-nums"
+                          containerClassName="h-10 sm:h-9 w-28"
+                          className="text-base sm:text-xs font-semibold tabular-nums"
                         />
                         <span className="text-xs font-semibold text-[#A1A1AA] tabular-nums min-w-[72px] text-right">
                           = {currencySymbol}
@@ -413,8 +413,8 @@ export function ExpenseSplitMethodCard({
                               ±{currencySymbol}
                             </span>
                           }
-                          containerClassName="h-9 w-32"
-                          className="text-xs font-semibold tabular-nums"
+                          containerClassName="h-10 sm:h-9 w-32"
+                          className="text-base sm:text-xs font-semibold tabular-nums"
                         />
                         <span className="text-xs font-semibold text-[#A1A1AA] tabular-nums min-w-[72px] text-right">
                           = {currencySymbol}

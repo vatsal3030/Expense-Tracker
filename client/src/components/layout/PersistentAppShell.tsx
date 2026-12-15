@@ -138,7 +138,9 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
 
           <main className="flex-1 w-full max-w-[1220px] mx-auto px-3.5 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-24 md:pb-10">
             <FeatureErrorBoundary resetKey={pathname}>
-              {children}
+              <div key={pathname} className="owino-route-enter">
+                {children}
+              </div>
             </FeatureErrorBoundary>
           </main>
         </div>

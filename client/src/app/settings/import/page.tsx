@@ -252,12 +252,23 @@ export default function StatementImportPage() {
 
   const deleteRuleMutation = useMutation({
     mutationFn: async (id: string) => importApi.deleteRule(id),
+    onMutate: async (id: string) => {
+      await queryClient.cancelQueries({ queryKey: ['import', 'rules'] });
+      const prev = queryClient.getQueryData<any[]>(['import', 'rules']);
+      queryClient.setQueryData<any[]>(['import', 'rules'], (old = []) =>
+        old.filter((r) => r.id !== id),
+      );
+      return { prev };
+    },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['import', 'rules'] });
       showToast('Learned merchant rule removed.', 'info');
     },
-    onError: () => {
-      showToast('Failed to remove merchant rule.', 'error');
+    onError: (_err, _id, context) => {
+      if (context?.prev) {
+        queryClient.setQueryData(['import', 'rules'], context.prev);
+      }
+      showToast('Failed to remove merchant rule — restored.', 'error');
     },
   });
 
@@ -400,7 +411,7 @@ export default function StatementImportPage() {
                   value={rawText}
                   onChange={(e) => setRawText(e.target.value)}
                   placeholder={`Date, Description, Amount\n2026-11-15, Swiggy Bangalore, 340.00\n2026-11-16, Uber Trip, 185.00`}
-                  className="w-full h-36 rounded-xl bg-[#141418] border border-white/[0.10] p-3.5 text-xs font-mono text-[#F5F5F7] placeholder:text-[#71717A] focus:outline-none focus:border-[#10B981]/60 focus:ring-2 focus:ring-[#10B981]/20"
+                  className="w-full h-36 rounded-xl bg-[#141418] border border-white/[0.10] p-3.5 text-base sm:text-xs font-mono text-[#F5F5F7] placeholder:text-[#71717A] focus:outline-none focus:border-[#10B981]/60 focus:ring-2 focus:ring-[#10B981]/20"
                 />
                 <div className="flex justify-end">
                   <Button

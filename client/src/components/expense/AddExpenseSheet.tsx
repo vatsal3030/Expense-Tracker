@@ -283,7 +283,7 @@ export default function AddExpenseSheet({
               setTitle(e.target.value);
               setErrorMsg('');
             }}
-            className="h-11 w-full px-3.5 rounded-xl bg-[#141418] border border-white/[0.10] text-sm text-[#F5F5F7] placeholder:text-[#71717A] focus:outline-none focus:border-[#10B981]/60 focus:ring-2 focus:ring-[#10B981]/20"
+            className="h-11 w-full px-3.5 rounded-lg bg-[#141418] border border-white/[0.10] text-base sm:text-sm text-[#F5F5F7] placeholder:text-[#71717A] focus:outline-none focus:border-[#10B981]/60 focus:ring-2 focus:ring-[#10B981]/20"
           />
 
           {/* Category Snap Chips */}
@@ -299,7 +299,7 @@ export default function AddExpenseSheet({
                     haptic('tick');
                   }}
                   className={cn(
-                    'flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium shrink-0 transition-colors cursor-pointer border',
+                    'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium shrink-0 transition-colors cursor-pointer border',
                     active
                       ? 'bg-[#10B981]/16 border-[#10B981]/45 text-[#34D399] font-semibold'
                       : 'bg-[#141418] border-white/[0.08] text-[#A1A1AA] hover:text-[#F5F5F7]',

@@ -304,27 +304,28 @@ exportRouter.get('/report', async (req: AuthenticatedRequest, res: Response): Pr
 // POST /api/export/import-splitwise — 1-Click Splitwise CSV Migration Engine
 // =============================================================================
 const importSplitwiseSchema = z.object({
-  groupName: z.string().min(1, 'Group name is required').max(100),
+  groupName: z.string().trim().min(1, 'Group name is required').max(100),
   groupType: z.enum(['HOME', 'TRIP', 'COUPLE', 'OFFICE', 'FRIENDS', 'FAMILY', 'PROJECT', 'OTHER']).optional(),
-  currency: z.string().min(3).max(3).optional(),
+  currency: z.string().trim().min(3).max(3).optional(),
+  overwriteDuplicate: z.boolean().optional(),
   membersMapping: z.array(
     z.object({
-      columnName: z.string().min(1),
+      columnName: z.string().trim().min(1).max(100),
       isCurrentUser: z.boolean(),
       existingUserId: z.string().uuid().optional(),
-      guestEmail: z.string().email().optional(),
+      guestEmail: z.string().email().max(150).optional(),
     })
-  ).min(2, 'At least 2 members are required to split expenses.'),
+  ).min(2, 'At least 2 members are required to split expenses.').max(50, 'Maximum 50 members supported per import.'),
   expenses: z.array(
     z.object({
-      date: z.string().optional(),
-      description: z.string().default('Expense'),
-      category: z.string().optional(),
-      cost: z.number().min(0),
-      currency: z.string().optional(),
-      shares: z.record(z.string(), z.number()),
+      date: z.string().max(64).optional(),
+      description: z.string().trim().max(150).default('Expense'),
+      category: z.string().max(64).optional(),
+      cost: z.number().finite().min(0).max(100000000),
+      currency: z.string().trim().max(3).optional(),
+      shares: z.record(z.string(), z.number().finite().min(-100000000).max(100000000)),
     })
-  ),
+  ).max(5000, 'Maximum 5,000 expenses per Splitwise import.'),
 });
 
 function mapSplitwiseCategory(cat?: string): ExpenseCategory {
@@ -353,9 +354,9 @@ exportRouter.post(
       const currentUserId = req.user!.id;
 
       // 1. Validate that exactly one column is marked as the current logged-in user
-      const currentUserMapping = membersMapping.find((m: any) => m.isCurrentUser);
-      if (!currentUserMapping) {
-        res.status(400).json({ success: false, error: 'One member must be designated as your account ("You").' });
+      const currentUserMatches = membersMapping.filter((m: any) => m.isCurrentUser);
+      if (currentUserMatches.length !== 1) {
+        res.status(400).json({ success: false, error: 'Exactly one member must be designated as your account ("You").' });
         return;
       }
 
@@ -380,9 +381,10 @@ exportRouter.post(
 
           let guestUser = await prisma.user.findFirst({
             where: {
+              supabaseId: null,
               OR: [
                 { email: guestEmail },
-                { name: member.columnName.trim(), supabaseId: null },
+                { name: member.columnName.trim() },
               ],
             },
           });
@@ -414,15 +416,23 @@ exportRouter.post(
         include: { _count: { select: { expenses: true } } },
       });
 
-      // If an existing duplicate exists and overwrite was requested or previous import was partial/interrupted
-      if (existingDuplicate) {
-        if (req.body.overwriteDuplicate || existingDuplicate._count.expenses <= expenses.length) {
-          // Soft-delete the old/partial group so no redundant duplicate is shown
-          await prisma.group.update({
-            where: { id: existingDuplicate.id },
-            data: { isActive: false },
+      // If an existing duplicate exists, only overwrite when explicitly requested by a group ADMIN
+      if (existingDuplicate && req.body.overwriteDuplicate === true) {
+        const requesterMembership = await prisma.groupMember.findFirst({
+          where: { groupId: existingDuplicate.id, userId: currentUserId, role: 'ADMIN' },
+          select: { id: true },
+        });
+        if (!requesterMembership) {
+          res.status(403).json({
+            success: false,
+            error: 'Only an admin of the existing group can overwrite it.',
           });
+          return;
         }
+        await prisma.group.update({
+          where: { id: existingDuplicate.id },
+          data: { isActive: false },
+        });
       }
 
       // Create Group and Group Members
@@ -618,7 +628,7 @@ exportRouter.post(
       });
     } catch (error: any) {
       console.error('Import Splitwise error:', error);
-      res.status(500).json({ success: false, error: error.message || 'Failed to import Splitwise data.' });
+      res.status(500).json({ success: false, error: 'Failed to import Splitwise data.' });
     }
   }
 );

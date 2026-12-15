@@ -382,8 +382,8 @@ export default function ItemizedBillSplitModal({
                     );
                   }}
                   placeholder={`Item ${idx + 1}`}
-                  containerClassName="h-9 flex-1 bg-[#0D0D10]"
-                  className="text-xs"
+                  containerClassName="h-10 sm:h-9 flex-1 bg-[#0D0D10]"
+                  className="text-base sm:text-xs"
                 />
                 <Input
                   type="number"
@@ -403,8 +403,8 @@ export default function ItemizedBillSplitModal({
                       ₹
                     </span>
                   }
-                  containerClassName="h-9 w-28 sm:w-32 bg-[#0D0D10]"
-                  className="text-xs font-semibold tabular-nums"
+                  containerClassName="h-10 sm:h-9 w-28 sm:w-32 bg-[#0D0D10]"
+                  className="text-base sm:text-xs font-semibold tabular-nums"
                 />
                 <button
                   type="button"
@@ -481,8 +481,8 @@ export default function ItemizedBillSplitModal({
                 trailingElement={
                   <span className="text-xs text-[#71717A]">%</span>
                 }
-                containerClassName="h-9 w-24"
-                className="text-xs font-semibold tabular-nums"
+                containerClassName="h-10 sm:h-9 w-24"
+                className="text-base sm:text-xs font-semibold tabular-nums"
               />
             </div>
 
@@ -502,8 +502,8 @@ export default function ItemizedBillSplitModal({
                 trailingElement={
                   <span className="text-xs text-[#71717A]">%</span>
                 }
-                containerClassName="h-9 w-24"
-                className="text-xs font-semibold tabular-nums"
+                containerClassName="h-10 sm:h-9 w-24"
+                className="text-base sm:text-xs font-semibold tabular-nums"
               />
             </div>
           </div>

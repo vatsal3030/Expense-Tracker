@@ -654,7 +654,7 @@ function SplitBillContent() {
                                 }}
                                 placeholder={`Item ${idx + 1}`}
                                 containerClassName="h-9"
-                                className="text-xs"
+                                className="text-base md:text-xs"
                               />
                             </td>
                             <td className="p-2.5">
@@ -677,7 +677,7 @@ function SplitBillContent() {
                                   </span>
                                 }
                                 containerClassName="h-9"
-                                className="text-xs font-semibold tabular-nums"
+                                className="text-base md:text-xs font-semibold tabular-nums"
                               />
                             </td>
                             <td className="p-2.5">
@@ -730,8 +730,8 @@ function SplitBillContent() {
                               );
                             }}
                             placeholder={`Item ${idx + 1}`}
-                            containerClassName="h-9 flex-1 bg-[#0D0D10]"
-                            className="text-xs"
+                            containerClassName="h-10 flex-1 bg-[#0D0D10]"
+                            className="text-base sm:text-sm"
                           />
                           <button
                             type="button"
@@ -763,8 +763,8 @@ function SplitBillContent() {
                                 {currSymbol}
                               </span>
                             }
-                            containerClassName="h-9 bg-[#0D0D10]"
-                            className="text-xs font-semibold tabular-nums"
+                            containerClassName="h-10 bg-[#0D0D10]"
+                            className="text-base sm:text-sm font-semibold tabular-nums"
                           />
                           <Button
                             type="button"

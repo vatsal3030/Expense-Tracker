@@ -13,12 +13,12 @@ Owino (FairShare) is a modern cloud-native FinTech web platform designed to elim
 - **Full Accountability Audit Trail**: Exact field-level diff tracking (`from` vs `to`) recording who created, updated, or deleted any transaction with pre-deletion state recovery snapshots.
 
 ## Quick Links
-- Homepage: https://16.192.15.202.sslip.io/
-- Splitwise vs FairShare Comparison: https://16.192.15.202.sslip.io/compare/splitwise
-- Pricing & Features: https://16.192.15.202.sslip.io/pricing
-- Algorithmic Research Paper: https://16.192.15.202.sslip.io/research
-- Real-World Case Studies: https://16.192.15.202.sslip.io/case-studies
-- Customer Reviews & Ratings: https://16.192.15.202.sslip.io/reviews
-- Frequently Asked Questions (FAQ): https://16.192.15.202.sslip.io/faq
-- Full LLM Documentation: https://16.192.15.202.sslip.io/llms-full.txt
+- Homepage: https://owino-app.vercel.app/
+- Splitwise vs FairShare Comparison: https://owino-app.vercel.app/compare/splitwise
+- Pricing & Features: https://owino-app.vercel.app/pricing
+- Algorithmic Research Paper: https://owino-app.vercel.app/research
+- Real-World Case Studies: https://owino-app.vercel.app/case-studies
+- Customer Reviews & Ratings: https://owino-app.vercel.app/reviews
+- Frequently Asked Questions (FAQ): https://owino-app.vercel.app/faq
+- Full LLM Documentation: https://owino-app.vercel.app/llms-full.txt
 

@@ -8,9 +8,11 @@ import appCache, { bumpUserVersionAsync, getUserVersionAsync } from '../lib/cach
 import { checkAndSetVersionETag, runAfterResponse } from '../lib/httpCache';
 import { parseGroupMeta } from '../lib/groupMeta';
 import { emitToUser, emitToGroup } from '../lib/socket';
+import { sanitizeIdempotencyKey, validateUuidParam } from '../lib/validators';
 
 export const settlementRouter = Router();
 settlementRouter.use(authenticate);
+settlementRouter.param('id', validateUuidParam('id'));
 
 // POST /api/settlements — Create a settlement
 const createSettlementSchema = z.object({
@@ -33,8 +35,11 @@ settlementRouter.post(
         return;
       }
 
-      // Idempotency guard: prevent duplicate settlement submissions within 8 seconds
-      const idempotencyKey = (req.headers['idempotency-key'] as string) || `settle:${req.user!.id}:${payeeId}:${amount}:${groupId || 'none'}`;
+      // Idempotency guard scoped to authenticated user (prevents cross-user replay leaks)
+      const clientIdemKey = sanitizeIdempotencyKey(req.headers['idempotency-key']);
+      const idempotencyKey = clientIdemKey
+        ? `${req.user!.id}:${clientIdemKey}`
+        : `settle:${req.user!.id}:${payeeId}:${amount}:${groupId || 'none'}`;
       const cachedSettlement = appCache.getSync(`idempotent:${idempotencyKey}`);
       if (cachedSettlement) {
         res.status(200).json({ success: true, data: cachedSettlement, idempotent: true });

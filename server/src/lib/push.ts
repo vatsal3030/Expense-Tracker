@@ -9,11 +9,11 @@ if (!webpush?.setVapidDetails && (webpushImport as any)?.setVapidDetails) {
   webpush = webpushImport;
 }
 
-const vapidPublicKey = process.env.VAPID_PUBLIC_KEY || 'BEm0sG_ZcfCz9mhevRykExapHf9AdsQKjCxsToTd3l6eObU01_Y-Z3UtI0WUmw8kTRYgZJZW9qyMvqPjJrXc26o';
-const vapidPrivateKey = process.env.VAPID_PRIVATE_KEY || 'BzxeaQ34PUnuS5UzriKV_4PZkgTLxjKGlIIdMr1xVt0';
-const vapidSubject = process.env.VAPID_SUBJECT || 'mailto:support@owino.app';
+const vapidPublicKey = (process.env.VAPID_PUBLIC_KEY || '').trim();
+const vapidPrivateKey = (process.env.VAPID_PRIVATE_KEY || '').trim();
+const vapidSubject = (process.env.VAPID_SUBJECT || 'mailto:support@owino.app').trim();
 
-if (webpush && typeof webpush.setVapidDetails === 'function') {
+if (vapidPublicKey && vapidPrivateKey && webpush && typeof webpush.setVapidDetails === 'function') {
   try {
     webpush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey);
   } catch (err) {

@@ -635,7 +635,7 @@ export default function SmartQuickAddBar({
               }}
               placeholder={placeholder}
               aria-label="Quick add expense"
-              className="h-full w-full min-w-0 bg-transparent text-xs sm:text-sm text-[#F5F5F7] placeholder:text-[#71717A] focus:outline-none"
+              className="h-full w-full min-w-0 bg-transparent text-base sm:text-sm text-[#F5F5F7] placeholder:text-[#71717A] focus:outline-none"
             />
             {input ? (
               <button

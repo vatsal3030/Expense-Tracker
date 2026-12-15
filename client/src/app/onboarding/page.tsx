@@ -848,7 +848,7 @@ export default function OnboardingPage() {
                                 },
                               })
                             }
-                            className="font-mono tabular-nums text-xs"
+                            className="font-mono tabular-nums text-base sm:text-xs"
                           />
                         </div>
                       ))}

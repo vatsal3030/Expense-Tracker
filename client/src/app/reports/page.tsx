@@ -676,7 +676,7 @@ export default function ReportsPage() {
                     setPeriodPreset('custom');
                     setReportPage(1);
                   }}
-                  className="h-10 w-full rounded-xl bg-[#141418] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3 text-xs sm:text-[13px] text-[#F5F5F7] tabular-nums transition-colors"
+                  className="h-10 w-full rounded-xl bg-[#141418] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3 text-base sm:text-[13px] text-[#F5F5F7] tabular-nums transition-colors"
                 />
               </div>
             </div>
@@ -698,7 +698,7 @@ export default function ReportsPage() {
                     setPeriodPreset('custom');
                     setReportPage(1);
                   }}
-                  className="h-10 w-full rounded-xl bg-[#141418] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3 text-xs sm:text-[13px] text-[#F5F5F7] tabular-nums transition-colors"
+                  className="h-10 w-full rounded-xl bg-[#141418] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3 text-base sm:text-[13px] text-[#F5F5F7] tabular-nums transition-colors"
                 />
               </div>
             </div>

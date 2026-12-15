@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Clock,
   Copy,
@@ -32,6 +32,8 @@ import {
 import { showToast } from '@/components/feedback/Toast';
 import { useAuth } from '@/providers/AuthProvider';
 import { invalidateAppQueries } from '@/providers/QueryProvider';
+import { applyOptimisticQueries } from '@/lib/optimistic';
+import { haptic } from '@/components/feedback/haptic';
 import { expenseApi } from '@/lib/api';
 import { triggerDataRefresh, useDataRefresh } from '@/lib/events';
 import { routes } from '@/lib/routes';
@@ -74,6 +76,7 @@ function ExpenseDetailSkeleton() {
 export default function ExpenseDetailPage() {
   const params = useParams();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { user, profile } = useAuth();
   const expenseId = params?.id as string;
   const userKey = profile?.id || user?.id || null;
@@ -144,13 +147,36 @@ export default function ExpenseDetailPage() {
 
   const handleDelete = async () => {
     if (!expense) return;
+    const target = expense;
     setIsDeleting(true);
+    setDeleteConfirmOpen(false);
+    haptic('light');
+
+    const rollback = await applyOptimisticQueries<{
+      items: any[];
+      totalPages: number;
+      totalCount: number;
+    }>(queryClient, ['expenses'], (old) => {
+      if (!old) return old;
+      const nextItems = old.items.filter((item) => item.id !== target.id);
+      return {
+        ...old,
+        items: nextItems,
+        totalCount: Math.max(0, old.totalCount - (old.items.length - nextItems.length)),
+      };
+    });
+
+    showToast(`Deleted "${target.description}"`, 'info');
+    if (target.groupId) {
+      router.push(routes.groupDetail(target.groupId));
+    } else {
+      router.push(routes.expenses);
+    }
+
     try {
-      await expenseApi.delete(expense.id);
-      showToast(`Deleted "${expense.description}"`, 'info');
-      setDeleteConfirmOpen(false);
+      await expenseApi.delete(target.id);
       triggerDataRefresh({ type: 'expense' });
-      await invalidateAppQueries([
+      void invalidateAppQueries([
         ['expenses'],
         ['groups'],
         ['group'],
@@ -159,14 +185,10 @@ export default function ExpenseDetailPage() {
         ['spending'],
         ['settlements'],
       ]);
-      if (expense.groupId) {
-        router.push(routes.groupDetail(expense.groupId));
-      } else {
-        router.push(routes.expenses);
-      }
     } catch (err: any) {
+      rollback();
       showToast(
-        err?.response?.data?.error || 'Could not delete expense.',
+        err?.response?.data?.error || 'Could not delete expense — restored.',
         'error',
       );
     } finally {

@@ -35,6 +35,7 @@ export interface MicroserviceOptions {
 export function createMicroservice(options: MicroserviceOptions): { app: Express; server: http.Server } {
   const { serviceName, defaultPort, routes, setupCustom } = options;
   const app = express();
+  app.set('trust proxy', 1);
   const port = process.env.PORT || defaultPort;
 
   // 1. Security & Core Middleware

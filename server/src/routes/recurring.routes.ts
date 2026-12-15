@@ -1,4 +1,5 @@
 import { Router, Response } from 'express';
+import crypto from 'crypto';
 import { authenticate, AuthenticatedRequest } from '../middleware/auth';
 import { validate } from '../middleware/validate';
 import { z } from 'zod';
@@ -7,6 +8,7 @@ import { Decimal } from '@prisma/client/runtime/library';
 import { emitToUser } from '../lib/socket';
 import appCache, { bumpUserVersionAsync, getUserVersionAsync } from '../lib/cache';
 import { checkAndSetVersionETag } from '../lib/httpCache';
+import { validateUuidParam } from '../lib/validators';
 
 function enrichRecurringRule(rule: any, now = new Date()) {
   const daysUntilDue = Math.ceil(
@@ -25,6 +27,7 @@ function enrichRecurringRule(rule: any, now = new Date()) {
 
 export const recurringRouter = Router();
 recurringRouter.use(authenticate);
+recurringRouter.param('id', validateUuidParam('id'));
 
 // =============================================================================
 // SCHEMAS
@@ -257,11 +260,17 @@ recurringRouter.post('/process', async (req: AuthenticatedRequest, res: Response
   try {
     // Security check: restrict cron execution to internal service secret or administrators
     const cronSecret = process.env.CRON_SECRET;
-    const providedSecret = req.headers['x-cron-secret'];
+    const providedSecret = typeof req.headers['x-cron-secret'] === 'string' ? req.headers['x-cron-secret'] : '';
     const adminEmails = (process.env.ADMIN_EMAILS || '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
     const userEmail = req.user?.email?.toLowerCase();
 
-    const isAuthorized = (cronSecret && providedSecret === cronSecret) || (userEmail && adminEmails.includes(userEmail));
+    const secretMatches = Boolean(
+      cronSecret &&
+      providedSecret &&
+      Buffer.byteLength(cronSecret) === Buffer.byteLength(providedSecret) &&
+      crypto.timingSafeEqual(Buffer.from(cronSecret), Buffer.from(providedSecret))
+    );
+    const isAuthorized = secretMatches || Boolean(userEmail && adminEmails.includes(userEmail));
     if (!isAuthorized) {
       res.status(403).json({ success: false, error: 'Unauthorized: Batch execution requires CRON secret or Administrator role.' });
       return;

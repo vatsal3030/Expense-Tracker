@@ -126,6 +126,34 @@
   --kb: 0px;
   --tabbar-h: 56px;
   --topbar-h: 56px;
+
+  /* Mobile-First Readability Scale */
+  --text-input-mobile: 16px;
+  --text-body-mobile: 15px;
+  --text-meta-floor: 12px;
+}
+
+/* Prevent iOS Safari focus auto-zoom & keep compact mobile typography readable */
+@media (max-width: 639px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+
+  /* Gentle readability lift for ultra-tiny micro-labels on phone screens */
+  main .text-\[10px\] {
+    font-size: 11px;
+    line-height: 1.4;
+  }
+  main .text-\[11px\] {
+    font-size: 12px;
+    line-height: 1.42;
+  }
+  main .text-xs {
+    font-size: 13px;
+    line-height: 1.45;
+  }
 }
 
 /* Tier 1: Flat Surface for high-density lists, rows, tables (0 blur, 60fps) */
@@ -241,5 +269,43 @@ html.fx-lite .glass-deep {
   .glass-deep {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
+  }
+}
+
+/* Lightweight GPU-only route content entrance (persistent chrome never remounts) */
+@keyframes owino-route-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.owino-route-enter {
+  animation: owino-route-enter 190ms var(--ease-standard) both;
+}
+
+@keyframes owino-auth-progress {
+  from {
+    transform: scaleX(0);
+    transform-origin: left center;
+  }
+  to {
+    transform: scaleX(1);
+    transform-origin: left center;
+  }
+}
+
+.owino-auth-progress {
+  animation: owino-auth-progress 620ms linear both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .owino-route-enter,
+  .owino-auth-progress {
+    animation: none !important;
   }
 }

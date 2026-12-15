@@ -13,13 +13,6 @@ export default function OAuthHashRedirect() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    if (window.location.hostname === '16.192.15.202') {
-      window.location.replace(
-        `https://16.192.15.202.sslip.io${window.location.pathname}${window.location.search}${window.location.hash}`
-      );
-      return;
-    }
-
     const hash = window.location.hash;
     const hadAuthHash =
       hash &&

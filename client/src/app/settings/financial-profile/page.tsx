@@ -626,7 +626,7 @@ export default function FinancialProfilePage() {
                         onChange={(e) =>
                           setNewBillDueDay(parseInt(e.target.value, 10))
                         }
-                        className="flex h-11 w-full rounded-xl bg-[#141418] px-2.5 text-xs text-[#F5F5F7] border border-white/[0.10] focus:border-[#10B981]/60 focus:outline-none"
+                        className="flex h-11 w-full rounded-xl bg-[#141418] px-2.5 text-base sm:text-xs text-[#F5F5F7] border border-white/[0.10] focus:border-[#10B981]/60 focus:outline-none"
                       >
                         {Array.from({ length: 28 }, (_, i) => i + 1).map(
                           (d) => (
@@ -642,7 +642,7 @@ export default function FinancialProfilePage() {
                         aria-label="Bill category"
                         value={newBillCategory}
                         onChange={(e) => setNewBillCategory(e.target.value)}
-                        className="flex h-11 w-full rounded-xl bg-[#141418] px-2.5 text-xs text-[#F5F5F7] border border-white/[0.10] focus:border-[#10B981]/60 focus:outline-none"
+                        className="flex h-11 w-full rounded-xl bg-[#141418] px-2.5 text-base sm:text-xs text-[#F5F5F7] border border-white/[0.10] focus:border-[#10B981]/60 focus:outline-none"
                       >
                         <option value="RENT" className="bg-[#141418]">
                           Rent / Housing
