@@ -43,7 +43,7 @@ export default function DebtSimplificationFeaturePage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
           <div className="rounded-xl bg-[#0D0D10] border border-[#FB7185]/35 p-4 sm:p-5 space-y-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#FB7185]">
+            <span className="text-[12px] font-medium text-[#FB7185]">
               Without Simplification (Pairwise)
             </span>
             <div className="p-3.5 rounded-lg bg-[#141418] text-xs space-y-2 border border-white/[0.08]">
@@ -61,7 +61,7 @@ export default function DebtSimplificationFeaturePage() {
           </div>
 
           <div className="rounded-xl bg-[#0D0D10] border border-[#10B981]/40 p-4 sm:p-5 space-y-3 shadow-[0_20px_50px_-14px_rgba(16,185,129,0.16)]">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#34D399]">
+            <span className="text-[12px] font-medium text-[#34D399]">
               With Owino Greedy DAG
             </span>
             <div className="p-3.5 rounded-lg bg-[#141418] text-xs space-y-2 border border-[#10B981]/25">

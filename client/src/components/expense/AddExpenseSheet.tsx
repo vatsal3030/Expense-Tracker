@@ -174,6 +174,7 @@ export default function AddExpenseSheet({
         category,
         date: new Date().toISOString(),
         splitType: 'EQUAL',
+        ...(profile?.id || user?.id ? { paidById: profile?.id || user?.id } : {}),
       };
 
       if (scope === 'GROUP' && selectedGroupId) {
@@ -386,16 +387,45 @@ export default function AddExpenseSheet({
             </div>
           ) : null}
 
-          <div className="pt-1">
-            <Button
-              variant="primary"
-              size="lg"
-              loading={saving}
-              onClick={handleSave}
-              className="w-full rounded-full"
-            >
-              Save Expense
-            </Button>
+          <div className="pt-1 space-y-1.5">
+            {(() => {
+              const numAmount = Number.parseFloat(amountStr);
+              const isValid =
+                Number.isFinite(numAmount) &&
+                numAmount > 0 &&
+                Boolean(title.trim()) &&
+                (scope !== 'GROUP' || Boolean(selectedGroupId));
+              const reason =
+                !Number.isFinite(numAmount) || numAmount <= 0
+                  ? 'Enter an amount'
+                  : !title.trim()
+                    ? 'Add a description'
+                    : scope === 'GROUP' && !selectedGroupId
+                      ? 'Select a group or switch to Personal'
+                      : '';
+              return (
+                <>
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    loading={saving}
+                    disabled={!isValid || saving}
+                    onClick={handleSave}
+                    className={cn(
+                      'w-full rounded-full font-semibold transition-all',
+                      isValid && !saving
+                        ? 'bg-[#2FD39A] text-[#04130D] hover:bg-[#4BE0AC] opacity-100 shadow-[0_0_20px_-6px_rgba(47,211,154,0.6)]'
+                        : 'opacity-50 cursor-not-allowed',
+                    )}
+                  >
+                    Save Expense
+                  </Button>
+                  {!isValid && reason ? (
+                    <p className="text-center text-xs text-[#8A978F]">{reason}</p>
+                  ) : null}
+                </>
+              );
+            })()}
           </div>
         </div>
       </Sheet>

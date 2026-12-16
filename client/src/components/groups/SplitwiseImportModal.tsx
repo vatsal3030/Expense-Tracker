@@ -550,7 +550,7 @@ export default function SplitwiseImportModal({
 
             {/* Preview table */}
             <div className="space-y-1.5">
-              <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-[#71717A]">
+              <div className="flex items-center gap-1.5 text-[12px] font-medium text-[#A1A1AA]">
                 <FileSpreadsheet className="h-3.5 w-3.5" />
                 <span>
                   Preview ({Math.min(parsedRows.length, 3)} of {parsedRows.length})

@@ -652,7 +652,7 @@ function SettingsContent() {
             </div>
 
             <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-2 space-y-1">
-              <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#71717A]">
+              <div className="px-2.5 py-1 text-[12px] font-medium text-[#A1A1AA]">
                 Dedicated Tools
               </div>
               <Link

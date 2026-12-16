@@ -2,6 +2,7 @@
 
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import {
   AlertTriangle,
   Calendar,
@@ -30,11 +31,14 @@ import { Input } from '@/components/ui/input';
 import Sheet from '@/components/ui/Sheet';
 import CategoryIcon from '@/components/common/CategoryIcon';
 import { showToast } from '@/components/feedback/Toast';
+import { haptic } from '@/components/feedback/haptic';
 import { useAuth } from '@/providers/AuthProvider';
 import { dispatchWizardAction } from '@/providers/OnboardingProvider';
 import { invalidateAppQueries } from '@/providers/QueryProvider';
 import { recurringApi } from '@/lib/api';
 import { triggerDataRefresh, useDataRefresh } from '@/lib/events';
+import { createIdempotencyKey, idempotencyConfig } from '@/lib/optimistic';
+import { toastWithUndo } from '@/lib/toast';
 import {
   buildDraftKey,
   clearScopedDraft,
@@ -206,15 +210,19 @@ export default function RecurringPage() {
       startDate: string;
       endDate: string | null;
       tempId: string;
+      idempotencyKey: string;
     }) =>
-      recurringApi.create({
-        description: payload.description,
-        amount: payload.amount,
-        category: payload.category,
-        frequency: payload.frequency,
-        startDate: payload.startDate,
-        endDate: payload.endDate,
-      }),
+      recurringApi.create(
+        {
+          description: payload.description,
+          amount: payload.amount,
+          category: payload.category,
+          frequency: payload.frequency,
+          startDate: payload.startDate,
+          endDate: payload.endDate,
+        },
+        idempotencyConfig(payload.idempotencyKey),
+      ),
     onMutate: async (payload) => {
       await queryClient.cancelQueries({ queryKey: ['recurring', 'list', userKey] });
       const previous = queryClient.getQueryData<RecurringRule[]>(['recurring', 'list', userKey]);
@@ -251,7 +259,7 @@ export default function RecurringPage() {
       showToast('Recurring rule scheduled.', 'success');
       void syncAfterMutation();
     },
-    onError: (err: unknown, _vars, context) => {
+    onError: (err: unknown, vars, context) => {
       if (context?.previous) {
         queryClient.setQueryData(['recurring', 'list', userKey], context.previous);
       }
@@ -259,7 +267,14 @@ export default function RecurringPage() {
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
         'Failed to create recurring rule.';
       setFormError(msg);
-      showToast(msg, 'error');
+      haptic('error');
+      toast.error(msg, {
+        duration: 6000,
+        action: {
+          label: 'Retry',
+          onClick: () => createMutation.mutate(vars),
+        },
+      });
     },
   });
 
@@ -274,7 +289,13 @@ export default function RecurringPage() {
         endDate?: string | null;
         isActive?: boolean;
       };
-    }) => recurringApi.update(payload.id, payload.data),
+      idempotencyKey: string;
+    }) =>
+      recurringApi.update(
+        payload.id,
+        payload.data,
+        idempotencyConfig(payload.idempotencyKey),
+      ),
     onMutate: async (vars) => {
       dispatchWizardAction('guardrail_explore');
       if (vars.data.isActive !== undefined) {
@@ -339,7 +360,14 @@ export default function RecurringPage() {
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
         'Failed to update recurring rule.';
       setFormError(msg);
-      showToast(msg, 'error');
+      haptic('error');
+      toast.error(msg, {
+        duration: 6000,
+        action: {
+          label: 'Retry',
+          onClick: () => updateMutation.mutate(vars),
+        },
+      });
     },
     onSettled: (_res, _err, vars) => {
       if (vars.data.isActive !== undefined) {
@@ -351,8 +379,12 @@ export default function RecurringPage() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: string) => recurringApi.delete(id),
-    onMutate: async (id) => {
+    mutationFn: async (vars: {
+      id: string;
+      snapshot?: RecurringRule;
+      idempotencyKey: string;
+    }) => recurringApi.delete(vars.id, idempotencyConfig(vars.idempotencyKey)),
+    onMutate: async ({ id }) => {
       await queryClient.cancelQueries({ queryKey: ['recurring', 'list', userKey] });
       const previous = queryClient.getQueryData<RecurringRule[]>(['recurring', 'list', userKey]);
       queryClient.setQueryData<RecurringRule[]>(['recurring', 'list', userKey], (old = []) =>
@@ -361,23 +393,50 @@ export default function RecurringPage() {
       setDeleteTarget(null);
       return { previous };
     },
-    onSuccess: () => {
-      showToast('Recurring rule deleted.', 'info');
+    onSuccess: (_res, vars) => {
+      const snap = vars.snapshot;
+      if (snap) {
+        toastWithUndo(
+          'Recurring rule deleted.',
+          () =>
+            createMutation.mutate({
+              description: snap.description,
+              amount: Number(snap.amount),
+              category: snap.category,
+              frequency: snap.frequency,
+              startDate: toInputDate(snap.startDate) || getTodayDateString(),
+              endDate: toInputDate(snap.endDate) || null,
+              tempId: `temp-${Date.now()}`,
+              idempotencyKey: createIdempotencyKey('recurring'),
+            }),
+          { severity: 'info', durationMs: 5000 },
+        );
+      } else {
+        showToast('Recurring rule deleted.', 'info');
+      }
       void syncAfterMutation();
     },
-    onError: (err: unknown, _id, context) => {
+    onError: (err: unknown, vars, context) => {
       if (context?.previous) {
         queryClient.setQueryData(['recurring', 'list', userKey], context.previous);
       }
       const msg =
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
         'Failed to delete recurring rule.';
-      showToast(msg, 'error');
+      haptic('error');
+      toast.error(msg, {
+        duration: 6000,
+        action: {
+          label: 'Retry',
+          onClick: () => deleteMutation.mutate(vars),
+        },
+      });
     },
   });
 
   const processMutation = useMutation({
-    mutationFn: async () => recurringApi.process(),
+    mutationFn: async (vars: { idempotencyKey: string }) =>
+      recurringApi.process(idempotencyConfig(vars.idempotencyKey)),
     onSuccess: async (res) => {
       await syncAfterMutation();
       showToast(
@@ -385,7 +444,7 @@ export default function RecurringPage() {
         'success',
       );
     },
-    onError: (err: unknown) => {
+    onError: (err: unknown, vars) => {
       const status = (err as { response?: { status?: number } })?.response?.status;
       const msg =
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
@@ -396,7 +455,14 @@ export default function RecurringPage() {
           'warning',
         );
       } else {
-        showToast(msg, 'error');
+        haptic('error');
+        toast.error(msg, {
+          duration: 6000,
+          action: {
+            label: 'Retry',
+            onClick: () => processMutation.mutate(vars),
+          },
+        });
       }
     },
   });
@@ -474,6 +540,7 @@ export default function RecurringPage() {
           frequency,
           endDate: endDate || null,
         },
+        idempotencyKey: createIdempotencyKey('recurring-update'),
       });
     } else {
       createMutation.mutate({
@@ -483,7 +550,8 @@ export default function RecurringPage() {
         frequency,
         startDate: startDate || getTodayDateString(),
         endDate: endDate || null,
-        tempId: `temp-${Date.now()}`,
+        tempId: createIdempotencyKey('temp'),
+        idempotencyKey: createIdempotencyKey('recurring'),
       });
     }
   };
@@ -554,7 +622,11 @@ export default function RecurringPage() {
                   variant="secondary"
                   hideLabelOnMobile
                   disabled={processMutation.isPending}
-                  onClick={() => processMutation.mutate()}
+                  onClick={() =>
+                    processMutation.mutate({
+                      idempotencyKey: createIdempotencyKey('recurring-process'),
+                    })
+                  }
                 />
               ) : null}
               <HeaderActionButton
@@ -675,6 +747,7 @@ export default function RecurringPage() {
                             updateMutation.mutate({
                               id: rule.id,
                               data: { isActive: !rule.isActive },
+                              idempotencyKey: createIdempotencyKey('recurring-toggle'),
                             })
                           }
                           className={cn(
@@ -952,7 +1025,13 @@ export default function RecurringPage() {
                   variant="destructive"
                   size="md"
                   loading={deleteMutation.isPending}
-                  onClick={() => deleteMutation.mutate(deleteTarget.id)}
+                  onClick={() =>
+                    deleteMutation.mutate({
+                      id: deleteTarget.id,
+                      snapshot: deleteTarget,
+                      idempotencyKey: createIdempotencyKey('recurring-delete'),
+                    })
+                  }
                 >
                   Delete Rule
                 </Button>

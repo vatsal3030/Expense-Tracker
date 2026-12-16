@@ -2,6 +2,20 @@ import type { QueryClient, QueryKey } from '@tanstack/react-query';
 
 export type QuerySnapshot = Array<[QueryKey, unknown]>;
 
+export function createIdempotencyKey(prefix = 'op'): string {
+  const randomPart =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  return `${prefix}_${randomPart}`;
+}
+
+export function idempotencyConfig(key: string): {
+  headers: { 'Idempotency-Key': string };
+} {
+  return { headers: { 'Idempotency-Key': key } };
+}
+
 /**
  * TanStack Query v5 4-step optimistic update helper:
  * 1. Cancel outgoing refetches matching `queryKey`

@@ -7,6 +7,7 @@ import BrandLoader from '@/components/common/BrandLoader';
 import LiquidBackgroundMesh from '@/components/animation/LiquidBackgroundMesh';
 import Sidebar, { COLLAPSED_WIDTH, DRAWER_WIDTH } from './Sidebar';
 import Header from './Header';
+import OfflineBanner from './OfflineBanner';
 import MobileBottomNav from './MobileBottomNav';
 import { FeatureErrorBoundary } from '@/components/ui/FeatureErrorBoundary';
 import { FirstTimeWelcomeModal } from '@/components/onboarding/FirstTimeWelcomeModal';
@@ -135,6 +136,7 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
             onMenuToggle={() => setMobileOpen((prev) => !prev)}
             drawerWidth={drawerWidth}
           />
+          <OfflineBanner />
 
           <main className="flex-1 w-full max-w-[1220px] mx-auto px-3.5 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-24 md:pb-10">
             <FeatureErrorBoundary resetKey={pathname}>

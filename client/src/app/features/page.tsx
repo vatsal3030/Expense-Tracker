@@ -14,14 +14,14 @@ import MarketingLayout from '@/components/layout/MarketingLayout';
 
 const FEATURE_MODULES = [
   {
-    title: 'Greedy DAG Debt Simplification',
-    desc: 'Reduce multi-party circular IOUs by up to 70% while guaranteeing zero-sum balance conservation.',
+    title: 'Simplified Group Transfers',
+    desc: 'Combine overlapping group IOUs into fewer direct transfers while keeping every group’s totals balanced.',
     href: '/features/debt-simplification',
     icon: GitFork,
   },
   {
-    title: 'Dynamic UPI 2.0 QR Settlements',
-    desc: 'Generate instant NPCI-compliant UPI QR codes pre-filled with payee VPA and exact net balance.',
+    title: 'Direct UPI QR Settlements',
+    desc: 'Generate standard UPI QR codes pre-filled with the payee’s VPA and exact settlement amount.',
     href: '/features/upi-settlements',
     icon: QrCode,
   },

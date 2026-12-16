@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Pencil, Plus, Receipt, Trash2 } from 'lucide-react';
 import CategoryIcon from '@/components/common/CategoryIcon';
@@ -62,10 +62,34 @@ export function GroupExpensesTab({
   onDeleteExpense,
 }: GroupExpensesTabProps) {
   const currency = group.currency || 'INR';
+  const [filterMode, setFilterMode] = useState<'involving' | 'all' | null>(null);
+
+  const involvingExpenses = useMemo(
+    () =>
+      expenses.filter((exp) => {
+        const isPayer = isCurrentUserTarget(
+          exp.paidBy ?? exp.paidById,
+          authUser,
+          profile,
+        );
+        const myShare = exp.shares?.find((s) =>
+          isCurrentUserTarget(s.user ?? s.userId, authUser, profile),
+        );
+        const myShareAmount = myShare ? Number(myShare.amount || 0) : 0;
+        return isPayer || myShareAmount > 0.01;
+      }),
+    [expenses, authUser, profile],
+  );
+
+  const activeFilter: 'involving' | 'all' =
+    filterMode ?? (involvingExpenses.length > 0 ? 'involving' : 'all');
+
+  const visibleExpenses =
+    activeFilter === 'involving' ? involvingExpenses : expenses;
 
   const groupedByMonth = useMemo(() => {
     const map: Record<string, GroupExpenseRecord[]> = {};
-    for (const exp of expenses) {
+    for (const exp of visibleExpenses) {
       const d = exp.date ? new Date(exp.date) : new Date();
       const key = d.toLocaleDateString('en-US', {
         month: 'long',
@@ -75,7 +99,7 @@ export function GroupExpensesTab({
       map[key].push(exp);
     }
     return Object.entries(map);
-  }, [expenses]);
+  }, [visibleExpenses]);
 
   if (expenses.length === 0) {
     return (
@@ -90,12 +114,59 @@ export function GroupExpensesTab({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter group expenses">
+        <button
+          type="button"
+          onClick={() => setFilterMode('involving')}
+          className={cn(
+            'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer',
+            activeFilter === 'involving'
+              ? 'bg-[#2FD39A]/14 border-[#2FD39A]/40 text-[#2FD39A] font-semibold'
+              : 'bg-[#141418] border-white/[0.09] text-[#A1A1AA] hover:text-[#F5F5F7]',
+          )}
+        >
+          <span>Involving me</span>
+          <span className="tabular-nums opacity-80">{involvingExpenses.length}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setFilterMode('all')}
+          className={cn(
+            'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer',
+            activeFilter === 'all'
+              ? 'bg-[#2FD39A]/14 border-[#2FD39A]/40 text-[#2FD39A] font-semibold'
+              : 'bg-[#141418] border-white/[0.09] text-[#A1A1AA] hover:text-[#F5F5F7]',
+          )}
+        >
+          <span>All expenses</span>
+          <span className="tabular-nums opacity-80">{expenses.length}</span>
+        </button>
+      </div>
+
+      {visibleExpenses.length === 0 ? (
+        <Card className="p-6 text-center space-y-2">
+          <p className="text-sm font-medium text-[#F5F5F7]">
+            No loaded expenses involve you
+          </p>
+          <p className="text-xs text-[#A1A1AA]">
+            Switch to All expenses to view every bill in this group.
+          </p>
+          <Button
+            type="button"
+            variant="secondary"
+            size="xs"
+            onClick={() => setFilterMode('all')}
+          >
+            Show all expenses
+          </Button>
+        </Card>
+      ) : (
       <Card className="overflow-hidden">
         {groupedByMonth.map(([monthLabel, items]) => (
           <div key={monthLabel}>
             <div className="flex items-center justify-between gap-2 px-4 py-2.5 bg-[#141418]/70 border-y border-white/[0.07] first:border-t-0">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.07em] text-[#A1A1AA]">
+              <span className="text-xs font-semibold text-[#B6C2BB]">
                 {monthLabel}
               </span>
               <span className="text-[11px] text-[#71717A] tabular-nums">
@@ -238,8 +309,9 @@ export function GroupExpensesTab({
         {totalExpensesCount > 0 ? (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-4 py-3 border-t border-white/[0.08] bg-[#141418]/40">
             <span className="text-xs text-[#A1A1AA] tabular-nums">
-              Showing <strong className="text-[#F5F5F7]">{expenses.length}</strong> of{' '}
-              <strong className="text-[#F5F5F7]">{totalExpensesCount}</strong> bills
+              Showing <strong className="text-[#F5F5F7]">{visibleExpenses.length}</strong> of{' '}
+              <strong className="text-[#F5F5F7]">{totalExpensesCount}</strong>{' '}
+              {totalExpensesCount === 1 ? 'bill' : 'bills'}
             </span>
 
             {hasMoreExpenses ? (
@@ -279,6 +351,7 @@ export function GroupExpensesTab({
           </div>
         ) : null}
       </Card>
+      )}
     </div>
   );
 }

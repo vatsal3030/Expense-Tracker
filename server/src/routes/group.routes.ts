@@ -8,6 +8,7 @@ import appCache, { bumpUserVersionAsync, getGroupVersionAsync, getUserVersionAsy
 import { checkAndSetVersionETag } from '../lib/httpCache';
 import { parseGroupMeta } from '../lib/groupMeta';
 import { validateUuidParam } from '../lib/validators';
+import { computeUserLedgerBalances } from '../lib/balances';
 
 export { parseGroupMeta };
 
@@ -1298,12 +1299,20 @@ groupRouter.get('/:id/balances', async (req: AuthenticatedRequest, res: Response
     const cacheKey = `group:${id}:balances:gv${gVer}`;
     const cached = appCache.getSync(cacheKey) || (await appCache.get(cacheKey));
     if (cached) {
-      res.json({ success: true, data: cached });
+      const globalLedger = await computeUserLedgerBalances(req.user!.id);
+      res.json({
+        success: true,
+        data: {
+          ...cached,
+          scope: 'GROUP',
+          globalNetBalanceForUser: globalLedger.netBalance,
+        },
+      });
       return;
     }
 
-    // Concurrently fetch aggregate database sums, members, and group config (sub-50ms)
-    const [paidSums, shareSums, payerSettlementSums, payeeSettlementSums, members, groupRecord] = await Promise.all([
+    // Concurrently fetch aggregate database sums, members, group config, and requester's global net balance (sub-50ms)
+    const [paidSums, shareSums, payerSettlementSums, payeeSettlementSums, members, groupRecord, globalLedger] = await Promise.all([
       prisma.expense.groupBy({
         by: ['paidById'],
         where: { groupId: id, isDeleted: false },
@@ -1332,6 +1341,7 @@ groupRouter.get('/:id/balances', async (req: AuthenticatedRequest, res: Response
         where: { id },
         select: { description: true },
       }),
+      computeUserLedgerBalances(req.user!.id),
     ]);
 
     // Calculate net balances mathematically in O(M) time where M is members (typically 2-20)
@@ -1362,12 +1372,15 @@ groupRouter.get('/:id/balances', async (req: AuthenticatedRequest, res: Response
     const meta = parseGroupMeta(groupRecord?.description);
     const simplifyDebtsEnabled = meta.simplifyDebts !== false;
     const simplifiedDebts = simplifyDebtsEnabled ? simplifyDebts(balances) : [];
-    const data = { balances, simplifiedDebts, simplifyDebtsEnabled };
+    const sharedData = { balances, simplifiedDebts, simplifyDebtsEnabled, scope: 'GROUP' as const };
 
-    appCache.set(cacheKey, data, 20000);
+    appCache.set(cacheKey, sharedData, 20000);
     res.json({
       success: true,
-      data,
+      data: {
+        ...sharedData,
+        globalNetBalanceForUser: globalLedger.netBalance,
+      },
     });
   } catch (error: any) {
     console.error('Get balances error:', error);

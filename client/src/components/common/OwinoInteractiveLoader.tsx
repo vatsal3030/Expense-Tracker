@@ -11,6 +11,10 @@ export interface OwinoInteractiveLoaderProps {
   onSignOut?: () => void;
   isStalled?: boolean;
   className?: string;
+  /** Delay before revealing the full branded loader card (default 1200ms). */
+  delayMs?: number;
+  /** Optional skeleton content shown while waiting for delayMs to elapse. */
+  fallback?: React.ReactNode;
 }
 
 const SYNC_STAGES = [
@@ -33,10 +37,25 @@ export default function OwinoInteractiveLoader({
   onSignOut,
   isStalled = false,
   className,
+  delayMs = 1200,
+  fallback,
 }: OwinoInteractiveLoaderProps) {
   const [stageIdx, setStageIdx] = useState(0);
   const [tipIdx, setTipIdx] = useState(0);
   const [pulseCount, setPulseCount] = useState(0);
+  const [pastDelay, setPastDelay] = useState(delayMs <= 0);
+
+  useEffect(() => {
+    if (delayMs <= 0) {
+      setPastDelay(true);
+      return;
+    }
+    setPastDelay(false);
+    const delayTimer = setTimeout(() => {
+      setPastDelay(true);
+    }, delayMs);
+    return () => clearTimeout(delayTimer);
+  }, [delayMs]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -49,6 +68,34 @@ export default function OwinoInteractiveLoader({
     setTipIdx((prev) => (prev + 1) % LEDGER_TIPS.length);
     setPulseCount((prev) => prev + 1);
   };
+
+  if (!pastDelay && !isStalled) {
+    if (fallback !== undefined) {
+      return <>{fallback}</>;
+    }
+    return (
+      <div
+        role="status"
+        aria-label={statusText || 'Loading'}
+        className={cn(
+          'w-full space-y-4 py-4 animate-pulse',
+          variant === 'fullscreen' ? 'max-w-[960px] mx-auto px-5' : '',
+          className,
+        )}
+      >
+        <div className="space-y-2">
+          <div className="h-7 w-48 rounded-lg bg-white/[0.06]" />
+          <div className="h-4 w-72 max-w-full rounded-md bg-white/[0.04]" />
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="h-24 rounded-xl bg-white/[0.05] border border-white/[0.06]" />
+          <div className="h-24 rounded-xl bg-white/[0.05] border border-white/[0.06]" />
+          <div className="h-24 rounded-xl bg-white/[0.05] border border-white/[0.06]" />
+        </div>
+        <div className="h-52 rounded-xl bg-white/[0.04] border border-white/[0.06]" />
+      </div>
+    );
+  }
 
   const activeStage = statusText || SYNC_STAGES[stageIdx];
 

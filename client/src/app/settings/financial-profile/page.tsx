@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import {
   Calendar,
   Check,
@@ -33,6 +34,8 @@ import { showToast } from '@/components/feedback/Toast';
 import { haptic } from '@/components/feedback/haptic';
 import { financeApi } from '@/lib/api';
 import { triggerDataRefresh } from '@/lib/events';
+import { createIdempotencyKey, idempotencyConfig } from '@/lib/optimistic';
+import { toastWithUndo } from '@/lib/toast';
 import {
   buildDraftKey,
   clearScopedDraft,
@@ -222,18 +225,21 @@ export default function FinancialProfilePage() {
   );
 
   const saveProfileMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (vars: { idempotencyKey: string }) => {
       if (parsedIncome <= 0) {
         throw new Error('Monthly income must be greater than ₹0.');
       }
-      return financeApi.updateProfile({
-        monthlyIncome: parsedIncome,
-        budgetCycleDay,
-        savingsGoalRate,
-        budgetTone,
-        morningBriefTime,
-        nightlyVerdictTime,
-      });
+      return financeApi.updateProfile(
+        {
+          monthlyIncome: parsedIncome,
+          budgetCycleDay,
+          savingsGoalRate,
+          budgetTone,
+          morningBriefTime,
+          nightlyVerdictTime,
+        },
+        idempotencyConfig(vars.idempotencyKey),
+      );
     },
     onSuccess: () => {
       setSavedSnapshot(currentConfigSnapshot);
@@ -250,12 +256,19 @@ export default function FinancialProfilePage() {
         'success',
       );
     },
-    onError: (err: unknown) => {
+    onError: (err: unknown, vars) => {
       const msg =
         (err as { response?: { data?: { error?: string } } })?.response?.data
           ?.error ||
         (err instanceof Error ? err.message : 'Failed to update profile.');
-      showToast(msg, 'error');
+      haptic('error');
+      toast.error(msg, {
+        duration: 6000,
+        action: {
+          label: 'Retry',
+          onClick: () => saveProfileMutation.mutate(vars),
+        },
+      });
     },
   });
 
@@ -266,13 +279,17 @@ export default function FinancialProfilePage() {
       dueDay: number;
       category: string;
       tempId: string;
+      idempotencyKey: string;
     }) => {
-      const res = await financeApi.createFixedBill({
-        name: draft.name,
-        amount: draft.amount,
-        dueDay: draft.dueDay,
-        category: draft.category,
-      });
+      const res = await financeApi.createFixedBill(
+        {
+          name: draft.name,
+          amount: draft.amount,
+          dueDay: draft.dueDay,
+          category: draft.category,
+        },
+        idempotencyConfig(draft.idempotencyKey),
+      );
       return res.data?.data as FixedBill;
     },
     onMutate: (draft) => {
@@ -302,7 +319,7 @@ export default function FinancialProfilePage() {
       triggerDataRefresh({ type: 'all' });
       showToast(`Added ${created?.name || 'commitment'} to fixed bills.`, 'success');
     },
-    onError: (err: unknown, _vars, context) => {
+    onError: (err: unknown, vars, context) => {
       if (context?.prevBills) setFixedBills(context.prevBills);
       if (context?.prevName !== undefined) setNewBillName(context.prevName);
       if (context?.prevAmount !== undefined) setNewBillAmount(context.prevAmount);
@@ -310,13 +327,28 @@ export default function FinancialProfilePage() {
         (err as { response?: { data?: { error?: string } } })?.response?.data
           ?.error ||
         (err instanceof Error ? err.message : 'Failed to add fixed bill.');
-      showToast(msg, 'error');
+      haptic('error');
+      toast.error(msg, {
+        duration: 6000,
+        action: {
+          label: 'Retry',
+          onClick: () => addBillMutation.mutate(vars),
+        },
+      });
     },
   });
 
   const deleteBillMutation = useMutation({
-    mutationFn: async ({ id }: { id: string; name: string }) =>
-      financeApi.deleteFixedBill(id),
+    mutationFn: async (vars: {
+      id: string;
+      name: string;
+      snapshot?: FixedBill;
+      idempotencyKey: string;
+    }) =>
+      financeApi.deleteFixedBill(
+        vars.id,
+        idempotencyConfig(vars.idempotencyKey),
+      ),
     onMutate: (variables) => {
       const prevBills = fixedBills;
       setFixedBills((prev) => prev.filter((b) => b.id !== variables.id));
@@ -325,27 +357,58 @@ export default function FinancialProfilePage() {
     onSuccess: (_, variables) => {
       void invalidateAppQueries([['finance'], ['pulse'], ['spending']]);
       triggerDataRefresh({ type: 'all' });
-      showToast(`Removed ${variables.name} from fixed bills.`, 'info');
+      const snap = variables.snapshot;
+      if (snap) {
+        toastWithUndo(
+          `Removed ${variables.name} from fixed bills.`,
+          () =>
+            addBillMutation.mutate({
+              name: snap.name,
+              amount: parseFloat(snap.amount) || 0,
+              dueDay: snap.dueDay,
+              category: snap.category,
+              tempId: `temp-bill-${Date.now()}`,
+              idempotencyKey: createIdempotencyKey('fixed-bill'),
+            }),
+          { severity: 'info', durationMs: 5000 },
+        );
+      } else {
+        showToast(`Removed ${variables.name} from fixed bills.`, 'info');
+      }
     },
-    onError: (_err, _vars, context) => {
+    onError: (err: unknown, vars, context) => {
       if (context?.prevBills) setFixedBills(context.prevBills);
-      showToast('Failed to remove fixed bill.', 'error');
+      const msg =
+        (err as { response?: { data?: { error?: string } } })?.response?.data
+          ?.error || 'Failed to remove fixed bill.';
+      haptic('error');
+      toast.error(msg, {
+        duration: 6000,
+        action: {
+          label: 'Retry',
+          onClick: () => deleteBillMutation.mutate(vars),
+        },
+      });
     },
   });
 
   const toggleToneMutation = useMutation({
-    mutationFn: async (currentlyPaused: boolean) => {
-      if (currentlyPaused) {
-        await financeApi.resumeTone();
+    mutationFn: async (vars: {
+      currentlyPaused: boolean;
+      idempotencyKey: string;
+    }) => {
+      const cfg = idempotencyConfig(vars.idempotencyKey);
+      if (vars.currentlyPaused) {
+        await financeApi.resumeTone(cfg);
         return null;
       }
-      const res = await financeApi.pauseTone();
+      const res = await financeApi.pauseTone(cfg);
       return (
         (res.data?.data?.tonePausedUntil as string | undefined) ||
         new Date(Date.now() + 7 * 86400000).toISOString()
       );
     },
-    onMutate: (currentlyPaused) => {
+    onMutate: ({ currentlyPaused }) => {
       const prevPausedUntil = tonePausedUntil;
       const optimisticUntil = currentlyPaused
         ? null
@@ -363,9 +426,19 @@ export default function FinancialProfilePage() {
         nextPausedUntil ? 'info' : 'success',
       );
     },
-    onError: (_err, _vars, context) => {
+    onError: (err: unknown, vars, context) => {
       if (context) setTonePausedUntil(context.prevPausedUntil);
-      showToast('Failed to update tone pause status.', 'error');
+      const msg =
+        (err as { response?: { data?: { error?: string } } })?.response?.data
+          ?.error || 'Failed to update tone pause status.';
+      haptic('error');
+      toast.error(msg, {
+        duration: 6000,
+        action: {
+          label: 'Retry',
+          onClick: () => toggleToneMutation.mutate(vars),
+        },
+      });
     },
   });
 
@@ -387,7 +460,9 @@ export default function FinancialProfilePage() {
               onClick={() => {
                 if (saveProfileMutation.isPending) return;
                 haptic('tick');
-                saveProfileMutation.mutate();
+                saveProfileMutation.mutate({
+                  idempotencyKey: createIdempotencyKey('finance-profile'),
+                });
               }}
             >
               <Save className="h-3.5 w-3.5" />
@@ -584,6 +659,8 @@ export default function FinancialProfilePage() {
                               deleteBillMutation.mutate({
                                 id: bill.id,
                                 name: bill.name,
+                                snapshot: bill,
+                                idempotencyKey: createIdempotencyKey('fixed-bill-delete'),
                               });
                             }}
                             aria-label={`Remove ${bill.name}`}
@@ -685,6 +762,7 @@ export default function FinancialProfilePage() {
                           dueDay: newBillDueDay,
                           category: newBillCategory,
                           tempId: `temp-bill-${Date.now()}`,
+                          idempotencyKey: createIdempotencyKey('fixed-bill'),
                         });
                       }}
                     >
@@ -713,7 +791,10 @@ export default function FinancialProfilePage() {
                     onClick={() => {
                       if (toggleToneMutation.isPending) return;
                       haptic('tick');
-                      toggleToneMutation.mutate(isTonePaused);
+                      toggleToneMutation.mutate({
+                        currentlyPaused: isTonePaused,
+                        idempotencyKey: createIdempotencyKey('tone-toggle'),
+                      });
                     }}
                   >
                     {isTonePaused ? (

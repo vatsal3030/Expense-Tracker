@@ -553,15 +553,6 @@ export default function AnalyticsPage() {
         <PageHeader
           title="Analytics"
           subtitle="Spending velocity, category composition, and cashflow telemetry"
-          controls={
-            <SegmentedControl
-              options={TIMEFRAME_OPTIONS}
-              value={timeframe}
-              onChange={(v) => setTimeframe(v as Timeframe)}
-              size="sm"
-              aria-label="Analytics timeframe"
-            />
-          }
           actions={
             <HeaderActionButton
               icon={Download}
@@ -574,9 +565,9 @@ export default function AnalyticsPage() {
           }
         />
 
-        {/* Filter Bar */}
-        <Card className="p-3.5 sm:p-4">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        {/* Filter Bar (timeframe moved into toolbar row to avoid header tooltip overlap) */}
+        <Card className="p-3.5 sm:p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--line-subtle,rgba(232,245,238,0.07))]">
             <SegmentedControl
               options={VIEW_MODE_OPTIONS}
               value={viewType}
@@ -585,8 +576,17 @@ export default function AnalyticsPage() {
               fullWidthOnMobile
               aria-label="Analytics volume mode"
             />
+            <SegmentedControl
+              options={TIMEFRAME_OPTIONS}
+              value={timeframe}
+              onChange={(v) => setTimeframe(v as Timeframe)}
+              size="sm"
+              aria-label="Analytics timeframe"
+            />
+          </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex items-center gap-2.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex items-center gap-2.5 flex-1">
               <select
                 aria-label="Filter by group"
                 value={groupId}
@@ -675,7 +675,7 @@ export default function AnalyticsPage() {
                   value: normalized.activeBills,
                   tone: 'amber',
                   icon: <Receipt className="h-3.5 w-3.5 text-[#FBBF24]" />,
-                  hint: `${normalized.categories.length} active categories`,
+                  hint: `${normalized.categories.length} active ${normalized.categories.length === 1 ? 'category' : 'categories'}`,
                 },
               ]}
             />

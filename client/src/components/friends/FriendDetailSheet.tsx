@@ -198,7 +198,7 @@ export function FriendDetailSheet({
           {/* Direct Balance Status */}
           <div className="rounded-2xl bg-[#141418] border border-white/[0.09] p-4 flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
+              <div className="text-[12px] font-medium text-[#A1A1AA]">
                 Direct Balance
               </div>
               <div

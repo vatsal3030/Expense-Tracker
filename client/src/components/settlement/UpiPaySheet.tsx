@@ -195,7 +195,7 @@ export default function UpiPaySheet({
       navigator.clipboard.writeText(trimmedVpa);
       setCopiedUpi(true);
       haptic('light');
-      setTimeout(() => setCopiedUpi(false), 2000);
+      setTimeout(() => setCopiedUpi(false), 1200);
     }
   };
 
@@ -436,7 +436,7 @@ export default function UpiPaySheet({
             {/* Left Column: Title, Amount, VPA input/bar, Actions */}
             <div className="md:col-span-7 space-y-4">
               <div className="space-y-1">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#71717A] block">
+                <span className="text-[12px] font-medium text-[#A1A1AA] block">
                   {groupName ? `${groupName} · Settlement` : 'Settle Debt'}
                 </span>
                 <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.02em] text-[#F5F5F7]">
@@ -463,7 +463,7 @@ export default function UpiPaySheet({
                     <div className="flex items-center justify-between gap-2">
                       <label
                         htmlFor="owino-payee-vpa"
-                        className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A1A1AA]"
+                        className="text-[12px] font-medium text-[#A1A1AA]"
                       >
                         {payeeName}&apos;s UPI ID (VPA)
                       </label>
@@ -503,7 +503,7 @@ export default function UpiPaySheet({
                 ) : (
                   <div className="p-3 rounded-xl bg-[#141418] border border-white/[0.09] flex items-center justify-between gap-2">
                     <div className="overflow-hidden min-w-0">
-                      <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#71717A] block">
+                      <span className="text-[12px] font-medium text-[#A1A1AA] block">
                         Recipient UPI ID
                       </span>
                       <span className="text-xs font-mono font-semibold text-[#F5F5F7] truncate block">

@@ -699,17 +699,17 @@ export default function OnboardingPage() {
                       <div className="rounded-xl bg-[#141418] border border-white/[0.09] p-3.5 flex items-center justify-between gap-3">
                         <div className="min-w-0">
                           <div className="text-xs font-semibold text-[#F5F5F7]">
-                            Greedy Debt Minimization (DAG Engine)
+                            Simplify Group Transfers
                           </div>
                           <p className="text-[11px] text-[#71717A] mt-0.5">
-                            Automatically simplifies multi-party debts, cutting transfers by up to 70%.
+                            Combines overlapping balances into fewer direct payments while keeping totals balanced.
                           </p>
                         </div>
                         <button
                           type="button"
                           role="switch"
                           aria-checked={formData.enableGreedyDAG}
-                          aria-label="Toggle greedy debt minimization"
+                          aria-label="Toggle simplified group transfers"
                           onClick={() =>
                             setFormData((prev) => ({
                               ...prev,

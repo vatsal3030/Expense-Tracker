@@ -111,7 +111,7 @@ export default function VerdictShareCard({
               </span>
               <span className="font-bold text-sm tracking-tight text-[#F5F5F7]">Owino</span>
             </div>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#34D399] px-2.5 py-1 rounded-full bg-[#10B981]/12 border border-[#10B981]/30">
+            <span className="text-[12px] font-medium text-[#34D399] px-2.5 py-1 rounded-full bg-[#10B981]/12 border border-[#10B981]/30">
               Daily Pulse
             </span>
           </div>
@@ -124,7 +124,7 @@ export default function VerdictShareCard({
               <span className="text-4xl font-extrabold tracking-tight tabular-nums">{grade}</span>
             </div>
 
-            <span className="text-[11px] font-semibold text-[#71717A] uppercase tracking-[0.14em] mb-1.5">
+            <span className="text-[12px] font-medium text-[#A1A1AA] mb-1.5">
               Discipline Grade
             </span>
 

@@ -7,6 +7,7 @@ import OAuthHashRedirect from '@/components/landing/OAuthHashRedirect';
 
 // Below-the-fold sections are split cleanly into lazy client/interactive bundles
 const StickyMobileCta = dynamic(() => import('@/components/landing/StickyMobileCta'));
+const AppPreviewSection = dynamic(() => import('@/components/landing/AppPreviewSection'));
 const OneLineAddSection = dynamic(() => import('@/components/landing/OneLineAddSection'));
 const UntangleSection = dynamic(() => import('@/components/landing/UntangleSection'));
 const RealSpendSection = dynamic(() => import('@/components/landing/RealSpendSection'));
@@ -26,6 +27,7 @@ export default function LandingPage() {
       <LandingHeader />
       <main>
         <HeroSection />
+        <AppPreviewSection />
         <OneLineAddSection />
         <UntangleSection />
         <RealSpendSection />

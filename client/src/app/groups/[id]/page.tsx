@@ -4,6 +4,7 @@ import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } fr
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  AlertTriangle,
   Lock,
   Plus,
   QrCode,
@@ -190,6 +191,17 @@ function GroupDetailContent() {
     );
     return mine ? Number(mine.balance || 0) : 0;
   }, [balances?.balances, user, profile]);
+
+  const globalNetBalance =
+    typeof balances?.globalNetBalanceForUser === 'number' &&
+    Number.isFinite(balances.globalNetBalanceForUser)
+      ? balances.globalNetBalanceForUser
+      : null;
+
+  const showCrossGroupMismatch =
+    globalNetBalance !== null &&
+    (Math.abs(myBalance - globalNetBalance) > 1 ||
+      (myBalance < -0.01 && globalNetBalance >= -0.01));
 
   const isGroupAdmin = useMemo(() => {
     if (profile?.isAdmin) return true;
@@ -403,7 +415,7 @@ function GroupDetailContent() {
           columns={3}
           items={[
             {
-              label: 'Your standing',
+              label: 'In this group',
               value:
                 Math.abs(myBalance) < 0.01
                   ? formatGroupMoney(0, currency)
@@ -425,7 +437,7 @@ function GroupDetailContent() {
             {
               label: 'Group spend',
               value: formatGroupMoney(totalSpent, currency),
-              hint: `${totalExpensesCount} ${totalExpensesCount === 1 ? 'bill' : 'bills'} · ${group.members?.length ?? 0} members`,
+              hint: `${totalExpensesCount} ${totalExpensesCount === 1 ? 'bill' : 'bills'} · ${group.members?.length ?? 0} ${(group.members?.length ?? 0) === 1 ? 'member' : 'members'}`,
             },
             {
               label: 'Settlements',
@@ -438,6 +450,19 @@ function GroupDetailContent() {
             },
           ]}
         />
+
+        {showCrossGroupMismatch ? (
+          <div className="rounded-xl bg-[#231B09]/70 border border-[#FFC247]/30 px-3.5 py-2.5 flex items-start gap-2.5 text-xs sm:text-[13px] text-[#FFC247]">
+            <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>
+              Cross-group net balance is{' '}
+              <strong className="tabular-nums font-semibold">
+                {formatGroupMoney(globalNetBalance, currency, { signed: true })}
+              </strong>{' '}
+              (simplified across all groups). Pay here only if settling this group separately.
+            </span>
+          </div>
+        ) : null}
 
         <div className="flex justify-start">
           <SegmentedControl

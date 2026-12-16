@@ -262,7 +262,7 @@ export default function MoreSheet({ open, onClose }: MoreSheetProps) {
         {/* Navigation Sections */}
         {sections.map((section) => (
           <div key={section.title} className="space-y-2">
-            <div className="px-1 text-[10px] font-semibold uppercase tracking-[0.09em] text-[#71717A]">
+            <div className="px-1 text-[12px] font-medium text-[#A1A1AA]">
               {section.title}
             </div>
             <div className="rounded-xl bg-[#141418] border border-white/[0.09] divide-y divide-white/[0.07] overflow-hidden">

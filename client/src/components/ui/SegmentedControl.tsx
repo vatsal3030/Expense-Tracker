@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { haptic } from '@/components/feedback/haptic';
+import { SPRING_SNAPPY } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 
 export interface SegmentedOption<T extends string = string> {
@@ -50,7 +51,7 @@ export function SegmentedControl<T extends string = string>({
       role="tablist"
       aria-label={ariaLabel}
       className={cn(
-        'inline-flex items-center gap-1 rounded-xl bg-[#0D0D10] border border-white/[0.09] p-1',
+        'inline-flex items-center gap-1 rounded-xl bg-[var(--surface-1,#0B110E)] border border-[var(--line,rgba(232,245,238,0.12))] p-1',
         'max-w-full overflow-x-auto no-scrollbar',
         stretchMobile && 'flex w-full sm:inline-flex sm:w-auto',
         className,
@@ -76,15 +77,15 @@ export function SegmentedControl<T extends string = string>({
             }}
             className={cn(
               'relative inline-flex items-center justify-center rounded-lg transition-colors duration-150 cursor-pointer active:scale-[0.97]',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/60',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2FD39A]/60',
               size === 'sm'
                 ? 'h-8 sm:h-8 px-2.5 sm:px-3 text-xs gap-1.5'
                 : 'h-9 sm:h-9 px-2.5 sm:px-4 text-[12px] sm:text-[13px] gap-1.5',
               stretchMobile ? 'flex-1 min-w-0 sm:flex-initial' : 'shrink-0 min-w-0',
               useIconOnlyOnMobile && 'px-1.5 sm:px-3',
               active
-                ? 'text-[#04110B] font-semibold'
-                : 'text-[#A1A1AA] font-medium hover:text-[#F5F5F7] hover:bg-white/[0.04]',
+                ? 'text-[#04130D] font-semibold'
+                : 'text-[#B6C2BB] font-medium hover:text-[#F2F7F4] hover:bg-white/[0.04]',
             )}
           >
             {active ? (
@@ -94,9 +95,9 @@ export function SegmentedControl<T extends string = string>({
                 transition={
                   reducedMotion
                     ? { duration: 0 }
-                    : { type: 'spring', stiffness: 460, damping: 34 }
+                    : SPRING_SNAPPY
                 }
-                className="absolute inset-0 rounded-lg bg-[#10B981] shadow-[0_2px_14px_-2px_rgba(16,185,129,0.5)]"
+                className="absolute inset-0 rounded-lg bg-[#2FD39A] shadow-[0_2px_14px_-2px_rgba(47,211,154,0.42)]"
               />
             ) : null}
 

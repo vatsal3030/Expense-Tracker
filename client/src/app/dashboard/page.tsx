@@ -9,7 +9,6 @@ import OwinoChart, {
   createVerticalAreaGradient,
 } from '@/components/charts/OwinoChart';
 import {
-  Plus,
   Handshake,
   Wallet,
   ArrowDownLeft,
@@ -547,27 +546,18 @@ export default function DashboardPage() {
             title={pageTitle}
             subtitle="Personal equity, shared expenses, and settlements"
             actions={
-              <>
-                <span
+              <span
                 data-tour="settle-up-btn"
                 onClick={() => dispatchWizardAction('settle_explore')}
               >
-                  <HeaderActionButton
-                    icon={Handshake}
-                    label="Settle"
-                    href={routes.settlements}
-                    variant="secondary"
-                    hideLabelOnMobile
-                  />
-                </span>
                 <HeaderActionButton
-                  icon={Plus}
-                  label="Expense"
-                  href={routes.expenseNew}
-                  variant="primary"
+                  icon={Handshake}
+                  label="Settle"
+                  href={routes.settlements}
+                  variant="secondary"
                   hideLabelOnMobile
                 />
-              </>
+              </span>
             }
           />
           <ErrorState
@@ -588,27 +578,18 @@ export default function DashboardPage() {
           title={pageTitle}
           subtitle={subtitleText}
           actions={
-            <>
-              <span
-                data-tour="settle-up-btn"
-                onClick={() => dispatchWizardAction('settle_explore')}
-              >
-                <HeaderActionButton
-                  icon={Handshake}
-                  label="Settle"
-                  href={routes.settlements}
-                  variant="secondary"
-                  hideLabelOnMobile
-                />
-              </span>
+            <span
+              data-tour="settle-up-btn"
+              onClick={() => dispatchWizardAction('settle_explore')}
+            >
               <HeaderActionButton
-                icon={Plus}
-                label="Expense"
-                href={routes.expenseNew}
-                variant="primary"
+                icon={Handshake}
+                label="Settle"
+                href={routes.settlements}
+                variant="secondary"
                 hideLabelOnMobile
               />
-            </>
+            </span>
           }
         />
 
@@ -767,7 +748,7 @@ export default function DashboardPage() {
                     <CardTitle>Recent Ledger Activity</CardTitle>
                     <CardDescription className="mt-0.5">
                       {summary.thisMonth.count > 0
-                        ? `${summary.thisMonth.count} personal shares logged this month`
+                        ? `${summary.thisMonth.count} personal ${summary.thisMonth.count === 1 ? 'share' : 'shares'} logged this month`
                         : 'Latest expenses and settlements'}
                     </CardDescription>
                   </div>
@@ -835,30 +816,27 @@ export default function DashboardPage() {
 
           {/* Right Side Column */}
           <div className="lg:col-span-5 xl:col-span-4 space-y-4 sm:space-y-5">
-            {/* Category Spend Breakdown */}
-            <Card>
-              <CardHeader className="pb-3 flex-row items-center justify-between space-y-0">
-                <div>
-                  <CardTitle className="flex items-center gap-2">
-                    <PieChartIcon className="h-4 w-4 text-[#818CF8]" />
-                    <span>Category Spend</span>
-                  </CardTitle>
-                  <CardDescription className="mt-0.5">
-                    {categoryTotal > 0
-                      ? `${formatINR(categoryTotal)} personal share this month`
-                      : 'Monthly share by category'}
-                  </CardDescription>
-                </div>
-                <Link
-                  href={routes.spending}
-                  className="text-xs font-semibold text-[#34D399] hover:text-[#10B981] transition-colors shrink-0"
-                >
-                  Details
-                </Link>
-              </CardHeader>
-
-              <CardContent>
-                {summaryQuery.isLoading && summary.categoryBreakdown.length === 0 ? (
+            {/* Category Spend Breakdown (collapses to compact 1-line note when empty) */}
+            {summaryQuery.isLoading && summary.categoryBreakdown.length === 0 ? (
+              <Card>
+                <CardHeader className="pb-3 flex-row items-center justify-between space-y-0">
+                  <div>
+                    <CardTitle className="flex items-center gap-2">
+                      <PieChartIcon className="h-4 w-4 text-[#818CF8]" />
+                      <span>Category Spend</span>
+                    </CardTitle>
+                    <CardDescription className="mt-0.5">
+                      Monthly share by category
+                    </CardDescription>
+                  </div>
+                  <Link
+                    href={routes.spending}
+                    className="text-xs font-semibold text-[#34D399] hover:text-[#10B981] transition-colors shrink-0"
+                  >
+                    Details
+                  </Link>
+                </CardHeader>
+                <CardContent>
                   <div className="space-y-3.5">
                     {[1, 2, 3, 4].map((i) => (
                       <div key={i} className="space-y-1.5">
@@ -870,15 +848,42 @@ export default function DashboardPage() {
                       </div>
                     ))}
                   </div>
-                ) : summary.categoryBreakdown.length === 0 ? (
-                  <EmptyState
-                    compact
-                    icon={PieChartIcon}
-                    title="No category spend this month"
-                    description="Expenses logged this month automatically break down by category."
-                    className="border-white/[0.06] bg-[#141418]/50"
-                  />
-                ) : (
+                </CardContent>
+              </Card>
+            ) : summary.categoryBreakdown.length === 0 ? (
+              <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] px-4 py-3 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0 text-xs sm:text-[13px] text-[#B6C2BB]">
+                  <PieChartIcon className="h-4 w-4 text-[#818CF8] shrink-0" />
+                  <span className="truncate">No category spend logged yet this month.</span>
+                </div>
+                <Link
+                  href={routes.spending}
+                  className="text-xs font-semibold text-[#34D399] hover:text-[#10B981] transition-colors shrink-0"
+                >
+                  Spending →
+                </Link>
+              </div>
+            ) : (
+              <Card>
+                <CardHeader className="pb-3 flex-row items-center justify-between space-y-0">
+                  <div>
+                    <CardTitle className="flex items-center gap-2">
+                      <PieChartIcon className="h-4 w-4 text-[#818CF8]" />
+                      <span>Category Spend</span>
+                    </CardTitle>
+                    <CardDescription className="mt-0.5">
+                      {`${formatINR(categoryTotal)} personal share this month`}
+                    </CardDescription>
+                  </div>
+                  <Link
+                    href={routes.spending}
+                    className="text-xs font-semibold text-[#34D399] hover:text-[#10B981] transition-colors shrink-0"
+                  >
+                    Details
+                  </Link>
+                </CardHeader>
+
+                <CardContent>
                   <div className="space-y-3.5">
                     {summary.categoryBreakdown.slice(0, 5).map((cat) => {
                       const amount = Number(cat.amount || 0);
@@ -933,9 +938,9 @@ export default function DashboardPage() {
                       );
                     })}
                   </div>
-                )}
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            )}
 
             {/* Daily Pulse Meter */}
             <DailyPulseMeter

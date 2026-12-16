@@ -16,6 +16,7 @@ import {
   ArrowRight,
   Check,
   ChevronDown,
+  ScanLine,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
@@ -23,11 +24,13 @@ import { groupApi, friendApi, expenseApi } from '@/lib/api';
 import { useAuth } from '@/providers/AuthProvider';
 import { dispatchWizardAction } from '@/providers/OnboardingProvider';
 import { triggerDataRefresh } from '@/lib/events';
+import { createIdempotencyKey, idempotencyConfig } from '@/lib/optimistic';
 import { formatINR } from '@/lib/utils';
 import { routes } from '@/lib/routes';
 import CategoryIconView from '@/components/common/CategoryIcon';
 import { showToast } from '@/components/feedback/Toast';
 import { Button } from '@/components/ui/button';
+import ReceiptScanSheet, { type ScannedReceiptData } from './ReceiptScanSheet';
 
 export const CATEGORY_LEXICON: Record<string, string> = {
   // Food & Dining
@@ -129,6 +132,7 @@ export default function SmartQuickAddBar({
 
   const [groupMenuOpen, setGroupMenuOpen] = useState(false);
   const [manualGroup, setManualGroup] = useState<any | null>(null);
+  const [scanSheetOpen, setScanSheetOpen] = useState(false);
 
   const categoryMenuRef = useRef<HTMLDivElement>(null);
   const groupMenuRef = useRef<HTMLDivElement>(null);
@@ -556,9 +560,10 @@ export default function SmartQuickAddBar({
     triggerDataRefresh({ type: 'expense', data: optimisticExpense });
 
     try {
-      await expenseApi.create(expensePayload, {
-        headers: { 'idempotency-key': `quick_${actorId}_${Date.now()}` },
-      });
+      await expenseApi.create(
+        expensePayload,
+        idempotencyConfig(createIdempotencyKey('quick')),
+      );
 
       setManualCategory(null);
       if (!initialGroupId) setManualGroup(null);
@@ -584,6 +589,21 @@ export default function SmartQuickAddBar({
     if (parsed.targetGroup?.id) params.set('groupId', parsed.targetGroup.id);
     if (parsed.targetFriend?.id) params.set('friendId', parsed.targetFriend.id);
     router.push(`${routes.expenseNew}?${params.toString()}`);
+  };
+
+  const handleReceiptApplied = (receipt: ScannedReceiptData) => {
+    const label = (receipt.merchantName || 'Receipt').trim();
+    setInput(`${label} ${receipt.grandTotal}`);
+    if (
+      receipt.category &&
+      QUICK_ADD_CATEGORIES.includes(receipt.category as (typeof QUICK_ADD_CATEGORIES)[number])
+    ) {
+      setManualCategory(receipt.category);
+    }
+    showToast({
+      message: `Scanned ${label} (${formatINR(receipt.grandTotal)}) — review and tap Quick Log.`,
+      severity: 'success',
+    });
   };
 
   if (dismissible && collapsed) {
@@ -849,6 +869,15 @@ export default function SmartQuickAddBar({
         ) : (
           /* Quick Presets & Syntax Hint — single compact strip on mobile so primary balances sit higher */
           <div className="mt-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap sm:overflow-visible">
+            <button
+              type="button"
+              onClick={() => setScanSheetOpen(true)}
+              className="inline-flex sm:hidden items-center gap-1.5 rounded-lg bg-[#2FD39A]/14 border border-[#2FD39A]/35 px-2.5 py-1 text-[11px] font-semibold text-[#2FD39A] hover:bg-[#2FD39A]/20 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <ScanLine className="w-3 h-3" />
+              <span>Scan a bill</span>
+            </button>
+
             <span className="inline-flex items-center gap-1 rounded-lg bg-[#141418] border border-dashed border-white/[0.12] px-2 py-1 text-[11px] font-medium text-[#71717A] whitespace-nowrap shrink-0">
               <Lightbulb className="w-3 h-3 text-[#FBBF24]" />
               <span>item ₹ [group]</span>
@@ -874,6 +903,12 @@ export default function SmartQuickAddBar({
           </div>
         )}
       </div>
+
+      <ReceiptScanSheet
+        open={scanSheetOpen}
+        onClose={() => setScanSheetOpen(false)}
+        onApply={handleReceiptApplied}
+      />
     </div>
   );
 }

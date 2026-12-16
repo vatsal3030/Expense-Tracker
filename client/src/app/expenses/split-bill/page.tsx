@@ -671,7 +671,7 @@ function SplitBillContent() {
                   <div className="hidden md:block rounded-xl border border-white/[0.08] overflow-hidden">
                     <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="bg-[#141418] border-b border-white/[0.08] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
+                        <tr className="bg-[#141418] border-b border-white/[0.08] text-[12px] font-medium text-[#A1A1AA]">
                           <th className="py-2.5 px-3">Item / Dish</th>
                           <th className="py-2.5 px-3 w-36">Amount</th>
                           <th className="py-2.5 px-3 w-44">Shared By</th>
@@ -837,7 +837,7 @@ function SplitBillContent() {
 
               {/* Taxes, Tip & Payer Card */}
               <Card className="p-4 sm:p-5 space-y-3.5">
-                <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A1A1AA]">
+                <h2 className="text-[12px] font-semibold text-[#A1A1AA]">
                   Taxes, Tip &amp; Payer
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
@@ -951,7 +951,7 @@ function SplitBillContent() {
                 </div>
 
                 <div className="space-y-2">
-                  <span className="block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
+                  <span className="block text-[12px] font-medium text-[#A1A1AA]">
                     Each Member Pays
                   </span>
 
@@ -1091,7 +1091,7 @@ function SplitBillContent() {
           </div>
 
           <div className="space-y-2">
-            <span className="block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
+            <span className="block text-[12px] font-medium text-[#A1A1AA]">
               Each Member Pays
             </span>
             {members.map((m) => {

@@ -403,7 +403,7 @@ export default function ActivityPage() {
             {dailyGroups.map((group) => (
               <section key={group.key} className="space-y-2">
                 <div className="flex items-center justify-between px-1">
-                  <h2 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
+                  <h2 className="text-[12px] font-medium text-[#A1A1AA]">
                     {group.label}
                   </h2>
                   <span className="text-[11px] text-[#71717A] tabular-nums">

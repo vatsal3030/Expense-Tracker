@@ -2,6 +2,7 @@
 
 import React, { useCallback, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import {
   AlertTriangle,
   Flame,
@@ -27,10 +28,13 @@ import { Input } from '@/components/ui/input';
 import Sheet from '@/components/ui/Sheet';
 import CategoryIcon from '@/components/common/CategoryIcon';
 import { showToast } from '@/components/feedback/Toast';
+import { haptic } from '@/components/feedback/haptic';
 import { useAuth } from '@/providers/AuthProvider';
 import { invalidateAppQueries } from '@/providers/QueryProvider';
 import { budgetApi } from '@/lib/api';
 import { triggerDataRefresh, useDataRefresh } from '@/lib/events';
+import { createIdempotencyKey, idempotencyConfig } from '@/lib/optimistic';
+import { toastWithUndo } from '@/lib/toast';
 import {
   buildDraftKey,
   clearScopedDraft,
@@ -228,13 +232,17 @@ export default function BudgetsPage() {
       period: BudgetPeriod;
       alertAt: number;
       tempId: string;
+      idempotencyKey: string;
     }) =>
-      budgetApi.create({
-        category: payload.category,
-        amount: payload.amount,
-        period: payload.period,
-        alertAt: payload.alertAt,
-      }),
+      budgetApi.create(
+        {
+          category: payload.category,
+          amount: payload.amount,
+          period: payload.period,
+          alertAt: payload.alertAt,
+        },
+        idempotencyConfig(payload.idempotencyKey),
+      ),
     onMutate: async (payload) => {
       await queryClient.cancelQueries({ queryKey: ['budgets', 'list', userKey] });
       const previous = queryClient.getQueryData<BudgetRecord[]>(['budgets', 'list', userKey]);
@@ -267,7 +275,7 @@ export default function BudgetsPage() {
       showToast('Budget cap created.', 'success');
       void syncAfterMutation();
     },
-    onError: (err: unknown, _vars, context) => {
+    onError: (err: unknown, vars, context) => {
       if (context?.previous) {
         queryClient.setQueryData(['budgets', 'list', userKey], context.previous);
       }
@@ -275,7 +283,14 @@ export default function BudgetsPage() {
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
         'Failed to create budget.';
       setFormError(msg);
-      showToast(msg, 'error');
+      haptic('error');
+      toast.error(msg, {
+        duration: 6000,
+        action: {
+          label: 'Retry',
+          onClick: () => createMutation.mutate(vars),
+        },
+      });
     },
   });
 
@@ -285,12 +300,17 @@ export default function BudgetsPage() {
       amount: number;
       period: BudgetPeriod;
       alertAt: number;
+      idempotencyKey: string;
     }) =>
-      budgetApi.update(payload.id, {
-        amount: payload.amount,
-        period: payload.period,
-        alertAt: payload.alertAt,
-      }),
+      budgetApi.update(
+        payload.id,
+        {
+          amount: payload.amount,
+          period: payload.period,
+          alertAt: payload.alertAt,
+        },
+        idempotencyConfig(payload.idempotencyKey),
+      ),
     onMutate: async (payload) => {
       await queryClient.cancelQueries({ queryKey: ['budgets', 'list', userKey] });
       const previous = queryClient.getQueryData<BudgetRecord[]>(['budgets', 'list', userKey]);
@@ -318,7 +338,7 @@ export default function BudgetsPage() {
       showToast('Budget updated.', 'success');
       void syncAfterMutation();
     },
-    onError: (err: unknown, _vars, context) => {
+    onError: (err: unknown, vars, context) => {
       if (context?.previous) {
         queryClient.setQueryData(['budgets', 'list', userKey], context.previous);
       }
@@ -326,13 +346,24 @@ export default function BudgetsPage() {
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
         'Failed to update budget.';
       setFormError(msg);
-      showToast(msg, 'error');
+      haptic('error');
+      toast.error(msg, {
+        duration: 6000,
+        action: {
+          label: 'Retry',
+          onClick: () => updateMutation.mutate(vars),
+        },
+      });
     },
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: string) => budgetApi.delete(id),
-    onMutate: async (id) => {
+    mutationFn: async (vars: {
+      id: string;
+      snapshot?: BudgetRecord;
+      idempotencyKey: string;
+    }) => budgetApi.delete(vars.id, idempotencyConfig(vars.idempotencyKey)),
+    onMutate: async ({ id }) => {
       await queryClient.cancelQueries({ queryKey: ['budgets', 'list', userKey] });
       const previous = queryClient.getQueryData<BudgetRecord[]>(['budgets', 'list', userKey]);
       queryClient.setQueryData<BudgetRecord[]>(['budgets', 'list', userKey], (old = []) =>
@@ -341,18 +372,42 @@ export default function BudgetsPage() {
       setDeleteTarget(null);
       return { previous };
     },
-    onSuccess: () => {
-      showToast('Budget deleted.', 'info');
+    onSuccess: (_res, vars) => {
+      const snap = vars.snapshot;
+      if (snap) {
+        toastWithUndo(
+          'Budget deleted.',
+          () =>
+            createMutation.mutate({
+              category: snap.category,
+              amount: Number(snap.amount),
+              period: snap.period,
+              alertAt: snap.alertAt ?? 80,
+              tempId: `temp-${Date.now()}`,
+              idempotencyKey: createIdempotencyKey('budget'),
+            }),
+          { severity: 'info', durationMs: 5000 },
+        );
+      } else {
+        showToast('Budget deleted.', 'info');
+      }
       void syncAfterMutation();
     },
-    onError: (err: unknown, _id, context) => {
+    onError: (err: unknown, vars, context) => {
       if (context?.previous) {
         queryClient.setQueryData(['budgets', 'list', userKey], context.previous);
       }
       const msg =
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
         'Failed to delete budget.';
-      showToast(msg, 'error');
+      haptic('error');
+      toast.error(msg, {
+        duration: 6000,
+        action: {
+          label: 'Retry',
+          onClick: () => deleteMutation.mutate(vars),
+        },
+      });
     },
   });
 
@@ -417,6 +472,7 @@ export default function BudgetsPage() {
         amount: parsedAmount,
         period: formPeriod,
         alertAt: parsedAlert,
+        idempotencyKey: createIdempotencyKey('budget-update'),
       });
     } else {
       createMutation.mutate({
@@ -425,6 +481,7 @@ export default function BudgetsPage() {
         period: formPeriod,
         alertAt: parsedAlert,
         tempId: `temp-${Date.now()}`,
+        idempotencyKey: createIdempotencyKey('budget'),
       });
     }
   };
@@ -889,7 +946,13 @@ export default function BudgetsPage() {
                   variant="destructive"
                   size="md"
                   loading={deleteMutation.isPending}
-                  onClick={() => deleteMutation.mutate(deleteTarget.id)}
+                  onClick={() =>
+                    deleteMutation.mutate({
+                      id: deleteTarget.id,
+                      snapshot: deleteTarget,
+                      idempotencyKey: createIdempotencyKey('budget-delete'),
+                    })
+                  }
                 >
                   Delete Budget
                 </Button>

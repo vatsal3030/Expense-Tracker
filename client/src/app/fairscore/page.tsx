@@ -384,7 +384,7 @@ export default function FairScorePage() {
                 </div>
 
                 <div className="space-y-2">
-                  <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
+                  <div className="text-[12px] font-medium text-[#A1A1AA]">
                     7-Day Activity Window
                   </div>
                   <div className="grid grid-cols-7 gap-1.5">
@@ -631,7 +631,7 @@ export default function FairScorePage() {
                     <div className="hidden sm:block overflow-x-auto">
                       <table className="w-full text-left border-collapse">
                         <thead>
-                          <tr className="bg-[#141418]/80 border-b border-white/[0.08] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
+                          <tr className="bg-[#141418]/80 border-b border-white/[0.08] text-[12px] font-medium text-[#A1A1AA]">
                             <th className="py-3 px-4">Rank</th>
                             <th className="py-3 px-4">Member</th>
                             <th className="py-3 px-4">FairScore</th>

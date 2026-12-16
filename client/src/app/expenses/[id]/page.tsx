@@ -356,7 +356,7 @@ export default function ExpenseDetailPage() {
               <CategoryIcon category={expense.category || 'GENERAL'} size={22} />
             </div>
             <div className="min-w-0">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
+              <span className="text-[12px] font-medium text-[#A1A1AA]">
                 {formatCategoryName(expense.category)}
               </span>
               <p className="mt-0.5 text-sm text-[#A1A1AA]">
@@ -366,7 +366,7 @@ export default function ExpenseDetailPage() {
           </div>
 
           <div className="flex flex-col sm:items-end pt-3 sm:pt-0 border-t sm:border-t-0 border-white/[0.08] shrink-0">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
+            <span className="text-[12px] font-medium text-[#A1A1AA]">
               Total Bill
             </span>
             <span className="mt-0.5 text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-[#F5F5F7] tabular-nums">
@@ -548,7 +548,7 @@ export default function ExpenseDetailPage() {
           {/* Right Rail: Financial Standing & Manage Actions */}
           <div className="lg:col-span-4 lg:sticky lg:top-20 space-y-4">
             <Card className="p-4 sm:p-5 space-y-3">
-              <h2 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
+              <h2 className="text-[12px] font-semibold text-[#A1A1AA]">
                 Your Financial Standing
               </h2>
               <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] p-3.5 space-y-2.5 text-xs">
@@ -591,7 +591,7 @@ export default function ExpenseDetailPage() {
             </Card>
 
             <Card className="p-4 sm:p-5 space-y-2.5">
-              <h2 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
+              <h2 className="text-[12px] font-semibold text-[#A1A1AA]">
                 Manage Expense
               </h2>
               <Link

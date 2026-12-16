@@ -24,17 +24,17 @@ interface FeedbackNote {
 
 const VERIFIED_CAPABILITIES = [
   {
-    title: 'Greedy DAG Debt Simplification',
-    category: 'Math Engine',
+    title: 'Fewer Direct Transfers',
+    category: 'Settlements',
     detail:
-      'Matches largest debtors with largest creditors to reduce redundant group transfers by up to 70% while conserving zero sum.',
+      'Pairs the largest net payers and recipients so groups finish with fewer transfers and balanced totals.',
     icon: Scale,
   },
   {
-    title: 'Direct NPCI UPI 2.0 QR Settlements',
+    title: 'Direct UPI QR Settlements',
     category: 'Settlements',
     detail:
-      'Generates local UPI deep-link QR codes encoding payee VPA and exact net balance with zero platform fees.',
+      'Generates standard UPI deep-link QR codes pre-filled with the payee’s VPA and exact settlement amount with zero platform fees.',
     icon: QrCode,
   },
   {
@@ -45,7 +45,7 @@ const VERIFIED_CAPABILITIES = [
     icon: CloudUpload,
   },
   {
-    title: 'Non-Custodial & DPDP 2023 Aligned',
+    title: 'Non-Custodial & Privacy-First',
     category: 'Security & Privacy',
     detail:
       'Owino never holds funds or deploys third-party ad trackers. Row-level membership checks protect every group ledger.',

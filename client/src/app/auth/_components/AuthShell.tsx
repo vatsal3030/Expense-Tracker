@@ -144,7 +144,7 @@ export function AuthSplitShell({
           <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-5 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.85)] space-y-4">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8A8A94]">
+                <p className="text-[13px] sm:text-[12px] font-medium text-[#A1A1AA]">
                   Sample Net Position
                 </p>
                 <p className="mt-1 text-3xl font-extrabold tracking-tight text-[#34D399] font-mono tabular-nums">
@@ -160,7 +160,7 @@ export function AuthSplitShell({
             </div>
 
             <div className="space-y-1.5">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8A8A94]">
+              <p className="text-[13px] sm:text-[12px] font-medium text-[#A1A1AA]">
                 Split Activity Sample
               </p>
               {SAMPLE_LEDGER_ROWS.map((row) => {

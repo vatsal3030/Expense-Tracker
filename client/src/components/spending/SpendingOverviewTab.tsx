@@ -72,15 +72,14 @@ export function SpendingOverviewTab({
     );
   }
 
+  const prevSpendVal = prevTrueSpend?.trueSpend ?? 0;
   const hasPriorComparison =
-    Boolean(prevTrueSpend?.hasData) && (prevTrueSpend?.trueSpend ?? 0) > 0 && trueSpend.hasData;
+    Boolean(prevTrueSpend?.hasData) && prevSpendVal > 0 && trueSpend.hasData;
   const percentChange = hasPriorComparison
-    ? Math.round(
-        ((trueSpend.trueSpend - (prevTrueSpend?.trueSpend ?? 0)) /
-          (prevTrueSpend?.trueSpend ?? 1)) *
-          100,
-      )
+    ? Math.round(((trueSpend.trueSpend - prevSpendVal) / prevSpendVal) * 100)
     : null;
+  const showPercentDelta =
+    percentChange !== null && prevSpendVal >= 500 && Math.abs(percentChange) <= 300;
 
   const avgDailyPace = Math.round(trueSpend.trueSpend / Math.max(1, elapsedDays));
   const dailyAllowance = Number(safeToSpend?.dailyAllowance ?? 0) || 0;
@@ -110,21 +109,25 @@ export function SpendingOverviewTab({
             {/* True Spend Hero Card */}
             <Card variant="emerald" className="p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A1A1AA]">
+                <span className="text-[12px] font-medium text-[#A1A1AA]">
                   True Spend · {monthName}
                 </span>
 
-                {percentChange !== null ? (
-                  <Badge variant={percentChange <= 0 ? 'emerald' : 'rose'}>
-                    {percentChange <= 0 ? (
+                {showPercentDelta ? (
+                  <Badge variant={percentChange! <= 0 ? 'emerald' : 'rose'}>
+                    {percentChange! <= 0 ? (
                       <TrendingDown className="h-3 w-3" />
                     ) : (
                       <TrendingUp className="h-3 w-3" />
                     )}
                     <span>
-                      {Math.abs(percentChange)}% {percentChange <= 0 ? 'lower' : 'higher'} than{' '}
+                      {Math.abs(percentChange!)}% {percentChange! <= 0 ? 'lower' : 'higher'} than{' '}
                       {prevMonthShort}
                     </span>
+                  </Badge>
+                ) : hasPriorComparison ? (
+                  <Badge variant="secondary" className="tabular-nums">
+                    {formatINR(trueSpend.trueSpend)} vs {formatINR(prevSpendVal)} in {prevMonthShort}
                   </Badge>
                 ) : (
                   <Badge variant="secondary" className="tabular-nums">
@@ -142,38 +145,38 @@ export function SpendingOverviewTab({
                 What actually left your personal pocket this month after splits.
               </p>
 
-              {/* Waterfall Breakdown */}
+              {/* Waterfall Breakdown — explicit +/- signs matching real arithmetic, neutral True Spend */}
               <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] p-3.5 space-y-2 text-xs">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[#A1A1AA]">Total money out of bank</span>
-                  <span className="text-sm font-semibold text-[#F5F5F7] tabular-nums">
+                  <span className="text-[#B6C2BB]">Paid from your bank</span>
+                  <span className="text-sm font-semibold text-[#F2F7F4] tabular-nums">
                     {formatINR(trueSpend.bankOutflow)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[#A1A1AA]">Friends owe back to you</span>
+                  <span className="text-[#B6C2BB]">Friends owe you back</span>
                   <span
                     className={cn(
                       'text-sm font-semibold tabular-nums',
-                      trueSpend.owedBack > 0 ? 'text-[#34D399]' : 'text-[#A1A1AA]',
+                      trueSpend.owedBack > 0 ? 'text-[var(--credit)]' : 'text-[#8A978F]',
                     )}
                   >
                     {trueSpend.owedBack > 0
-                      ? `+${formatINR(trueSpend.owedBack)}`
+                      ? `−${formatINR(trueSpend.owedBack)}`
                       : formatINR(0)}
                   </span>
                 </div>
                 {trueSpend.incurredFromFriends > 0 ? (
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[#A1A1AA]">Your share paid by friends</span>
-                    <span className="text-sm font-semibold text-[#FB7185] tabular-nums">
+                    <span className="text-[#B6C2BB]">Your share others paid for you</span>
+                    <span className="text-sm font-semibold text-[#F2F7F4] tabular-nums">
                       +{formatINR(trueSpend.incurredFromFriends)}
                     </span>
                   </div>
                 ) : null}
                 <div className="pt-2 border-t border-white/[0.08] flex items-center justify-between gap-2 font-semibold">
-                  <span className="text-[#F5F5F7]">Net personal True Spend</span>
-                  <span className="text-sm font-bold text-[#34D399] tabular-nums">
+                  <span className="text-[#F2F7F4]">Net True Spend</span>
+                  <span className="text-sm font-bold text-[#F2F7F4] tabular-nums">
                     {formatINR(trueSpend.trueSpend)}
                   </span>
                 </div>
@@ -266,7 +269,7 @@ export function SpendingOverviewTab({
         <Card className="p-4 sm:p-5 space-y-3.5">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[#F5F5F7]">
+              <h2 className="text-[12px] font-semibold text-[#F5F5F7]">
                 Active Budgets
               </h2>
               <p className="text-[11px] text-[#A1A1AA] mt-0.5">Monthly category spending caps</p>
@@ -394,7 +397,7 @@ export function SpendingOverviewTab({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <AlertCircle className="h-4 w-4 text-[#FBBF24]" />
-              <h3 className="text-xs font-semibold uppercase tracking-[0.06em] text-[#F5F5F7]">
+              <h3 className="text-[12px] font-semibold text-[#F5F5F7]">
                 Subscriptions &amp; Leaks
               </h3>
             </div>
@@ -411,13 +414,13 @@ export function SpendingOverviewTab({
 
           <div className="grid grid-cols-2 gap-2.5 text-xs">
             <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] p-2.5">
-              <div className="text-[10px] text-[#71717A] uppercase tracking-wider">Recurring</div>
+              <div className="text-[12px] font-medium text-[#8A8A94]">Recurring</div>
               <div className="font-semibold text-[#FBBF24] mt-0.5 tabular-nums text-xs">
                 {formatINR(recurringTotal)} / mo
               </div>
             </div>
             <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] p-2.5">
-              <div className="text-[10px] text-[#71717A] uppercase tracking-wider">Micro-Spends</div>
+              <div className="text-[12px] font-medium text-[#8A8A94]">Micro-Spends</div>
               <div className="font-semibold text-[#FB7185] mt-0.5 tabular-nums text-xs">
                 {formatINR(microTotal)} / 30d
               </div>

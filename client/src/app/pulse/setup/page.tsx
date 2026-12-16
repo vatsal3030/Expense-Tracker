@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import {
   ArrowRight,
   Bell,
@@ -28,6 +29,7 @@ import { haptic } from '@/components/feedback/haptic';
 import { formatCategoryLabel } from '@/components/spending/spendingUtils';
 import { financeApi } from '@/lib/api';
 import { triggerDataRefresh } from '@/lib/events';
+import { createIdempotencyKey, idempotencyConfig } from '@/lib/optimistic';
 import { routes } from '@/lib/routes';
 import { cn, formatINR } from '@/lib/utils';
 import { useAuth } from '@/providers/AuthProvider';
@@ -241,34 +243,43 @@ export default function SafeToSpendSetupPage() {
   };
 
   const saveSetupMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (vars: { idempotencyKey: string }) => {
       if (parsedIncome <= 0) {
         throw new Error('Monthly take-home income must be greater than ₹0.');
       }
 
-      await financeApi.updateProfile({
-        monthlyIncome: parsedIncome,
-        savingsGoalRate: savingsRate,
-        budgetCycleDay,
-        budgetTone: tone,
-        morningBriefTime: morningTime,
-        nightlyVerdictTime: nightlyTime,
-        pushEnabled,
-      });
+      await financeApi.updateProfile(
+        {
+          monthlyIncome: parsedIncome,
+          savingsGoalRate: savingsRate,
+          budgetCycleDay,
+          budgetTone: tone,
+          morningBriefTime: morningTime,
+          nightlyVerdictTime: nightlyTime,
+          pushEnabled,
+        },
+        idempotencyConfig(`${vars.idempotencyKey}:profile`),
+      );
 
       for (const removedId of removedBillIds) {
-        await financeApi.deleteFixedBill(removedId);
+        await financeApi.deleteFixedBill(
+          removedId,
+          idempotencyConfig(`${vars.idempotencyKey}:del:${removedId}`),
+        );
       }
 
       const newBills = bills.filter((b) => !b.isPersisted);
       for (const bill of newBills) {
-        await financeApi.createFixedBill({
-          name: bill.name,
-          amount: bill.amount,
-          dueDay: bill.dueDay,
-          category: bill.category,
-          isAutoPaid: true,
-        });
+        await financeApi.createFixedBill(
+          {
+            name: bill.name,
+            amount: bill.amount,
+            dueDay: bill.dueDay,
+            category: bill.category,
+            isAutoPaid: true,
+          },
+          idempotencyConfig(`${vars.idempotencyKey}:bill:${bill.id}`),
+        );
       }
     },
     onSuccess: () => {
@@ -281,12 +292,19 @@ export default function SafeToSpendSetupPage() {
       });
       router.push(routes.pulse);
     },
-    onError: (err: unknown) => {
+    onError: (err: unknown, vars) => {
       const msg =
         err instanceof Error
           ? err.message
           : 'Could not save your Safe-to-Spend profile. Please try again.';
-      showToast({ message: msg, severity: 'error' });
+      haptic('error');
+      toast.error(msg, {
+        duration: 6000,
+        action: {
+          label: 'Retry',
+          onClick: () => saveSetupMutation.mutate(vars),
+        },
+      });
     },
   });
 
@@ -765,7 +783,9 @@ export default function SafeToSpendSetupPage() {
                       loading={saveSetupMutation.isPending}
                       onClick={() => {
                         haptic('light');
-                        saveSetupMutation.mutate();
+                        saveSetupMutation.mutate({
+                          idempotencyKey: createIdempotencyKey('pulse-setup'),
+                        });
                       }}
                     >
                       <Sparkles className="h-4 w-4" />

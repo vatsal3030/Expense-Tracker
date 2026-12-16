@@ -1,87 +1,94 @@
 /**
- * Owino Design System v3 — Single Source of Truth Tokens
- * Pure Obsidian Surfaces · Zero Blueish Tints · Intentional 30%+ Emerald Brand Weight
+ * Owino Design System v4 — "Ink & Ledger" Single Source of Truth Tokens
+ * Deep Ink-Green Surfaces · Mint Credit / Coral Debt / Marigold Pending · Receipt Paper Moments
  */
 
 :root {
   color-scheme: dark;
 
-  /* Brand & Accent Scale (Emerald 30%+ Visual Weight) */
-  --accent-h: 160;
-  --accent-s: 84%;
-  --accent-l: 45%;
-  --brand-primary: #10B981;
-  --brand-primary-strong: #059669;
+  /* Brand & Accent Scale (Ink & Ledger Mint) */
+  --accent-h: 159;
+  --accent-s: 66%;
+  --accent-l: 51%;
+  --brand-primary: #2FD39A;
+  --brand-primary-strong: #1FB983;
   --brand-primary-fg: #04130D;
-  --brand-secondary: #B4B4BC;
-  --brand-secondary-fg: #FFFFFF;
+  --brand-secondary: #B6C2BB;
+  --brand-secondary-fg: #F2F7F4;
 
   --accent: hsl(var(--accent-h) var(--accent-s) var(--accent-l));
-  --accent-strong: hsl(var(--accent-h) var(--accent-s) 38%);
+  --accent-strong: hsl(var(--accent-h) var(--accent-s) 40%);
   --accent-soft: hsl(var(--accent-h) var(--accent-s) var(--accent-l) / 0.14);
   --accent-border: hsl(var(--accent-h) var(--accent-s) var(--accent-l) / 0.34);
   --on-accent: #04130D;
 
-  /* Secondary Semantic Accent (Insights / Analytics / Info) */
+  /* Secondary Semantic Accent (Insights / Analytics only) */
   --accent-2: #818CF8;
   --accent-2-soft: rgba(129, 140, 248, 0.14);
   --accent-2-border: rgba(129, 140, 248, 0.30);
 
-  /* Obsidian & Neutral Titanium Surfaces (Zero Blue Hue) */
-  --canvas: #060608;
-  --surface-1: #0D0D10;
-  --surface-2: #141418;
-  --surface-3: #1B1B21;
-  --surface-highest: #23232A;
-  --surface-overlay: rgba(13, 13, 17, 0.94);
+  /* Ink-Green Canvas & Elevated Surfaces */
+  --canvas: #060A08;
+  --surface-1: #0B110E;
+  --surface-2: #111915;
+  --surface-3: #18221D;
+  --surface-highest: #1F2B25;
+  --surface-overlay: rgba(11, 17, 14, 0.88);
 
-  /* Uniform 4-Side Hairline Borders */
-  --line-subtle: rgba(255, 255, 255, 0.08);
-  --line: rgba(255, 255, 255, 0.13);
-  --line-hover: rgba(255, 255, 255, 0.22);
+  /* Subtle Green-Tinted Hairlines */
+  --line-subtle: rgba(232, 245, 238, 0.07);
+  --line: rgba(232, 245, 238, 0.12);
+  --line-hover: rgba(232, 245, 238, 0.22);
   --brand-border: var(--line);
   --brand-border-hover: var(--line-hover);
 
   /* WCAG AA High-Contrast Ink Hierarchy */
-  --text-1: #F5F5F7;
-  --text-2: #B4B4BC;
-  --text-3: #8A8A94;
+  --text-1: #F2F7F4;
+  --text-2: #B6C2BB;
+  --text-3: #8A978F;
   --ink-0: var(--text-1);
   --ink-1: var(--text-2);
   --ink-2: var(--text-3);
 
+  /* Receipt Paper Moments (Settlement Success, Scan Review, Print, Shares) */
+  --paper: #F3F7F2;
+  --paper-muted: #DBE5DD;
+  --paper-ink: #0B1F1A;
+  --paper-sub: #3B554D;
+  --paper-debt: #C43728;
+
   --primary: var(--brand-primary);
   --on-primary: var(--brand-primary-fg);
 
-  /* Financial Semantics */
-  --money-credit: #34D399;
-  --positive-300: #7DDFB0;
-  --positive-500: #10B981;
-  --positive-600: #059669;
-  --positive-bg: rgba(16, 185, 129, 0.12);
-  --positive-border: rgba(16, 185, 129, 0.28);
+  /* Financial Semantics (Mint = credit, Coral = debt, Marigold = pending) */
+  --money-credit: #2FD39A;
+  --positive-300: #7CE8C0;
+  --positive-500: #2FD39A;
+  --positive-600: #1FB983;
+  --positive-bg: rgba(47, 211, 154, 0.12);
+  --positive-border: rgba(47, 211, 154, 0.28);
 
-  --money-debt: #FB7185;
-  --negative-300: #FF8A98;
-  --negative-500: #FB7185;
-  --negative-600: #E11D48;
-  --negative-bg: rgba(251, 113, 133, 0.10);
-  --negative-border: rgba(251, 113, 133, 0.26);
+  --money-debt: #FF7A6B;
+  --negative-300: #FFA296;
+  --negative-500: #FF7A6B;
+  --negative-600: #E05344;
+  --negative-bg: rgba(255, 122, 107, 0.11);
+  --negative-border: rgba(255, 122, 107, 0.28);
 
-  --status-pending: #FBBF24;
-  --warning-300: #FDE68A;
-  --warning-500: #FBBF24;
-  --warning-600: #D97706;
-  --warning-bg: rgba(251, 191, 36, 0.10);
-  --warning-border: rgba(251, 191, 36, 0.26);
+  --status-pending: #FFC247;
+  --warning-300: #FFE09E;
+  --warning-500: #FFC247;
+  --warning-600: #D99B16;
+  --warning-bg: rgba(255, 194, 71, 0.11);
+  --warning-border: rgba(255, 194, 71, 0.28);
 
   /* Category & Chart Palette */
-  --chart-1: #10B981;
-  --chart-2: #2DD4BF;
+  --chart-1: #2FD39A;
+  --chart-2: #5EEAD4;
   --chart-3: #818CF8;
   --chart-4: #FB923C;
   --chart-5: #F472B6;
-  --chart-6: #FBBF24;
+  --chart-6: #FFC247;
   --chart-7: #38BDF8;
   --chart-8: #A78BFA;
 
@@ -90,12 +97,13 @@
   --shadow-md: 0 8px 24px -6px rgba(0, 0, 0, 0.55);
   --shadow-lg: 0 20px 48px -12px rgba(0, 0, 0, 0.72);
 
-  /* Calibrated Radii (Crisp Product Geometry — No 24-32px Bloat) */
+  /* Calibrated Radii (Crisp Product Geometry — 14px Hero Cards shared with Landing) */
   --radius-xs: 4px;
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 10px;
   --radius-slab: 12px;
+  --radius-hero: 14px;
   --radius-dialog: 12px;
   --radius-pill: 9999px;
 
@@ -167,32 +175,39 @@
   border-color: var(--line);
 }
 
-/* Tier 2: Calibrated Obsidian Card (Uniform 4-side border, subtle top highlight) */
+/* Tier 2: Calibrated Ink & Ledger Card (Uniform 4-side ink-green border, subtle top highlight) */
 .glass-t2,
 .liquid-card {
   position: relative;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.032) 0%, rgba(255, 255, 255, 0.008) 100%), var(--surface-1);
+  background: linear-gradient(180deg, rgba(232, 245, 238, 0.032) 0%, rgba(232, 245, 238, 0.008) 100%), var(--surface-1);
   border: 1px solid var(--line);
-  border-top-color: rgba(255, 255, 255, 0.20);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), var(--shadow-md);
+  border-top-color: rgba(232, 245, 238, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), var(--shadow-md);
   transition: border-color var(--dur-fast) var(--ease-standard), box-shadow var(--dur-fast) var(--ease-standard);
 }
 .glass-t2:hover,
 .liquid-card:hover {
   border-color: var(--line-hover);
-  border-top-color: rgba(255, 255, 255, 0.28);
+  border-top-color: rgba(232, 245, 238, 0.26);
 }
 
 /* Tier 3: Floating Overlays, Modals, Command Palette */
 .glass-t3,
 .backlit-card {
   position: relative;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.015) 100%), var(--surface-overlay);
+  background: linear-gradient(180deg, rgba(232, 245, 238, 0.05) 0%, rgba(232, 245, 238, 0.015) 100%), var(--surface-overlay);
   backdrop-filter: blur(24px) saturate(160%);
   -webkit-backdrop-filter: blur(24px) saturate(160%);
   border: 1px solid var(--line-hover);
-  border-top-color: rgba(255, 255, 255, 0.26);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), var(--shadow-lg);
+  border-top-color: rgba(232, 245, 238, 0.26);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), var(--shadow-lg);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-t3,
+  .backlit-card {
+    background: var(--surface-1);
+  }
 }
 
 /* Primary & Secondary Action Controls */
@@ -254,6 +269,7 @@
 }
 
 /* Effects Tiers */
+html.fx-lite .glass,
 html.fx-lite .glass-t2,
 html.fx-lite .glass-t3,
 html.fx-lite .glass-secondary,
@@ -263,12 +279,14 @@ html.fx-lite .glass-deep {
 }
 
 @media (prefers-reduced-transparency: reduce) {
+  .glass,
   .glass-t2,
   .glass-t3,
   .glass-secondary,
   .glass-deep {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
+    background: var(--surface-1) !important;
   }
 }
 

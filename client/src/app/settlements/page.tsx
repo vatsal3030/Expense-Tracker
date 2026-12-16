@@ -2,6 +2,8 @@
 
 import React, { useState, useMemo, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   ArrowLeftRight,
   ArrowRight,
@@ -55,6 +57,8 @@ import { dispatchWizardAction } from '@/providers/OnboardingProvider';
 import { invalidateAppQueries } from '@/providers/QueryProvider';
 import { settlementApi } from '@/lib/api';
 import { useDataRefresh, triggerDataRefresh, type DataRefreshDetail } from '@/lib/events';
+import { createIdempotencyKey, idempotencyConfig } from '@/lib/optimistic';
+import { toastWithUndo } from '@/lib/toast';
 import { cn, formatINR, shortName } from '@/lib/utils';
 
 interface SettlementParty {
@@ -125,6 +129,11 @@ type DestructiveActionState = {
 } | null;
 
 const round2 = (value: number): number => Math.round(value * 100) / 100;
+let tempSettlementSeq = 0;
+const nextTempSettlementId = (prefix = 'temp-settle'): string => {
+  tempSettlementSeq += 1;
+  return `${prefix}-${tempSettlementSeq}`;
+};
 
 function isCurrentUserParty(
   party: { id?: string; name?: string } | null | undefined,
@@ -174,7 +183,22 @@ export default function SettlementsPage() {
   const [recordGroupId, setRecordGroupId] = useState<string | undefined>(undefined);
   const [recordAmount, setRecordAmount] = useState('');
   const [recordNotes, setRecordNotes] = useState('');
-  const [busyDebtKey, setBusyDebtKey] = useState<string | null>(null);
+  const [showDust, setShowDust] = useState(false);
+  const [writeOffDebt, setWriteOffDebt] = useState<SimplifiedDebt | null>(null);
+  const [rowError, setRowError] = useState<{
+    key: string;
+    message: string;
+    retry: () => void;
+  } | null>(null);
+  const [shakeKey, setShakeKey] = useState<string | null>(null);
+  const [shakeNonce, setShakeNonce] = useState(0);
+  const shouldReduceMotion = useReducedMotion();
+
+  const triggerRowError = (key: string, message: string, retry: () => void) => {
+    setRowError({ key, message, retry });
+    setShakeKey(key);
+    setShakeNonce((n) => n + 1);
+  };
 
   const profileId = profile?.id;
   const supabaseId = user?.id;
@@ -236,8 +260,10 @@ export default function SettlementsPage() {
   useDataRefresh(handleDataRefresh);
 
   const confirmMutation = useMutation({
-    mutationFn: (id: string) => settlementApi.confirm(id),
-    onMutate: async (id) => {
+    mutationFn: (vars: { id: string; idempotencyKey: string }) =>
+      settlementApi.confirm(vars.id, idempotencyConfig(vars.idempotencyKey)),
+    onMutate: async ({ id }) => {
+      setRowError((prev) => (prev?.key === id ? null : prev));
       await queryClient.cancelQueries({ queryKey: ['settlements', 'list', profileId] });
       await queryClient.cancelQueries({ queryKey: ['settlements', 'simplified', profileId] });
 
@@ -304,7 +330,7 @@ export default function SettlementsPage() {
 
       return { previousList, previousSimplified };
     },
-    onError: (error: any, _id, context) => {
+    onError: (error: any, vars, context) => {
       if (context?.previousList) {
         context.previousList.forEach(([key, data]) => {
           queryClient.setQueryData(key, data);
@@ -313,10 +339,16 @@ export default function SettlementsPage() {
       if (context?.previousSimplified !== undefined) {
         queryClient.setQueryData(['settlements', 'simplified', profileId], context.previousSimplified);
       }
-      showToast(
-        error?.response?.data?.error || 'Could not confirm settlement.',
-        'error',
-      );
+      const msg = error?.response?.data?.error || 'Could not confirm settlement.';
+      haptic('error');
+      triggerRowError(vars.id, msg, () => confirmMutation.mutate(vars));
+      toast.error(msg, {
+        duration: 6000,
+        action: {
+          label: 'Retry',
+          onClick: () => confirmMutation.mutate(vars),
+        },
+      });
     },
     onSuccess: () => {
       triggerDataRefresh({ type: 'settlement' });
@@ -326,8 +358,10 @@ export default function SettlementsPage() {
   });
 
   const rejectMutation = useMutation({
-    mutationFn: (id: string) => settlementApi.reject(id),
-    onMutate: async (id) => {
+    mutationFn: (vars: { id: string; idempotencyKey: string }) =>
+      settlementApi.reject(vars.id, idempotencyConfig(vars.idempotencyKey)),
+    onMutate: async ({ id }) => {
+      setRowError((prev) => (prev?.key === id ? null : prev));
       await queryClient.cancelQueries({ queryKey: ['settlements', 'list', profileId] });
       const previousList = queryClient.getQueriesData<SettlementListPayload>({
         queryKey: ['settlements', 'list', profileId],
@@ -349,16 +383,22 @@ export default function SettlementsPage() {
       setConfirmAction(null);
       return { previousList };
     },
-    onError: (error: any, _id, context) => {
+    onError: (error: any, vars, context) => {
       if (context?.previousList) {
         context.previousList.forEach(([key, data]) => {
           queryClient.setQueryData(key, data);
         });
       }
-      showToast(
-        error?.response?.data?.error || 'Could not reject settlement.',
-        'error',
-      );
+      const msg = error?.response?.data?.error || 'Could not reject settlement.';
+      haptic('error');
+      triggerRowError(vars.id, msg, () => rejectMutation.mutate(vars));
+      toast.error(msg, {
+        duration: 6000,
+        action: {
+          label: 'Retry',
+          onClick: () => rejectMutation.mutate(vars),
+        },
+      });
     },
     onSuccess: () => {
       triggerDataRefresh({ type: 'settlement' });
@@ -368,8 +408,10 @@ export default function SettlementsPage() {
   });
 
   const cancelMutation = useMutation({
-    mutationFn: (id: string) => settlementApi.cancel(id),
-    onMutate: async (id) => {
+    mutationFn: (vars: { id: string; idempotencyKey: string }) =>
+      settlementApi.cancel(vars.id, idempotencyConfig(vars.idempotencyKey)),
+    onMutate: async ({ id }) => {
+      setRowError((prev) => (prev?.key === id ? null : prev));
       await queryClient.cancelQueries({ queryKey: ['settlements', 'list', profileId] });
       const previousList = queryClient.getQueriesData<SettlementListPayload>({
         queryKey: ['settlements', 'list', profileId],
@@ -387,16 +429,22 @@ export default function SettlementsPage() {
       setConfirmAction(null);
       return { previousList };
     },
-    onError: (error: any, _id, context) => {
+    onError: (error: any, vars, context) => {
       if (context?.previousList) {
         context.previousList.forEach(([key, data]) => {
           queryClient.setQueryData(key, data);
         });
       }
-      showToast(
-        error?.response?.data?.error || 'Could not cancel settlement.',
-        'error',
-      );
+      const msg = error?.response?.data?.error || 'Could not cancel settlement.';
+      haptic('error');
+      triggerRowError(vars.id, msg, () => cancelMutation.mutate(vars));
+      toast.error(msg, {
+        duration: 6000,
+        action: {
+          label: 'Retry',
+          onClick: () => cancelMutation.mutate(vars),
+        },
+      });
     },
     onSuccess: () => {
       triggerDataRefresh({ type: 'settlement' });
@@ -415,17 +463,26 @@ export default function SettlementsPage() {
       direction: 'received' | 'paid';
       counterpartyName: string;
       tempId: string;
+      idempotencyKey: string;
+      rowKey?: string;
     }) =>
-      settlementApi.create({
-        ...(payload.payerId ? { payerId: payload.payerId } : {}),
-        payeeId: payload.payeeId,
-        amount: payload.amount,
-        ...(payload.groupId ? { groupId: payload.groupId } : {}),
-        currency: profile?.defaultCurrency || 'INR',
-        notes: payload.notes,
-      }),
+      settlementApi.create(
+        {
+          ...(payload.payerId ? { payerId: payload.payerId } : {}),
+          payeeId: payload.payeeId,
+          amount: payload.amount,
+          ...(payload.groupId ? { groupId: payload.groupId } : {}),
+          currency: profile?.defaultCurrency || 'INR',
+          notes: payload.notes,
+        },
+        idempotencyConfig(payload.idempotencyKey),
+      ),
     onMutate: async (vars) => {
-      haptic('success');
+      setRowError((prev) =>
+        prev?.key === (vars.rowKey || `${vars.payerId || ''}-${vars.payeeId}`) ? null : prev,
+      );
+      setWriteOffDebt(null);
+      haptic('light');
       await queryClient.cancelQueries({ queryKey: ['settlements'] });
 
       const previousList = queryClient.getQueriesData<SettlementListPayload>({
@@ -519,14 +576,28 @@ export default function SettlementsPage() {
       dispatchWizardAction('settle_explore');
       triggerDataRefresh({ type: 'settlement' });
       void invalidateAppQueries();
-      showToast(
+      const label =
         vars.direction === 'received'
           ? `Marked ${formatINR(vars.amount)} received from ${shortName(vars.counterpartyName)}`
-          : `Recorded ${formatINR(vars.amount)} payment to ${shortName(vars.counterpartyName)}`,
-        'success',
+          : `Recorded ${formatINR(vars.amount)} payment to ${shortName(vars.counterpartyName)}`;
+      const canUndo = Boolean(
+        created?.id && created.status === 'PENDING' && created.payerId === profileId,
       );
+      if (canUndo && created?.id) {
+        toastWithUndo(
+          label,
+          () =>
+            cancelMutation.mutate({
+              id: created.id,
+              idempotencyKey: createIdempotencyKey('settle-cancel'),
+            }),
+          { durationMs: 5000 },
+        );
+      } else {
+        showToast(label, 'success');
+      }
     },
-    onError: (err: unknown, _vars, context) => {
+    onError: (err: unknown, vars, context) => {
       if (context?.previousList) {
         for (const [key, data] of context.previousList) {
           queryClient.setQueryData(key, data);
@@ -542,26 +613,22 @@ export default function SettlementsPage() {
       const msg =
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
         'Could not record settlement — reverted.';
-      showToast(msg, 'error');
+      const targetKey = vars.rowKey || 'record-banner';
+      triggerRowError(targetKey, msg, () => recordSettlementMutation.mutate(vars));
+      toast.error(msg, {
+        duration: 6000,
+        action: {
+          label: 'Retry',
+          onClick: () => recordSettlementMutation.mutate(vars),
+        },
+      });
     },
-    onSettled: () => {
-      setBusyDebtKey(null);
-    },
+    onSettled: () => {},
   });
 
+  // Always confirm receipt in the pre-filled sheet (A6: prevents accidental 1-tap money confirmations)
   const handleQuickMarkReceived = (debt: SimplifiedDebt) => {
-    const key = `${debt.from.id}-${debt.to.id}`;
-    setBusyDebtKey(key);
-    recordSettlementMutation.mutate({
-      payerId: debt.from.id,
-      payeeId: debt.to.id,
-      amount: round2(Number(debt.amount)),
-      groupId: debt.groupId,
-      notes: debt.groupName ? `Received (${debt.groupName})` : 'Marked received in Owino',
-      direction: 'received',
-      counterpartyName: debt.from.name,
-      tempId: `temp-settle-${Date.now()}`,
-    });
+    openRecordSheet(debt, 'received');
   };
 
   const openRecordSheet = (presetDebt?: SimplifiedDebt, dir?: 'received' | 'paid') => {
@@ -613,7 +680,8 @@ export default function SettlementsPage() {
       notes: recordNotes.trim() || undefined,
       direction: recordDirection,
       counterpartyName: recordPartyName || 'Member',
-      tempId: `temp-settle-${Date.now()}`,
+      tempId: nextTempSettlementId('temp-settle'),
+      idempotencyKey: createIdempotencyKey('settle'),
     });
   };
 
@@ -622,16 +690,25 @@ export default function SettlementsPage() {
     [simplifiedQuery.data],
   );
 
-  const { userSimplifiedDebts, outgoingDebts, incomingDebts } = useMemo(() => {
+  const { userSimplifiedDebts, outgoingDebts, incomingDebts, youOwe, owedToYou } = useMemo(() => {
     const outgoing: SimplifiedDebt[] = [];
     const incoming: SimplifiedDebt[] = [];
     const mine: SimplifiedDebt[] = [];
+    let totalOutgoing = 0;
+    let totalIncoming = 0;
 
     for (const debt of allSimplifiedDebts) {
       const paying = isCurrentUserParty(debt.from, profileId, supabaseId, myDisplayName);
       const receiving = isCurrentUserParty(debt.to, profileId, supabaseId, myDisplayName);
-      if (paying) outgoing.push(debt);
-      if (receiving) incoming.push(debt);
+      const amt = Number(debt.amount || 0);
+      if (paying) {
+        outgoing.push(debt);
+        totalOutgoing += amt;
+      }
+      if (receiving) {
+        incoming.push(debt);
+        totalIncoming += amt;
+      }
       if (paying || receiving) mine.push(debt);
     }
 
@@ -639,19 +716,12 @@ export default function SettlementsPage() {
       userSimplifiedDebts: mine,
       outgoingDebts: outgoing,
       incomingDebts: incoming,
+      youOwe: round2(totalOutgoing),
+      owedToYou: round2(totalIncoming),
     };
   }, [allSimplifiedDebts, profileId, supabaseId, myDisplayName]);
 
   const activeDebts = debtFilter === 'me' ? userSimplifiedDebts : allSimplifiedDebts;
-
-  const youOwe = useMemo(
-    () => round2(outgoingDebts.reduce((sum, d) => sum + Number(d.amount || 0), 0)),
-    [outgoingDebts],
-  );
-  const owedToYou = useMemo(
-    () => round2(incomingDebts.reduce((sum, d) => sum + Number(d.amount || 0), 0)),
-    [incomingDebts],
-  );
   const simplifiedNet =
     simplifiedQuery.data?.currentUserBalance !== undefined
       ? round2(simplifiedQuery.data.currentUserBalance)
@@ -874,9 +944,8 @@ export default function SettlementsPage() {
                         <div className="min-w-0">
                           <CardTitle>Recommended Transfers</CardTitle>
                           <CardDescription className="truncate">
-                            {savingsCount > 0
-                              ? `${savingsCount} redundant group transfers eliminated`
-                              : 'Minimum-transfer payout plan'}
+                            Across all groups, simplified
+                            {savingsCount > 0 ? ` · ${savingsCount} fewer transfers` : ''}
                           </CardDescription>
                         </div>
                       </div>
@@ -953,7 +1022,32 @@ export default function SettlementsPage() {
                       </div>
                     ) : (
                       <div className="divide-y divide-white/[0.07]">
-                        {activeDebts.map((debt, idx) => {
+                        {rowError?.key === 'record-banner' ? (
+                          <motion.div
+                            key={`record-err-${shakeNonce}`}
+                            initial={{ opacity: 0, x: 0 }}
+                            animate={
+                              shouldReduceMotion
+                                ? { opacity: 1 }
+                                : { opacity: 1, x: [0, -4, 4, -4, 4, 0] }
+                            }
+                            transition={{ duration: 0.24 }}
+                            role="alert"
+                            className="px-4 py-2.5 bg-[#FF7A6B]/10 border-b border-[#FF7A6B]/30 flex items-center justify-between gap-2 text-xs text-[#FF7A6B]"
+                          >
+                            <span>{rowError.message}</span>
+                            <button
+                              type="button"
+                              onClick={rowError.retry}
+                              className="font-semibold underline underline-offset-2 shrink-0 cursor-pointer"
+                            >
+                              Retry
+                            </button>
+                          </motion.div>
+                        ) : null}
+                        {activeDebts
+                          .filter((d) => showDust || Number(d.amount) >= 1)
+                          .map((debt, idx) => {
                           const isUserPaying = isCurrentUserParty(
                             debt.from,
                             profileId,
@@ -966,6 +1060,10 @@ export default function SettlementsPage() {
                             supabaseId,
                             myDisplayName,
                           );
+                          const isDust = Number(debt.amount) < 1;
+                          const debtRowKey = `${debt.from.id}-${debt.to.id}-${debt.groupId || 'all'}`;
+                          const debtError = rowError?.key === debtRowKey ? rowError : null;
+                          const isShaking = shakeKey === debtRowKey && Boolean(debtError);
 
                           const fromLabel = isUserPaying
                             ? 'You'
@@ -976,8 +1074,16 @@ export default function SettlementsPage() {
                           const leadParty = isUserPaying ? debt.to : debt.from;
 
                           return (
+                            <motion.div
+                              key={`${debtRowKey}-${idx}-${isShaking ? shakeNonce : 0}`}
+                              animate={
+                                isShaking && !shouldReduceMotion
+                                  ? { x: [0, -4, 4, -4, 4, 0] }
+                                  : { x: 0 }
+                              }
+                              transition={{ duration: 0.24 }}
+                            >
                             <ListRow
-                              key={`${debt.from.id}-${debt.to.id}-${idx}`}
                               accent={
                                 isUserPaying
                                   ? 'rose'
@@ -1035,7 +1141,17 @@ export default function SettlementsPage() {
                                   : 'default'
                               }
                               trailing={
-                                isUserPaying ? (
+                                isDust && (isUserPaying || isUserReceiving) ? (
+                                  <Button
+                                    variant="secondary"
+                                    size="xs"
+                                    onClick={() => setWriteOffDebt(debt)}
+                                    aria-label={`Write off ${formatINR(debt.amount)} tiny balance`}
+                                    className="h-8 px-2.5 rounded-lg shrink-0"
+                                  >
+                                    Write off
+                                  </Button>
+                                ) : isUserPaying ? (
                                   <Button
                                     variant="primary"
                                     size="xs"
@@ -1063,7 +1179,6 @@ export default function SettlementsPage() {
                                     <Button
                                       variant="primary"
                                       size="xs"
-                                      disabled={busyDebtKey === `${debt.from.id}-${debt.to.id}`}
                                       onClick={() => handleQuickMarkReceived(debt)}
                                       aria-label={`Mark ${formatINR(debt.amount)} received from ${fromLabel}`}
                                       title={`Mark ${formatINR(debt.amount)} received from ${fromLabel}`}
@@ -1076,8 +1191,37 @@ export default function SettlementsPage() {
                                 ) : undefined
                               }
                             />
+                            {debtError ? (
+                              <div
+                                role="alert"
+                                className="px-4 pb-2.5 -mt-1 flex items-center justify-between gap-2 text-xs text-[#FF7A6B]"
+                              >
+                                <span>{debtError.message}</span>
+                                <button
+                                  type="button"
+                                  onClick={debtError.retry}
+                                  className="font-semibold underline underline-offset-2 shrink-0 cursor-pointer"
+                                >
+                                  Retry
+                                </button>
+                              </div>
+                            ) : null}
+                            </motion.div>
                           );
                         })}
+                        {activeDebts.some((d) => Number(d.amount) < 1) ? (
+                          <button
+                            type="button"
+                            onClick={() => setShowDust((prev) => !prev)}
+                            className="w-full px-4 py-2.5 text-left text-xs font-medium text-[#8A978F] hover:text-[#F2F7F4] hover:bg-white/[0.03] transition-colors flex items-center justify-between cursor-pointer"
+                          >
+                            <span>
+                              Tiny balances (&lt; ₹1):{' '}
+                              {activeDebts.filter((d) => Number(d.amount) < 1).length}
+                            </span>
+                            <span>{showDust ? 'Hide' : 'Show'}</span>
+                          </button>
+                        ) : null}
                       </div>
                     )}
                   </CardContent>
@@ -1191,9 +1335,20 @@ export default function SettlementsPage() {
                               s.notes,
                             ].filter(Boolean);
 
+                            const historyError = rowError?.key === s.id ? rowError : null;
+                            const historyShaking = shakeKey === s.id && Boolean(historyError);
+
                             return (
+                              <motion.div
+                                key={`${s.id}-${historyShaking ? shakeNonce : 0}`}
+                                animate={
+                                  historyShaking && !shouldReduceMotion
+                                    ? { x: [0, -4, 4, -4, 4, 0] }
+                                    : { x: 0 }
+                                }
+                                transition={{ duration: 0.24 }}
+                              >
                               <ListRow
-                                key={s.id}
                                 accent={
                                   isConfirmed
                                     ? 'emerald'
@@ -1302,16 +1457,21 @@ export default function SettlementsPage() {
                                             size="xs"
                                             loading={
                                               confirmMutation.isPending &&
-                                              confirmMutation.variables === s.id
+                                              confirmMutation.variables?.id === s.id
                                             }
-                                            onClick={() => confirmMutation.mutate(s.id)}
+                                            onClick={() =>
+                                              confirmMutation.mutate({
+                                                id: s.id,
+                                                idempotencyKey: createIdempotencyKey('settle-confirm'),
+                                              })
+                                            }
                                             aria-label={`Confirm ${formatINR(numericAmount)} from ${payerLabel}`}
                                             title="Confirm settlement"
                                             className="h-8 w-8 px-0 sm:h-8 sm:w-auto sm:px-2.5 rounded-lg shrink-0"
                                           >
                                             {!(
                                               confirmMutation.isPending &&
-                                              confirmMutation.variables === s.id
+                                              confirmMutation.variables?.id === s.id
                                             ) ? (
                                               <Check className="h-3.5 w-3.5 shrink-0" />
                                             ) : null}
@@ -1340,6 +1500,22 @@ export default function SettlementsPage() {
                                   ) : undefined
                                 }
                               />
+                              {historyError ? (
+                                <div
+                                  role="alert"
+                                  className="px-4 pb-2.5 -mt-1 flex items-center justify-between gap-2 text-xs text-[#FF7A6B]"
+                                >
+                                  <span>{historyError.message}</span>
+                                  <button
+                                    type="button"
+                                    onClick={historyError.retry}
+                                    className="font-semibold underline underline-offset-2 shrink-0 cursor-pointer"
+                                  >
+                                    Retry
+                                  </button>
+                                </div>
+                              ) : null}
+                              </motion.div>
                             );
                           })}
                         </div>
@@ -1503,7 +1679,7 @@ export default function SettlementsPage() {
                         </span>
                         <p>
                           <strong className="text-[#F5F5F7] font-medium">
-                            Greedy DAG matching:
+                            Fewer transfers:
                           </strong>{' '}
                           Largest debtors settle directly with largest creditors, cutting circular transfers.
                         </p>
@@ -1514,9 +1690,9 @@ export default function SettlementsPage() {
                         </span>
                         <p>
                           <strong className="text-[#F5F5F7] font-medium">
-                            Zero-sum invariant:
+                            Balanced totals:
                           </strong>{' '}
-                          Total credits always equal total debits across your simplified graph.
+                          Total owed always equals total due across your simplified balances.
                         </p>
                       </div>
                     </div>
@@ -1531,6 +1707,86 @@ export default function SettlementsPage() {
             </div>
           </>
         )}
+
+        {/* Tiny balance (< ₹1) write-off confirmation sheet */}
+        <Sheet
+          open={Boolean(writeOffDebt)}
+          onClose={() => setWriteOffDebt(null)}
+          title="Write off tiny balance?"
+          subtitle="Clears this sub-₹1 rounding remainder with a 5-second undo."
+          maxWidth={420}
+        >
+          {writeOffDebt ? (() => {
+            const isRecv = isCurrentUserParty(
+              writeOffDebt.to,
+              profileId,
+              supabaseId,
+              myDisplayName,
+            );
+            const counterparty = isRecv ? writeOffDebt.from : writeOffDebt.to;
+            const debtRowKey = `${writeOffDebt.from.id}-${writeOffDebt.to.id}-${writeOffDebt.groupId || 'all'}`;
+            return (
+              <div className="space-y-4">
+                <div className="p-3.5 rounded-xl bg-[#141418] border border-white/[0.09] space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between text-[#A1A1AA]">
+                    <span>{isRecv ? 'From' : 'To'}</span>
+                    <span className="font-medium text-[#F5F5F7]">
+                      {shortName(counterparty.name) || 'Member'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-[#A1A1AA]">
+                    <span>Amount</span>
+                    <span className="font-semibold text-[#F5F5F7] tabular-nums">
+                      {formatINR(Number(writeOffDebt.amount) || 0)}
+                    </span>
+                  </div>
+                  {writeOffDebt.groupName ? (
+                    <div className="flex items-center justify-between text-[#A1A1AA]">
+                      <span>Group</span>
+                      <span className="font-medium text-[#F5F5F7] truncate max-w-[60%]">
+                        {writeOffDebt.groupName}
+                      </span>
+                    </div>
+                  ) : null}
+                </div>
+                <p className="text-xs text-[#A1A1AA] leading-relaxed">
+                  Records a settlement note <span className="text-[#F5F5F7]">&ldquo;Tiny balance write-off (&lt; ₹1)&rdquo;</span> so your balance clears cleanly.
+                </p>
+                <div className="flex items-center justify-end gap-2 pt-1">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="md"
+                    onClick={() => setWriteOffDebt(null)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="md"
+                    onClick={() => {
+                      recordSettlementMutation.mutate({
+                        payerId: writeOffDebt.from.id,
+                        payeeId: writeOffDebt.to.id,
+                        amount: round2(Number(writeOffDebt.amount)),
+                        groupId: writeOffDebt.groupId,
+                        notes: 'Tiny balance write-off (< ₹1)',
+                        direction: isRecv ? 'received' : 'paid',
+                        counterpartyName: counterparty.name || 'Member',
+                        tempId: nextTempSettlementId('temp-writeoff'),
+                        idempotencyKey: createIdempotencyKey('settle-writeoff'),
+                        rowKey: debtRowKey,
+                      });
+                    }}
+                  >
+                    Write off balance
+                  </Button>
+                </div>
+              </div>
+            );
+          })() : null}
+        </Sheet>
 
         {/* Destructive Reject / Cancel Safeguard Sheet */}
         <Sheet
@@ -1600,9 +1856,15 @@ export default function SettlementsPage() {
                   loading={isDestructivePending}
                   onClick={() => {
                     if (confirmAction.kind === 'reject') {
-                      rejectMutation.mutate(confirmAction.settlement.id);
+                      rejectMutation.mutate({
+                        id: confirmAction.settlement.id,
+                        idempotencyKey: createIdempotencyKey('settle-reject'),
+                      });
                     } else {
-                      cancelMutation.mutate(confirmAction.settlement.id);
+                      cancelMutation.mutate({
+                        id: confirmAction.settlement.id,
+                        idempotencyKey: createIdempotencyKey('settle-cancel'),
+                      });
                     }
                   }}
                 >

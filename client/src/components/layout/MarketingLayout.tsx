@@ -146,7 +146,7 @@ export default function MarketingLayout({ children }: MarketingLayoutProps) {
             <div className="col-span-2 space-y-3">
               <BrandLogo size="sm" textColor="text-[#F5F5F7]" />
               <p className="text-xs leading-relaxed max-w-sm text-[#B4B4BC]">
-                Owino (FairShare) is a cloud-native, privacy-first group expense ledger and debt minimization platform built with greedy DAG algorithms and dynamic UPI 2.0 settlements.
+                Owino (FairShare) is a privacy-first group expense ledger that combines shared balances into fewer direct transfers with direct UPI QR codes.
               </p>
               <div className="text-[11px] space-y-1 text-[#8A8A94]">
                 <p>
@@ -162,9 +162,9 @@ export default function MarketingLayout({ children }: MarketingLayoutProps) {
             </div>
 
             <div className="space-y-2.5">
-              <h4 className="font-bold text-xs uppercase tracking-wider text-[#F5F5F7]">Solutions</h4>
+              <h4 className="font-semibold text-[12px] text-[#F5F5F7]">Solutions</h4>
               <ul className="space-y-2">
-                <li><Link href="/features/debt-simplification" className="hover:text-[#F5F5F7] transition-colors">Debt Minimization (DAG)</Link></li>
+                <li><Link href="/features/debt-simplification" className="hover:text-[#F5F5F7] transition-colors">Simplified Transfers</Link></li>
                 <li><Link href="/features/upi-settlements" className="hover:text-[#F5F5F7] transition-colors">Dynamic UPI QR Codes</Link></li>
                 <li><Link href="/features/splitwise-migration" className="hover:text-[#F5F5F7] transition-colors">1-Click Splitwise Importer</Link></li>
                 <li><Link href="/expenses/split-bill" className="hover:text-[#F5F5F7] transition-colors">Itemized Bill Splitter</Link></li>
@@ -173,7 +173,7 @@ export default function MarketingLayout({ children }: MarketingLayoutProps) {
             </div>
 
             <div className="space-y-2.5">
-              <h4 className="font-bold text-xs uppercase tracking-wider text-[#F5F5F7]">Resources</h4>
+              <h4 className="font-semibold text-[12px] text-[#F5F5F7]">Resources</h4>
               <ul className="space-y-2">
                 <li><Link href="/research" className="hover:text-[#F5F5F7] transition-colors">Algorithmic Whitepaper</Link></li>
                 <li><Link href="/case-studies" className="hover:text-[#F5F5F7] transition-colors">Reference Scenarios</Link></li>
@@ -185,7 +185,7 @@ export default function MarketingLayout({ children }: MarketingLayoutProps) {
             </div>
 
             <div className="space-y-2.5">
-              <h4 className="font-bold text-xs uppercase tracking-wider text-[#F5F5F7]">Compare &amp; Legal</h4>
+              <h4 className="font-semibold text-[12px] text-[#F5F5F7]">Compare &amp; Legal</h4>
               <ul className="space-y-2">
                 <li><Link href="/compare/splitwise" className="hover:text-[#F5F5F7] transition-colors font-semibold text-[#34D399]">Owino vs Splitwise</Link></li>
                 <li><Link href="/privacy" className="hover:text-[#F5F5F7] transition-colors">Privacy Policy (DPDP)</Link></li>
@@ -215,7 +215,7 @@ export default function MarketingLayout({ children }: MarketingLayoutProps) {
               </span>
               <span className="inline-flex items-center gap-1.5 text-[#B4B4BC]">
                 <CheckCircle2 className="h-3.5 w-3.5 text-[#10B981]" />
-                <span>DPDP Act 2023 Compliant</span>
+                <span>Built for DPDP Act 2023</span>
               </span>
             </div>
           </div>

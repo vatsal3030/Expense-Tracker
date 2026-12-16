@@ -207,7 +207,7 @@ export default function JoinGroupPage() {
                   {groupInfo.name.charAt(0).toUpperCase() || 'G'}
                 </div>
 
-                <span className="mt-4 text-[11px] font-semibold uppercase tracking-[0.09em] text-[#34D399]">
+                <span className="mt-4 text-[12px] font-medium text-[#34D399]">
                   Owino Group Invite
                 </span>
 
@@ -302,7 +302,7 @@ export default function JoinGroupPage() {
               {/* Snapshot Metrics */}
               <div className="grid grid-cols-3 gap-2">
                 <div className="rounded-xl bg-[#0D0D10] border border-white/[0.08] p-2.5">
-                  <div className="text-[10px] uppercase tracking-wider text-[#71717A] flex items-center justify-center gap-1">
+                  <div className="text-[12px] font-medium text-[#8A8A94] flex items-center justify-center gap-1">
                     <Users className="h-3 w-3" />
                     <span>Members</span>
                   </div>
@@ -311,7 +311,7 @@ export default function JoinGroupPage() {
                   </div>
                 </div>
                 <div className="rounded-xl bg-[#0D0D10] border border-white/[0.08] p-2.5">
-                  <div className="text-[10px] uppercase tracking-wider text-[#71717A] flex items-center justify-center gap-1">
+                  <div className="text-[12px] font-medium text-[#8A8A94] flex items-center justify-center gap-1">
                     <Receipt className="h-3 w-3" />
                     <span>Bills</span>
                   </div>
@@ -320,7 +320,7 @@ export default function JoinGroupPage() {
                   </div>
                 </div>
                 <div className="rounded-xl bg-[#0D0D10] border border-white/[0.08] p-2.5">
-                  <div className="text-[10px] uppercase tracking-wider text-[#71717A]">
+                  <div className="text-[12px] font-medium text-[#8A8A94]">
                     Currency
                   </div>
                   <div className="mt-1 text-base font-bold text-[#F5F5F7]">

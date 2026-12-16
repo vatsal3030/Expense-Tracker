@@ -3,6 +3,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import {
   Bell,
   Copy,
@@ -33,6 +34,7 @@ import {
 } from '@/components/spending/spendingUtils';
 import { financeApi, importApi } from '@/lib/api';
 import { useDataRefresh } from '@/lib/events';
+import { createIdempotencyKey, idempotencyConfig } from '@/lib/optimistic';
 import { routes } from '@/lib/routes';
 import { cn, formatINR } from '@/lib/utils';
 import { useAuth } from '@/providers/AuthProvider';
@@ -99,24 +101,30 @@ export default function LeakFinderPage() {
   );
 
   const togglePushMutation = useMutation({
-    mutationFn: async (nextPushEnabled: boolean) => {
+    mutationFn: async (vars: {
+      nextPushEnabled: boolean;
+      idempotencyKey: string;
+    }) => {
       const current = profileQuery.data?.profile;
       const incomeNum = Number(current?.monthlyIncome) || 0;
       if (!current || incomeNum <= 0) {
         throw new Error('Set up your Safe-to-Spend profile first to update alert preferences.');
       }
-      return financeApi.updateProfile({
-        monthlyIncome: incomeNum,
-        savingsGoalRate: current.savingsGoalRate ?? 20,
-        budgetCycleDay: current.budgetCycleDay ?? 1,
-        budgetTone: current.budgetTone ?? 'STRAIGHT',
-        morningBriefTime: current.morningBriefTime ?? '08:30',
-        nightlyVerdictTime: current.nightlyVerdictTime ?? '21:30',
-        pushEnabled: nextPushEnabled,
-        emailEnabled: current.emailEnabled ?? false,
-      });
+      return financeApi.updateProfile(
+        {
+          monthlyIncome: incomeNum,
+          savingsGoalRate: current.savingsGoalRate ?? 20,
+          budgetCycleDay: current.budgetCycleDay ?? 1,
+          budgetTone: current.budgetTone ?? 'STRAIGHT',
+          morningBriefTime: current.morningBriefTime ?? '08:30',
+          nightlyVerdictTime: current.nightlyVerdictTime ?? '21:30',
+          pushEnabled: vars.nextPushEnabled,
+          emailEnabled: current.emailEnabled ?? false,
+        },
+        idempotencyConfig(vars.idempotencyKey),
+      );
     },
-    onMutate: async (nextPushEnabled: boolean) => {
+    onMutate: async ({ nextPushEnabled }) => {
       await queryClient.cancelQueries({ queryKey: ['pulse', 'profile'] });
       const prev = queryClient.getQueryData<any>(['pulse', 'profile']);
       if (prev?.profile) {
@@ -127,20 +135,27 @@ export default function LeakFinderPage() {
       }
       return { prev };
     },
-    onSuccess: (_, nextPushEnabled) => {
+    onSuccess: (_, { nextPushEnabled }) => {
       queryClient.invalidateQueries({ queryKey: ['pulse', 'profile'] });
       showToast({
         message: nextPushEnabled ? 'Push alerts enabled' : 'Push alerts paused',
         severity: 'success',
       });
     },
-    onError: (err: unknown, _next, context) => {
+    onError: (err: unknown, vars, context) => {
       if (context?.prev) {
         queryClient.setQueryData(['pulse', 'profile'], context.prev);
       }
       const msg =
         err instanceof Error ? err.message : 'Unable to update alert preference.';
-      showToast({ message: msg, severity: 'error' });
+      haptic('error');
+      toast.error(msg, {
+        duration: 6000,
+        action: {
+          label: 'Retry',
+          onClick: () => togglePushMutation.mutate(vars),
+        },
+      });
     },
   });
 
@@ -540,7 +555,12 @@ export default function LeakFinderPage() {
                         aria-checked={pushEnabled}
                         aria-label="Toggle push notifications"
                         disabled={togglePushMutation.isPending}
-                        onClick={() => togglePushMutation.mutate(!pushEnabled)}
+                        onClick={() =>
+                          togglePushMutation.mutate({
+                            nextPushEnabled: !pushEnabled,
+                            idempotencyKey: createIdempotencyKey('leaks-push-toggle'),
+                          })
+                        }
                         className={cn(
                           'w-11 h-6 rounded-full transition-colors relative shrink-0 cursor-pointer disabled:opacity-50',
                           pushEnabled ? 'bg-[#10B981]' : 'bg-white/[0.12]',

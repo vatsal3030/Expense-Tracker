@@ -140,7 +140,7 @@ export default function CompareSplitwisePage() {
         <div className="overflow-x-auto rounded-xl border border-white/[0.09] bg-[#0D0D10] shadow-[0_24px_60px_-14px_rgba(0,0,0,0.85)]">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-white/[0.09] bg-[#141418] text-[#A1A1AA] font-bold uppercase tracking-wider">
+              <tr className="border-b border-white/[0.09] bg-[#141418] text-[#A1A1AA] font-semibold">
                 <th className="p-4 sm:p-5 w-1/3">Feature</th>
                 <th className="p-4 sm:p-5 text-[#34D399] font-extrabold bg-[#10B981]/[0.07] border-x border-white/[0.08] w-1/4">
                   Owino

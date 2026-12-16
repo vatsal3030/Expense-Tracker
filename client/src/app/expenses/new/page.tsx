@@ -102,7 +102,7 @@ function NewExpenseContent() {
   const [amount, setAmount] = useState(queryAmount);
   const [category, setCategory] = useState(queryCategory || 'FOOD');
   const [groupId, setGroupId] = useState(preselectedGroupId);
-  const [paidById, setPaidById] = useState('');
+  const [paidById, setPaidById] = useState(() => (!editId && !cloneId ? currentUserId : ''));
   const [splitType, setSplitType] = useState<SplitType>('EQUAL');
   const [notes, setNotes] = useState('');
   const [date, setDate] = useState(() => new Date().toISOString().split('T')[0]);
@@ -123,6 +123,7 @@ function NewExpenseContent() {
   const [scanSheetOpen, setScanSheetOpen] = useState(false);
   const [participantPickerOpen, setParticipantPickerOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   const hasInitializedRef = useRef(false);
@@ -136,6 +137,13 @@ function NewExpenseContent() {
         : getDraftStorageKey(userKey),
     [isEditMode, editId, userKey],
   );
+
+  // Default payer to current user on new expense creation once auth resolves
+  useEffect(() => {
+    if (!isEditMode && !isCloneMode && currentUserId && !paidById) {
+      setPaidById(currentUserId);
+    }
+  }, [isEditMode, isCloneMode, currentUserId, paidById]);
 
   // Preserve typed fields if profile resolves after initial interaction; only reset on target switch
   useEffect(() => {
@@ -607,6 +615,7 @@ function NewExpenseContent() {
     setPercentages({});
     setShares({});
     setAdjustments({});
+    setHasAttemptedSubmit(false);
     setErrorMsg('');
     idempotencyKeyRef.current = createIdempotencyKey();
   };
@@ -796,6 +805,7 @@ function NewExpenseContent() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setHasAttemptedSubmit(true);
     if (submitting) return;
     if (!description.trim()) {
       setErrorMsg('Please enter an expense description.');
@@ -1163,6 +1173,7 @@ function NewExpenseContent() {
                   activeMembers={activeMembers}
                   selectedMemberIds={selectedMemberIds}
                   currentUserId={currentUserId}
+                  hasAttemptedSubmit={hasAttemptedSubmit}
                   onOpenParticipantPicker={() => setParticipantPickerOpen(true)}
                 />
 
@@ -1225,7 +1236,22 @@ function NewExpenseContent() {
                   canSubmit={
                     Boolean(description.trim()) &&
                     numericTotal > 0 &&
+                    activeMembers.length > 0 &&
+                    Boolean(paidById || currentUserId) &&
                     splitMetrics.isValid
+                  }
+                  disabledReason={
+                    activeMembers.length === 0
+                      ? 'Select at least 1 participant'
+                      : numericTotal <= 0
+                        ? 'Enter an amount'
+                        : !description.trim()
+                          ? 'Add a description'
+                          : !(paidById || currentUserId)
+                            ? 'Choose who paid'
+                            : !splitMetrics.isValid
+                              ? splitMetrics.message
+                              : undefined
                   }
                   isEditMode={isEditMode}
                   onClearForm={handleClearForm}

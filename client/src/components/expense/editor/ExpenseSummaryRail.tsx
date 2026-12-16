@@ -39,6 +39,7 @@ export interface ExpenseSummaryRailProps {
   adjustments: Record<string, string>;
   submitting: boolean;
   canSubmit: boolean;
+  disabledReason?: string;
   isEditMode: boolean;
   onClearForm: () => void;
   onCancel: () => void;
@@ -68,6 +69,7 @@ export function ExpenseSummaryRail({
   adjustments,
   submitting,
   canSubmit,
+  disabledReason,
   isEditMode,
   onClearForm,
   onCancel,
@@ -110,8 +112,8 @@ export function ExpenseSummaryRail({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-[#10B981] shadow-[0_0_8px_#10B981]" />
-              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A1A1AA]">
-                Live Split Summary
+              <span className="text-xs font-semibold text-[#B6C2BB]">
+                Live split summary
               </span>
             </div>
             <Badge variant="secondary">{SPLIT_BADGE_LABELS[splitType]}</Badge>
@@ -137,8 +139,8 @@ export function ExpenseSummaryRail({
 
           {/* Personal Net Impact */}
           <div className={cn('rounded-xl border p-3.5 space-y-0.5', netBoxClass)}>
-            <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#A1A1AA]">
-              Your Net Impact
+            <span className="text-xs font-medium text-[#B6C2BB]">
+              Your net impact
             </span>
             <p className={cn('text-xl font-bold tabular-nums', netToneClass)}>
               {netLabel}
@@ -152,27 +154,48 @@ export function ExpenseSummaryRail({
             </p>
           </div>
 
-          {/* Math Status */}
+          {/* Math & Readiness Status — never show green Ready on an empty/invalid form */}
           <div className="flex items-center gap-2 text-xs">
-            {splitMetrics.isValid ? (
+            {activeMembers.length === 0 ? (
               <>
-                <Check className="h-4 w-4 text-[#34D399] shrink-0" />
-                <span className="font-medium text-[#34D399]">
-                  {numericTotal > 0 ? 'Math balanced (100% match)' : 'Ready to split'}
+                <AlertCircle className="h-4 w-4 text-[#8A978F] shrink-0" />
+                <span className="font-medium text-[#8A978F]">
+                  Select at least 1 participant
+                </span>
+              </>
+            ) : numericTotal <= 0 ? (
+              <>
+                <AlertCircle className="h-4 w-4 text-[#8A978F] shrink-0" />
+                <span className="font-medium text-[#8A978F]">
+                  Enter an amount to calculate splits
+                </span>
+              </>
+            ) : !payerDisplayName || payerDisplayName === 'Selected Payer' ? (
+              <>
+                <AlertCircle className="h-4 w-4 text-[#FFC247] shrink-0" />
+                <span className="font-medium text-[#FFC247]">
+                  Choose who paid
+                </span>
+              </>
+            ) : splitMetrics.isValid ? (
+              <>
+                <Check className="h-4 w-4 text-[var(--credit)] shrink-0" />
+                <span className="font-medium text-[var(--credit)]">
+                  Totals match (100%)
                 </span>
               </>
             ) : (
               <>
-                <AlertCircle className="h-4 w-4 text-[#FB7185] shrink-0" />
-                <span className="font-medium text-[#FB7185]">{splitMetrics.message}</span>
+                <AlertCircle className="h-4 w-4 text-[var(--debt)] shrink-0" />
+                <span className="font-medium text-[var(--debt)]">{splitMetrics.message}</span>
               </>
             )}
           </div>
 
           {/* Participant Allocations List */}
           <div className="border-t border-white/[0.08] pt-3.5 space-y-2.5">
-            <span className="block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
-              Participant Shares ({activeMembers.length})
+            <span className="block text-xs font-semibold text-[#8A978F]">
+              Participant shares ({activeMembers.length})
             </span>
 
             <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
@@ -247,7 +270,12 @@ export function ExpenseSummaryRail({
               size="lg"
               loading={submitting}
               disabled={!canSubmit || submitting}
-              className="w-full rounded-full"
+              className={cn(
+                'w-full rounded-full font-semibold transition-all',
+                canSubmit && !submitting
+                  ? 'bg-[#2FD39A] text-[#04130D] hover:bg-[#4BE0AC] opacity-100 shadow-[0_0_20px_-6px_rgba(47,211,154,0.6)]'
+                  : 'opacity-50 cursor-not-allowed',
+              )}
             >
               {!submitting ? <Check className="h-4 w-4" /> : null}
               <span>
@@ -258,6 +286,9 @@ export function ExpenseSummaryRail({
                     : 'Save Expense'}
               </span>
             </Button>
+            {!canSubmit && disabledReason ? (
+              <p className="text-center text-xs text-[#8A978F]">{disabledReason}</p>
+            ) : null}
 
             <div className="flex items-center justify-between pt-1">
               <button
@@ -374,7 +405,12 @@ export function ExpenseSummaryRail({
             size="lg"
             loading={submitting}
             disabled={!canSubmit || submitting}
-            className="w-full rounded-full"
+            className={cn(
+              'w-full rounded-full font-semibold transition-all',
+              canSubmit && !submitting
+                ? 'bg-[#2FD39A] text-[#04130D] hover:bg-[#4BE0AC] opacity-100 shadow-[0_0_20px_-6px_rgba(47,211,154,0.6)]'
+                : 'opacity-50 cursor-not-allowed',
+            )}
           >
             {!submitting ? <Check className="h-4 w-4" /> : null}
             <span>
@@ -385,6 +421,9 @@ export function ExpenseSummaryRail({
                   : 'Save Expense'}
             </span>
           </Button>
+          {!canSubmit && disabledReason ? (
+            <p className="text-center text-xs text-[#8A978F]">{disabledReason}</p>
+          ) : null}
 
           <div className="grid grid-cols-2 gap-2">
             <Button

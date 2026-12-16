@@ -107,29 +107,30 @@ export function ExpenseSplitMethodCard({
             <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#10B981]/14 border border-[#10B981]/30 text-[11px] font-bold text-[#34D399]">
               3
             </span>
-            <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A1A1AA]">
-              Split Method &amp; Allocation
+            <h2 className="text-xs font-semibold text-[#B6C2BB]">
+              Split method &amp; allocation
             </h2>
           </div>
 
           {onOpenItemizedModal ? (
             <Button
               type="button"
-              variant="emerald-outline"
+              variant="ghost"
               size="xs"
               onClick={onOpenItemizedModal}
+              className="text-[#B6C2BB] hover:text-[#F2F7F4] border border-white/[0.10] hover:bg-white/[0.06]"
             >
               <UtensilsCrossed className="h-3.5 w-3.5" />
-              <span>Itemized Dish Split</span>
+              <span>Split by dish</span>
             </Button>
           ) : null}
         </div>
 
         {/* Fast Split Presets */}
         <div className="rounded-xl bg-[#0A0A0D] border border-dashed border-white/[0.12] p-3 space-y-2">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.05em] text-[#A1A1AA]">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#B6C2BB]">
             <Zap className="h-3.5 w-3.5 text-[#34D399]" />
-            <span>Quick Presets</span>
+            <span>Quick presets</span>
           </div>
           <div className="flex flex-wrap gap-1.5">
             <button
@@ -438,9 +439,9 @@ export function ExpenseSplitMethodCard({
           </span>
           <label
             htmlFor="expense-notes"
-            className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A1A1AA]"
+            className="text-xs font-semibold text-[#B6C2BB]"
           >
-            Notes &amp; Memo (Optional)
+            Notes &amp; memo (optional)
           </label>
         </div>
         <textarea

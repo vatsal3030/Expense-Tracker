@@ -24,6 +24,7 @@ export interface ExpenseParticipantsCardProps {
   activeMembers: EditorMember[];
   selectedMemberIds: string[];
   currentUserId?: string;
+  hasAttemptedSubmit?: boolean;
   onOpenParticipantPicker: () => void;
 }
 
@@ -40,6 +41,7 @@ export function ExpenseParticipantsCard({
   activeMembers,
   selectedMemberIds,
   currentUserId,
+  hasAttemptedSubmit = false,
   onOpenParticipantPicker,
 }: ExpenseParticipantsCardProps) {
   return (
@@ -49,8 +51,8 @@ export function ExpenseParticipantsCard({
           <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#10B981]/14 border border-[#10B981]/30 text-[11px] font-bold text-[#34D399]">
             2
           </span>
-          <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A1A1AA]">
-            Participants &amp; Payer
+          <h2 className="text-xs font-semibold text-[#B6C2BB]">
+            Participants &amp; payer
           </h2>
         </div>
 
@@ -180,7 +182,11 @@ export function ExpenseParticipantsCard({
               onClick={onOpenParticipantPicker}
               className="cursor-pointer"
             >
-              <Badge variant="rose">None selected — tap to choose</Badge>
+              <Badge variant={hasAttemptedSubmit ? 'rose' : 'secondary'}>
+                {hasAttemptedSubmit
+                  ? 'Select at least 1 participant'
+                  : 'Select participants'}
+              </Badge>
             </button>
           ) : selectedMemberIds.length === allMembers.length && allMembers.length > 3 ? (
             <button

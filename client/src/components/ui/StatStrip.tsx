@@ -57,7 +57,7 @@ export function StatStrip({ items, className, columns }: StatStripProps) {
           )}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#71717A]">
+            <span className="text-[12px] font-medium text-[#B6C2BB]">
               {item.label}
             </span>
             {item.icon ? <span className="text-[#71717A]">{item.icon}</span> : null}

@@ -191,8 +191,8 @@ function LoginForm() {
       {/* Divider */}
       <div className="my-5 flex items-center gap-3">
         <div className="h-px flex-1 bg-white/[0.08]" />
-        <span className="text-[10px] font-bold uppercase tracking-wider text-[#71717A]">
-          or with email
+        <span className="text-[12px] font-medium text-[#8A8A94]">
+          Or with email
         </span>
         <div className="h-px flex-1 bg-white/[0.08]" />
       </div>

@@ -138,7 +138,7 @@ export default function NightlyVerdictModal({
           {/* Verdict Box */}
           <div className="p-4 rounded-xl bg-[#141418] border border-white/[0.08] flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-[#F5F5F7] uppercase tracking-wider">
+              <span className="text-[12px] font-semibold text-[#F5F5F7]">
                 {verdict.headline}
               </span>
               <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#10B981]/14 text-[#34D399] border border-[#10B981]/30 tabular-nums">

@@ -111,7 +111,7 @@ export default function DirectoriesPage() {
         <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-white/[0.08]">
             <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#8A8A94]">
+              <span className="text-[12px] font-medium text-[#8A8A94]">
                 Canonical Entity Profile
               </span>
               <h2 className="text-xl font-bold text-[#F5F5F7] mt-1">

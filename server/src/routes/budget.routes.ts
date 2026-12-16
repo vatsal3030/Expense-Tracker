@@ -6,27 +6,83 @@ import prisma from '../lib/prisma';
 import { Decimal } from '@prisma/client/runtime/library';
 import appCache, { bumpUserVersionAsync, getUserVersionAsync } from '../lib/cache';
 import { checkAndSetVersionETag } from '../lib/httpCache';
+import { getZonedDateParts } from '../lib/safeToSpend';
 
-async function getCategorySpendByPeriod(userId: string, periods: string[]) {
+const IST_TIMEZONE = 'Asia/Kolkata';
+const IST_OFFSET_MS = 330 * 60 * 1000; // UTC+05:30 (no DST)
+
+export interface BudgetExpenseInput {
+  category: string;
+  amount: unknown;
+  paidById: string;
+  shares: Array<{ amount: unknown; userId?: string }>;
+}
+
+/**
+ * Pure helper: aggregate a user's personal category spend from expenses using their share
+ * (falling back to paid amount only when no share rows are present for the expense).
+ */
+export function computeCategorySpendFromExpenses(
+  userId: string,
+  expenses: BudgetExpenseInput[],
+): Map<string, number> {
+  const catMap = new Map<string, number>();
+  for (const exp of expenses) {
+    const hasUserIds = exp.shares.some((s) => s.userId !== undefined);
+    const matchingShare = hasUserIds
+      ? exp.shares.find((s) => s.userId === userId)
+      : exp.shares[0];
+    const shareAmt = matchingShare
+      ? Number(matchingShare.amount || 0)
+      : !hasUserIds && exp.paidById === userId
+        ? Number(exp.amount || 0)
+        : 0;
+    if (shareAmt > 0) {
+      catMap.set(
+        exp.category,
+        Math.round(((catMap.get(exp.category) ?? 0) + shareAmt) * 100) / 100,
+      );
+    }
+  }
+  return catMap;
+}
+
+function istStartOfDay(year: number, month0: number, day: number): Date {
+  return new Date(Date.UTC(year, month0, day, 0, 0, 0, 0) - IST_OFFSET_MS);
+}
+
+function istEndOfDay(year: number, month0: number, day: number): Date {
+  return new Date(Date.UTC(year, month0, day, 23, 59, 59, 999) - IST_OFFSET_MS);
+}
+
+async function getCategorySpendByPeriod(
+  userId: string,
+  periods: string[],
+  refMonth?: { year: number; month: number },
+) {
   const uniquePeriods = Array.from(new Set(periods));
   const map = new Map<string, Map<string, number>>();
   await Promise.all(
     uniquePeriods.map(async (period) => {
-      const { start, end } = getPeriodDateRange(period);
-      const rows = await prisma.expense.groupBy({
-        by: ['category'],
+      const { start, end } = getPeriodDateRange(period, refMonth);
+      // Aggregate the user's actual share (personal spend), falling back to paid amount only when no share exists
+      const expenses = await prisma.expense.findMany({
         where: {
           isDeleted: false,
           date: { gte: start, lte: end },
           OR: [{ paidById: userId }, { shares: { some: { userId } } }],
         },
-        _sum: { amount: true },
+        select: {
+          category: true,
+          amount: true,
+          paidById: true,
+          shares: {
+            where: { userId },
+            select: { amount: true },
+          },
+        },
       });
-      const catMap = new Map<string, number>();
-      for (const row of rows) {
-        catMap.set(row.category, Number(row._sum.amount || 0));
-      }
-      map.set(period, catMap);
+      map.set(period, computeCategorySpendFromExpenses(userId, expenses));
     })
   );
   return map;
@@ -108,10 +164,23 @@ budgetRouter.post(
 budgetRouter.get('/', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user!.id;
-    if (await checkAndSetVersionETag(req, res, userId, 'budgets')) return;
+    const rawYear = Number.parseInt(String(req.query.year || ''), 10);
+    const rawMonth = Number.parseInt(String(req.query.month || ''), 10);
+    const refMonth =
+      Number.isFinite(rawYear) &&
+      Number.isFinite(rawMonth) &&
+      rawYear >= 2000 &&
+      rawYear <= 2100 &&
+      rawMonth >= 1 &&
+      rawMonth <= 12
+        ? { year: rawYear, month: rawMonth - 1 }
+        : undefined;
+    const scopeSuffix = refMonth ? `:${refMonth.year}-${refMonth.month + 1}` : '';
+
+    if (!refMonth && (await checkAndSetVersionETag(req, res, userId, 'budgets'))) return;
     const ver = await getUserVersionAsync(userId);
 
-    const cacheKey = `budgets:list:${userId}:v${ver}`;
+    const cacheKey = `budgets:list:${userId}:v${ver}${scopeSuffix}`;
     const cached = appCache.getSync(cacheKey) || (await appCache.get(cacheKey));
     if (cached) {
       res.json({ success: true, data: cached });
@@ -125,11 +194,12 @@ budgetRouter.get('/', async (req: AuthenticatedRequest, res: Response): Promise<
 
     const spendByPeriod = await getCategorySpendByPeriod(
       userId,
-      budgets.map((b) => b.period)
+      budgets.map((b) => b.period),
+      refMonth,
     );
 
     const budgetsWithSpending = budgets.map((budget) => {
-      const { start, end } = getPeriodDateRange(budget.period);
+      const { start, end } = getPeriodDateRange(budget.period, refMonth);
       const spent = spendByPeriod.get(budget.period)?.get(budget.category) ?? 0;
       const budgetAmount = Number(budget.amount);
       const percentage = budgetAmount > 0 ? Math.round((spent / budgetAmount) * 100) : 0;
@@ -337,40 +407,50 @@ function generateBurnRateAlert(
 }
 
 /**
- * Get date range for a budget period.
+ * Get date range for a budget period in Asia/Kolkata (IST, UTC+05:30).
  */
-function getPeriodDateRange(period: string): { start: Date; end: Date } {
-  const now = new Date();
-  const start = new Date(now);
-  const end = new Date(now);
+export function getPeriodDateRange(
+  period: string,
+  refMonth?: { year: number; month: number },
+  referenceDate: Date = new Date(),
+): { start: Date; end: Date } {
+  const istParts = refMonth
+    ? { year: refMonth.year, month: refMonth.month + 1, day: 15 }
+    : getZonedDateParts(referenceDate, IST_TIMEZONE);
+  const year = istParts.year;
+  const month0 = istParts.month - 1;
+  const day = istParts.day;
 
   switch (period) {
-    case 'WEEKLY':
-      start.setDate(now.getDate() - now.getDay());
-      start.setHours(0, 0, 0, 0);
-      end.setDate(start.getDate() + 6);
-      end.setHours(23, 59, 59, 999);
-      break;
+    case 'WEEKLY': {
+      const dayOfWeek = new Date(Date.UTC(year, month0, day)).getUTCDay();
+      const startDay = day - dayOfWeek;
+      return {
+        start: istStartOfDay(year, month0, startDay),
+        end: istEndOfDay(year, month0, startDay + 6),
+      };
+    }
     case 'MONTHLY':
-      start.setDate(1);
-      start.setHours(0, 0, 0, 0);
-      end.setMonth(now.getMonth() + 1, 0);
-      end.setHours(23, 59, 59, 999);
-      break;
-    case 'QUARTERLY':
-      const quarter = Math.floor(now.getMonth() / 3);
-      start.setMonth(quarter * 3, 1);
-      start.setHours(0, 0, 0, 0);
-      end.setMonth(quarter * 3 + 3, 0);
-      end.setHours(23, 59, 59, 999);
-      break;
+      return {
+        start: istStartOfDay(year, month0, 1),
+        end: istEndOfDay(year, month0 + 1, 0),
+      };
+    case 'QUARTERLY': {
+      const quarterStartMonth0 = Math.floor(month0 / 3) * 3;
+      return {
+        start: istStartOfDay(year, quarterStartMonth0, 1),
+        end: istEndOfDay(year, quarterStartMonth0 + 3, 0),
+      };
+    }
     case 'YEARLY':
-      start.setMonth(0, 1);
-      start.setHours(0, 0, 0, 0);
-      end.setMonth(11, 31);
-      end.setHours(23, 59, 59, 999);
-      break;
+      return {
+        start: istStartOfDay(year, 0, 1),
+        end: istEndOfDay(year, 11, 31),
+      };
+    default:
+      return {
+        start: istStartOfDay(year, month0, 1),
+        end: istEndOfDay(year, month0 + 1, 0),
+      };
   }
-
-  return { start, end };
 }

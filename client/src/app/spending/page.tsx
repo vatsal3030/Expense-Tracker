@@ -2,7 +2,7 @@
 
 import React, { useCallback, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { LayoutGrid, PiggyBank, Receipt, Sparkles, UploadCloud } from 'lucide-react';
+import { LayoutGrid, PiggyBank, Receipt, Sparkles, UploadCloud, Wand2, X } from 'lucide-react';
 import AppLayout from '@/components/layout/AppLayout';
 import { PageHeader, HeaderActionButton } from '@/components/ui/PageHeader';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
@@ -27,11 +27,41 @@ import {
   type SafeToSpendSummary,
   type SpendingExpense,
 } from '@/components/spending/spendingUtils';
+import { Button } from '@/components/ui/button';
+import { CATEGORY_LEXICON } from '@/components/expense/SmartQuickAddBar';
+import { showToast } from '@/components/feedback/Toast';
 import { budgetApi, dashboardApi, expenseApi, importApi } from '@/lib/api';
-import { useDataRefresh } from '@/lib/events';
+import { triggerDataRefresh, useDataRefresh } from '@/lib/events';
 import { normalizeTrueSpend } from '@/lib/normalizers';
 import { useAuth } from '@/providers/AuthProvider';
 import { dispatchWizardAction } from '@/providers/OnboardingProvider';
+
+const CATEGORY_DISPLAY: Record<string, string> = {
+  FOOD: 'Food & Dining',
+  GROCERIES: 'Groceries',
+  TRANSPORT: 'Transport',
+  TRAVEL: 'Travel',
+  RENT: 'Rent & Housing',
+  UTILITIES: 'Utilities',
+  ENTERTAINMENT: 'Entertainment',
+  SUBSCRIPTIONS: 'Subscriptions',
+  SHOPPING: 'Shopping',
+  HEALTH: 'Health',
+};
+
+function suggestCategoryForDescription(description?: string | null): string | null {
+  if (!description) return null;
+  const tokens = description
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean);
+  for (const token of tokens) {
+    const match = CATEGORY_LEXICON[token];
+    if (match) return match;
+  }
+  return null;
+}
 
 type SpendingTab = 'overview' | 'budgets' | 'expenses' | 'insights';
 
@@ -51,6 +81,8 @@ export default function SpendingPage() {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);
   });
+  const [dismissedRecatMonths, setDismissedRecatMonths] = useState<Record<string, boolean>>({});
+  const [applyingRecat, setApplyingRecat] = useState(false);
 
   const {
     startDate,
@@ -98,10 +130,13 @@ export default function SpendingPage() {
   });
 
   const budgetsQuery = useQuery({
-    queryKey: ['spending', 'budgets'],
+    queryKey: ['spending', 'budgets', monthKey],
     enabled,
     queryFn: async () => {
-      const res = await budgetApi.list();
+      const res = await budgetApi.list({
+        year: selectedDate.getFullYear(),
+        month: selectedDate.getMonth() + 1,
+      });
       return (Array.isArray(res.data?.data) ? res.data.data : []) as BudgetApiItem[];
     },
   });
@@ -151,6 +186,71 @@ export default function SpendingPage() {
   const budgets = budgetsQuery.data ?? [];
   const trueSpend = trueSpendQuery.data ?? normalizeTrueSpend(null);
 
+  const generalExpenses = useMemo(() => {
+    const rawExpenses = expensesQuery.data?.items ?? [];
+    return rawExpenses.filter(
+      (exp) => (exp.category || 'GENERAL').toUpperCase() === 'GENERAL',
+    );
+  }, [expensesQuery.data?.items]);
+
+  const categorySuggestions = useMemo(() => {
+    const matches: Array<{ id: string; category: string; description: string }> = [];
+    for (const exp of generalExpenses) {
+      const suggested = suggestCategoryForDescription(exp.description);
+      if (suggested && exp.id) {
+        matches.push({
+          id: exp.id,
+          category: suggested,
+          description: exp.description || 'Expense',
+        });
+      }
+    }
+    return matches;
+  }, [generalExpenses]);
+
+  const showRecategorizeBanner =
+    !expensesQuery.isLoading &&
+    !dismissedRecatMonths[monthKey] &&
+    generalExpenses.length >= 3;
+
+  const suggestionPreview = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const s of categorySuggestions) {
+      counts.set(s.category, (counts.get(s.category) ?? 0) + 1);
+    }
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([cat, count]) => `${count} ${CATEGORY_DISPLAY[cat] ?? cat.charAt(0) + cat.slice(1).toLowerCase()}`)
+      .join(', ');
+  }, [categorySuggestions]);
+
+  const handleApplyCategorySuggestions = async () => {
+    if (categorySuggestions.length === 0 || applyingRecat) return;
+    setApplyingRecat(true);
+    try {
+      const results = await Promise.allSettled(
+        categorySuggestions.map((item) =>
+          expenseApi.update(item.id, { category: item.category }),
+        ),
+      );
+      const updated = results.filter((r) => r.status === 'fulfilled').length;
+      if (updated > 0) {
+        triggerDataRefresh({ type: 'expense' });
+        void queryClient.invalidateQueries({ queryKey: ['spending'] });
+        void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+        showToast(
+          `Recategorized ${updated} ${updated === 1 ? 'bill' : 'bills'}.`,
+          'success',
+        );
+      } else {
+        showToast('Could not update bill categories.', 'error');
+      }
+    } finally {
+      setApplyingRecat(false);
+    }
+  };
+
   const handleRetryOverview = () => {
     void trueSpendQuery.refetch();
     void expensesQuery.refetch();
@@ -198,6 +298,56 @@ export default function SpendingPage() {
             aria-label="Spending views"
           />
         </div>
+
+        {showRecategorizeBanner ? (
+          <div className="rounded-xl bg-[#0D0D10] border border-[#FFC247]/25 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Wand2 className="h-4 w-4 text-[#FFC247] shrink-0" />
+              <div className="min-w-0 text-xs sm:text-[13px] text-[#F2F7F4]">
+                <span className="font-semibold">
+                  Recategorize {generalExpenses.length} bills
+                </span>
+                <span className="text-[#B6C2BB] ml-1.5">
+                  {categorySuggestions.length > 0
+                    ? `${categorySuggestions.length} matched (${suggestionPreview})`
+                    : 'Currently set to General'}
+                </span>
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {categorySuggestions.length > 0 ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="xs"
+                  loading={applyingRecat}
+                  onClick={() => void handleApplyCategorySuggestions()}
+                >
+                  Apply suggestions
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="xs"
+                  onClick={() => setActiveTab('expenses')}
+                >
+                  Review bills
+                </Button>
+              )}
+              <button
+                type="button"
+                aria-label="Dismiss recategorize banner"
+                onClick={() =>
+                  setDismissedRecatMonths((prev) => ({ ...prev, [monthKey]: true }))
+                }
+                className="h-7 w-7 rounded-md flex items-center justify-center text-[#8A978F] hover:text-[#F2F7F4] hover:bg-white/[0.06] transition-colors cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        ) : null}
 
         {activeTab === 'overview' ? (
           trueSpendQuery.isLoading || expensesQuery.isLoading || budgetsQuery.isLoading ? (

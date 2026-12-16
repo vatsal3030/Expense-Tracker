@@ -281,7 +281,7 @@ export function AddFriendSheet({
         {/* Search Results */}
         {results.length > 0 ? (
           <div className="space-y-2">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
+            <div className="text-[12px] font-medium text-[#A1A1AA]">
               Matching Users ({results.length})
             </div>
             <div className="rounded-xl bg-[#141418] border border-white/[0.08] divide-y divide-white/[0.07] overflow-hidden">

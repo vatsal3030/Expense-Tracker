@@ -28,8 +28,8 @@ export default function PricingPage() {
       features: [
         'Unlimited groups & members',
         'Unlimited expense creation (zero daily caps)',
-        'Greedy DAG debt simplification (cuts transfers by up to 70%)',
-        'Dynamic UPI 2.0 settlement QR codes',
+        'Simplified group transfers (fewer direct payments, balanced totals)',
+        'Direct UPI QR codes for settling balances',
         '1-Click Splitwise CSV importer',
         'Itemized bill splitter & equal/exact/percentage/share splits',
         'True Spend, Daily Pulse & category budget alerts',
@@ -67,7 +67,7 @@ export default function PricingPage() {
             '@type': 'Product',
             name: 'Owino FairShare Expense Splitter',
             description:
-              'Free group expense splitting and debt minimization platform with dynamic UPI QR settlements.',
+              'Free group expense splitting and simplified balance settlements with direct UPI QR codes.',
             brand: {
               '@type': 'Brand',
               name: 'Owino FairShare',
@@ -96,7 +96,7 @@ export default function PricingPage() {
             <span className="text-[#34D399]">Zero Paywalls on Fairness.</span>
           </h1>
           <p className="text-sm sm:text-base text-[#A1A1AA] leading-relaxed max-w-2xl mx-auto">
-            Core splitting, greedy debt minimization, UPI QR settlements, and CSV migration are free with zero ads and zero daily entry caps.
+            Core splitting, fewer-transfer settlements, direct UPI QR codes, and CSV migration are free with zero ads and zero daily entry caps.
           </p>
         </div>
 
@@ -112,7 +112,7 @@ export default function PricingPage() {
               }`}
             >
               {plan.highlighted && (
-                <div className="absolute -top-3 left-6 rounded-full bg-[#10B981] text-[#04110B] px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider">
+                <div className="absolute -top-3 left-6 rounded-full bg-[#10B981] text-[#04110B] px-3 py-0.5 text-[12px] font-semibold">
                   Recommended
                 </div>
               )}
@@ -154,7 +154,7 @@ export default function PricingPage() {
                 )}
 
                 <div className="space-y-3 pt-4 border-t border-white/[0.08]">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#A1A1AA]">
+                  <p className="text-[13px] sm:text-[12px] font-medium text-[#A1A1AA]">
                     Included Capabilities
                   </p>
                   <ul className="space-y-2.5 text-xs text-[#D4D4D8]">
@@ -176,8 +176,8 @@ export default function PricingPage() {
           {[
             {
               icon: Scale,
-              title: 'Zero-Sum Conservation',
-              desc: 'Every group strictly enforces sum(netBalances) === 0.',
+              title: 'Balanced Totals',
+              desc: 'Every group keeps credits and debits balanced to zero.',
             },
             {
               icon: ShieldCheck,

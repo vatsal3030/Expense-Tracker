@@ -22,6 +22,7 @@ import { Input } from '@/components/ui/input';
 import { showToast } from '@/components/feedback/Toast';
 import { haptic } from '@/components/feedback/haptic';
 import { exportApi, settlementApi, userApi } from '@/lib/api';
+import { createIdempotencyKey, idempotencyConfig } from '@/lib/optimistic';
 import { routes } from '@/lib/routes';
 import { formatINR } from '@/lib/utils';
 import { useAuth } from '@/providers/AuthProvider';
@@ -67,8 +68,10 @@ export default function DeleteAccountPage() {
   const hasDebt = outgoingDebts.length > 0;
 
   const deleteMutation = useMutation({
-    mutationFn: async () => {
-      const res = await userApi.deleteAccount();
+    mutationFn: async (vars: { idempotencyKey: string }) => {
+      const res = await userApi.deleteAccount(
+        idempotencyConfig(vars.idempotencyKey),
+      );
       if (!res.data?.success) {
         throw new Error(res.data?.error || 'Failed to erase account.');
       }
@@ -291,7 +294,9 @@ export default function DeleteAccountPage() {
                   }
                   onClick={() => {
                     haptic('light');
-                    deleteMutation.mutate();
+                    deleteMutation.mutate({
+                      idempotencyKey: createIdempotencyKey('acct-delete'),
+                    });
                   }}
                 >
                   <Trash2 className="h-4 w-4" />

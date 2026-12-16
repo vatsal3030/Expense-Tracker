@@ -3,6 +3,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import {
   CheckCircle2,
   FileText,
@@ -24,6 +25,7 @@ import { showToast } from '@/components/feedback/Toast';
 import { haptic } from '@/components/feedback/haptic';
 import { importApi } from '@/lib/api';
 import { triggerDataRefresh } from '@/lib/events';
+import { createIdempotencyKey, idempotencyConfig } from '@/lib/optimistic';
 import { routes } from '@/lib/routes';
 import { cn, formatINR } from '@/lib/utils';
 import { useAuth } from '@/providers/AuthProvider';
@@ -218,12 +220,19 @@ export default function StatementImportPage() {
   });
 
   const commitMutation = useMutation({
-    mutationFn: async (selectedItems: ParsedTransaction[]) => {
-      const res = await importApi.commit(selectedItems, true);
+    mutationFn: async (vars: {
+      items: ParsedTransaction[];
+      idempotencyKey: string;
+    }) => {
+      const res = await importApi.commit(
+        vars.items,
+        true,
+        idempotencyConfig(vars.idempotencyKey),
+      );
       if (!res.data?.success) {
         throw new Error(res.data?.error || 'Failed to commit transactions.');
       }
-      return (res.data?.count as number) ?? selectedItems.length;
+      return (res.data?.count as number) ?? vars.items.length;
     },
     onSuccess: async (count) => {
       setCommittedCount(count);
@@ -239,20 +248,28 @@ export default function StatementImportPage() {
       triggerDataRefresh({ type: 'all' });
       showToast(`Imported ${count} transactions to your ledger.`, 'success');
     },
-    onError: (err: unknown) => {
+    onError: (err: unknown, vars) => {
       const msg =
         (err as { response?: { data?: { error?: string } } })?.response?.data
           ?.error ||
         (err instanceof Error
           ? err.message
           : 'Failed to commit transactions.');
-      showToast(msg, 'error');
+      haptic('error');
+      toast.error(msg, {
+        duration: 6000,
+        action: {
+          label: 'Retry',
+          onClick: () => commitMutation.mutate(vars),
+        },
+      });
     },
   });
 
   const deleteRuleMutation = useMutation({
-    mutationFn: async (id: string) => importApi.deleteRule(id),
-    onMutate: async (id: string) => {
+    mutationFn: async (vars: { id: string; idempotencyKey: string }) =>
+      importApi.deleteRule(vars.id, idempotencyConfig(vars.idempotencyKey)),
+    onMutate: async ({ id }) => {
       await queryClient.cancelQueries({ queryKey: ['import', 'rules'] });
       const prev = queryClient.getQueryData<any[]>(['import', 'rules']);
       queryClient.setQueryData<any[]>(['import', 'rules'], (old = []) =>
@@ -264,11 +281,19 @@ export default function StatementImportPage() {
       void queryClient.invalidateQueries({ queryKey: ['import', 'rules'] });
       showToast('Learned merchant rule removed.', 'info');
     },
-    onError: (_err, _id, context) => {
+    onError: (_err, vars, context) => {
       if (context?.prev) {
         queryClient.setQueryData(['import', 'rules'], context.prev);
       }
-      showToast('Failed to remove merchant rule — restored.', 'error');
+      const msg = 'Failed to remove merchant rule — restored.';
+      haptic('error');
+      toast.error(msg, {
+        duration: 6000,
+        action: {
+          label: 'Retry',
+          onClick: () => deleteRuleMutation.mutate(vars),
+        },
+      });
     },
   });
 
@@ -476,7 +501,12 @@ export default function StatementImportPage() {
                         </div>
                         <button
                           type="button"
-                          onClick={() => deleteRuleMutation.mutate(rule.id)}
+                          onClick={() =>
+                            deleteRuleMutation.mutate({
+                              id: rule.id,
+                              idempotencyKey: createIdempotencyKey('import-rule-delete'),
+                            })
+                          }
                           aria-label={`Delete rule ${rule.pattern}`}
                           className="p-1.5 rounded-lg text-[#71717A] hover:text-[#FB7185] hover:bg-[#FB7185]/10 transition-colors cursor-pointer"
                         >
@@ -549,7 +579,10 @@ export default function StatementImportPage() {
                   }
                   onClick={() => {
                     haptic('medium');
-                    commitMutation.mutate(selectedItems);
+                    commitMutation.mutate({
+                      items: selectedItems,
+                      idempotencyKey: createIdempotencyKey('import-commit'),
+                    });
                   }}
                 >
                   <span>

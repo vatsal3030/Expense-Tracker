@@ -44,6 +44,7 @@ export const RawReceiptExtractionSchema = z.object({
   taxTotal: z.number().finite().nonnegative().max(10_000_000).nullable(),
   tipOrServiceCharge: z.number().finite().nonnegative().max(10_000_000).nullable(),
   discount: z.number().finite().nonnegative().max(10_000_000).nullable(),
+  roundOff: z.number().finite().min(-5).max(5).nullable().optional(),
   grandTotal: z.number().finite().positive().max(10_000_000).nullable(),
   lineItems: z.array(ReceiptLineItemSchema).max(150).default([]),
   unreadableReasons: z.array(z.string().trim().max(240)).max(20).default([]),
@@ -52,15 +53,24 @@ export const RawReceiptExtractionSchema = z.object({
 export type RawReceiptExtraction = z.infer<typeof RawReceiptExtractionSchema>;
 
 export interface VerifiedReceipt extends RawReceiptExtraction {
+  roundOff: number;
   taxPercent: number;
   tipPercent: number;
   mathVerified: boolean;
   verifiedAt: string;
 }
 
+export interface ReceiptDraft extends RawReceiptExtraction {
+  roundOff: number;
+  taxPercent: number;
+  tipPercent: number;
+  mathVerified: boolean;
+  uncertainFields: string[];
+}
+
 export type ReceiptVerificationResult =
   | { ok: true; data: VerifiedReceipt }
-  | { ok: false; reasons: string[] };
+  | { ok: false; reasons: string[]; canReview: boolean; draft?: ReceiptDraft };
 
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 
@@ -114,17 +124,23 @@ export function verifyReceiptExtraction(raw: unknown): ReceiptVerificationResult
   if (!parsed.success) {
     return {
       ok: false,
+      canReview: false,
       reasons: ['The scanner could not read structured fields from this image reliably.'],
     };
   }
 
   const data = parsed.data;
   const reasons: string[] = [];
+  const uncertainFields = new Set<string>();
 
   if (!data.isReceipt) {
     reasons.push('This image does not appear to be a receipt, bill, or tax invoice.');
-    return { ok: false, reasons };
+    return { ok: false, canReview: false, reasons };
   }
+
+  const hasValidGrandTotal =
+    data.grandTotal !== null && Number.isFinite(data.grandTotal) && data.grandTotal > 0;
+  const hasLineItems = data.lineItems.length > 0;
 
   if (data.overallConfidence !== 'HIGH') {
     reasons.push(
@@ -132,23 +148,41 @@ export function verifyReceiptExtraction(raw: unknown): ReceiptVerificationResult
         ? 'Some digits or lines are not sharp enough for guaranteed accuracy.'
         : 'The receipt image is too blurry, dark, cropped, or faded to scan safely.',
     );
+    uncertainFields.add('grandTotal');
   }
 
   if (data.unreadableReasons.length > 0) {
     for (const r of data.unreadableReasons) {
       if (r && !reasons.includes(r)) reasons.push(r);
+      if (/tax|gst|cgst|sgst|igst/i.test(r)) uncertainFields.add('taxTotal');
+      if (/tip|service\s*charge/i.test(r)) uncertainFields.add('tipOrServiceCharge');
+      if (/discount/i.test(r)) uncertainFields.add('discount');
+      if (/round/i.test(r)) uncertainFields.add('roundOff');
+      if (/subtotal/i.test(r)) uncertainFields.add('subtotal');
+      if (/total|amount/i.test(r)) uncertainFields.add('grandTotal');
+      if (/date/i.test(r)) uncertainFields.add('date');
+      if (/merchant|store|vendor|name/i.test(r)) uncertainFields.add('merchantName');
+      if (/item|line/i.test(r)) uncertainFields.add('lineItems');
     }
   }
 
-  if (data.grandTotal === null || !Number.isFinite(data.grandTotal) || data.grandTotal <= 0) {
+  if (!hasValidGrandTotal) {
     reasons.push('Could not clearly read the final payable grand total.');
+    uncertainFields.add('grandTotal');
+  }
+
+  if (!data.merchantName) {
+    uncertainFields.add('merchantName');
   }
 
   if (data.date) {
     const dt = new Date(`${data.date}T00:00:00Z`);
     if (Number.isNaN(dt.getTime())) {
       reasons.push('The printed receipt date could not be verified.');
+      uncertainFields.add('date');
     }
+  } else {
+    uncertainFields.add('date');
   }
 
   const badItems = data.lineItems.filter((it) => it.confidence !== 'HIGH');
@@ -156,50 +190,63 @@ export function verifyReceiptExtraction(raw: unknown): ReceiptVerificationResult
     reasons.push(
       `${badItems.length} line item${badItems.length === 1 ? ' is' : 's are'} unclear or partially cut off.`,
     );
+    uncertainFields.add('lineItems');
   }
 
-  if (reasons.length > 0) {
-    return { ok: false, reasons };
-  }
-
-  const grandTotal = round2(data.grandTotal!);
   const subtotal = data.subtotal !== null ? round2(data.subtotal) : null;
   const taxTotal = data.taxTotal !== null ? round2(data.taxTotal) : 0;
   const tipOrServiceCharge =
     data.tipOrServiceCharge !== null ? round2(data.tipOrServiceCharge) : 0;
   const discount = data.discount !== null ? round2(data.discount) : 0;
+  const hasExplicitRoundOff =
+    data.roundOff !== null && data.roundOff !== undefined && round2(data.roundOff) !== 0;
+  const roundOff =
+    data.roundOff !== null && data.roundOff !== undefined ? round2(data.roundOff) : 0;
+  const grandTotal = hasValidGrandTotal ? round2(data.grandTotal!) : null;
 
-  // Deterministic math check 1: line items sum vs subtotal (allow small rounding tolerance)
-  if (data.lineItems.length > 0 && subtotal !== null) {
+  let mathVerified = true;
+
+  // Deterministic math check 1: line items sum vs subtotal
+  // Proportional tolerance only when an explicit non-zero roundOff line is printed; otherwise strict 0.05 float tolerance.
+  if (hasLineItems && subtotal !== null) {
     const itemsSum = round2(data.lineItems.reduce((acc, it) => acc + it.totalPrice, 0));
-    const itemTolerance = Math.max(1.5, subtotal * 0.02);
+    const itemTolerance = hasExplicitRoundOff
+      ? Math.min(2, Math.max(0.5, subtotal * 0.005))
+      : 0.05;
     if (Math.abs(itemsSum - subtotal) > itemTolerance) {
+      mathVerified = false;
       reasons.push(
         `Extracted line items total (${itemsSum.toFixed(2)}) does not match the printed subtotal (${subtotal.toFixed(2)}).`,
       );
+      uncertainFields.add('lineItems');
+      uncertainFields.add('subtotal');
     }
   }
 
-  // Deterministic math check 2: subtotal + tax + tip - discount vs grandTotal
-  // Allow ±1.50 for standard Indian rupee round-off lines.
-  if (subtotal !== null) {
-    const expectedTotal = round2(subtotal + taxTotal + tipOrServiceCharge - discount);
-    if (Math.abs(expectedTotal - grandTotal) > 1.5) {
+  // Deterministic math check 2: subtotal + tax + tip - discount + roundOff vs grandTotal
+  // Proportional tolerance only when an explicit non-zero roundOff line is printed; otherwise strict 0.05 float tolerance.
+  if (subtotal !== null && grandTotal !== null) {
+    const expectedTotal = round2(subtotal + taxTotal + tipOrServiceCharge - discount + roundOff);
+    const totalTolerance = hasExplicitRoundOff
+      ? Math.min(2, Math.max(1, grandTotal * 0.005))
+      : 0.05;
+    if (Math.abs(expectedTotal - grandTotal) > totalTolerance) {
+      mathVerified = false;
       reasons.push(
         `Calculated total (${expectedTotal.toFixed(2)}) does not reconcile with the printed grand total (${grandTotal.toFixed(2)}).`,
       );
+      uncertainFields.add('subtotal');
+      uncertainFields.add('grandTotal');
+      if (taxTotal > 0) uncertainFields.add('taxTotal');
+      if (hasExplicitRoundOff) uncertainFields.add('roundOff');
     }
-  }
-
-  if (reasons.length > 0) {
-    return { ok: false, reasons };
   }
 
   // Compute safe tax % and tip % for Itemized Bill Splitter
   const baseForPercent =
     subtotal !== null && subtotal > 0
       ? subtotal
-      : data.lineItems.length > 0
+      : hasLineItems
         ? round2(data.lineItems.reduce((acc, it) => acc + it.totalPrice, 0))
         : 0;
 
@@ -210,6 +257,33 @@ export function verifyReceiptExtraction(raw: unknown): ReceiptVerificationResult
       ? round2((tipOrServiceCharge / baseForPercent) * 100)
       : 0;
 
+  if (reasons.length > 0) {
+    // Hard-refuse only when neither grandTotal nor line items were extracted
+    if (!hasValidGrandTotal && !hasLineItems) {
+      return { ok: false, canReview: false, reasons };
+    }
+
+    return {
+      ok: false,
+      canReview: true,
+      reasons,
+      draft: {
+        ...data,
+        currency: data.currency.toUpperCase(),
+        subtotal,
+        taxTotal,
+        tipOrServiceCharge,
+        discount,
+        roundOff,
+        grandTotal,
+        taxPercent,
+        tipPercent,
+        mathVerified: mathVerified && hasValidGrandTotal,
+        uncertainFields: Array.from(uncertainFields),
+      },
+    };
+  }
+
   return {
     ok: true,
     data: {
@@ -219,7 +293,8 @@ export function verifyReceiptExtraction(raw: unknown): ReceiptVerificationResult
       taxTotal,
       tipOrServiceCharge,
       discount,
-      grandTotal,
+      roundOff,
+      grandTotal: grandTotal!,
       taxPercent,
       tipPercent,
       mathVerified: true,
@@ -254,6 +329,7 @@ const GEMINI_RESPONSE_SCHEMA = {
     taxTotal: { type: 'NUMBER', nullable: true },
     tipOrServiceCharge: { type: 'NUMBER', nullable: true },
     discount: { type: 'NUMBER', nullable: true },
+    roundOff: { type: 'NUMBER', nullable: true },
     grandTotal: { type: 'NUMBER', nullable: true },
     lineItems: {
       type: 'ARRAY',
@@ -285,6 +361,7 @@ const GEMINI_RESPONSE_SCHEMA = {
     'taxTotal',
     'tipOrServiceCharge',
     'discount',
+    'roundOff',
     'grandTotal',
     'lineItems',
     'unreadableReasons',
@@ -301,7 +378,8 @@ CRITICAL ANTI-HALLUCINATION RULES:
 5. Do NOT include tax, subtotal, discount, round-off, or total rows inside lineItems. Only actual purchased items/services.
 6. Set date to YYYY-MM-DD strictly if unambiguously printed; otherwise null.
 7. Set currency to the ISO-4217 code (e.g. "INR" for ₹ / Rs. / INR, "USD" for $).
-8. Set overallConfidence="HIGH" ONLY when you can read every critical total and line item with complete certainty.`;
+8. Set overallConfidence="HIGH" ONLY when you can read every critical total and line item with complete certainty.
+9. Capture any explicit printed "Round Off" / "Rounding" line separately in roundOff (signed: negative for round down e.g. -0.40, positive for round up e.g. 0.30, range -5 to 5; null if no round-off line is printed).`;
 
 export async function scanReceiptWithGemini(
   buffer: Buffer,
@@ -355,6 +433,7 @@ export async function scanReceiptWithGemini(
   if (!rawText) {
     return {
       ok: false,
+      canReview: false,
       reasons: ['The scanner returned an empty response. Please try a clearer photo.'],
     };
   }
@@ -365,6 +444,7 @@ export async function scanReceiptWithGemini(
   } catch {
     return {
       ok: false,
+      canReview: false,
       reasons: ['The scanner could not parse a valid structured receipt from this image.'],
     };
   }

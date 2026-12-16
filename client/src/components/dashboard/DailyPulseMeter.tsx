@@ -147,7 +147,7 @@ export default function DailyPulseMeter({
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <span className="w-2 h-2 rounded-full bg-[#10B981] shrink-0" />
-            <span className="text-[11px] font-semibold text-[#A1A1AA] uppercase tracking-[0.06em] truncate">
+            <span className="text-[12px] font-medium text-[#A1A1AA] truncate">
               Daily Pulse Allowance
             </span>
           </div>

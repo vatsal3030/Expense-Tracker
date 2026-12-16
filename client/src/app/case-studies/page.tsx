@@ -17,18 +17,18 @@ const REFERENCE_SCENARIOS = [
     title: 'Multi-Day Group Trip: Condensing Circular IOUs',
     category: 'Travel & Trips Scenario',
     icon: Plane,
-    stat: 'Up to 70%',
-    statLabel: 'Transfer Reduction',
+    stat: '≤ N − 1',
+    statLabel: 'Direct Transfers',
     overview:
       'When 6–12 friends split villa stays, cabs, meals, and tickets across multiple payers, pairwise debts multiply quadratically across the trip.',
     friction:
       'Settling every expense pair by pair forces participants to execute dozens of small bank transfers and manually track who paid whom.',
     solution:
-      'Owino computes each member’s net balance across all receipts and runs greedy bipartite matching to produce a minimal set of direct transfers.',
+      'Owino computes each member’s net balance across all receipts and pairs debtors with creditors to produce fewer direct transfers.',
     highlights: [
-      'Net balance across every group strictly conserves zero sum',
-      'Bounded to at most N − 1 transfers for N participants',
-      'Dynamic UPI 2.0 QR codes pre-fill exact settlement amounts',
+      'Balanced totals across every group so credits equal debits',
+      'At most N − 1 direct transfers for N participants',
+      'Direct UPI QR codes pre-fill exact settlement amounts',
       'Supports equal, exact, percentage, and weighted share splits',
     ],
   },
@@ -55,8 +55,8 @@ const REFERENCE_SCENARIOS = [
     title: 'Events & Team Offsites: Auditable Reimbursements',
     category: 'Events & Teams Scenario',
     icon: Users,
-    stat: '∑ = 0',
-    statLabel: 'Zero-Sum Invariant',
+    stat: 'Balanced',
+    statLabel: 'Group Totals',
     overview:
       'Organizing teams incurring vendor, catering, and travel costs across multiple organizers need clear reconciliation and transparent edits.',
     friction:
@@ -87,7 +87,7 @@ export default function CaseStudiesPage() {
             <span className="text-[#34D399]">Built for Real Group Dynamics.</span>
           </h1>
           <p className="text-sm sm:text-base text-[#A1A1AA] leading-relaxed max-w-2xl mx-auto">
-            Explore how Owino’s greedy debt simplification, zero-sum ledger, and direct UPI QR workflows simplify common shared-expense scenarios.
+            Explore how Owino’s transfer simplification, balanced totals, and direct UPI QR workflows handle common shared-expense scenarios.
           </p>
         </div>
 
@@ -105,7 +105,7 @@ export default function CaseStudiesPage() {
                       <Icon className="h-5 w-5" />
                     </div>
                     <div>
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#34D399]">
+                      <span className="text-[12px] font-medium text-[#34D399]">
                         {scenario.category}
                       </span>
                       <h2 className="text-lg sm:text-xl font-bold text-[#F5F5F7] mt-0.5">
@@ -117,7 +117,7 @@ export default function CaseStudiesPage() {
                     <div className="text-2xl sm:text-3xl font-extrabold text-[#34D399] font-mono tabular-nums">
                       {scenario.stat}
                     </div>
-                    <div className="text-[10px] text-[#8A8A94] uppercase tracking-wider font-semibold">
+                    <div className="text-[12px] font-medium text-[#8A8A94]">
                       {scenario.statLabel}
                     </div>
                   </div>
@@ -126,13 +126,13 @@ export default function CaseStudiesPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs leading-relaxed">
                   <div className="space-y-3">
                     <div>
-                      <h3 className="font-bold text-[#F5F5F7] text-xs uppercase tracking-wider mb-1">
+                      <h3 className="font-semibold text-[#F5F5F7] text-[12px] mb-1">
                         The Topology
                       </h3>
                       <p className="text-[#A1A1AA]">{scenario.overview}</p>
                     </div>
                     <div>
-                      <h3 className="font-bold text-[#FB7185] text-xs uppercase tracking-wider mb-1">
+                      <h3 className="font-semibold text-[#FB7185] text-[12px] mb-1">
                         Typical Friction
                       </h3>
                       <p className="text-[#A1A1AA]">{scenario.friction}</p>
@@ -141,13 +141,13 @@ export default function CaseStudiesPage() {
 
                   <div className="space-y-3">
                     <div>
-                      <h3 className="font-bold text-[#34D399] text-xs uppercase tracking-wider mb-1">
+                      <h3 className="font-semibold text-[#34D399] text-[12px] mb-1">
                         How Owino Handles It
                       </h3>
                       <p className="text-[#D4D4D8]">{scenario.solution}</p>
                     </div>
                     <div>
-                      <h3 className="font-bold text-[#F5F5F7] text-xs uppercase tracking-wider mb-1.5">
+                      <h3 className="font-semibold text-[#F5F5F7] text-[12px] mb-1.5">
                         System Guarantees
                       </h3>
                       <ul className="space-y-1.5 text-[#D4D4D8]">

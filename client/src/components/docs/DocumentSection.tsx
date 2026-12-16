@@ -72,7 +72,7 @@ export function DocumentCallout({ type = 'info', title, children }: DocumentCall
   return (
     <div className={`owino-doc-callout p-4 sm:p-5 rounded-xl border ${styles.border} ${styles.bg} my-5 space-y-2 text-sm print:rounded-lg print:p-3.5`}>
       <div className="font-bold text-[#F5F5F7] print:text-[#111827] flex items-center gap-2">
-        <span className={`owino-doc-badge px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider ${styles.badgeBg} ${styles.badgeText}`}>
+        <span className={`owino-doc-badge px-2.5 py-0.5 rounded-md text-[12px] font-medium ${styles.badgeBg} ${styles.badgeText}`}>
           {title || styles.defaultTitle}
         </span>
       </div>

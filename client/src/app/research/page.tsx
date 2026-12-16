@@ -21,9 +21,9 @@ export default function ResearchPage() {
             '@context': 'https://schema.org',
             '@type': 'TechArticle',
             headline:
-              'Greedy Graph Simplification for Bilateral Debt Minimization in Multi-Party Ledgers',
+              'Net-Balance Matching for Fewer Transfers in Multi-Party Group Ledgers',
             description:
-              'Algorithmic formulation and invariants of greedy bipartite balance matching in Owino FairShare.',
+              'How Owino FairShare combines overlapping group IOUs into at most N − 1 direct transfers with balanced totals.',
             author: {
               '@type': 'Person',
               name: 'Vatsal Vadgama',
@@ -45,7 +45,7 @@ export default function ResearchPage() {
           </div>
 
           <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-[#F5F5F7] leading-tight">
-            Greedy Graph Simplification for Bilateral Debt Minimization in Multi-Party Ledgers
+            Net-Balance Matching for Fewer Transfers in Multi-Party Group Ledgers
           </h1>
 
           <div className="flex flex-wrap items-center gap-4 text-xs text-[#8A8A94] pt-2">
@@ -67,13 +67,11 @@ export default function ResearchPage() {
 
         {/* Abstract */}
         <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-6 space-y-2.5">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-[#34D399]">Summary</h2>
+          <h2 className="text-[12px] font-semibold text-[#34D399]">Summary</h2>
           <p className="text-xs sm:text-sm text-[#B4B4BC] leading-relaxed">
-            In multi-party shared ledgers, bilateral obligations form a directed graph{' '}
-            <code className="text-[#F5F5F7] font-mono">G = (V, E)</code> where dense groups can accumulate up to{' '}
-            <code className="text-[#F5F5F7] font-mono">O(|V|²)</code> separate IOUs. Computing the strictly minimal edge partition is NP-complete via reduction from Subset Sum. Owino implements an{' '}
-            <code className="text-[#34D399] font-mono">O(|V| log |V|)</code> greedy net-balance matching heuristic that caps transfers at{' '}
-            <code className="text-[#34D399] font-mono">≤ N − 1</code>, cutting redundant transactions by up to 70% in typical group spending cycles while strictly conserving the zero-sum financial invariant.
+            In multi-party shared ledgers, pairwise IOUs grow quickly as more people pay for group expenses. Finding the absolute smallest number of transfers is NP-complete via reduction from Subset Sum. Owino uses an{' '}
+            <code className="text-[#34D399] font-mono">O(|V| log |V|)</code> net-balance matching method that caps transfers at{' '}
+            <code className="text-[#34D399] font-mono">≤ N − 1</code>, producing fewer direct payments while keeping every group’s net totals balanced.
           </p>
         </div>
 
@@ -81,7 +79,7 @@ export default function ResearchPage() {
         <div className="space-y-4">
           <h2 className="text-xl font-bold text-[#F5F5F7] flex items-center gap-2">
             <Sigma className="h-5 w-5 text-[#34D399]" />
-            <span>1. Mathematical Formulation &amp; Zero-Sum Invariant</span>
+            <span>1. Net-Balance Formulation &amp; Balanced Totals</span>
           </h2>
           <div className="text-xs sm:text-sm text-[#B4B4BC] space-y-3 leading-relaxed">
             <p>
@@ -111,7 +109,7 @@ export default function ResearchPage() {
           <div className="overflow-x-auto rounded-xl border border-white/[0.09] bg-[#0D0D10]">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="border-b border-white/[0.09] bg-[#141418] text-[#A1A1AA] font-bold uppercase">
+                <tr className="border-b border-white/[0.09] bg-[#141418] text-[#A1A1AA] font-semibold">
                   <th className="p-3.5 sm:p-4">Approach</th>
                   <th className="p-3.5 sm:p-4">Time Complexity</th>
                   <th className="p-3.5 sm:p-4">Space Complexity</th>
@@ -128,7 +126,7 @@ export default function ResearchPage() {
                   <td className="p-3.5 sm:p-4 text-[#FB7185]">Exponential blowup as N grows</td>
                 </tr>
                 <tr className="bg-[#10B981]/[0.05]">
-                  <td className="p-3.5 sm:p-4 font-bold text-[#34D399]">Owino Greedy DAG Matching</td>
+                  <td className="p-3.5 sm:p-4 font-bold text-[#34D399]">Owino Net-Balance Matching</td>
                   <td className="p-3.5 sm:p-4 font-mono font-bold text-[#F5F5F7]">O(N log N)</td>
                   <td className="p-3.5 sm:p-4 font-mono text-[#F5F5F7]">O(N)</td>
                   <td className="p-3.5 sm:p-4 font-bold text-[#34D399]">≤ N − 1 guaranteed</td>

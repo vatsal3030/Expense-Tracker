@@ -738,7 +738,7 @@ function ExpensesContent() {
             {groupedExpenses.map(([monthKey, monthItems]) => (
               <div key={monthKey}>
                 <div className="flex items-center justify-between gap-2 px-4 py-2.5 bg-[#141418]/70 border-y border-white/[0.07] first:border-t-0">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.07em] text-[#A1A1AA]">
+                  <span className="text-[12px] font-medium text-[#A1A1AA]">
                     {monthKey}
                   </span>
                   <span className="text-[11px] text-[#71717A] tabular-nums">

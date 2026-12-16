@@ -1,7 +1,9 @@
 import { Router, Response } from 'express';
 import { z } from 'zod';
+import { Ratelimit } from '@upstash/ratelimit';
 import { authenticate, AuthenticatedRequest } from '../middleware/auth';
 import { validate } from '../middleware/validate';
+import { redis } from '../lib/redis';
 import {
   detectImageMimeFromMagicBytes,
   isReceiptScannerConfigured,
@@ -13,12 +15,33 @@ import {
 export const receiptRouter = Router();
 receiptRouter.use(authenticate);
 
-// Lightweight per-user quota (15 scans per 10 minutes) to protect free-tier vision quota
+// Distributed per-user quota (15 scans per 10 minutes) to protect free-tier vision quota.
+// Hits Upstash only in production; falls back gracefully to in-memory Map in dev/test or on Upstash error.
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_SCANS_PER_WINDOW = 15;
 const scanHits = new Map<string, number[]>();
+const receiptEphemeralCache = new Map<string, number>();
 
-function checkUserScanLimit(userId: string): boolean {
+export const receiptUpstashLimiter: Ratelimit | null = redis
+  ? new Ratelimit({
+      redis,
+      limiter: Ratelimit.fixedWindow(MAX_SCANS_PER_WINDOW, '10 m'),
+      prefix: 'owino:rl:receipt',
+      ephemeralCache: receiptEphemeralCache,
+      analytics: false,
+    })
+  : null;
+
+async function checkUserScanLimit(userId: string): Promise<boolean> {
+  if (process.env.NODE_ENV === 'production' && receiptUpstashLimiter) {
+    try {
+      const result = await receiptUpstashLimiter.limit(userId);
+      return result.success;
+    } catch {
+      // Fall back gracefully to in-memory limiter if Upstash REST is temporarily unreachable
+    }
+  }
+
   const now = Date.now();
   const prev = (scanHits.get(userId) || []).filter((ts) => now - ts < WINDOW_MS);
   if (prev.length >= MAX_SCANS_PER_WINDOW) {
@@ -64,7 +87,7 @@ receiptRouter.post(
         return;
       }
 
-      if (!checkUserScanLimit(userId)) {
+      if (!(await checkUserScanLimit(userId))) {
         res.status(429).json({
           success: false,
           error: 'Too many receipt scans right now. Please wait a few minutes and try again.',
@@ -113,6 +136,8 @@ receiptRouter.post(
             'Could not read this receipt accurately. Please retake a clearer photo instead of guessing.',
           reasons: result.reasons,
           tips: RECEIPT_SCAN_TIPS,
+          canReview: result.canReview,
+          ...(result.draft ? { draft: result.draft } : {}),
         });
         return;
       }

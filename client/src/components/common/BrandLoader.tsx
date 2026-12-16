@@ -67,6 +67,7 @@ export default function BrandLoader({
         isStalled={isStalled}
         onRetry={handleRetry}
         onSignOut={handleSignOut}
+        delayMs={0}
         className={className}
       />
     );
@@ -83,6 +84,7 @@ export default function BrandLoader({
         isStalled={isStalled}
         onRetry={handleRetry}
         onSignOut={handleSignOut}
+        delayMs={0}
       />
     </div>
   );
@@ -93,6 +95,7 @@ export default function BrandLoader({
         <OwinoInteractiveLoader
           variant="fullscreen"
           statusText={statusText || PHASE_COPY[phase]}
+          delayMs={0}
         />
       </div>
     );

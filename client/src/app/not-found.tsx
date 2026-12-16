@@ -105,7 +105,7 @@ export default function NotFound() {
 
             {/* Quick Destination Shortcuts */}
             <div className="pt-6 border-t border-white/[0.08] text-left">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#8A8A94] mb-3 text-center">
+              <p className="text-[13px] sm:text-[12px] font-medium text-[#A1A1AA] mb-3 text-center">
                 Quick Recovery Destinations
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">

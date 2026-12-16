@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import AppLayout from '@/components/layout/AppLayout';
 import { PageHeader, HeaderActionButton } from '@/components/ui/PageHeader';
+import { ReceiptEdge } from '@/components/ui/ReceiptEdge';
 import { StatStrip } from '@/components/ui/StatStrip';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { ListRow } from '@/components/ui/ListRow';
@@ -541,8 +542,8 @@ export default function ReportsPage() {
     <AppLayout>
       <div id="print-report-container" className="space-y-4 sm:space-y-5">
         {/* Print-Only Statement Header */}
-        <div className="hidden print:block border-b-2 border-slate-300 pb-4 mb-4 text-slate-900">
-          <div className="flex items-start justify-between gap-4">
+        <div className="hidden print:block pb-4 mb-4 text-slate-900">
+          <div className="flex items-start justify-between gap-4 border-b border-slate-300 pb-3">
             <div>
               <h1 className="text-2xl font-bold tracking-tight text-slate-900">Owino</h1>
               <p className="text-xs font-medium text-slate-600 mt-0.5">
@@ -562,6 +563,7 @@ export default function ReportsPage() {
               </div>
             </div>
           </div>
+          <ReceiptEdge position="bottom" className="mt-0" />
         </div>
 
         {/* Interactive Header */}
@@ -569,15 +571,6 @@ export default function ReportsPage() {
           <PageHeader
             title="Reports"
             subtitle="Itemized statements, category breakdown, and CSV exports"
-            controls={
-              <SegmentedControl
-                options={PERIOD_OPTIONS}
-                value={periodControlValue}
-                onChange={handlePresetChange}
-                size="sm"
-                aria-label="Report period selector"
-              />
-            }
             actions={
               <>
                 <HeaderActionButton
@@ -607,15 +600,28 @@ export default function ReportsPage() {
           />
         </div>
 
-        {/* Pure Obsidian Filter Strip */}
-        <Card className="p-3.5 sm:p-4 no-print print:hidden">
+        {/* Filter Strip with dedicated range row so tooltips never overlap subtitle */}
+        <Card className="p-3.5 sm:p-4 space-y-3 no-print print:hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--line-subtle,rgba(232,245,238,0.07))]">
+            <span className="text-xs font-medium text-[var(--text-2,#B6C2BB)]">
+              Date range
+            </span>
+            <SegmentedControl
+              options={PERIOD_OPTIONS}
+              value={periodControlValue}
+              onChange={handlePresetChange}
+              size="sm"
+              aria-label="Report period selector"
+            />
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-end">
             <div className="lg:col-span-3 space-y-1">
               <label
                 htmlFor="report-group-select"
-                className="block text-[11px] font-medium uppercase tracking-[0.06em] text-[#71717A]"
+                className="block text-xs font-medium text-[var(--text-2,#B6C2BB)]"
               >
-                Scope / Group
+                Scope / group
               </label>
               <select
                 id="report-group-select"
@@ -624,7 +630,7 @@ export default function ReportsPage() {
                   setSelectedGroup(e.target.value);
                   setReportPage(1);
                 }}
-                className="h-10 w-full rounded-lg bg-[#141418] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3 text-xs sm:text-[13px] text-[#F5F5F7] transition-colors"
+                className="h-10 w-full rounded-[6px] bg-[var(--surface-2,#111915)] border border-[var(--line,rgba(232,245,238,0.12))] hover:border-white/[0.18] focus:border-[var(--brand,#2FD39A)]/60 focus:ring-2 focus:ring-[var(--brand,#2FD39A)]/20 focus:outline-none px-3 text-base sm:text-[13px] text-[var(--text-1,#F2F7F4)] transition-colors"
               >
                 <option value="personal">Personal Expenses</option>
                 {groups.map((g) => (
@@ -638,7 +644,7 @@ export default function ReportsPage() {
             <div className="lg:col-span-3 space-y-1">
               <label
                 htmlFor="report-category-select"
-                className="block text-[11px] font-medium uppercase tracking-[0.06em] text-[#71717A]"
+                className="block text-xs font-medium text-[var(--text-2,#B6C2BB)]"
               >
                 Category
               </label>
@@ -649,7 +655,7 @@ export default function ReportsPage() {
                   setSelectedCategory(e.target.value);
                   setReportPage(1);
                 }}
-                className="h-10 w-full rounded-lg bg-[#141418] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3 text-xs sm:text-[13px] text-[#F5F5F7] transition-colors"
+                className="h-10 w-full rounded-[6px] bg-[var(--surface-2,#111915)] border border-[var(--line,rgba(232,245,238,0.12))] hover:border-white/[0.18] focus:border-[var(--brand,#2FD39A)]/60 focus:ring-2 focus:ring-[var(--brand,#2FD39A)]/20 focus:outline-none px-3 text-base sm:text-[13px] text-[var(--text-1,#F2F7F4)] transition-colors"
               >
                 {CATEGORY_OPTIONS.map((c) => (
                   <option key={c.value} value={c.value}>
@@ -662,9 +668,9 @@ export default function ReportsPage() {
             <div className="lg:col-span-2 space-y-1">
               <label
                 htmlFor="report-date-from"
-                className="block text-[11px] font-medium uppercase tracking-[0.06em] text-[#71717A]"
+                className="block text-xs font-medium text-[var(--text-2,#B6C2BB)]"
               >
-                From Date
+                From date
               </label>
               <div className="relative">
                 <input
@@ -676,7 +682,7 @@ export default function ReportsPage() {
                     setPeriodPreset('custom');
                     setReportPage(1);
                   }}
-                  className="h-10 w-full rounded-xl bg-[#141418] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3 text-base sm:text-[13px] text-[#F5F5F7] tabular-nums transition-colors"
+                  className="h-10 w-full rounded-[6px] bg-[var(--surface-2,#111915)] border border-[var(--line,rgba(232,245,238,0.12))] hover:border-white/[0.2] focus:border-[var(--brand,#2FD39A)]/70 focus:ring-2 focus:ring-[var(--brand,#2FD39A)]/20 focus:outline-none px-3 text-base sm:text-[13px] text-[var(--text-1,#F2F7F4)] tabular-nums transition-colors [color-scheme:dark]"
                 />
               </div>
             </div>
@@ -684,9 +690,9 @@ export default function ReportsPage() {
             <div className="lg:col-span-2 space-y-1">
               <label
                 htmlFor="report-date-to"
-                className="block text-[11px] font-medium uppercase tracking-[0.06em] text-[#71717A]"
+                className="block text-xs font-medium text-[var(--text-2,#B6C2BB)]"
               >
-                To Date
+                To date
               </label>
               <div className="relative">
                 <input
@@ -698,7 +704,7 @@ export default function ReportsPage() {
                     setPeriodPreset('custom');
                     setReportPage(1);
                   }}
-                  className="h-10 w-full rounded-xl bg-[#141418] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3 text-base sm:text-[13px] text-[#F5F5F7] tabular-nums transition-colors"
+                  className="h-10 w-full rounded-[6px] bg-[var(--surface-2,#111915)] border border-[var(--line,rgba(232,245,238,0.12))] hover:border-white/[0.2] focus:border-[var(--brand,#2FD39A)]/70 focus:ring-2 focus:ring-[var(--brand,#2FD39A)]/20 focus:outline-none px-3 text-base sm:text-[13px] text-[var(--text-1,#F2F7F4)] tabular-nums transition-colors [color-scheme:dark]"
                 />
               </div>
             </div>
@@ -715,8 +721,8 @@ export default function ReportsPage() {
                   <span>Reset</span>
                 </Button>
               ) : (
-                <div className="h-10 w-full rounded-xl bg-[#0A0A0D] border border-white/[0.07] px-3 flex items-center justify-center gap-1.5 text-xs text-[#A1A1AA]">
-                  <Calendar className="h-3.5 w-3.5 text-[#34D399] shrink-0" />
+                <div className="h-10 w-full rounded-[6px] bg-[var(--surface-2,#111915)] border border-[var(--line-subtle,rgba(232,245,238,0.07))] px-3 flex items-center justify-center gap-1.5 text-xs text-[var(--text-2,#B6C2BB)]">
+                  <Calendar className="h-3.5 w-3.5 text-[var(--credit,#2FD39A)] shrink-0" />
                   <span className="truncate tabular-nums">
                     {analytics.diffDays}d window
                   </span>
@@ -870,14 +876,14 @@ export default function ReportsPage() {
                           <div className="flex items-center justify-between text-[11px] text-[#71717A] tabular-nums">
                             <span>{entry.pct.toFixed(1)}% of total</span>
                             <span>
-                              {
-                                filteredExpensesList.filter(
+                              {(() => {
+                                const cnt = filteredExpensesList.filter(
                                   (e) =>
                                     (e.category || 'GENERAL').toUpperCase() ===
                                     entry.category,
-                                ).length
-                              }{' '}
-                              bills
+                                ).length;
+                                return `${cnt} ${cnt === 1 ? 'bill' : 'bills'}`;
+                              })()}
                             </span>
                           </div>
                         </div>
@@ -954,13 +960,13 @@ export default function ReportsPage() {
               <div className="hidden md:block print:block overflow-x-auto border-t border-white/[0.07]">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-[#141418]/80 border-b border-white/[0.08] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
+                    <tr className="bg-[#141418]/80 border-b border-white/[0.08] text-xs font-semibold text-[#B6C2BB]">
                       <th className="py-3 px-4">Date</th>
                       <th className="py-3 px-4">Description</th>
                       <th className="py-3 px-4">Category</th>
                       <th className="py-3 px-4">Scope</th>
-                      <th className="py-3 px-4">Paid By</th>
-                      <th className="py-3 px-4 text-right">Outflow Share</th>
+                      <th className="py-3 px-4">Paid by</th>
+                      <th className="py-3 px-4 text-right">Outflow share</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/[0.06] text-[13px]">

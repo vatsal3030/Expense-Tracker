@@ -95,8 +95,8 @@ export function GroupSettleRail({
       <Card variant={myBalance > 0.01 ? 'emerald' : 'default'}>
         <CardHeader className="pb-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.07em] text-[#A1A1AA]">
-              Your standing
+            <span className="text-xs font-semibold text-[#B6C2BB]">
+              In this group
             </span>
             <Badge
               variant={
@@ -294,7 +294,7 @@ export function GroupSettleRail({
                 </div>
                 {m.role === 'ADMIN' ? (
                   <Badge variant="amber" className="text-[10px] px-1.5 py-0">
-                    ADMIN
+                    Admin
                   </Badge>
                 ) : null}
               </div>

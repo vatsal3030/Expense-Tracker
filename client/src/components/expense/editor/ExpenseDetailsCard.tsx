@@ -65,8 +65,8 @@ export function ExpenseDetailsCard({
           <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#10B981]/14 border border-[#10B981]/30 text-[11px] font-bold text-[#34D399]">
             1
           </span>
-          <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A1A1AA]">
-            Expense Details
+          <h2 className="text-xs font-semibold text-[#B6C2BB]">
+            Expense details
           </h2>
         </div>
 

@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import {
   Activity,
   ChevronLeft,
@@ -34,7 +35,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { AvatarMonogramBadge } from '@/components/settings/AvatarMonogramPicker';
 import { showToast } from '@/components/feedback/Toast';
+import { haptic } from '@/components/feedback/haptic';
 import { adminApi } from '@/lib/api';
+import { createIdempotencyKey, idempotencyConfig } from '@/lib/optimistic';
 import { routes } from '@/lib/routes';
 import { formatINR } from '@/lib/utils';
 import { useAuth } from '@/providers/AuthProvider';
@@ -169,8 +172,12 @@ export default function AdminPage() {
   });
 
   const toggleStatusMutation = useMutation({
-    mutationFn: async (userId: string) => adminApi.toggleUserStatus(userId),
-    onMutate: async (userId: string) => {
+    mutationFn: async (vars: { userId: string; idempotencyKey: string }) =>
+      adminApi.toggleUserStatus(
+        vars.userId,
+        idempotencyConfig(vars.idempotencyKey),
+      ),
+    onMutate: async ({ userId }) => {
       await queryClient.cancelQueries({ queryKey: ['admin', 'users'] });
       const snapshots = queryClient.getQueriesData<AdminUsersPayload>({
         queryKey: ['admin', 'users'],
@@ -193,7 +200,7 @@ export default function AdminPage() {
       await queryClient.invalidateQueries({ queryKey: ['admin'] });
       showToast('User status updated.', 'success');
     },
-    onError: (err: unknown, _userId, context) => {
+    onError: (err: unknown, vars, context) => {
       if (context?.snapshots) {
         for (const [key, data] of context.snapshots) {
           queryClient.setQueryData(key, data);
@@ -202,7 +209,14 @@ export default function AdminPage() {
       const msg =
         (err as { response?: { data?: { error?: string } } })?.response?.data
           ?.error || 'Failed to update user status — reverted.';
-      showToast(msg, 'error');
+      haptic('error');
+      toast.error(msg, {
+        duration: 6000,
+        action: {
+          label: 'Retry',
+          onClick: () => toggleStatusMutation.mutate(vars),
+        },
+      });
     },
   });
 
@@ -443,9 +457,14 @@ export default function AdminPage() {
                               size="xs"
                               loading={
                                 toggleStatusMutation.isPending &&
-                                toggleStatusMutation.variables === u.id
+                                toggleStatusMutation.variables?.userId === u.id
                               }
-                              onClick={() => toggleStatusMutation.mutate(u.id)}
+                              onClick={() =>
+                                toggleStatusMutation.mutate({
+                                  userId: u.id,
+                                  idempotencyKey: createIdempotencyKey('admin-toggle-user'),
+                                })
+                              }
                             >
                               {u.isActive ? 'Suspend' : 'Activate'}
                             </Button>

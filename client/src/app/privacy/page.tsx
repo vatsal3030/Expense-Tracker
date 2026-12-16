@@ -8,15 +8,16 @@ const PRIVACY_TOC = [
   { id: 'introduction', title: '1. Introduction & Data Fiduciary Scope' },
   { id: 'data-collected', title: '2. Personal Data We Collect & Process' },
   { id: 'purposes', title: '3. Legal Grounds & Purposes of Processing' },
-  { id: 'storage-processors', title: '4. Data Storage & Sub-Processors' },
-  { id: 'security-controls', title: '5. Security Architecture & Encryption' },
-  { id: 'data-retention', title: '6. Retention & Automatic Purge Schedule' },
-  { id: 'user-rights', title: '7. Your Rights as a Data Principal' },
-  { id: 'erasure-workflow', title: '8. Erasure & Account Deletion Requests' },
-  { id: 'children-data', title: '9. Protection of Children’s Data' },
-  { id: 'telemetry-cookies', title: '10. Technical Telemetry & Cookies' },
-  { id: 'grievance-redressal', title: '11. Grievance Redressal & Contact' },
-  { id: 'modifications', title: '12. Policy Changes & Versioning' },
+  { id: 'receipt-scanning', title: '4. Receipt Scanning & Google Gemini API' },
+  { id: 'storage-processors', title: '5. Data Storage & Sub-Processors' },
+  { id: 'security-controls', title: '6. Security Architecture & Encryption' },
+  { id: 'data-retention', title: '7. Retention & Automatic Purge Schedule' },
+  { id: 'user-rights', title: '8. Your Rights as a Data Principal' },
+  { id: 'erasure-workflow', title: '9. Erasure & Account Deletion Requests' },
+  { id: 'children-data', title: '10. Protection of Children’s Data' },
+  { id: 'telemetry-cookies', title: '11. Technical Telemetry & Cookies' },
+  { id: 'grievance-redressal', title: '12. Grievance Redressal & Contact' },
+  { id: 'modifications', title: '13. Policy Changes & Versioning' },
 ];
 
 export default function PrivacyPolicyPage() {
@@ -75,7 +76,7 @@ export default function PrivacyPolicyPage() {
         </p>
         <ol className="list-decimal pl-5 space-y-2">
           <li>
-            <strong>Performance of Contract:</strong> To calculate mathematical net balances, execute greedy debt graph minimization, track group expenditures, and maintain your bilateral ledgers.
+            <strong>Performance of Contract:</strong> To calculate net balances, simplify shared group transfers, track group expenditures, and maintain your bilateral ledgers.
           </li>
           <li>
             <strong>Explicit Consent:</strong> Provided by you upon account creation, profile configuration, and third-party authentication handshakes.
@@ -86,8 +87,29 @@ export default function PrivacyPolicyPage() {
         </ol>
       </DocumentSection>
 
-      {/* 4. Data Storage & Sub-Processors */}
-      <DocumentSection id="storage-processors" title="4. Data Storage & Sub-Processors">
+      {/* 4. Receipt Scanning & Google Gemini API */}
+      <DocumentSection id="receipt-scanning" title="4. Receipt Scanning & Google Gemini API">
+        <p>
+          Receipt scanning is completely optional. When you choose <strong>Scan Receipt</strong> to pre-fill an expense or itemized bill:
+        </p>
+        <ul className="list-disc pl-5 space-y-2">
+          <li>
+            <strong>On-Device Compression &amp; Transmission:</strong> Your selected image is compressed in your browser and transmitted over TLS to our API, which forwards the image to <strong>Google&apos;s Gemini API</strong> solely for text and line-item extraction.
+          </li>
+          <li>
+            <strong>No Image Retention by Owino:</strong> Owino discards the uploaded image immediately after extraction finishes. We do not save receipt photos to disk, object storage, or our database.
+          </li>
+          <li>
+            <strong>Third-Party API Processing:</strong> Images sent for extraction are processed by Google under the applicable Gemini API terms and privacy policies. Do not upload sensitive identity documents or payment cards through the receipt scanner.
+          </li>
+          <li>
+            <strong>Manual Review Required:</strong> Extracted text and totals can contain errors on faded, handwritten, or angled bills. Always review and confirm the values against your original receipt before saving an expense.
+          </li>
+        </ul>
+      </DocumentSection>
+
+      {/* 5. Data Storage & Sub-Processors */}
+      <DocumentSection id="storage-processors" title="5. Data Storage & Sub-Processors">
         <p>
           FairShare utilizes carefully vetted infrastructure sub-processors that maintain industry-standard security certifications:
         </p>
@@ -121,6 +143,12 @@ export default function PrivacyPolicyPage() {
                 <td className="py-2.5">TLS In-Flight &amp; At-Rest Encryption</td>
               </tr>
               <tr>
+                <td className="py-2.5 pr-4 font-semibold text-[#F5F5F7] print:text-[#111827]">Google Gemini API</td>
+                <td className="py-2.5 pr-4">Optional Receipt Text Extraction (only when you tap Scan Receipt)</td>
+                <td className="py-2.5 pr-4">Google Cloud</td>
+                <td className="py-2.5">TLS In-Transit (not stored by Owino)</td>
+              </tr>
+              <tr>
                 <td className="py-2.5 pr-4 font-semibold text-[#F5F5F7] print:text-[#111827]">Frankfurter FX API</td>
                 <td className="py-2.5 pr-4">Read-Only Real-time Currency Exchange Rates</td>
                 <td className="py-2.5 pr-4">European Union</td>
@@ -131,8 +159,8 @@ export default function PrivacyPolicyPage() {
         </div>
       </DocumentSection>
 
-      {/* 5. Security Architecture & Encryption */}
-      <DocumentSection id="security-controls" title="5. Security Architecture & Encryption">
+      {/* 6. Security Architecture & Encryption */}
+      <DocumentSection id="security-controls" title="6. Security Architecture & Encryption">
         <p>
           We employ multi-layered technological controls to protect financial records against unauthorized access, eavesdropping, or tampering:
         </p>
@@ -152,8 +180,8 @@ export default function PrivacyPolicyPage() {
         </ul>
       </DocumentSection>
 
-      {/* 6. Retention & Automatic Purge Schedule */}
-      <DocumentSection id="data-retention" title="6. Retention & Automatic Purge Schedule">
+      {/* 7. Retention & Automatic Purge Schedule */}
+      <DocumentSection id="data-retention" title="7. Retention & Automatic Purge Schedule">
         <p>
           Personal data is retained only for the duration of an active user account. When you delete a group or close your account:
         </p>
@@ -164,8 +192,8 @@ export default function PrivacyPolicyPage() {
         </ul>
       </DocumentSection>
 
-      {/* 7. Your Rights as a Data Principal */}
-      <DocumentSection id="user-rights" title="7. Your Rights as a Data Principal">
+      {/* 8. Your Rights as a Data Principal */}
+      <DocumentSection id="user-rights" title="8. Your Rights as a Data Principal">
         <p>
           Under Section 11 to 14 of the Digital Personal Data Protection Act, 2023, you are entitled to the following statutory rights:
         </p>
@@ -188,8 +216,8 @@ export default function PrivacyPolicyPage() {
         </ul>
       </DocumentSection>
 
-      {/* 8. Erasure & Account Deletion Requests */}
-      <DocumentSection id="erasure-workflow" title="8. Erasure & Account Deletion Requests">
+      {/* 9. Erasure & Account Deletion Requests */}
+      <DocumentSection id="erasure-workflow" title="9. Erasure & Account Deletion Requests">
         <p>
           To exercise your right of erasure, navigate to <strong>Settings → Account Preferences → Delete Account</strong> or transmit a formal deletion request to <a href="mailto:support@owino.app" className="text-[#34D399] underline underline-offset-4 hover:text-[#10B981] print:text-[#065F46]">support@owino.app</a> using your registered email address.
         </p>
@@ -198,22 +226,22 @@ export default function PrivacyPolicyPage() {
         </p>
       </DocumentSection>
 
-      {/* 9. Protection of Children’s Data */}
-      <DocumentSection id="children-data" title="9. Protection of Children’s Data">
+      {/* 10. Protection of Children’s Data */}
+      <DocumentSection id="children-data" title="10. Protection of Children’s Data">
         <p>
           FairShare is designed for adult financial collaboration, roommates, co-travelers, and project teams. We do not knowingly solicit or process the personal data of individuals under eighteen (18) years of age without verifiable parental consent. If we become aware that a child has created an unauthorized account, the account and associated records will be purged promptly.
         </p>
       </DocumentSection>
 
-      {/* 10. Technical Telemetry & Cookies */}
-      <DocumentSection id="telemetry-cookies" title="10. Technical Telemetry & Cookies">
+      {/* 11. Technical Telemetry & Cookies */}
+      <DocumentSection id="telemetry-cookies" title="11. Technical Telemetry & Cookies">
         <p>
           We utilize essential first-party cookies and browser local storage strictly required for authentication state retention (Supabase JWT session tokens) and theme preferences. We do not deploy third-party advertising cookies, cross-site trackers, or behavioral profiling scripts.
         </p>
       </DocumentSection>
 
-      {/* 11. Grievance Redressal & Contact */}
-      <DocumentSection id="grievance-redressal" title="11. Grievance Redressal & Contact">
+      {/* 12. Grievance Redressal & Contact */}
+      <DocumentSection id="grievance-redressal" title="12. Grievance Redressal & Contact">
         <p>
           In accordance with the DPDP Act, 2023 and the Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021, any questions, notices, or grievances regarding personal data processing may be submitted to:
         </p>
@@ -228,8 +256,8 @@ export default function PrivacyPolicyPage() {
         </DocumentCallout>
       </DocumentSection>
 
-      {/* 12. Policy Changes & Versioning */}
-      <DocumentSection id="modifications" title="12. Policy Changes & Versioning">
+      {/* 13. Policy Changes & Versioning */}
+      <DocumentSection id="modifications" title="13. Policy Changes & Versioning">
         <p>
           We reserve the right to periodically update this Policy to reflect evolving product capabilities, statutory rulemaking, or regulatory directives. Significant updates impacting user rights will be highlighted through in-app notices or direct email communication prior to the revised policy becoming effective.
         </p>

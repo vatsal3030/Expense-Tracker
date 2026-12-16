@@ -6,6 +6,53 @@ import { checkAndSetVersionETag } from '../lib/httpCache';
 import { calculateTrueSpend } from '../lib/trueSpend';
 import { calculateSafeToSpend } from '../lib/safeToSpend';
 import { generateNightlyVerdict } from '../lib/toneEngine';
+import { computeUserLedgerBalances } from '../lib/balances';
+
+/**
+ * Pure helper: aggregate daily spend map into chart buckets summing ALL days inside
+ * each step window so the final cumulative value matches the headline period total.
+ */
+export function buildDailyTrendsBuckets(
+  daysCount: number,
+  now: Date,
+  dailySpendMap: Record<string, number>,
+): Array<{ date: string; amount: number; cumulative: number }> {
+  const step = daysCount > 90 ? Math.ceil(daysCount / 30) : 1;
+  const dailyTrends: Array<{ date: string; amount: number; cumulative: number }> = [];
+  let cumulativeCurrent = 0;
+
+  for (let i = daysCount - 1; i >= 0; i -= step) {
+    const bucketEndOffset = Math.max(0, i - step + 1);
+    let bucketSpend = 0;
+    for (let j = i; j >= bucketEndOffset; j -= 1) {
+      const bd = new Date(now.getFullYear(), now.getMonth(), now.getDate() - j);
+      const by = bd.getFullYear();
+      const bm = String(bd.getMonth() + 1).padStart(2, '0');
+      const bday = String(bd.getDate()).padStart(2, '0');
+      bucketSpend += dailySpendMap[`${by}-${bm}-${bday}`] || 0;
+    }
+    const labelDate = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() - bucketEndOffset,
+    );
+    const displayKey =
+      daysCount > 90
+        ? labelDate.toLocaleDateString('en-IN', { month: 'short', year: '2-digit' })
+        : labelDate.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' });
+
+    bucketSpend = Math.round(bucketSpend * 100) / 100;
+    cumulativeCurrent = Math.round((cumulativeCurrent + bucketSpend) * 100) / 100;
+
+    dailyTrends.push({
+      date: displayKey,
+      amount: bucketSpend,
+      cumulative: cumulativeCurrent,
+    });
+  }
+
+  return dailyTrends;
+}
 
 export const dashboardRouter = Router();
 dashboardRouter.use(authenticate);
@@ -46,8 +93,7 @@ dashboardRouter.get('/overview', async (req: AuthenticatedRequest, res: Response
 
     // Single-flight parallel execution of all overview data
     const [
-      owedRes,
-      owingRes,
+      ledgerRes,
       thisMonthShares,
       lastMonthShareAgg,
       activeGroupsCount,
@@ -60,22 +106,7 @@ dashboardRouter.get('/overview', async (req: AuthenticatedRequest, res: Response
       topExpenseRes,
       unreadNotifsCount,
     ] = await Promise.allSettled([
-      prisma.expenseShare.aggregate({
-        where: {
-          userId,
-          isPaid: false,
-          expense: { isDeleted: false, paidById: { not: userId } },
-        },
-        _sum: { amount: true },
-      }),
-      prisma.expenseShare.aggregate({
-        where: {
-          userId: { not: userId },
-          isPaid: false,
-          expense: { isDeleted: false, paidById: userId },
-        },
-        _sum: { amount: true },
-      }),
+      computeUserLedgerBalances(userId),
       prisma.expenseShare.findMany({
         where: {
           userId,
@@ -92,7 +123,7 @@ dashboardRouter.get('/overview', async (req: AuthenticatedRequest, res: Response
         },
         _sum: { amount: true },
       }),
-      prisma.groupMember.count({ where: { userId } }),
+      prisma.groupMember.count({ where: { userId, group: { isActive: true } } }),
       prisma.activity.findMany({
         where: {
           OR: [
@@ -133,10 +164,13 @@ dashboardRouter.get('/overview', async (req: AuthenticatedRequest, res: Response
       prisma.notification.count({ where: { userId, isRead: false } }),
     ]);
 
-    // Format Summary
-    const totalOwed = owedRes.status === 'fulfilled' ? Number(owedRes.value._sum.amount || 0) : 0;
-    const totalOwing = owingRes.status === 'fulfilled' ? Number(owingRes.value._sum.amount || 0) : 0;
-    const netBalance = totalOwing - totalOwed;
+    // Format Summary (derived from unified shared ledger balances)
+    const ledger = ledgerRes.status === 'fulfilled'
+      ? ledgerRes.value
+      : { totalOwed: 0, totalOwing: 0, netBalance: 0, perCounterparty: [] };
+    const totalOwed = ledger.totalOwed;
+    const totalOwing = ledger.totalOwing;
+    const netBalance = ledger.netBalance;
 
     const sharesThisMonth = thisMonthShares.status === 'fulfilled' ? thisMonthShares.value : [];
     const monthlySpending = sharesThisMonth.reduce((sum, s) => sum + Number(s.amount || 0), 0);
@@ -261,28 +295,7 @@ dashboardRouter.get('/summary', async (req: AuthenticatedRequest, res: Response)
 
     // Parallel resilient execution of all summary metrics
     const results = await Promise.allSettled([
-      prisma.expenseShare.aggregate({
-        where: {
-          userId,
-          isPaid: false,
-          expense: {
-            isDeleted: false,
-            paidById: { not: userId },
-          },
-        },
-        _sum: { amount: true },
-      }),
-      prisma.expenseShare.aggregate({
-        where: {
-          userId: { not: userId },
-          isPaid: false,
-          expense: {
-            isDeleted: false,
-            paidById: userId,
-          },
-        },
-        _sum: { amount: true },
-      }),
+      computeUserLedgerBalances(userId),
       // User's personal share of expenses this month (true personal spending, not entire group bill)
       prisma.expenseShare.findMany({
         where: {
@@ -308,7 +321,7 @@ dashboardRouter.get('/summary', async (req: AuthenticatedRequest, res: Response)
         _sum: { amount: true },
       }),
       prisma.groupMember.count({
-        where: { userId },
+        where: { userId, group: { isActive: true } },
       }),
       prisma.activity.findMany({
         where: {
@@ -335,13 +348,14 @@ dashboardRouter.get('/summary', async (req: AuthenticatedRequest, res: Response)
       }),
     ]);
 
-    const youOweData = results[0].status === 'fulfilled' ? results[0].value : { _sum: { amount: 0 } };
-    const owedToYouData = results[1].status === 'fulfilled' ? results[1].value : { _sum: { amount: 0 } };
-    const thisMonthShares = results[2].status === 'fulfilled' ? (results[2].value as any[]) : [];
-    const lastMonthSpending = results[3].status === 'fulfilled' ? results[3].value : { _sum: { amount: 0 } };
-    const groupsCount = results[4].status === 'fulfilled' ? results[4].value : 0;
-    const recentActivities = results[5].status === 'fulfilled' ? results[5].value : [];
-    const pendingSettlements = results[6].status === 'fulfilled' ? results[6].value : 0;
+    const ledger = results[0].status === 'fulfilled'
+      ? results[0].value
+      : { totalOwed: 0, totalOwing: 0, netBalance: 0, perCounterparty: [] };
+    const thisMonthShares = results[1].status === 'fulfilled' ? (results[1].value as any[]) : [];
+    const lastMonthSpending = results[2].status === 'fulfilled' ? results[2].value : { _sum: { amount: 0 } };
+    const groupsCount = results[3].status === 'fulfilled' ? results[3].value : 0;
+    const recentActivities = results[4].status === 'fulfilled' ? results[4].value : [];
+    const pendingSettlements = results[5].status === 'fulfilled' ? results[5].value : 0;
 
     // Aggregate category breakdown strictly by user's actual share
     const catMap: Record<string, { category: string; amount: number; count: number }> = {};
@@ -367,9 +381,9 @@ dashboardRouter.get('/summary', async (req: AuthenticatedRequest, res: Response)
       : 0;
 
     const resultData = {
-      youOwe: Number(youOweData._sum?.amount || 0),
-      owedToYou: Number(owedToYouData._sum?.amount || 0),
-      totalBalance: Number(owedToYouData._sum?.amount || 0) - Number(youOweData._sum?.amount || 0),
+      youOwe: ledger.totalOwed,
+      owedToYou: ledger.totalOwing,
+      totalBalance: ledger.netBalance,
       thisMonth: {
         total: Math.round(thisMonthTotal * 100) / 100,
         count: thisMonthCount,
@@ -542,26 +556,7 @@ dashboardRouter.get('/analytics', async (req: AuthenticatedRequest, res: Respons
       }
     });
 
-    const step = daysCount > 90 ? Math.ceil(daysCount / 30) : 1;
-    const dailyTrends = [];
-    let cumulativeCurrent = 0;
-    for (let i = daysCount - 1; i >= 0; i -= step) {
-      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
-      const year = d.getFullYear();
-      const month = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      const isoDayKey = `${year}-${month}-${day}`;
-      const displayKey = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-
-      const currentDaySpend = dailySpendMap[isoDayKey] || 0;
-      cumulativeCurrent += currentDaySpend;
-
-      dailyTrends.push({
-        date: displayKey,
-        amount: currentDaySpend,
-        cumulative: cumulativeCurrent,
-      });
-    }
+    const dailyTrends = buildDailyTrendsBuckets(daysCount, now, dailySpendMap);
 
     // 3. Category breakdown
     const categoryMap: Record<string, { amount: number; count: number }> = {};

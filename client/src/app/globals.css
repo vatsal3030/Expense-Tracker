@@ -3,8 +3,8 @@
 @import "../styles/tokens.css";
 
 @theme {
-  --font-sans: var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-heading: var(--font-jakarta), 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: var(--font-figtree), 'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-heading: var(--font-bricolage), 'Bricolage Grotesque', var(--font-figtree), sans-serif;
   --font-mono: var(--font-jetbrains), 'JetBrains Mono', ui-monospace, monospace;
 }
 
@@ -31,12 +31,12 @@
   --input: var(--surface-2);
   --ring: var(--brand-primary);
 
-  --credit: #34D399;
-  --credit-soft: rgba(52, 211, 153, 0.14);
-  --debt: #FB7185;
-  --debt-soft: rgba(251, 113, 133, 0.12);
-  --pending: #FBBF24;
-  --pending-soft: rgba(251, 191, 36, 0.12);
+  --credit: #2FD39A;
+  --credit-soft: rgba(47, 211, 154, 0.14);
+  --debt: #FF7A6B;
+  --debt-soft: rgba(255, 122, 107, 0.12);
+  --pending: #FFC247;
+  --pending-soft: rgba(255, 194, 71, 0.12);
 
   /* Category icon colors */
   --cat-1: #FB923C;
@@ -85,9 +85,13 @@ input[type='number'] {
 body {
   min-height: 100dvh;
   overflow-x: clip;
-  background-color: var(--canvas);
+  background:
+    radial-gradient(1100px 520px at 10% -8%, rgba(47, 211, 154, 0.10), transparent 60%),
+    radial-gradient(800px 420px at 100% 0%, rgba(129, 140, 248, 0.05), transparent 55%),
+    var(--canvas);
+  background-attachment: fixed;
   color: var(--text-1);
-  font-family: var(--font-jakarta), 'Plus Jakarta Sans', var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-figtree), 'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11', 'tnum';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -96,6 +100,50 @@ body {
   margin: 0;
   padding-right: 0 !important;
   margin-right: 0 !important;
+}
+
+/* Ultra-subtle 3% film grain texture for Ink & Ledger depth */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 256px 256px;
+}
+
+/* Ink & Ledger gradient-border card utility (02 §2) */
+.card {
+  background:
+    linear-gradient(var(--surface-1), var(--surface-1)) padding-box,
+    linear-gradient(180deg, rgba(232, 245, 238, 0.16), rgba(232, 245, 238, 0.04)) border-box;
+  border: 1px solid transparent;
+  border-radius: var(--radius-slab, 12px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 24px -12px rgba(0, 0, 0, 0.6);
+}
+
+.card-hero {
+  background:
+    radial-gradient(600px 220px at 0% 0%, rgba(47, 211, 154, 0.14), transparent 70%),
+    var(--surface-1);
+  border-radius: var(--radius-hero, 14px);
+}
+
+/* Glass strictly for floating layers: header, bottom nav, sheets, modals (02 §2) */
+.glass {
+  background: rgba(11, 17, 14, 0.72);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border-bottom: 1px solid var(--line-subtle);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: var(--surface-1);
+  }
 }
 
 /* Prevent scroll lock horizontal layout shift when modals open */
@@ -107,7 +155,7 @@ body[style*="overflow: hidden"] {
 }
 
 h1, h2, h3, h4, h5, h6, .font-heading {
-  font-family: var(--font-jakarta), 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-bricolage), 'Bricolage Grotesque', var(--font-figtree), -apple-system, BlinkMacSystemFont, sans-serif;
   letter-spacing: -0.02em;
   font-feature-settings: 'tnum' 1;
 }
@@ -117,7 +165,7 @@ h1, h2, h3, h4, h5, h6, .font-heading {
 .font-money,
 .currency-amount,
 .tabular-nums {
-  font-family: var(--font-jakarta), 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  font-family: var(--font-figtree), 'Figtree', -apple-system, BlinkMacSystemFont, sans-serif !important;
   font-variant-numeric: tabular-nums lining-nums !important;
   font-feature-settings: 'tnum' 1 !important;
 }
@@ -202,10 +250,17 @@ html,
 }
 
 .glass-nav-island {
-  background: rgba(10, 10, 13, 0.88);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  background: rgba(11, 17, 14, 0.72);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
   border-bottom: 1px solid var(--line-subtle);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-nav-island,
+  .glass-deep {
+    background: var(--surface-1);
+  }
 }
 
 .glass-filter-surface,
@@ -430,6 +485,10 @@ input[type="month"]::-webkit-calendar-picker-indicator:hover {
     box-shadow: none !important;
     font-size: 10.5pt !important;
     line-height: 1.55 !important;
+  }
+
+  body::before {
+    display: none !important;
   }
 
   body *,

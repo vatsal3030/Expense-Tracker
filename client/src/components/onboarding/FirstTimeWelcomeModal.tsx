@@ -365,7 +365,7 @@ export function FirstTimeWelcomeModal() {
         {needsDpdpConsent && (
           <div className="rounded-lg bg-[#09090B] border border-white/[0.12] p-3 space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#34D399]">
+              <div className="flex items-center gap-1.5 text-[12px] font-medium text-[#34D399]">
                 <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
                 <span>DPDP Act 2023 Data Notice</span>
               </div>
@@ -460,7 +460,7 @@ export function FirstTimeWelcomeModal() {
 
         {/* Question 1: Primary Use Case */}
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A1A1AA]">
+          <div className="flex items-center justify-between text-[12px] font-medium text-[#A1A1AA]">
             <span className="inline-flex items-center gap-1.5">
               <Users className="h-3.5 w-3.5 text-[#34D399]" />
               How will you mostly use Owino?
@@ -492,7 +492,7 @@ export function FirstTimeWelcomeModal() {
         {/* Question 2 & 3: Budget + Default Split */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <label className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A1A1AA]">
+            <label className="flex items-center gap-1.5 text-[12px] font-medium text-[#A1A1AA]">
               <Wallet className="h-3.5 w-3.5 text-[#34D399]" />
               <span>Monthly Comfort Cap</span>
             </label>
@@ -516,7 +516,7 @@ export function FirstTimeWelcomeModal() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A1A1AA] block">
+            <label className="text-[12px] font-medium text-[#A1A1AA] block">
               Default Split Rule
             </label>
             <div className="grid grid-cols-4 gap-1">
@@ -543,10 +543,10 @@ export function FirstTimeWelcomeModal() {
         <div className="space-y-1">
           <label
             htmlFor="survey-upi-vpa"
-            className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A1A1AA]"
+            className="flex items-center justify-between text-[12px] font-medium text-[#A1A1AA]"
           >
             <span>UPI ID (Optional, for instant QR payouts)</span>
-            <span className="font-normal lowercase text-[#71717A]">skip anytime</span>
+            <span className="font-normal text-[#8A8A94]">skip anytime</span>
           </label>
           <Input
             id="survey-upi-vpa"

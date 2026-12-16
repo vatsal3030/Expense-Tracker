@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     template: '%s | Owino FairShare',
   },
   description:
-    'Owino FairShare is a 100% free, privacy-first expense sharing platform with greedy graph debt minimization, dynamic UPI QR settlements, zero limits, zero ads, and 1-click Splitwise migration.',
+    'Track shared group expenses, see what you actually spent, simplify who owes whom, and settle directly via UPI. Free to use with Splitwise CSV import.',
   keywords: [
     'split expenses free',
     'splitwise alternative',
@@ -54,31 +54,31 @@ export const metadata: Metadata = {
     url: APP_BASE_URL,
     title: 'Owino FairShare — Smart Group Expense Splitting with Debt Minimization',
     description:
-      'Settle group expenses fairly and cut bilateral transfers by up to 70%. Instant dynamic UPI 2.0 QR payments, itemized restaurant splitter, zero daily limits, and 1-click Splitwise migration.',
+      'Add shared expenses, see your real personal spend, simplify group balances, and settle directly via UPI. Import groups from Splitwise CSV.',
     siteName: 'Owino FairShare',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Owino FairShare — Smart Group Expense Splitting',
     description:
-      'The 100% free, open-architecture alternative to Splitwise. Greedy DAG debt minimization, UPI QR settlements, zero ads.',
+      'Track shared expenses, see your real spend, and settle directly via UPI.',
   },
   alternates: {
     canonical: APP_BASE_URL,
   },
 };
 
-const inter = localFont({
-  src: '../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2',
-  weight: '100 900',
-  variable: '--font-inter',
+const bricolage = localFont({
+  src: '../../node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2',
+  weight: '200 800',
+  variable: '--font-bricolage',
   display: 'swap',
 });
 
-const jakarta = localFont({
-  src: '../../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2',
-  weight: '200 800',
-  variable: '--font-jakarta',
+const figtree = localFont({
+  src: '../../node_modules/@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2',
+  weight: '300 900',
+  variable: '--font-figtree',
   display: 'swap',
 });
 
@@ -94,7 +94,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   viewportFit: 'cover',
-  themeColor: '#060608',
+  themeColor: '#060A08',
   colorScheme: 'dark',
 };
 
@@ -106,7 +106,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`dark ${inter.variable} ${jakarta.variable} ${jetbrainsMono.variable}`}
+      className={`dark ${bricolage.variable} ${figtree.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
       <head>
@@ -161,21 +161,13 @@ export default function RootLayout({
                     price: '0',
                     priceCurrency: 'INR',
                   },
-                  aggregateRating: {
-                    '@type': 'AggregateRating',
-                    ratingValue: '4.9',
-                    bestRating: '5',
-                    worstRating: '1',
-                    ratingCount: '1248',
-                  },
                   featureList: [
-                    'Greedy Debt Minimization Algorithm (DAG)',
-                    'Real-Time Dynamic UPI 2.0 Settlement QR Codes',
-                    '1-Click Zero Data Loss Splitwise CSV Migration',
-                    'Multi-Party Shared Expense Ledger',
-                    'Field-Level Edit & Deletion Audit Trail',
-                    'Itemized Restaurant Bill Splitter with GST & Tip',
-                    'Zero Daily Limits & Zero Ads',
+                    'Simplified group balance settlement',
+                    'Direct UPI QR payment links',
+                    'Splitwise CSV group import',
+                    'Multi-party shared expense ledger',
+                    'Itemized restaurant bill splitter',
+                    'Personal True Spend breakdown',
                   ],
                 },
               ],

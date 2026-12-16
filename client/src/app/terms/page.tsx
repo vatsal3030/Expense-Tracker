@@ -10,7 +10,7 @@ const TERMS_TOC = [
   { id: 'eligibility-accounts', title: '2. Eligibility & Account Security' },
   { id: 'service-scope', title: '3. Description of Platform & Services' },
   { id: 'non-custodial', title: '4. Non-Custodial Financial Disclaimer' },
-  { id: 'greedy-dag', title: '5. Debt Graph Minimization & Ledger Invariants' },
+  { id: 'debt-simplification', title: '5. Simplified Transfers & Balanced Totals' },
   { id: 'upi-payments', title: '6. UPI Deep-Links & Third-Party Payment Apps' },
   { id: 'user-conduct', title: '7. User Conduct & Acceptable Use Policy' },
   { id: 'audit-trails', title: '8. User Content & Audit Accountability' },
@@ -65,8 +65,8 @@ export default function TermsOfServicePage() {
         <ul className="list-disc pl-5 space-y-2">
           <li>Multi-user group expense recording and split allocation (Equal, Exact, Percentage, and Custom Shares).</li>
           <li>Bilateral friend expense tracking and personal spending analytics.</li>
-          <li>Greedy minimum-cash-flow graph debt minimization algorithms.</li>
-          <li>Bharat UPI 2.0 dynamic payment QR code generation.</li>
+          <li>Simplified group balance matching for fewer direct transfers.</li>
+          <li>Direct UPI QR code generation for peer-to-peer settlements.</li>
           <li>Historical data migration tools from Splitwise CSV export files.</li>
         </ul>
       </DocumentSection>
@@ -83,14 +83,14 @@ export default function TermsOfServicePage() {
         </DocumentCallout>
       </DocumentSection>
 
-      {/* 5. Debt Graph Minimization & Ledger Invariants */}
-      <DocumentSection id="greedy-dag" title="5. Debt Graph Minimization & Ledger Invariants">
+      {/* 5. Simplified Transfers & Balanced Totals */}
+      <DocumentSection id="debt-simplification" title="5. Simplified Transfers & Balanced Totals">
         <p>
-          Our debt simplification engine models mutual group obligations as a Directed Acyclic Graph (DAG) and executes a greedy matching heuristic to reduce total cross-member transaction volume by up to 70%:
+          Our transfer simplification engine combines mutual group balances and pairs participants to suggest fewer direct payments (at most N − 1 transfers for N active members):
         </p>
         <ul className="list-disc pl-5 space-y-2">
           <li>
-            <strong>Mathematical Invariant:</strong> The debt minimization algorithm strictly conserves the net financial balance of every participant across every group: <code>sum(netBalances) === 0</code>.
+            <strong>Balanced Totals:</strong> Across every group, total credits equal total debits so net balances sum to zero (<code>sum(netBalances) === 0</code>).
           </li>
           <li>
             <strong>Dispute Resolution:</strong> If participants disagree on recorded receipts, expense allocations, or settlement payments, resolution must be handled mutually among group participants. FairShare provides non-repudiable audit logs to assist members in verifying transaction chronology.

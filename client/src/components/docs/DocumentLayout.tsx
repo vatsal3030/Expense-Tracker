@@ -202,7 +202,7 @@ export default function DocumentLayout({
       {/* Main Document Body */}
       <div className="max-w-7xl mx-auto w-full px-4 sm:px-8 py-6 sm:py-10 print:p-0 print:max-w-none flex-1">
         <div className="mb-8 sm:mb-10 border-b border-white/[0.09] print:border-[#D1D5DB] pb-6 sm:pb-8 print:mb-6 print:pb-4">
-          <div className="owino-doc-badge inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#10B981]/12 text-[#34D399] border border-[#10B981]/30 text-xs font-semibold uppercase tracking-wider mb-3">
+          <div className="owino-doc-badge inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#10B981]/12 text-[#34D399] border border-[#10B981]/30 text-[12px] font-medium mb-3">
             <BookOpen className="h-3.5 w-3.5" />
             <span>{documentCategory}</span>
           </div>
@@ -272,7 +272,7 @@ export default function DocumentLayout({
         {/* Two-Column Grid: TOC + Reading Column */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
           <aside className="hidden lg:block lg:col-span-4 sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pr-4 print:hidden">
-            <div className="text-xs font-bold uppercase tracking-wider text-[#8A8A94] mb-3 px-3 font-heading">
+            <div className="text-[12px] font-semibold text-[#A1A1AA] mb-3 px-3 font-heading">
               Table of Contents
             </div>
             <nav className="space-y-0.5 border-l border-white/[0.09] pl-2">

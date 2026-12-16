@@ -209,6 +209,8 @@ export default api;
 // API Service Functions
 // ============================================================================
 
+type RequestHeaderConfig = { headers?: Record<string, string> };
+
 // Auth
 export const authApi = {
   signup: (data: { email: string; password: string; name: string }) =>
@@ -228,50 +230,65 @@ export const dashboardApi = {
     api.get('/dashboard/true-spend', { params }),
   getSafeToSpend: () => api.get('/dashboard/safe-to-spend'),
   getDailyPulseToday: () => api.get('/dashboard/daily-pulse/today'),
-  saveDailyPulseSnapshot: () => api.post('/dashboard/daily-pulse/snapshot'),
+  saveDailyPulseSnapshot: (config?: RequestHeaderConfig) =>
+    api.post('/dashboard/daily-pulse/snapshot', undefined, config),
 };
 
 // Financial Profile, Fixed Commitments & Safe-to-Spend Setup
 export const financeApi = {
   getProfile: () => api.get('/finance/profile'),
-  updateProfile: (data: {
-    monthlyIncome: number;
-    savingsGoalRate?: number;
-    budgetCycleDay?: number;
-    budgetTone?: 'GENTLE' | 'STRAIGHT' | 'ROAST';
-    morningBriefTime?: string;
-    nightlyVerdictTime?: string;
-    pushEnabled?: boolean;
-    emailEnabled?: boolean;
-  }) => api.put('/finance/profile', data),
-  createFixedBill: (data: {
-    name: string;
-    amount: number;
-    dueDay: number;
-    category?: string;
-    isAutoPaid?: boolean;
-  }) => api.post('/finance/fixed-bills', data),
-  updateFixedBill: (id: string, data: Partial<{
-    name: string;
-    amount: number;
-    dueDay: number;
-    category: string;
-    isAutoPaid: boolean;
-  }>) => api.put(`/finance/fixed-bills/${id}`, data),
-  deleteFixedBill: (id: string) => api.delete(`/finance/fixed-bills/${id}`),
-  pauseTone: () => api.post('/finance/tone/pause'),
-  resumeTone: () => api.post('/finance/tone/resume'),
+  updateProfile: (
+    data: {
+      monthlyIncome: number;
+      savingsGoalRate?: number;
+      budgetCycleDay?: number;
+      budgetTone?: 'GENTLE' | 'STRAIGHT' | 'ROAST';
+      morningBriefTime?: string;
+      nightlyVerdictTime?: string;
+      pushEnabled?: boolean;
+      emailEnabled?: boolean;
+    },
+    config?: RequestHeaderConfig,
+  ) => api.put('/finance/profile', data, config),
+  createFixedBill: (
+    data: {
+      name: string;
+      amount: number;
+      dueDay: number;
+      category?: string;
+      isAutoPaid?: boolean;
+    },
+    config?: RequestHeaderConfig,
+  ) => api.post('/finance/fixed-bills', data, config),
+  updateFixedBill: (
+    id: string,
+    data: Partial<{
+      name: string;
+      amount: number;
+      dueDay: number;
+      category: string;
+      isAutoPaid: boolean;
+    }>,
+    config?: RequestHeaderConfig,
+  ) => api.put(`/finance/fixed-bills/${id}`, data, config),
+  deleteFixedBill: (id: string, config?: RequestHeaderConfig) =>
+    api.delete(`/finance/fixed-bills/${id}`, config),
+  pauseTone: (config?: RequestHeaderConfig) =>
+    api.post('/finance/tone/pause', undefined, config),
+  resumeTone: (config?: RequestHeaderConfig) =>
+    api.post('/finance/tone/resume', undefined, config),
 };
 
 // Statement Import, Deduplication & Leak Finder
 export const importApi = {
   parse: (rows: Array<{ date: string; amount: number; description: string; merchant?: string; type?: 'DEBIT' | 'CREDIT' }>) =>
     api.post('/import/parse', { rows }),
-  commit: (items: Array<any>, learnRules = true) =>
-    api.post('/import/commit', { items, learnRules }),
+  commit: (items: Array<any>, learnRules = true, config?: RequestHeaderConfig) =>
+    api.post('/import/commit', { items, learnRules }, config),
   getLeaks: () => api.get('/import/leaks'),
   getRules: () => api.get('/import/rules'),
-  deleteRule: (id: string) => api.delete(`/import/rules/${id}`),
+  deleteRule: (id: string, config?: RequestHeaderConfig) =>
+    api.delete(`/import/rules/${id}`, config),
 };
 
 // Expenses
@@ -311,18 +328,21 @@ export const groupApi = {
 export const settlementApi = {
   list: (params?: Record<string, any>) => api.get('/settlements', { params }),
   create: (data: any, config?: any) => api.post('/settlements', data, config),
-  confirm: (id: string) => api.patch(`/settlements/${id}/confirm`),
-  reject: (id: string) => api.patch(`/settlements/${id}/reject`),
-  cancel: (id: string) => api.delete(`/settlements/${id}`),
+  confirm: (id: string, config?: RequestHeaderConfig) =>
+    api.patch(`/settlements/${id}/confirm`, undefined, config),
+  reject: (id: string, config?: RequestHeaderConfig) =>
+    api.patch(`/settlements/${id}/reject`, undefined, config),
+  cancel: (id: string, config?: RequestHeaderConfig) =>
+    api.delete(`/settlements/${id}`, config),
   getSimplified: () => api.get('/settlements/simplified'),
 };
 
 // Budgets
 export const budgetApi = {
-  list: () => api.get('/budgets'),
-  create: (data: any) => api.post('/budgets', data),
-  update: (id: string, data: any) => api.put(`/budgets/${id}`, data),
-  delete: (id: string) => api.delete(`/budgets/${id}`),
+  list: (params?: { year?: number; month?: number }) => api.get('/budgets', { params }),
+  create: (data: any, config?: RequestHeaderConfig) => api.post('/budgets', data, config),
+  update: (id: string, data: any, config?: RequestHeaderConfig) => api.put(`/budgets/${id}`, data, config),
+  delete: (id: string, config?: RequestHeaderConfig) => api.delete(`/budgets/${id}`, config),
   getBurnRate: () => api.get('/budgets/burn-rate'),
 };
 
@@ -370,7 +390,7 @@ export const userApi = {
   checkUsername: (username: string) => api.get('/users/check-username', { params: { username } }),
   search: (query: string) => api.get('/users/search', { params: { q: query } }),
   getPublicProfile: (id: string) => api.get(`/users/${id}/public-profile`),
-  deleteAccount: () => api.delete('/users/me'),
+  deleteAccount: (config?: RequestHeaderConfig) => api.delete('/users/me', config),
 };
 
 // Notifications
@@ -387,17 +407,18 @@ export const adminApi = {
   getOverview: () => api.get('/admin/overview'),
   getUsers: (params?: Record<string, any>) => api.get('/admin/users', { params }),
   getActivity: () => api.get('/admin/activity'),
-  toggleUserStatus: (id: string) => api.patch(`/admin/users/${id}/toggle-status`),
+  toggleUserStatus: (id: string, config?: RequestHeaderConfig) =>
+    api.patch(`/admin/users/${id}/toggle-status`, undefined, config),
 };
 
 // Recurring Expenses
 export const recurringApi = {
   list: () => api.get('/recurring'),
   get: (id: string) => api.get(`/recurring/${id}`),
-  create: (data: any) => api.post('/recurring', data),
-  update: (id: string, data: any) => api.put(`/recurring/${id}`, data),
-  delete: (id: string) => api.delete(`/recurring/${id}`),
-  process: () => api.post('/recurring/process'),
+  create: (data: any, config?: RequestHeaderConfig) => api.post('/recurring', data, config),
+  update: (id: string, data: any, config?: RequestHeaderConfig) => api.put(`/recurring/${id}`, data, config),
+  delete: (id: string, config?: RequestHeaderConfig) => api.delete(`/recurring/${id}`, config),
+  process: (config?: RequestHeaderConfig) => api.post('/recurring/process', undefined, config),
 };
 
 // Exchange Rates & Currency
@@ -416,14 +437,18 @@ export const exportApi = {
     api.get('/export/personal', { params, responseType: 'blob' }),
   report: (params?: { from?: string; to?: string; groupId?: string }) =>
     api.get('/export/report', { params }),
-  importSplitwise: (payload: any) =>
-    api.post('/export/import-splitwise', payload, { timeout: 180000 }),
+  importSplitwise: (payload: any, config?: RequestHeaderConfig) =>
+    api.post('/export/import-splitwise', payload, {
+      ...config,
+      timeout: 180000,
+      headers: { ...config?.headers },
+    }),
 };
 
 // Receipt Vision OCR Scanner
 export const receiptApi = {
   status: () => api.get('/receipts/status'),
   scan: (payload: { imageBase64: string; mimeType: string }) =>
-    api.post('/receipts/scan', payload, { timeout: 25000 }),
+    api.post('/receipts/scan', payload, { timeout: 20000 }),
 };
 

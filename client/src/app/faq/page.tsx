@@ -14,17 +14,17 @@ interface FaqItem {
 const FAQS: FaqItem[] = [
   {
     q: 'Is Owino FairShare really free with no daily expense caps?',
-    a: 'Yes. Creating groups, logging unlimited expenses, running greedy debt minimization, generating dynamic UPI QR codes, and importing Splitwise CSV exports are free with zero advertisements.',
+    a: 'Yes. Creating groups, logging unlimited expenses, simplifying group transfers, generating direct UPI QR codes, and importing Splitwise CSV exports are free with zero advertisements.',
     category: 'Pricing & Limits',
   },
   {
-    q: 'How does Greedy Debt Simplification work?',
-    a: 'Owino models group obligations as a Directed Acyclic Graph (DAG) and computes each participant’s net financial position (Credits minus Debits). It iteratively matches the largest debtor with the largest creditor until balances reach zero, cutting transfer counts by up to 70% while conserving the zero-sum invariant.',
+    q: 'How does simplified settlement work?',
+    a: 'Owino calculates each participant’s net balance (what they paid minus their share) and pairs people who owe the most with people owed the most until everyone is squared up. This leads to fewer transfers while keeping group totals balanced.',
     category: 'Algorithm & Math',
   },
   {
     q: 'How does Owino FairShare compare to Splitwise?',
-    a: 'Unlike apps that cap free daily entries or lock debt simplification behind paid subscriptions, Owino includes unlimited expenses, greedy debt simplification, dynamic UPI QR codes, and CSV migration out of the box.',
+    a: 'Unlike apps that cap free daily entries or lock balance simplification behind paid subscriptions, Owino includes unlimited expenses, fewer-transfer settlement suggestions, direct UPI QR codes, and CSV migration out of the box.',
     category: 'Comparison',
   },
   {
@@ -33,8 +33,8 @@ const FAQS: FaqItem[] = [
     category: 'Migration',
   },
   {
-    q: 'How do Dynamic UPI 2.0 Settlement QR codes work?',
-    a: 'When settling a debt, Owino encodes the payee’s Virtual Payment Address (VPA) and exact minimized INR amount into a standard Bharat UPI QR code. Scanning it in Google Pay, PhonePe, Paytm, or BHIM pre-fills the recipient and amount.',
+    q: 'How do direct UPI QR codes work?',
+    a: 'When settling a balance, Owino encodes the payee’s Virtual Payment Address (VPA) and exact INR amount into a standard UPI QR code. Scanning it in Google Pay, PhonePe, Paytm, or BHIM pre-fills the recipient and amount.',
     category: 'Payments & UPI',
   },
   {
@@ -105,7 +105,7 @@ export default function FaqPage() {
           </h1>
 
           <p className="text-sm sm:text-base text-[#A1A1AA] leading-relaxed max-w-2xl mx-auto">
-            Straight answers on debt minimization, direct UPI settlements, Splitwise migration, and privacy controls.
+            Straight answers on fewer-transfer settlements, direct UPI QR codes, Splitwise migration, and privacy controls.
           </p>
         </div>
 

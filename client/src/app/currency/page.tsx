@@ -380,7 +380,7 @@ export default function CurrencyPage() {
                 <div className="md:col-span-4 space-y-1">
                   <label
                     htmlFor="fx-amount"
-                    className="block text-[11px] font-medium uppercase tracking-[0.06em] text-[#71717A]"
+                    className="block text-[12px] font-medium text-[#A1A1AA]"
                   >
                     Amount
                   </label>
@@ -399,7 +399,7 @@ export default function CurrencyPage() {
                 <div className="md:col-span-3 space-y-1">
                   <label
                     htmlFor="fx-from"
-                    className="block text-[11px] font-medium uppercase tracking-[0.06em] text-[#71717A]"
+                    className="block text-[12px] font-medium text-[#A1A1AA]"
                   >
                     From
                   </label>
@@ -434,7 +434,7 @@ export default function CurrencyPage() {
                 <div className="md:col-span-3 space-y-1">
                   <label
                     htmlFor="fx-to"
-                    className="block text-[11px] font-medium uppercase tracking-[0.06em] text-[#71717A]"
+                    className="block text-[12px] font-medium text-[#A1A1AA]"
                   >
                     To
                   </label>
@@ -611,7 +611,7 @@ export default function CurrencyPage() {
                     {/* Desktop Rate Table */}
                     <div className="hidden sm:block max-h-[500px] overflow-y-auto">
                       <table className="w-full text-left border-collapse">
-                        <thead className="sticky top-0 bg-[#141418] border-b border-white/[0.08] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
+                        <thead className="sticky top-0 bg-[#141418] border-b border-white/[0.08] text-[12px] font-medium text-[#A1A1AA]">
                           <tr>
                             <th className="py-3 px-4">Currency</th>
                             <th className="py-3 px-4">Name</th>

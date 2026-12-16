@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -20,6 +20,7 @@ import {
   Plus,
   ChevronLeft,
   ChevronRight,
+  X,
   type LucideIcon,
 } from 'lucide-react';
 import BrandLogo from '@/components/brand/BrandLogo';
@@ -94,6 +95,27 @@ export default function Sidebar({
   const { user, profile } = useAuth();
   const { isTourActive, startTour } = useOnboarding();
   const userKey = profile?.id || user?.id || null;
+  const [hideSetupWizard, setHideSetupWizard] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem('owino_hide_setup_wizard_nav') === 'true') {
+        setHideSetupWizard(true);
+      }
+    } catch {
+      // Storage unavailable
+    }
+  }, []);
+
+  const handleDismissSetupWizard = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setHideSetupWizard(true);
+    try {
+      localStorage.setItem('owino_hide_setup_wizard_nav', 'true');
+    } catch {
+      // Storage unavailable
+    }
+  };
 
   const isActive = (path: string) => {
     const clean = path.split('?')[0];
@@ -195,14 +217,14 @@ export default function Sidebar({
                         'flex items-center gap-3 rounded-lg px-2.5 py-2 text-[13.5px] transition-all duration-150 border',
                         collapsed && 'justify-center px-0 h-10 w-10 mx-auto',
                         active
-                          ? 'bg-[#10B981]/14 border-[#10B981]/40 text-[#34D399] font-semibold shadow-[0_0_16px_-6px_rgba(16,185,129,0.45)]'
-                          : 'border-transparent text-[#A1A1AA] font-medium hover:text-[#F5F5F7] hover:bg-white/[0.045]',
+                          ? 'bg-[var(--surface-2)] border-transparent border-l-2 border-l-[var(--brand-primary)] text-[var(--brand-primary)] font-semibold'
+                          : 'border-transparent text-[var(--text-2)] font-medium hover:text-[var(--text-1)] hover:bg-white/[0.04]',
                       )}
                     >
                       <Icon
                         className={cn(
                           'h-[18px] w-[18px] shrink-0',
-                          active ? 'text-[#34D399]' : 'text-[#71717A]',
+                          active ? 'text-[var(--brand-primary)]' : 'text-[var(--text-3)]',
                         )}
                       />
                       {!collapsed ? (
@@ -219,29 +241,50 @@ export default function Sidebar({
 
       {/* Bottom Utility Links */}
       <div className="p-2.5 border-t border-white/[0.08] space-y-0.5">
-        <button
-          type="button"
-          onClick={() => {
-            startTour(0, false);
-            onClose?.();
-          }}
-          title={collapsed ? 'Setup Wizard' : undefined}
-          className={cn(
-            'w-full flex items-center gap-3 rounded-lg px-2.5 py-2 text-[13px] transition-all duration-150 border cursor-pointer text-left',
-            collapsed && 'justify-center px-0 h-10 w-10 mx-auto',
-            isTourActive
-              ? 'bg-[#10B981]/14 border-[#10B981]/40 text-[#34D399] font-semibold'
-              : 'border-transparent text-[#A1A1AA] font-medium hover:text-[#F5F5F7] hover:bg-white/[0.045]',
-          )}
-        >
-          <Sparkles
+        {!hideSetupWizard ? (
+          <div
             className={cn(
-              'h-[17px] w-[17px] shrink-0',
-              isTourActive ? 'text-[#34D399]' : 'text-[#71717A]',
+              'group relative flex items-center rounded-lg border transition-all duration-150',
+              collapsed ? 'justify-center h-10 w-10 mx-auto' : 'w-full',
+              isTourActive
+                ? 'bg-[#10B981]/14 border-[#10B981]/40 text-[#34D399]'
+                : 'border-transparent text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.045]',
             )}
-          />
-          {!collapsed ? <span className="truncate">Setup Wizard</span> : null}
-        </button>
+          >
+            <button
+              type="button"
+              onClick={() => {
+                startTour(0, false);
+                onClose?.();
+              }}
+              title={collapsed ? 'Setup Wizard' : undefined}
+              className={cn(
+                'flex items-center gap-3 text-[13px] cursor-pointer text-left min-w-0',
+                collapsed ? 'justify-center h-10 w-10' : 'flex-1 px-2.5 py-2 pr-8',
+                isTourActive ? 'font-semibold' : 'font-medium',
+              )}
+            >
+              <Sparkles
+                className={cn(
+                  'h-[17px] w-[17px] shrink-0',
+                  isTourActive ? 'text-[#34D399]' : 'text-[#71717A]',
+                )}
+              />
+              {!collapsed ? <span className="truncate">Setup Wizard</span> : null}
+            </button>
+            {!collapsed ? (
+              <button
+                type="button"
+                onClick={handleDismissSetupWizard}
+                aria-label="Dismiss Setup Wizard from sidebar"
+                title="Dismiss"
+                className="absolute right-1.5 h-6 w-6 rounded-md flex items-center justify-center text-[#71717A] hover:text-[#F5F5F7] hover:bg-white/[0.08] transition-colors cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            ) : null}
+          </div>
+        ) : null}
 
         {BOTTOM_NAV_ITEMS.filter(
           (item) => item.path !== '/admin' || Boolean(profile?.isAdmin),

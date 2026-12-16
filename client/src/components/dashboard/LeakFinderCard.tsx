@@ -141,7 +141,7 @@ export default function LeakFinderCard() {
             <Sparkles className="w-4 h-4" />
           </span>
           <div className="min-w-0">
-            <h4 className="text-xs font-semibold text-[#F5F5F7] uppercase tracking-[0.06em]">
+            <h4 className="text-[12px] font-semibold text-[#F5F5F7]">
               Leak Finder
             </h4>
             <p className="text-[11px] text-[#A1A1AA] tabular-nums truncate">

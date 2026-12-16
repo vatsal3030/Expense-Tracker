@@ -3,6 +3,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import {
   CheckCircle2,
   Flame,
@@ -33,6 +34,7 @@ import {
 } from '@/components/spending/spendingUtils';
 import { dashboardApi, expenseApi, financeApi } from '@/lib/api';
 import { useDataRefresh } from '@/lib/events';
+import { createIdempotencyKey, idempotencyConfig } from '@/lib/optimistic';
 import { routes } from '@/lib/routes';
 import { cn, formatINR } from '@/lib/utils';
 import { useAuth } from '@/providers/AuthProvider';
@@ -224,22 +226,28 @@ export default function DailyPulsePage() {
   );
 
   const updateToneMutation = useMutation({
-    mutationFn: async (nextTone: PulseTone) => {
+    mutationFn: async (vars: {
+      nextTone: PulseTone;
+      idempotencyKey: string;
+    }) => {
       const p = profileQuery.data?.profile;
       const incomeNum = Number(p?.monthlyIncome) || 0;
       if (!p || incomeNum <= 0) {
         return null;
       }
-      return financeApi.updateProfile({
-        monthlyIncome: incomeNum,
-        savingsGoalRate: p.savingsGoalRate ?? 20,
-        budgetCycleDay: p.budgetCycleDay ?? 1,
-        budgetTone: nextTone,
-        morningBriefTime: p.morningBriefTime ?? '08:30',
-        nightlyVerdictTime: p.nightlyVerdictTime ?? '21:30',
-        pushEnabled: p.pushEnabled ?? true,
-        emailEnabled: p.emailEnabled ?? false,
-      });
+      return financeApi.updateProfile(
+        {
+          monthlyIncome: incomeNum,
+          savingsGoalRate: p.savingsGoalRate ?? 20,
+          budgetCycleDay: p.budgetCycleDay ?? 1,
+          budgetTone: vars.nextTone,
+          morningBriefTime: p.morningBriefTime ?? '08:30',
+          nightlyVerdictTime: p.nightlyVerdictTime ?? '21:30',
+          pushEnabled: p.pushEnabled ?? true,
+          emailEnabled: p.emailEnabled ?? false,
+        },
+        idempotencyConfig(vars.idempotencyKey),
+      );
     },
     onSuccess: (res) => {
       if (res) {
@@ -247,17 +255,25 @@ export default function DailyPulsePage() {
         showToast({ message: 'Daily Pulse tone updated', severity: 'success' });
       }
     },
-    onError: () => {
+    onError: (_err, vars) => {
       setToneOverride(null);
-      showToast({ message: 'Failed to save tone preference — reverted.', severity: 'error' });
+      haptic('error');
+      toast.error('Failed to save tone preference — reverted.', {
+        duration: 6000,
+        action: {
+          label: 'Retry',
+          onClick: () => updateToneMutation.mutate(vars),
+        },
+      });
     },
   });
 
   const pauseToneMutation = useMutation({
-    mutationFn: async (pause: boolean) => {
-      return pause ? financeApi.pauseTone() : financeApi.resumeTone();
+    mutationFn: async (vars: { pause: boolean; idempotencyKey: string }) => {
+      const cfg = idempotencyConfig(vars.idempotencyKey);
+      return vars.pause ? financeApi.pauseTone(cfg) : financeApi.resumeTone(cfg);
     },
-    onMutate: async (pause: boolean) => {
+    onMutate: async ({ pause }) => {
       await queryClient.cancelQueries({ queryKey: ['pulse'] });
       const prevProfile = queryClient.getQueryData<FinanceProfilePayload>(['pulse', 'profile']);
       const prevPulse = queryClient.getQueryData<DailyPulseResponse | null>(['pulse', 'today']);
@@ -279,32 +295,49 @@ export default function DailyPulsePage() {
       }
       return { prevProfile, prevPulse };
     },
-    onSuccess: (_, pause) => {
+    onSuccess: (_, { pause }) => {
       queryClient.invalidateQueries({ queryKey: ['pulse'] });
       showToast({
         message: pause ? 'Roast tone paused for 7 days' : 'Saved tone resumed',
         severity: 'success',
       });
     },
-    onError: (_err, _pause, context) => {
+    onError: (_err, vars, context) => {
       if (context?.prevProfile) {
         queryClient.setQueryData(['pulse', 'profile'], context.prevProfile);
       }
       if (context?.prevPulse !== undefined) {
         queryClient.setQueryData(['pulse', 'today'], context.prevPulse);
       }
-      showToast({ message: 'Could not update tone pause status — reverted.', severity: 'error' });
+      haptic('error');
+      toast.error('Could not update tone pause status — reverted.', {
+        duration: 6000,
+        action: {
+          label: 'Retry',
+          onClick: () => pauseToneMutation.mutate(vars),
+        },
+      });
     },
   });
 
   const snapshotMutation = useMutation({
-    mutationFn: async () => dashboardApi.saveDailyPulseSnapshot(),
+    mutationFn: async (vars: { idempotencyKey: string }) =>
+      dashboardApi.saveDailyPulseSnapshot(
+        idempotencyConfig(vars.idempotencyKey),
+      ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['pulse', 'today'] });
       showToast({ message: 'Daily Pulse snapshot logged', severity: 'success' });
     },
-    onError: () => {
-      showToast({ message: 'Failed to save daily snapshot', severity: 'error' });
+    onError: (_err, vars) => {
+      haptic('error');
+      toast.error('Failed to save daily snapshot', {
+        duration: 6000,
+        action: {
+          label: 'Retry',
+          onClick: () => snapshotMutation.mutate(vars),
+        },
+      });
     },
   });
 
@@ -318,7 +351,10 @@ export default function DailyPulsePage() {
     haptic('tick');
     setToneOverride(nextTone);
     if (profileQuery.data?.profile) {
-      updateToneMutation.mutate(nextTone);
+      updateToneMutation.mutate({
+        nextTone,
+        idempotencyKey: createIdempotencyKey('pulse-tone'),
+      });
     }
   };
 
@@ -535,7 +571,12 @@ export default function DailyPulsePage() {
                       variant="ghost"
                       size="xs"
                       loading={pauseToneMutation.isPending}
-                      onClick={() => pauseToneMutation.mutate(!isTonePaused)}
+                      onClick={() =>
+                        pauseToneMutation.mutate({
+                          pause: !isTonePaused,
+                          idempotencyKey: createIdempotencyKey('pulse-tone-pause'),
+                        })
+                      }
                     >
                       {isTonePaused ? (
                         <>
@@ -663,7 +704,11 @@ export default function DailyPulsePage() {
                     className="w-full"
                     loading={snapshotMutation.isPending}
                     disabled={Boolean(pulseData?.snapshotTaken)}
-                    onClick={() => snapshotMutation.mutate()}
+                    onClick={() =>
+                      snapshotMutation.mutate({
+                        idempotencyKey: createIdempotencyKey('pulse-snapshot'),
+                      })
+                    }
                   >
                     <CheckCircle2 className="h-4 w-4" />
                     <span>{pulseData?.snapshotTaken ? 'Snapshot Saved' : 'Log Snapshot'}</span>

@@ -3,6 +3,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import {
   ArrowLeft,
   ArrowRight,
@@ -26,6 +27,7 @@ import { showToast } from '@/components/feedback/Toast';
 import { haptic } from '@/components/feedback/haptic';
 import { exportApi, friendApi } from '@/lib/api';
 import { triggerDataRefresh } from '@/lib/events';
+import { createIdempotencyKey, idempotencyConfig } from '@/lib/optimistic';
 import { routes } from '@/lib/routes';
 import { cn, formatINR } from '@/lib/utils';
 import { useAuth } from '@/providers/AuthProvider';
@@ -121,6 +123,7 @@ function parseCsvLine(line: string): string[] {
 export default function SplitwiseMigrationPage() {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const lastImportKeyRef = useRef<string | null>(null);
   const { profile, user } = useAuth();
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
@@ -399,7 +402,7 @@ export default function SplitwiseMigrationPage() {
   }, [parsedRows, members]);
 
   const importMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (vars: { idempotencyKey: string }) => {
       const trimmedGroupName = groupName.trim();
       if (!trimmedGroupName) {
         throw new Error('Group name is required.');
@@ -436,13 +439,17 @@ export default function SplitwiseMigrationPage() {
         expenses: parsedRows,
       };
 
-      const res = await exportApi.importSplitwise(payload);
+      const res = await exportApi.importSplitwise(
+        payload,
+        idempotencyConfig(vars.idempotencyKey),
+      );
       if (!res.data?.success || !res.data?.data) {
         throw new Error(res.data?.error || 'Splitwise import failed.');
       }
       return res.data.data as ImportSuccessResult;
     },
     onSuccess: async (result) => {
+      lastImportKeyRef.current = null;
       setImportError(null);
       setImportResult(result);
       setStep(4);
@@ -458,7 +465,7 @@ export default function SplitwiseMigrationPage() {
         'success',
       );
     },
-    onError: (err: unknown) => {
+    onError: (err: unknown, vars) => {
       const msg =
         (err as { response?: { data?: { error?: string } } })?.response?.data
           ?.error ||
@@ -466,7 +473,14 @@ export default function SplitwiseMigrationPage() {
           ? err.message
           : 'Failed to import Splitwise CSV.');
       setImportError(msg);
-      showToast(msg, 'error');
+      haptic('error');
+      toast.error(msg, {
+        duration: 6000,
+        action: {
+          label: 'Retry',
+          onClick: () => importMutation.mutate(vars),
+        },
+      });
     },
   });
 
@@ -520,7 +534,13 @@ export default function SplitwiseMigrationPage() {
           <ErrorState
             title="Migration failed"
             message={importError}
-            onRetry={() => importMutation.mutate()}
+            onRetry={() => {
+              const key =
+                lastImportKeyRef.current ??
+                createIdempotencyKey('splitwise-import');
+              lastImportKeyRef.current = key;
+              importMutation.mutate({ idempotencyKey: key });
+            }}
             retrying={importMutation.isPending}
           />
         ) : null}
@@ -950,7 +970,9 @@ export default function SplitwiseMigrationPage() {
                 loading={importMutation.isPending}
                 onClick={() => {
                   haptic('light');
-                  importMutation.mutate();
+                  const key = createIdempotencyKey('splitwise-import');
+                  lastImportKeyRef.current = key;
+                  importMutation.mutate({ idempotencyKey: key });
                 }}
                 className="flex-1 sm:flex-initial"
               >

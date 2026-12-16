@@ -178,6 +178,7 @@ export interface GroupBalancesData {
   balances: GroupBalanceMember[];
   simplifiedDebts: SimplifiedDebt[];
   simplifyDebtsEnabled?: boolean;
+  globalNetBalanceForUser?: number | null;
 }
 
 export const SUPPORTED_CURRENCIES = [

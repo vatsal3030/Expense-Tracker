@@ -503,7 +503,7 @@ export function SecurityDataTab({
                 <span>Security Architecture</span>
               </div>
               <p className="text-[11px] text-[#71717A] leading-relaxed">
-                Protected by Supabase JWT session verification, TLS 1.3 transport encryption, and zero-sum greedy DAG debt minimization invariants.
+                Protected by Supabase JWT session verification, TLS 1.3 transport encryption, and balanced group totals across every ledger.
               </p>
             </CardContent>
           </Card>
