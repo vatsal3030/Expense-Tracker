@@ -598,17 +598,7 @@ function BudgetsContent() {
 
   const isMutating = createMutation.isPending || updateMutation.isPending;
 
-  if (budgetsQuery.isLoading && !budgetsQuery.data) {
-    return (
-      <AppLayout>
-        <div className="space-y-4 sm:space-y-5">
-          <PageHeaderSkeleton />
-          <StatStripSkeleton columns={3} />
-          <CardGridSkeleton cards={4} />
-        </div>
-      </AppLayout>
-    );
-  }
+  const isInitialLoading = budgetsQuery.isLoading && !budgetsQuery.data;
 
   return (
     <AppLayout>
@@ -656,7 +646,12 @@ function BudgetsContent() {
           </div>
         ) : null}
 
-        {budgetsQuery.isError ? (
+        {isInitialLoading ? (
+          <div className="space-y-4 sm:space-y-5">
+            <StatStripSkeleton columns={3} />
+            <CardGridSkeleton cards={4} />
+          </div>
+        ) : budgetsQuery.isError ? (
           <ErrorState
             title="Unable to load budgets"
             message="We couldn't fetch your category caps and burn rates. Please retry."

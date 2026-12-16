@@ -2,7 +2,7 @@
 
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ChartData, ChartOptions } from 'chart.js';
 import OwinoChart, {
   buildObsidianCartesianOptions,
@@ -269,6 +269,7 @@ function AnalyticsContent() {
     queryKey: ['analytics', 'metrics', userKey, timeframe, groupId, category, viewType],
     enabled: Boolean(userKey),
     staleTime: 30_000,
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       const res = await api.get('/dashboard/analytics', {
         params: { timeframe, groupId, category, viewType },
@@ -618,24 +619,8 @@ function AnalyticsContent() {
     [normalized.dayOfWeekData],
   );
 
-  if (analyticsQuery.isLoading && !analyticsQuery.data) {
-    return (
-      <AppLayout>
-        <div className="space-y-4 sm:space-y-5">
-          <PageHeaderSkeleton />
-          <StatStripSkeleton columns={4} />
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
-            <div className="lg:col-span-8">
-              <ChartPanelSkeleton heightClass="h-72" />
-            </div>
-            <div className="lg:col-span-4">
-              <ChartPanelSkeleton heightClass="h-72" />
-            </div>
-          </div>
-        </div>
-      </AppLayout>
-    );
-  }
+  const isInitialLoading = analyticsQuery.isLoading && !analyticsQuery.data;
+  const isUpdatingFilter = analyticsQuery.isPlaceholderData && analyticsQuery.isFetching;
 
   return (
     <AppLayout>
@@ -759,7 +744,19 @@ function AnalyticsContent() {
           </div>
         </Card>
 
-        {analyticsQuery.isError ? (
+        {isInitialLoading ? (
+          <div className="space-y-4 sm:space-y-5">
+            <StatStripSkeleton columns={4} />
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+              <div className="lg:col-span-8">
+                <ChartPanelSkeleton heightClass="h-72" />
+              </div>
+              <div className="lg:col-span-4">
+                <ChartPanelSkeleton heightClass="h-72" />
+              </div>
+            </div>
+          </div>
+        ) : analyticsQuery.isError ? (
           <ErrorState
             title="Unable to load analytics"
             message="We couldn't compute your spending trends and category breakdown right now."
@@ -767,7 +764,7 @@ function AnalyticsContent() {
             retrying={analyticsQuery.isRefetching}
           />
         ) : (
-          <>
+          <div className={cn('space-y-4 sm:space-y-5 transition-opacity duration-150', isUpdatingFilter && 'opacity-65')}>
             {/* 4-Metric Telemetry Strip */}
             <StatStrip
               columns={4}
@@ -1060,7 +1057,7 @@ function AnalyticsContent() {
                 </div>
               </div>
             ) : null}
-          </>
+          </div>
         )}
       </div>
     </AppLayout>

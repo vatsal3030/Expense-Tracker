@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   ArrowLeftRight,
   ArrowRight,
@@ -18,7 +18,6 @@ import { ListRow } from '@/components/ui/ListRow';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import {
-  PageHeaderSkeleton,
   ChartPanelSkeleton,
   ListRowsSkeleton,
 } from '@/components/ui/Skeletons';
@@ -178,6 +177,7 @@ export default function CurrencyPage() {
     queryKey: ['fx', 'rates', 'USD', userKey],
     enabled: Boolean(userKey),
     staleTime: 10 * 60_000,
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       const res = await fxApi.getRates('USD');
       return res.data?.data as FxRatesData;
@@ -188,6 +188,7 @@ export default function CurrencyPage() {
     queryKey: ['fx', 'convert', fromCurrency, toCurrency, debouncedAmount, userKey],
     enabled: Boolean(userKey) && debouncedAmount > 0,
     staleTime: 60_000,
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       const res = await fxApi.convert(fromCurrency, toCurrency, debouncedAmount);
       return res.data?.data as FxConvertData;
@@ -287,17 +288,7 @@ export default function CurrencyPage() {
     }
   };
 
-  if (ratesQuery.isLoading && !rates) {
-    return (
-      <AppLayout>
-        <div className="space-y-4 sm:space-y-5">
-          <PageHeaderSkeleton />
-          <ChartPanelSkeleton heightClass="h-48" />
-          <ListRowsSkeleton rows={5} />
-        </div>
-      </AppLayout>
-    );
-  }
+  const isInitialLoading = ratesQuery.isLoading && !rates;
 
   return (
     <AppLayout>
@@ -325,7 +316,12 @@ export default function CurrencyPage() {
           }
         />
 
-        {ratesQuery.isError && !rates ? (
+        {isInitialLoading ? (
+          <div className="space-y-4 sm:space-y-5">
+            <ChartPanelSkeleton heightClass="h-48" />
+            <ListRowsSkeleton rows={5} />
+          </div>
+        ) : ratesQuery.isError && !rates ? (
           <ErrorState
             title="Unable to load exchange rates"
             message="The FX reference feed is temporarily unavailable. Please try again."

@@ -2,7 +2,7 @@
 
 import React, { Suspense, useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { motion, useReducedMotion } from 'motion/react';
 import {
@@ -273,6 +273,7 @@ function SettlementsContent() {
     queryKey: ['settlements', 'list', profileId, statusTab, page],
     enabled: Boolean(profileId),
     staleTime: 30_000,
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       const params: Record<string, string | number> = { page, limit: 50 };
       if (statusTab !== 'ALL') {
@@ -1070,7 +1071,7 @@ function SettlementsContent() {
                     </div>
                   </CardHeader>
 
-                  <CardContent className="p-0">
+                  <CardContent className={cn('p-0 transition-opacity duration-150', settlementsQuery.isPlaceholderData && settlementsQuery.isFetching && 'opacity-65')}>
                     {simplifiedQuery.isLoading ? (
                       <div className="divide-y divide-white/[0.07]">
                         {[1, 2, 3].map((idx) => (
@@ -1368,7 +1369,7 @@ function SettlementsContent() {
                     </div>
                   </CardHeader>
 
-                  <CardContent className="p-0">
+                  <CardContent className={cn('p-0 transition-opacity duration-150', settlementsQuery.isPlaceholderData && settlementsQuery.isFetching && 'opacity-65')}>
                     {settlementsQuery.isLoading ? (
                       <div className="divide-y divide-white/[0.07]">
                         {[1, 2, 3, 4].map((idx) => (

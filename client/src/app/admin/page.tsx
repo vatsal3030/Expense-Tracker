@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
   Activity,
@@ -149,6 +149,7 @@ export default function AdminPage() {
   const usersQuery = useQuery<AdminUsersPayload>({
     queryKey: ['admin', 'users', page, rowsPerPage, submittedSearch],
     enabled: canQueryAdmin,
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       const res = await adminApi.getUsers({
         page: page + 1,

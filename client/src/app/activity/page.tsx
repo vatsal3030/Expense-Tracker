@@ -2,7 +2,7 @@
 
 import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Activity as ActivityIcon,
   AlertTriangle,
@@ -269,6 +269,7 @@ function ActivityContent() {
   }>({
     queryKey: ['activities', profileId, page],
     enabled: Boolean(profileId),
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       const res = await activityApi.list({ page, limit: 30 });
       const items = (Array.isArray(res.data?.data) ? res.data.data : []) as ActivityRecord[];

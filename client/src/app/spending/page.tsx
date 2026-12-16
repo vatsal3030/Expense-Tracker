@@ -2,7 +2,7 @@
 
 import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LayoutGrid, PiggyBank, Receipt, Sparkles, UploadCloud, Wand2, X } from 'lucide-react';
 import AppLayout from '@/components/layout/AppLayout';
 import { PageHeader, HeaderActionButton } from '@/components/ui/PageHeader';
@@ -175,6 +175,7 @@ function SpendingContent() {
   const trueSpendQuery = useQuery({
     queryKey: ['spending', 'true-spend', monthKey],
     enabled,
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       const res = await dashboardApi.getTrueSpend({ startDate, endDate });
       return normalizeTrueSpend(res.data?.data);
@@ -184,6 +185,7 @@ function SpendingContent() {
   const prevTrueSpendQuery = useQuery({
     queryKey: ['spending', 'true-spend', prevMonthKey],
     enabled,
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       const res = await dashboardApi.getTrueSpend({
         startDate: prevStartDate,
@@ -205,6 +207,7 @@ function SpendingContent() {
   const budgetsQuery = useQuery({
     queryKey: ['spending', 'budgets', monthKey],
     enabled,
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       const res = await budgetApi.list({
         year: selectedDate.getFullYear(),
@@ -217,6 +220,7 @@ function SpendingContent() {
   const expensesQuery = useQuery({
     queryKey: ['spending', 'expenses', monthKey],
     enabled,
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       const res = await expenseApi.list({
         startDate,
@@ -423,7 +427,9 @@ function SpendingContent() {
         ) : null}
 
         {activeTab === 'overview' ? (
-          trueSpendQuery.isLoading || expensesQuery.isLoading || budgetsQuery.isLoading ? (
+          (trueSpendQuery.isLoading && !trueSpendQuery.data) ||
+          (expensesQuery.isLoading && !expensesQuery.data) ||
+          (budgetsQuery.isLoading && !budgetsQuery.data) ? (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
               <div className="lg:col-span-7 xl:col-span-8 space-y-4">
                 <ChartPanelSkeleton heightClass="h-44" />
@@ -441,24 +447,33 @@ function SpendingContent() {
               retrying={trueSpendQuery.isRefetching || expensesQuery.isRefetching}
             />
           ) : (
-            <SpendingOverviewTab
-              monthName={monthName}
-              prevMonthShort={prevMonthShort}
-              trueSpend={trueSpend}
-              prevTrueSpend={prevTrueSpendQuery.data}
-              safeToSpend={safeToSpendQuery.data}
-              budgets={budgets}
-              transactions={transactions}
-              totalExpensesCount={totalExpensesCount}
-              leaks={leaksQuery.data}
-              elapsedDays={elapsedDays}
-              onSwitchTab={handleTabChange}
-            />
+            <div
+              className={
+                (trueSpendQuery.isPlaceholderData || expensesQuery.isPlaceholderData) &&
+                (trueSpendQuery.isFetching || expensesQuery.isFetching)
+                  ? 'opacity-65 transition-opacity duration-150'
+                  : 'transition-opacity duration-150'
+              }
+            >
+              <SpendingOverviewTab
+                monthName={monthName}
+                prevMonthShort={prevMonthShort}
+                trueSpend={trueSpend}
+                prevTrueSpend={prevTrueSpendQuery.data}
+                safeToSpend={safeToSpendQuery.data}
+                budgets={budgets}
+                transactions={transactions}
+                totalExpensesCount={totalExpensesCount}
+                leaks={leaksQuery.data}
+                elapsedDays={elapsedDays}
+                onSwitchTab={handleTabChange}
+              />
+            </div>
           )
         ) : null}
 
         {activeTab === 'budgets' ? (
-          budgetsQuery.isLoading ? (
+          budgetsQuery.isLoading && !budgetsQuery.data ? (
             <CardGridSkeleton cards={4} />
           ) : budgetsQuery.isError ? (
             <ErrorState
@@ -468,12 +483,20 @@ function SpendingContent() {
               retrying={budgetsQuery.isRefetching}
             />
           ) : (
-            <SpendingBudgetsTab budgets={budgets} monthName={monthName} />
+            <div
+              className={
+                budgetsQuery.isPlaceholderData && budgetsQuery.isFetching
+                  ? 'opacity-65 transition-opacity duration-150'
+                  : 'transition-opacity duration-150'
+              }
+            >
+              <SpendingBudgetsTab budgets={budgets} monthName={monthName} />
+            </div>
           )
         ) : null}
 
         {activeTab === 'expenses' ? (
-          expensesQuery.isLoading ? (
+          expensesQuery.isLoading && !expensesQuery.data ? (
             <ListRowsSkeleton rows={6} />
           ) : expensesQuery.isError ? (
             <ErrorState
@@ -483,12 +506,21 @@ function SpendingContent() {
               retrying={expensesQuery.isRefetching}
             />
           ) : (
-            <SpendingExpensesTab transactions={transactions} monthName={monthName} />
+            <div
+              className={
+                expensesQuery.isPlaceholderData && expensesQuery.isFetching
+                  ? 'opacity-65 transition-opacity duration-150'
+                  : 'transition-opacity duration-150'
+              }
+            >
+              <SpendingExpensesTab transactions={transactions} monthName={monthName} />
+            </div>
           )
         ) : null}
 
         {activeTab === 'insights' ? (
-          expensesQuery.isLoading || leaksQuery.isLoading ? (
+          (expensesQuery.isLoading && !expensesQuery.data) ||
+          (leaksQuery.isLoading && !leaksQuery.data) ? (
             <div className="space-y-4">
               <StatStripSkeleton columns={3} />
               <ChartPanelSkeleton heightClass="h-44" />
@@ -501,11 +533,19 @@ function SpendingContent() {
               retrying={expensesQuery.isRefetching || leaksQuery.isRefetching}
             />
           ) : (
-            <SpendingInsightsTab
-              transactions={transactions}
-              leaks={leaksQuery.data}
-              monthName={monthName}
-            />
+            <div
+              className={
+                expensesQuery.isPlaceholderData && expensesQuery.isFetching
+                  ? 'opacity-65 transition-opacity duration-150'
+                  : 'transition-opacity duration-150'
+              }
+            >
+              <SpendingInsightsTab
+                transactions={transactions}
+                leaks={leaksQuery.data}
+                monthName={monthName}
+              />
+            </div>
           )
         ) : null}
       </div>

@@ -21,7 +21,6 @@ import { StatStrip } from '@/components/ui/StatStrip';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import {
-  PageHeaderSkeleton,
   StatStripSkeleton,
   ListRowsSkeleton,
 } from '@/components/ui/Skeletons';
@@ -624,17 +623,7 @@ export default function RecurringPage() {
   const isFormSubmitting =
     createMutation.isPending || (updateMutation.isPending && sheetMode === 'edit');
 
-  if (rulesQuery.isLoading && !rulesQuery.data) {
-    return (
-      <AppLayout>
-        <div className="space-y-4 sm:space-y-5">
-          <PageHeaderSkeleton />
-          <StatStripSkeleton columns={3} />
-          <ListRowsSkeleton rows={5} />
-        </div>
-      </AppLayout>
-    );
-  }
+  const isInitialLoading = rulesQuery.isLoading && !rulesQuery.data;
 
   return (
     <AppLayout>
@@ -677,7 +666,12 @@ export default function RecurringPage() {
           }
         />
 
-        {rulesQuery.isError ? (
+        {isInitialLoading ? (
+          <div className="space-y-4 sm:space-y-5">
+            <StatStripSkeleton columns={3} />
+            <ListRowsSkeleton rows={5} />
+          </div>
+        ) : rulesQuery.isError ? (
           <ErrorState
             title="Unable to load recurring schedules"
             message="We couldn't fetch your automated billing rules right now."

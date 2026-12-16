@@ -3,7 +3,7 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Calendar,
   ChevronLeft,
@@ -331,6 +331,7 @@ function ReportsContent() {
     queryKey: ['reports', 'statement', userKey, selectedGroup, selectedCategory, dateFrom, dateTo],
     enabled: Boolean(userKey),
     staleTime: 30_000,
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       const params: { from?: string; to?: string; groupId?: string; category?: string } = {};
       if (dateFrom) params.from = dateFrom;
@@ -362,6 +363,7 @@ function ReportsContent() {
     queryKey: ['reports', 'settlements', userKey, selectedGroup],
     enabled: Boolean(userKey),
     staleTime: 30_000,
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       const res = await settlementApi.list({
         status: 'CONFIRMED',
@@ -702,17 +704,8 @@ function ReportsContent() {
   const periodControlValue =
     periodPreset === 'custom' ? 'last30' : periodPreset;
 
-  if (reportQuery.isLoading && !reportQuery.data) {
-    return (
-      <AppLayout>
-        <div className="space-y-4 sm:space-y-5">
-          <PageHeaderSkeleton />
-          <StatStripSkeleton columns={3} />
-          <ListRowsSkeleton rows={5} />
-        </div>
-      </AppLayout>
-    );
-  }
+  const isInitialLoading = reportQuery.isLoading && !reportQuery.data;
+  const isUpdatingFilter = reportQuery.isPlaceholderData && reportQuery.isFetching;
 
   return (
     <AppLayout>
@@ -930,7 +923,12 @@ function ReportsContent() {
           </div>
         </Card>
 
-        {reportQuery.isError ? (
+        {isInitialLoading ? (
+          <div className="space-y-4 sm:space-y-5">
+            <StatStripSkeleton columns={3} />
+            <ListRowsSkeleton rows={5} />
+          </div>
+        ) : reportQuery.isError ? (
           <ErrorState
             title="Unable to load report statement"
             message="We couldn't fetch your financial ledger for this period. Please try again."
@@ -938,7 +936,7 @@ function ReportsContent() {
             retrying={reportQuery.isRefetching}
           />
         ) : filteredExpensesList.length === 0 ? (
-          <>
+          <div className={cn('space-y-4 sm:space-y-5 transition-opacity duration-150', isUpdatingFilter && 'opacity-65')}>
             <StatStrip
               columns={3}
               items={[
@@ -984,9 +982,9 @@ function ReportsContent() {
                 hasCustomFilters ? () => handlePresetChange('allTime') : undefined
               }
             />
-          </>
+          </div>
         ) : (
-          <>
+          <div className={cn('space-y-4 sm:space-y-5 transition-opacity duration-150', isUpdatingFilter && 'opacity-65')}>
             {/* 3-Column StatStrip */}
             <StatStrip
               columns={3}
@@ -1319,7 +1317,7 @@ function ReportsContent() {
                 ) : null}
               </div>
             </Card>
-          </>
+          </div>
         )}
       </div>
     </AppLayout>
