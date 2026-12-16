@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Calendar,
@@ -12,8 +12,8 @@ import {
   ExternalLink,
   FileJson,
   FileSpreadsheet,
+  FileText,
   Handshake,
-  Printer,
   Receipt,
   RotateCcw,
 } from 'lucide-react';
@@ -45,7 +45,19 @@ import { useAuth } from '@/providers/AuthProvider';
 import { exportApi, groupApi, settlementApi } from '@/lib/api';
 import { useDataRefresh } from '@/lib/events';
 import { routes } from '@/lib/routes';
-import { buildLedgerJsonExport, triggerBlobDownload } from '@/lib/exportLedger';
+import {
+  buildCsvDocument,
+  buildLedgerJsonExport,
+  extractBlobErrorMessage,
+  saveBlobFromResponse,
+  triggerBlobDownload,
+} from '@/lib/exportLedger';
+import {
+  readUrlDateParam,
+  readUrlEnumParam,
+  readUrlIntParam,
+  updateUrlParams,
+} from '@/lib/useUrlState';
 import { cn, formatINR, shortName, sortGroups } from '@/lib/utils';
 
 type PeriodPreset = 'last30' | 'thisMonth' | 'lastMonth' | 'thisYear' | 'allTime' | 'custom';
@@ -189,21 +201,102 @@ function formatShortDate(dateStr?: string | null): string {
   });
 }
 
-export default function ReportsPage() {
+const PERIOD_PRESET_VALUES: readonly PeriodPreset[] = [
+  'last30',
+  'thisMonth',
+  'lastMonth',
+  'thisYear',
+  'allTime',
+  'custom',
+];
+
+const CATEGORY_VALUES = CATEGORY_OPTIONS.map((c) => c.value);
+const ROWS_PER_PAGE_VALUES = ['25', '50', '100', 'all'] as const;
+const REPORT_URL_DEFAULTS = {
+  group: 'personal',
+  preset: 'last30',
+  category: 'ALL',
+  page: '1',
+  rows: '25',
+};
+
+function parseRowsPerPage(raw: string): number | 'all' {
+  if (raw === 'all') return 'all';
+  const num = Number(raw);
+  return num === 50 || num === 100 ? num : 25;
+}
+
+function readReportUrlState(params: { get: (key: string) => string | null }) {
+  const preset = readUrlEnumParam(params, 'preset', PERIOD_PRESET_VALUES, 'last30');
+  const fallbackRange = getPresetRange('last30');
+  const range =
+    preset === 'custom'
+      ? {
+          from: readUrlDateParam(params, 'from', fallbackRange.from),
+          to: readUrlDateParam(params, 'to', fallbackRange.to),
+        }
+      : getPresetRange(preset);
+
+  return {
+    preset,
+    from: range.from,
+    to: range.to,
+    group: params.get('group') || 'personal',
+    category: readUrlEnumParam(params, 'category', CATEGORY_VALUES, 'ALL'),
+    page: readUrlIntParam(params, 'page', 1, 1, 10000),
+    rows: parseRowsPerPage(readUrlEnumParam(params, 'rows', ROWS_PER_PAGE_VALUES, '25')),
+  };
+}
+
+function ReportsContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const { user, profile } = useAuth();
   const userKey = profile?.id ?? user?.id ?? null;
 
-  const [periodPreset, setPeriodPreset] = useState<PeriodPreset>('last30');
-  const [dateFrom, setDateFrom] = useState<string>(() => getPresetRange('last30').from);
-  const [dateTo, setDateTo] = useState<string>(() => getPresetRange('last30').to);
-  const [selectedGroup, setSelectedGroup] = useState<string>('personal');
-  const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
-  const [reportPage, setReportPage] = useState<number>(1);
-  const [rowsPerPage, setRowsPerPage] = useState<number | 'all'>(25);
-  const [downloading, setDownloading] = useState<boolean>(false);
+  const initialUrlState = readReportUrlState(searchParams);
+  const [periodPreset, setPeriodPreset] = useState<PeriodPreset>(initialUrlState.preset);
+  const [dateFrom, setDateFrom] = useState<string>(initialUrlState.from);
+  const [dateTo, setDateTo] = useState<string>(initialUrlState.to);
+  const [selectedGroup, setSelectedGroup] = useState<string>(initialUrlState.group);
+  const [selectedCategory, setSelectedCategory] = useState<string>(initialUrlState.category);
+  const [reportPage, setReportPage] = useState<number>(initialUrlState.page);
+  const [rowsPerPage, setRowsPerPage] = useState<number | 'all'>(initialUrlState.rows);
+  const [exporting, setExporting] = useState<{ pdf: boolean; csv: boolean; json: boolean }>({
+    pdf: false,
+    csv: false,
+    json: false,
+  });
+  const exportingRef = useRef<{ pdf: boolean; csv: boolean; json: boolean }>({
+    pdf: false,
+    csv: false,
+    json: false,
+  });
   const [printDateLabel, setPrintDateLabel] = useState<string>('');
+
+  const applyUrlState = useCallback((params: { get: (key: string) => string | null }) => {
+    const next = readReportUrlState(params);
+    setPeriodPreset(next.preset);
+    setDateFrom(next.from);
+    setDateTo(next.to);
+    setSelectedGroup(next.group);
+    setSelectedCategory(next.category);
+    setReportPage(next.page);
+    setRowsPerPage(next.rows);
+  }, []);
+
+  useEffect(() => {
+    applyUrlState(searchParams);
+  }, [searchParams, applyUrlState]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      applyUrlState(new URLSearchParams(window.location.search));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [applyUrlState]);
 
   useEffect(() => {
     setPrintDateLabel(
@@ -235,14 +328,15 @@ export default function ReportsPage() {
   });
 
   const reportQuery = useQuery<ReportPayload>({
-    queryKey: ['reports', 'statement', userKey, selectedGroup, dateFrom, dateTo],
+    queryKey: ['reports', 'statement', userKey, selectedGroup, selectedCategory, dateFrom, dateTo],
     enabled: Boolean(userKey),
     staleTime: 30_000,
     queryFn: async () => {
-      const params: { from?: string; to?: string; groupId?: string } = {};
+      const params: { from?: string; to?: string; groupId?: string; category?: string } = {};
       if (dateFrom) params.from = dateFrom;
       if (dateTo) params.to = dateTo;
       if (selectedGroup !== 'personal') params.groupId = selectedGroup;
+      if (selectedCategory !== 'ALL') params.category = selectedCategory;
 
       const res = await exportApi.report(params);
       const data = res.data?.data as ReportPayload | undefined;
@@ -291,6 +385,10 @@ export default function ReportsPage() {
     setDateFrom(range.from);
     setDateTo(range.to);
     setReportPage(1);
+    updateUrlParams(
+      { preset, from: null, to: null, page: 1 },
+      { mode: 'push', defaults: REPORT_URL_DEFAULTS },
+    );
   };
 
   const handleResetFilters = () => {
@@ -301,38 +399,47 @@ export default function ReportsPage() {
     setSelectedGroup('personal');
     setSelectedCategory('ALL');
     setReportPage(1);
+    setRowsPerPage(25);
+    updateUrlParams(
+      {
+        group: 'personal',
+        preset: 'last30',
+        from: null,
+        to: null,
+        category: 'ALL',
+        page: 1,
+        rows: 25,
+      },
+      { mode: 'push', defaults: REPORT_URL_DEFAULTS },
+    );
   };
 
-  const handleDownloadCsv = async () => {
-    setDownloading(true);
+  const handleDownloadPdf = async () => {
+    if (exportingRef.current.pdf) return;
+    exportingRef.current.pdf = true;
+    setExporting((prev) => ({ ...prev, pdf: true }));
     try {
-      const response =
-        selectedGroup !== 'personal'
-          ? await exportApi.groupCsv(selectedGroup)
-          : await exportApi.personalCsv({
-              ...(dateFrom ? { from: dateFrom } : {}),
-              ...(dateTo ? { to: dateTo } : {}),
-            });
+      const params: { from?: string; to?: string; groupId?: string; category?: string } = {};
+      if (dateFrom) params.from = dateFrom;
+      if (dateTo) params.to = dateTo;
+      if (selectedGroup !== 'personal') params.groupId = selectedGroup;
+      if (selectedCategory !== 'ALL') params.category = selectedCategory;
 
-      const blob = new Blob([response.data], { type: 'text/csv;charset=utf-8;' });
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `owino_report_${toLocalDateStr(new Date())}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.URL.revokeObjectURL(url);
-      showToast('Report CSV exported successfully.', 'success');
-    } catch {
-      showToast('Failed to export report CSV.', 'error');
+      const response = await exportApi.reportPdf(params);
+      await saveBlobFromResponse(
+        response.data,
+        `owino_report_${toLocalDateStr(new Date())}.pdf`,
+        response.headers?.['content-disposition'],
+        'application/pdf',
+      );
+      showToast('Report PDF downloaded.', 'success');
+    } catch (err: unknown) {
+      const message = await extractBlobErrorMessage(err, 'Failed to export report PDF.');
+      showToast(message, 'error');
     } finally {
-      setDownloading(false);
+      exportingRef.current.pdf = false;
+      setExporting((prev) => ({ ...prev, pdf: false }));
     }
-  };
-
-  const handlePrint = () => {
-    window.print();
   };
 
   // Filter strictly to bills where the authenticated user paid or holds a positive split share
@@ -481,41 +588,110 @@ export default function ReportsPage() {
       ? 'Personal Expenses'
       : groups.find((g) => g.id === selectedGroup)?.name || 'Group Ledger';
 
+  const handleDownloadCsv = async () => {
+    if (exportingRef.current.csv) return;
+    if (filteredExpensesList.length === 0) {
+      showToast('No filtered entries available for CSV export.', 'info');
+      return;
+    }
+    exportingRef.current.csv = true;
+    setExporting((prev) => ({ ...prev, csv: true }));
+    try {
+      const headers = [
+        'Date',
+        'Description',
+        'Category',
+        'Scope',
+        'Paid By',
+        'Total Bill',
+        'Currency',
+        'Your Outflow Share',
+      ];
+      const rows = filteredExpensesList.map((exp) => {
+        const displayShare =
+          exp.userShare !== undefined && Number(exp.userShare) > 0
+            ? Number(exp.userShare)
+            : Number(exp.amount || 0);
+        return [
+          exp.date ? new Date(exp.date).toISOString().slice(0, 10) : '',
+          exp.description ?? 'Expense',
+          (exp.category || 'GENERAL').toUpperCase(),
+          exp.group || 'Personal',
+          exp.isPaidByMe ? 'You' : exp.paidBy || 'Member',
+          Number(exp.totalBill ?? exp.amount ?? 0).toFixed(2),
+          exp.currency || 'INR',
+          displayShare.toFixed(2),
+        ];
+      });
+      const csv = buildCsvDocument(headers, rows);
+      triggerBlobDownload(
+        csv,
+        'text/csv;charset=utf-8;',
+        `owino_report_${toLocalDateStr(new Date())}.csv`,
+      );
+      showToast('Report CSV exported successfully.', 'success');
+    } catch {
+      showToast('Failed to export report CSV.', 'error');
+    } finally {
+      exportingRef.current.csv = false;
+      setExporting((prev) => ({ ...prev, csv: false }));
+    }
+  };
+
   const handleDownloadJson = () => {
+    if (exportingRef.current.json) return;
     if (filteredExpensesList.length === 0) {
       showToast('No filtered entries available for JSON export.', 'info');
       return;
     }
-    const payload = buildLedgerJsonExport({
-      scopeLabel: selectedGroupName,
-      period: {
-        from: dateFrom || 'start',
-        to: dateTo || 'present',
-      },
-      summary: {
-        totalExpenses: summary.totalExpenses,
-        totalAmount: Number(summary.totalAmount.toFixed(2)),
-        averagePerExpense: Number(summary.averagePerExpense.toFixed(2)),
-        categoryBreakdown: { ...summary.categoryBreakdown },
-        confirmedSettlementsCount: settlementsQuery.data?.length ?? 0,
-      },
-      records: filteredExpensesList.map((exp) => ({
-        id: exp.id ?? null,
-        date: exp.date ?? null,
-        description: exp.description ?? 'Expense',
-        category: (exp.category || 'GENERAL').toUpperCase(),
-        group: exp.group || 'Personal',
-        paidBy: exp.isPaidByMe ? 'You' : exp.paidBy || 'Member',
-        userShare: Number(exp.userShare ?? exp.amount ?? 0),
-        totalBill: Number(exp.totalBill ?? exp.amount ?? 0),
-      })),
-    });
-    triggerBlobDownload(
-      JSON.stringify(payload, null, 2),
-      'application/json',
-      `owino_report_${toLocalDateStr(new Date())}.json`,
-    );
-    showToast('Structured JSON ledger exported.', 'success');
+    exportingRef.current.json = true;
+    setExporting((prev) => ({ ...prev, json: true }));
+    try {
+      const payload = buildLedgerJsonExport({
+        scopeLabel: selectedGroupName,
+        period: {
+          from: dateFrom || 'start',
+          to: dateTo || 'present',
+        },
+        summary: {
+          totalExpenses: summary.totalExpenses,
+          totalAmount: Number(summary.totalAmount.toFixed(2)),
+          averagePerExpense: Number(summary.averagePerExpense.toFixed(2)),
+          categoryBreakdown: { ...summary.categoryBreakdown },
+          confirmedSettlementsCount: settlementsQuery.data?.length ?? 0,
+        },
+        records: filteredExpensesList.map((exp) => ({
+          id: exp.id ?? null,
+          date: exp.date ?? null,
+          description: exp.description ?? 'Expense',
+          category: (exp.category || 'GENERAL').toUpperCase(),
+          group: exp.group || 'Personal',
+          paidBy: exp.isPaidByMe ? 'You' : exp.paidBy || 'Member',
+          userShare: Number(exp.userShare ?? exp.amount ?? 0),
+          totalBill: Number(exp.totalBill ?? exp.amount ?? 0),
+        })),
+        extra: {
+          filters: {
+            group: selectedGroup,
+            category: selectedCategory,
+            preset: periodPreset,
+            from: dateFrom || null,
+            to: dateTo || null,
+          },
+        },
+      });
+      triggerBlobDownload(
+        JSON.stringify(payload, null, 2),
+        'application/json',
+        `owino_report_${toLocalDateStr(new Date())}.json`,
+      );
+      showToast('Structured JSON ledger exported.', 'success');
+    } catch {
+      showToast('Failed to export JSON ledger.', 'error');
+    } finally {
+      exportingRef.current.json = false;
+      setExporting((prev) => ({ ...prev, json: false }));
+    }
   };
 
   const hasCustomFilters =
@@ -570,29 +746,31 @@ export default function ReportsPage() {
         <div className="no-print print:hidden">
           <PageHeader
             title="Reports"
-            subtitle="Itemized statements, category breakdown, and CSV exports"
+            subtitle="Itemized statements, category breakdown, and PDF/CSV exports"
             actions={
               <>
                 <HeaderActionButton
-                  icon={Printer}
-                  label="Print Report"
+                  icon={FileText}
+                  label={exporting.pdf ? 'Exporting PDF...' : 'Export PDF'}
                   variant="secondary"
                   hideLabelOnMobile
-                  onClick={handlePrint}
+                  loading={exporting.pdf}
+                  onClick={() => void handleDownloadPdf()}
                 />
                 <HeaderActionButton
                   icon={FileJson}
-                  label="Export JSON"
+                  label={exporting.json ? 'Exporting JSON...' : 'Export JSON'}
                   variant="secondary"
                   hideLabelOnMobile
+                  loading={exporting.json}
                   onClick={handleDownloadJson}
                 />
                 <HeaderActionButton
                   icon={Download}
-                  label={downloading ? 'Exporting...' : 'Export CSV'}
+                  label={exporting.csv ? 'Exporting CSV...' : 'Export CSV'}
                   variant="primary"
                   hideLabelOnMobile
-                  disabled={downloading}
+                  loading={exporting.csv}
                   onClick={() => void handleDownloadCsv()}
                 />
               </>
@@ -627,8 +805,13 @@ export default function ReportsPage() {
                 id="report-group-select"
                 value={selectedGroup}
                 onChange={(e) => {
-                  setSelectedGroup(e.target.value);
+                  const nextGroup = e.target.value;
+                  setSelectedGroup(nextGroup);
                   setReportPage(1);
+                  updateUrlParams(
+                    { group: nextGroup, page: 1 },
+                    { mode: 'push', defaults: REPORT_URL_DEFAULTS },
+                  );
                 }}
                 className="h-10 w-full rounded-[6px] bg-[var(--surface-2,#111915)] border border-[var(--line,rgba(232,245,238,0.12))] hover:border-white/[0.18] focus:border-[var(--brand,#2FD39A)]/60 focus:ring-2 focus:ring-[var(--brand,#2FD39A)]/20 focus:outline-none px-3 text-base sm:text-[13px] text-[var(--text-1,#F2F7F4)] transition-colors"
               >
@@ -652,8 +835,13 @@ export default function ReportsPage() {
                 id="report-category-select"
                 value={selectedCategory}
                 onChange={(e) => {
-                  setSelectedCategory(e.target.value);
+                  const nextCategory = e.target.value;
+                  setSelectedCategory(nextCategory);
                   setReportPage(1);
+                  updateUrlParams(
+                    { category: nextCategory, page: 1 },
+                    { mode: 'push', defaults: REPORT_URL_DEFAULTS },
+                  );
                 }}
                 className="h-10 w-full rounded-[6px] bg-[var(--surface-2,#111915)] border border-[var(--line,rgba(232,245,238,0.12))] hover:border-white/[0.18] focus:border-[var(--brand,#2FD39A)]/60 focus:ring-2 focus:ring-[var(--brand,#2FD39A)]/20 focus:outline-none px-3 text-base sm:text-[13px] text-[var(--text-1,#F2F7F4)] transition-colors"
               >
@@ -678,9 +866,14 @@ export default function ReportsPage() {
                   type="date"
                   value={dateFrom}
                   onChange={(e) => {
-                    setDateFrom(e.target.value);
+                    const nextFrom = e.target.value;
+                    setDateFrom(nextFrom);
                     setPeriodPreset('custom');
                     setReportPage(1);
+                    updateUrlParams(
+                      { preset: 'custom', from: nextFrom || null, to: dateTo || null, page: 1 },
+                      { mode: 'replace', defaults: REPORT_URL_DEFAULTS },
+                    );
                   }}
                   className="h-10 w-full rounded-[6px] bg-[var(--surface-2,#111915)] border border-[var(--line,rgba(232,245,238,0.12))] hover:border-white/[0.2] focus:border-[var(--brand,#2FD39A)]/70 focus:ring-2 focus:ring-[var(--brand,#2FD39A)]/20 focus:outline-none px-3 text-base sm:text-[13px] text-[var(--text-1,#F2F7F4)] tabular-nums transition-colors [color-scheme:dark]"
                 />
@@ -700,9 +893,14 @@ export default function ReportsPage() {
                   type="date"
                   value={dateTo}
                   onChange={(e) => {
-                    setDateTo(e.target.value);
+                    const nextTo = e.target.value;
+                    setDateTo(nextTo);
                     setPeriodPreset('custom');
                     setReportPage(1);
+                    updateUrlParams(
+                      { preset: 'custom', from: dateFrom || null, to: nextTo || null, page: 1 },
+                      { mode: 'replace', defaults: REPORT_URL_DEFAULTS },
+                    );
                   }}
                   className="h-10 w-full rounded-[6px] bg-[var(--surface-2,#111915)] border border-[var(--line,rgba(232,245,238,0.12))] hover:border-white/[0.2] focus:border-[var(--brand,#2FD39A)]/70 focus:ring-2 focus:ring-[var(--brand,#2FD39A)]/20 focus:outline-none px-3 text-base sm:text-[13px] text-[var(--text-1,#F2F7F4)] tabular-nums transition-colors [color-scheme:dark]"
                 />
@@ -1057,6 +1255,10 @@ export default function ReportsPage() {
                       const v = e.target.value === 'all' ? 'all' : Number(e.target.value);
                       setRowsPerPage(v);
                       setReportPage(1);
+                      updateUrlParams(
+                        { rows: String(v), page: 1 },
+                        { mode: 'replace', defaults: REPORT_URL_DEFAULTS },
+                      );
                     }}
                     className="h-8 rounded-lg bg-[#141418] border border-white/[0.10] px-2 text-xs text-[#F5F5F7] focus:outline-none focus:border-[#10B981]/60"
                   >
@@ -1082,7 +1284,14 @@ export default function ReportsPage() {
                       variant="secondary"
                       size="xs"
                       disabled={safePage <= 1}
-                      onClick={() => setReportPage((p) => Math.max(1, p - 1))}
+                      onClick={() => {
+                        const nextPage = Math.max(1, safePage - 1);
+                        setReportPage(nextPage);
+                        updateUrlParams(
+                          { page: nextPage },
+                          { mode: 'replace', defaults: REPORT_URL_DEFAULTS },
+                        );
+                      }}
                     >
                       <ChevronLeft className="h-3.5 w-3.5" />
                       <span>Prev</span>
@@ -1094,7 +1303,14 @@ export default function ReportsPage() {
                       variant="secondary"
                       size="xs"
                       disabled={safePage >= totalPages}
-                      onClick={() => setReportPage((p) => Math.min(totalPages, p + 1))}
+                      onClick={() => {
+                        const nextPage = Math.min(totalPages, safePage + 1);
+                        setReportPage(nextPage);
+                        updateUrlParams(
+                          { page: nextPage },
+                          { mode: 'replace', defaults: REPORT_URL_DEFAULTS },
+                        );
+                      }}
                     >
                       <span>Next</span>
                       <ChevronRight className="h-3.5 w-3.5" />
@@ -1107,5 +1323,23 @@ export default function ReportsPage() {
         )}
       </div>
     </AppLayout>
+  );
+}
+
+export default function ReportsPage() {
+  return (
+    <Suspense
+      fallback={
+        <AppLayout>
+          <div className="space-y-4 sm:space-y-5">
+            <PageHeaderSkeleton />
+            <StatStripSkeleton columns={3} />
+            <ListRowsSkeleton rows={5} />
+          </div>
+        </AppLayout>
+      }
+    >
+      <ReportsContent />
+    </Suspense>
   );
 }

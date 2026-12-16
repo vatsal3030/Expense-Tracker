@@ -290,18 +290,81 @@ html.fx-lite .glass-deep {
   }
 }
 
-/* Lightweight GPU-only route content entrance (no transform containing block so fixed modals stay viewport-locked) */
+/* Smooth GPU-only screen & component transitions (backwards fill clears transform after settle so fixed overlays never trap) */
 @keyframes owino-route-enter {
   from {
-    opacity: 0.01;
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.994);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.owino-route-enter {
+  animation: owino-route-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  will-change: opacity, transform;
+}
+
+@keyframes owino-scrim-enter {
+  from {
+    opacity: 0;
   }
   to {
     opacity: 1;
   }
 }
 
-.owino-route-enter {
-  animation: owino-route-enter 160ms var(--ease-standard) backwards;
+.owino-scrim-enter {
+  animation: owino-scrim-enter 180ms ease-out backwards;
+}
+
+@keyframes owino-sheet-enter-mobile {
+  from {
+    opacity: 0.4;
+    transform: translate3d(0, 32px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes owino-sheet-enter-desktop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.owino-sheet-enter {
+  animation: owino-sheet-enter-mobile 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@media (min-width: 768px) {
+  .owino-sheet-enter {
+    animation: owino-sheet-enter-desktop 210ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+}
+
+@keyframes owino-stagger-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.owino-stagger-enter {
+  animation: owino-stagger-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @keyframes owino-auth-progress {
@@ -321,6 +384,9 @@ html.fx-lite .glass-deep {
 
 @media (prefers-reduced-motion: reduce) {
   .owino-route-enter,
+  .owino-scrim-enter,
+  .owino-sheet-enter,
+  .owino-stagger-enter,
   .owino-auth-progress {
     animation: none !important;
   }

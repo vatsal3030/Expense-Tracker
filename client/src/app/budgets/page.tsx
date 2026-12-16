@@ -1,10 +1,12 @@
 'use client';
 
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
   AlertTriangle,
+  FileText,
   Flame,
   Pencil,
   Plus,
@@ -13,6 +15,7 @@ import {
 } from 'lucide-react';
 import AppLayout from '@/components/layout/AppLayout';
 import { PageHeader, HeaderActionButton } from '@/components/ui/PageHeader';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { StatStrip } from '@/components/ui/StatStrip';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -31,10 +34,12 @@ import { showToast } from '@/components/feedback/Toast';
 import { haptic } from '@/components/feedback/haptic';
 import { useAuth } from '@/providers/AuthProvider';
 import { invalidateAppQueries } from '@/providers/QueryProvider';
-import { budgetApi } from '@/lib/api';
+import { budgetApi, exportApi } from '@/lib/api';
 import { triggerDataRefresh, useDataRefresh } from '@/lib/events';
+import { extractBlobErrorMessage, saveBlobFromResponse } from '@/lib/exportLedger';
 import { createIdempotencyKey, idempotencyConfig } from '@/lib/optimistic';
 import { toastWithUndo } from '@/lib/toast';
+import { readUrlEnumParam, updateUrlParams } from '@/lib/useUrlState';
 import {
   buildDraftKey,
   clearScopedDraft,
@@ -169,14 +174,54 @@ function getPacingMeta(status: BurnRateRecord['pacingStatus']): {
   }
 }
 
-export default function BudgetsPage() {
+type BudgetPeriodFilter = 'ALL' | BudgetPeriod;
+
+const PERIOD_FILTER_VALUES: readonly BudgetPeriodFilter[] = [
+  'ALL',
+  'WEEKLY',
+  'MONTHLY',
+  'QUARTERLY',
+  'YEARLY',
+];
+
+const PERIOD_FILTER_OPTIONS = [
+  { value: 'ALL' as const, label: 'All' },
+  { value: 'WEEKLY' as const, label: 'Weekly' },
+  { value: 'MONTHLY' as const, label: 'Monthly' },
+  { value: 'QUARTERLY' as const, label: 'Quarterly' },
+  { value: 'YEARLY' as const, label: 'Yearly' },
+];
+
+const BUDGETS_URL_DEFAULTS = { period: 'ALL' };
+
+function BudgetsContent() {
+  const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const { user, profile } = useAuth();
   const userKey = profile?.id ?? user?.id ?? null;
 
+  const [selectedPeriod, setSelectedPeriod] = useState<BudgetPeriodFilter>(() =>
+    readUrlEnumParam(searchParams, 'period', PERIOD_FILTER_VALUES, 'ALL'),
+  );
+  const [exportingPdf, setExportingPdf] = useState(false);
+  const exportingPdfRef = useRef(false);
+
   const [sheetMode, setSheetMode] = useState<'create' | 'edit' | null>(null);
   const [editingBudget, setEditingBudget] = useState<BudgetRecord | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<BudgetRecord | null>(null);
+
+  useEffect(() => {
+    setSelectedPeriod(readUrlEnumParam(searchParams, 'period', PERIOD_FILTER_VALUES, 'ALL'));
+  }, [searchParams]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      setSelectedPeriod(readUrlEnumParam(params, 'period', PERIOD_FILTER_VALUES, 'ALL'));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   const [formCategory, setFormCategory] = useState<string>('FOOD');
   const [formAmount, setFormAmount] = useState<string>('');
@@ -487,6 +532,13 @@ export default function BudgetsPage() {
   };
 
   const budgets = useMemo(() => budgetsQuery.data ?? [], [budgetsQuery.data]);
+  const visibleBudgets = useMemo(
+    () =>
+      selectedPeriod === 'ALL'
+        ? budgets
+        : budgets.filter((b) => b.period === selectedPeriod),
+    [budgets, selectedPeriod],
+  );
   const burnRateMap = useMemo(() => {
     const map = new Map<string, BurnRateRecord>();
     for (const item of burnRateQuery.data ?? []) {
@@ -500,7 +552,7 @@ export default function BudgetsPage() {
     let spent = 0;
     let alertedCount = 0;
 
-    for (const b of budgets) {
+    for (const b of visibleBudgets) {
       const bCap = Number(b.amount || 0);
       const bSpent = Number(b.spent || 0);
       cap += bCap;
@@ -520,7 +572,29 @@ export default function BudgetsPage() {
       overBy: Math.round(overBy * 100) / 100,
       alertedCount,
     };
-  }, [budgets]);
+  }, [visibleBudgets]);
+
+  const handleExportPdf = async () => {
+    if (exportingPdfRef.current) return;
+    exportingPdfRef.current = true;
+    setExportingPdf(true);
+    try {
+      const res = await exportApi.budgetsPdf();
+      await saveBlobFromResponse(
+        res.data,
+        `owino_budgets_${new Date().toISOString().slice(0, 10)}.pdf`,
+        res.headers?.['content-disposition'],
+        'application/pdf',
+      );
+      showToast('Budgets PDF downloaded.', 'success');
+    } catch (err: unknown) {
+      const msg = await extractBlobErrorMessage(err, 'Failed to export budgets PDF.');
+      showToast(msg, 'error');
+    } finally {
+      exportingPdfRef.current = false;
+      setExportingPdf(false);
+    }
+  };
 
   const isMutating = createMutation.isPending || updateMutation.isPending;
 
@@ -543,15 +617,44 @@ export default function BudgetsPage() {
           title="Budgets"
           subtitle="Category spending caps, burn-rate pacing, and proactive alerts"
           actions={
-            <HeaderActionButton
-              icon={Plus}
-              label="Create Budget"
-              variant="primary"
-              hideLabelOnMobile
-              onClick={openCreateSheet}
-            />
+            <>
+              <HeaderActionButton
+                icon={FileText}
+                label={exportingPdf ? 'Exporting PDF...' : 'Export PDF'}
+                variant="secondary"
+                hideLabelOnMobile
+                loading={exportingPdf}
+                onClick={() => void handleExportPdf()}
+              />
+              <HeaderActionButton
+                icon={Plus}
+                label="Create Budget"
+                variant="primary"
+                hideLabelOnMobile
+                onClick={openCreateSheet}
+              />
+            </>
           }
         />
+
+        {budgets.length > 0 ? (
+          <div className="flex justify-start">
+            <SegmentedControl
+              options={PERIOD_FILTER_OPTIONS}
+              value={selectedPeriod}
+              onChange={(next) => {
+                setSelectedPeriod(next);
+                updateUrlParams(
+                  { period: next },
+                  { mode: 'push', defaults: BUDGETS_URL_DEFAULTS },
+                );
+              }}
+              size="sm"
+              fullWidthOnMobile
+              aria-label="Filter budgets by cycle period"
+            />
+          </div>
+        ) : null}
 
         {budgetsQuery.isError ? (
           <ErrorState
@@ -571,17 +674,36 @@ export default function BudgetsPage() {
             actionLabel="Create Budget"
             onAction={openCreateSheet}
           />
+        ) : visibleBudgets.length === 0 ? (
+          <EmptyState
+            icon={Target}
+            tone="neutral"
+            compact
+            title={`No ${selectedPeriod.toLowerCase()} budgets`}
+            description="Create a cap for this cycle period or switch back to all budgets."
+            actionLabel="Show all periods"
+            onAction={() => {
+              setSelectedPeriod('ALL');
+              updateUrlParams(
+                { period: 'ALL' },
+                { mode: 'push', defaults: BUDGETS_URL_DEFAULTS },
+              );
+            }}
+          />
         ) : (
           <>
             <StatStrip
               columns={3}
               items={[
                 {
-                  label: 'Monthly Cap',
+                  label:
+                    selectedPeriod === 'ALL'
+                      ? 'Total Cap'
+                      : `${selectedPeriod.charAt(0) + selectedPeriod.slice(1).toLowerCase()} Cap`,
                   value: formatINR(totals.cap),
                   tone: 'default',
                   icon: <Target className="h-3.5 w-3.5" />,
-                  hint: `${budgets.length} active ${budgets.length === 1 ? 'category cap' : 'category caps'}`,
+                  hint: `${visibleBudgets.length} active ${visibleBudgets.length === 1 ? 'category cap' : 'category caps'}`,
                 },
                 {
                   label: 'Total Spent',
@@ -608,7 +730,7 @@ export default function BudgetsPage() {
 
             {/* Responsive 2-Column Pure Obsidian Budget Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {budgets.map((budget) => {
+              {visibleBudgets.map((budget) => {
                 const cap = Number(budget.amount || 0);
                 const spent = Number(budget.spent || 0);
                 const pct =
@@ -962,5 +1084,23 @@ export default function BudgetsPage() {
         </Sheet>
       </div>
     </AppLayout>
+  );
+}
+
+export default function BudgetsPage() {
+  return (
+    <Suspense
+      fallback={
+        <AppLayout>
+          <div className="space-y-4 sm:space-y-5">
+            <PageHeaderSkeleton />
+            <StatStripSkeleton columns={3} />
+            <CardGridSkeleton cards={4} />
+          </div>
+        </AppLayout>
+      }
+    >
+      <BudgetsContent />
+    </Suspense>
   );
 }

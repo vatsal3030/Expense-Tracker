@@ -433,10 +433,52 @@ export const fxApi = {
 export const exportApi = {
   groupCsv: (groupId: string) =>
     api.get(`/export/group/${groupId}`, { responseType: 'blob' }),
-  personalCsv: (params?: { from?: string; to?: string }) =>
+  groupJson: (groupId: string) =>
+    api.get(`/export/group/${groupId}`, {
+      params: { format: 'json' },
+      responseType: 'blob',
+    }),
+  personalCsv: (params?: { from?: string; to?: string; groupId?: string; category?: string }) =>
     api.get('/export/personal', { params, responseType: 'blob' }),
-  report: (params?: { from?: string; to?: string; groupId?: string }) =>
+  personalJson: (params?: { from?: string; to?: string; groupId?: string; category?: string }) =>
+    api.get('/export/personal', {
+      params: { ...params, format: 'json' },
+      responseType: 'blob',
+    }),
+  report: (params?: { from?: string; to?: string; groupId?: string; category?: string }) =>
     api.get('/export/report', { params }),
+  reportPdf: (params?: { from?: string; to?: string; groupId?: string; category?: string }) =>
+    api.get('/export/pdf/report', { params, responseType: 'blob' }),
+  groupPdf: (groupId: string) =>
+    api.get(`/export/pdf/group/${groupId}`, { responseType: 'blob' }),
+  expensesPdf: (params?: {
+    from?: string;
+    to?: string;
+    groupId?: string;
+    category?: string;
+    search?: string;
+    sortBy?: string;
+  }) => api.get('/export/pdf/expenses', { params, responseType: 'blob' }),
+  settlementsPdf: (params?: {
+    groupId?: string;
+    status?: string;
+    from?: string;
+    to?: string;
+  }) => api.get('/export/pdf/settlements', { params, responseType: 'blob' }),
+  settlementReceiptPdf: (id: string) =>
+    api.get(`/export/pdf/settlement/${id}/receipt`, { responseType: 'blob' }),
+  budgetsPdf: (params?: { year?: number; month?: number }) =>
+    api.get('/export/pdf/budgets', { params, responseType: 'blob' }),
+  recurringPdf: () =>
+    api.get('/export/pdf/recurring', { responseType: 'blob' }),
+  analyticsPdf: (params?: {
+    timeframe?: string;
+    viewType?: string;
+    groupId?: string;
+    category?: string;
+  }) => api.get('/export/pdf/analytics', { params, responseType: 'blob' }),
+  accountSummaryPdf: () =>
+    api.get('/export/pdf/account-summary', { responseType: 'blob' }),
   importSplitwise: (payload: any, config?: RequestHeaderConfig) =>
     api.post('/export/import-splitwise', payload, {
       ...config,

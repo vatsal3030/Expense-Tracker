@@ -60,6 +60,37 @@ export default function MoreSheet({ open, onClose }: MoreSheetProps) {
   const { user, profile, signOut } = useAuth();
   const { startTour } = useOnboarding();
   const router = useRouter();
+  const [navigatingHref, setNavigatingHref] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (!open) {
+      setNavigatingHref(null);
+    }
+  }, [open]);
+
+  const handleNavigate = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
+    e.preventDefault();
+    haptic('tick');
+
+    const current =
+      typeof window !== 'undefined'
+        ? `${window.location.pathname}${window.location.search}`
+        : '';
+    if (current === href) {
+      onClose();
+      return;
+    }
+
+    setNavigatingHref(href);
+    router.push(href);
+    // Close smoothly after push begins; Sheet uses pushHistory={false} so navigation is never reverted
+    window.setTimeout(() => {
+      onClose();
+    }, 90);
+  };
 
   const { data: stats } = useQuery({
     queryKey: ['more-sheet-summary', profile?.id],
@@ -177,7 +208,7 @@ export default function MoreSheet({ open, onClose }: MoreSheetProps) {
         {
           label: 'Splitwise Migration',
           description: 'Import CSV exports cleanly',
-          href: routes.settings('migration/splitwise'),
+          href: '/settings/migration/splitwise',
           icon: FileSpreadsheet,
           tone: 'emerald',
         },
@@ -191,7 +222,7 @@ export default function MoreSheet({ open, onClose }: MoreSheetProps) {
         {
           label: 'Delete Account & Data',
           description: 'Permanent erasure controls',
-          href: routes.settings('delete'),
+          href: '/settings/delete',
           icon: Trash2,
           tone: 'rose',
         },
@@ -200,16 +231,16 @@ export default function MoreSheet({ open, onClose }: MoreSheetProps) {
   ];
 
   return (
-    <Sheet open={open} onClose={onClose} title="Hub" snapPoint="90%">
+    <Sheet open={open} onClose={onClose} title="Hub" snapPoint="90%" pushHistory={false}>
       <div className="space-y-5 pb-4">
         {/* Profile Header */}
         <Link
           href={routes.settings()}
-          onClick={() => {
-            haptic('tick');
-            onClose();
-          }}
-          className="flex items-center justify-between gap-3 rounded-xl bg-[#141418] border border-white/[0.09] p-3.5 hover:border-white/[0.16] transition-colors"
+          onClick={(e) => handleNavigate(e, routes.settings())}
+          className={cn(
+            'owino-stagger-enter flex items-center justify-between gap-3 rounded-xl bg-[#111915] border border-[var(--line,rgba(232,245,238,0.12))] p-3.5 hover:border-white/[0.18] active:scale-[0.99] transition-all',
+            navigatingHref === routes.settings() && 'opacity-70',
+          )}
         >
           <div className="flex items-center gap-3 min-w-0">
             <UserAvatar
@@ -234,49 +265,54 @@ export default function MoreSheet({ open, onClose }: MoreSheetProps) {
         </Link>
 
         {/* Primary Two-Action Row */}
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="owino-stagger-enter grid grid-cols-2 gap-2.5" style={{ animationDelay: '35ms' }}>
           <Link
             href={routes.expenseNew}
-            onClick={() => {
-              haptic('light');
-              onClose();
-            }}
-            className="flex items-center justify-center gap-2 h-11 rounded-xl bg-[#10B981] text-[#04110B] text-xs font-semibold hover:bg-[#34D399] transition-colors"
+            onClick={(e) => handleNavigate(e, routes.expenseNew)}
+            className={cn(
+              'flex items-center justify-center gap-2 h-11 rounded-xl bg-[#2FD39A] text-[#04130D] text-xs font-semibold hover:bg-[#4BE0AC] active:scale-[0.98] transition-all',
+              navigatingHref === routes.expenseNew && 'opacity-80',
+            )}
           >
             <Plus className="h-4 w-4 stroke-[2.5]" />
             <span>Add Expense</span>
           </Link>
           <Link
             href={routes.settlements}
-            onClick={() => {
-              haptic('light');
-              onClose();
-            }}
-            className="flex items-center justify-center gap-2 h-11 rounded-xl bg-[#141418] border border-white/[0.12] text-[#F5F5F7] text-xs font-medium hover:bg-[#1B1B21] transition-colors"
+            onClick={(e) => handleNavigate(e, routes.settlements)}
+            className={cn(
+              'flex items-center justify-center gap-2 h-11 rounded-xl bg-[#111915] border border-[var(--line,rgba(232,245,238,0.12))] text-[#F2F7F4] text-xs font-medium hover:bg-[#18221D] active:scale-[0.98] transition-all',
+              navigatingHref === routes.settlements && 'opacity-80',
+            )}
           >
-            <Handshake className="h-4 w-4 text-[#34D399]" />
+            <Handshake className="h-4 w-4 text-[#2FD39A]" />
             <span>Settle Debts</span>
           </Link>
         </div>
 
         {/* Navigation Sections */}
-        {sections.map((section) => (
-          <div key={section.title} className="space-y-2">
-            <div className="px-1 text-[12px] font-medium text-[#A1A1AA]">
+        {sections.map((section, sectionIdx) => (
+          <div
+            key={section.title}
+            className="owino-stagger-enter space-y-2"
+            style={{ animationDelay: `${60 + sectionIdx * 40}ms` }}
+          >
+            <div className="px-1 text-[12px] font-medium text-[#B6C2BB]">
               {section.title}
             </div>
-            <div className="rounded-xl bg-[#141418] border border-white/[0.09] divide-y divide-white/[0.07] overflow-hidden">
+            <div className="rounded-xl bg-[#111915] border border-[var(--line,rgba(232,245,238,0.12))] divide-y divide-white/[0.07] overflow-hidden">
               {section.items.map((item) => {
                 const Icon = item.icon;
+                const isNavigating = navigatingHref === item.href;
                 return (
                   <Link
                     key={item.href + item.label}
                     href={item.href}
-                    onClick={() => {
-                      haptic('tick');
-                      onClose();
-                    }}
-                    className="flex items-center justify-between gap-3 px-3.5 py-3 hover:bg-white/[0.04] transition-colors"
+                    onClick={(e) => handleNavigate(e, item.href)}
+                    className={cn(
+                      'flex items-center justify-between gap-3 px-3.5 py-3 hover:bg-white/[0.04] active:bg-white/[0.07] transition-colors',
+                      isNavigating && 'bg-[#2FD39A]/10',
+                    )}
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div

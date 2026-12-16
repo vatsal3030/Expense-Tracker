@@ -1,9 +1,11 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import {
   Bell,
   Check,
+  Compass,
   EyeOff,
   Gauge,
   Moon,
@@ -21,6 +23,8 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { showToast } from '@/components/feedback/Toast';
+import { useOnboarding } from '@/providers/OnboardingProvider';
+import { routes } from '@/lib/routes';
 import {
   ACCENT_PRESETS,
   type AccentPreset,
@@ -103,6 +107,39 @@ export function PreferencesTab({
   onAccentChange,
   onPreferencesChange,
 }: PreferencesTabProps) {
+  const { startTour } = useOnboarding();
+  const [showWizardInSidebar, setShowWizardInSidebar] = useState(true);
+
+  useEffect(() => {
+    try {
+      setShowWizardInSidebar(
+        localStorage.getItem('owino_hide_setup_wizard_nav') !== 'true',
+      );
+    } catch {
+      // Storage unavailable
+    }
+  }, []);
+
+  const handleToggleWizardSidebar = (next: boolean) => {
+    setShowWizardInSidebar(next);
+    try {
+      if (next) {
+        localStorage.removeItem('owino_hide_setup_wizard_nav');
+      } else {
+        localStorage.setItem('owino_hide_setup_wizard_nav', 'true');
+      }
+      window.dispatchEvent(new Event('owino:sidebar-prefs-changed'));
+    } catch {
+      // Storage unavailable
+    }
+    showToast(
+      next
+        ? 'Setup Wizard restored to the sidebar.'
+        : 'Setup Wizard hidden from the sidebar. You can reopen it here anytime.',
+      'info',
+    );
+  };
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
       {/* Left: Alerts, Rules & Workspace Behavior */}
@@ -285,6 +322,55 @@ export function PreferencesTab({
                   onPreferencesChange({ compactDensity: next })
                 }
                 label="Toggle compact row density"
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Compass className="h-4 w-4 text-[var(--brand-primary)]" />
+              <span>Setup Wizard &amp; Guided Tour</span>
+            </CardTitle>
+            <CardDescription>
+              Reopen the interactive walkthrough anytime without resetting your groups, expenses, or preferences
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent className="space-y-4">
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={() => startTour(0, false)}
+                className="flex-1"
+              >
+                <Sparkles className="h-4 w-4" />
+                <span>Launch Setup Wizard</span>
+              </Button>
+              <Link
+                href={routes.onboarding}
+                className="inline-flex h-9 flex-1 items-center justify-center rounded-lg border border-white/[0.12] bg-[#141418] px-3.5 text-xs font-medium text-[#F2F7F4] hover:bg-[#1B221F] transition-colors"
+              >
+                Re-run Onboarding Steps
+              </Link>
+            </div>
+
+            <div className="border-t border-white/[0.08] pt-3.5 flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <div className="text-sm font-medium text-[#F5F5F7]">
+                  Show Setup Wizard in sidebar
+                </div>
+                <p className="text-xs text-[#8A978F] mt-0.5">
+                  Keep a shortcut in the desktop sidebar. Always accessible here and in mobile Hub.
+                </p>
+              </div>
+              <PrefToggle
+                checked={showWizardInSidebar}
+                onChange={handleToggleWizardSidebar}
+                label="Show Setup Wizard in sidebar"
               />
             </div>
           </CardContent>

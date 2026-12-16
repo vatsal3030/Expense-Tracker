@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { LayoutGrid, PiggyBank, Receipt, Sparkles, UploadCloud, Wand2, X } from 'lucide-react';
 import AppLayout from '@/components/layout/AppLayout';
@@ -11,6 +12,7 @@ import {
   CardGridSkeleton,
   ChartPanelSkeleton,
   ListRowsSkeleton,
+  PageHeaderSkeleton,
   StatStripSkeleton,
 } from '@/components/ui/Skeletons';
 import { MonthSelector } from '@/components/spending/MonthSelector';
@@ -33,6 +35,7 @@ import { showToast } from '@/components/feedback/Toast';
 import { budgetApi, dashboardApi, expenseApi, importApi } from '@/lib/api';
 import { triggerDataRefresh, useDataRefresh } from '@/lib/events';
 import { normalizeTrueSpend } from '@/lib/normalizers';
+import { readUrlEnumParam, updateUrlParams } from '@/lib/useUrlState';
 import { useAuth } from '@/providers/AuthProvider';
 import { dispatchWizardAction } from '@/providers/OnboardingProvider';
 
@@ -72,17 +75,87 @@ const SPENDING_TABS = [
   { value: 'insights', label: 'Insights', icon: <Sparkles className="h-3.5 w-3.5" /> },
 ] as const;
 
-export default function SpendingPage() {
+const SPENDING_TAB_VALUES: readonly SpendingTab[] = [
+  'overview',
+  'budgets',
+  'expenses',
+  'insights',
+];
+
+function toMonthKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function getCurrentMonthStart(): Date {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), 1);
+}
+
+function parseMonthParam(raw: string | null, fallback: Date): Date {
+  if (raw && /^\d{4}-(0[1-9]|1[0-2])$/.test(raw)) {
+    const [y, m] = raw.split('-').map(Number);
+    return new Date(y, m - 1, 1);
+  }
+  return fallback;
+}
+
+function SpendingContent() {
+  const searchParams = useSearchParams();
   const { user, profile } = useAuth();
   const queryClient = useQueryClient();
 
-  const [activeTab, setActiveTab] = useState<SpendingTab>('overview');
-  const [selectedDate, setSelectedDate] = useState(() => {
-    const now = new Date();
-    return new Date(now.getFullYear(), now.getMonth(), 1);
-  });
+  const currentMonthKey = useMemo(() => toMonthKey(getCurrentMonthStart()), []);
+  const urlDefaults = useMemo(
+    () => ({ tab: 'overview', month: currentMonthKey }),
+    [currentMonthKey],
+  );
+
+  const [activeTab, setActiveTab] = useState<SpendingTab>(() =>
+    readUrlEnumParam(searchParams, 'tab', SPENDING_TAB_VALUES, 'overview'),
+  );
+  const [selectedDate, setSelectedDate] = useState<Date>(() =>
+    parseMonthParam(searchParams.get('month'), getCurrentMonthStart()),
+  );
   const [dismissedRecatMonths, setDismissedRecatMonths] = useState<Record<string, boolean>>({});
   const [applyingRecat, setApplyingRecat] = useState(false);
+
+  const applyUrlState = useCallback((params: { get: (key: string) => string | null }) => {
+    setActiveTab(readUrlEnumParam(params, 'tab', SPENDING_TAB_VALUES, 'overview'));
+    const nextMonth = parseMonthParam(params.get('month'), getCurrentMonthStart());
+    setSelectedDate((prev) => (toMonthKey(prev) === toMonthKey(nextMonth) ? prev : nextMonth));
+  }, []);
+
+  useEffect(() => {
+    applyUrlState(searchParams);
+  }, [searchParams, applyUrlState]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      applyUrlState(new URLSearchParams(window.location.search));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [applyUrlState]);
+
+  const handleTabChange = useCallback(
+    (next: SpendingTab) => {
+      setActiveTab(next);
+      updateUrlParams({ tab: next }, { mode: 'push', defaults: urlDefaults });
+    },
+    [urlDefaults],
+  );
+
+  const handleMonthChange = useCallback(
+    (nextDate: Date) => {
+      const normalized = new Date(nextDate.getFullYear(), nextDate.getMonth(), 1);
+      setSelectedDate(normalized);
+      updateUrlParams(
+        { month: toMonthKey(normalized) },
+        { mode: 'push', defaults: urlDefaults },
+      );
+    },
+    [urlDefaults],
+  );
 
   const {
     startDate,
@@ -272,7 +345,7 @@ export default function SpendingPage() {
           controls={
             <MonthSelector
               selectedDate={selectedDate}
-              onChange={setSelectedDate}
+              onChange={handleMonthChange}
             />
           }
           actions={
@@ -290,7 +363,7 @@ export default function SpendingPage() {
             options={SPENDING_TABS}
             value={activeTab}
             onChange={(next) => {
-              setActiveTab(next);
+              handleTabChange(next);
               dispatchWizardAction('spending_explore');
             }}
             size="sm"
@@ -330,7 +403,7 @@ export default function SpendingPage() {
                   type="button"
                   variant="secondary"
                   size="xs"
-                  onClick={() => setActiveTab('expenses')}
+                  onClick={() => handleTabChange('expenses')}
                 >
                   Review bills
                 </Button>
@@ -379,7 +452,7 @@ export default function SpendingPage() {
               totalExpensesCount={totalExpensesCount}
               leaks={leaksQuery.data}
               elapsedDays={elapsedDays}
-              onSwitchTab={setActiveTab}
+              onSwitchTab={handleTabChange}
             />
           )
         ) : null}
@@ -437,5 +510,23 @@ export default function SpendingPage() {
         ) : null}
       </div>
     </AppLayout>
+  );
+}
+
+export default function SpendingPage() {
+  return (
+    <Suspense
+      fallback={
+        <AppLayout>
+          <div className="space-y-4 sm:space-y-5">
+            <PageHeaderSkeleton />
+            <ChartPanelSkeleton heightClass="h-44" />
+            <ListRowsSkeleton rows={4} />
+          </div>
+        </AppLayout>
+      }
+    >
+      <SpendingContent />
+    </Suspense>
   );
 }

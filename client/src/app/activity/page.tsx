@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Activity as ActivityIcon,
@@ -27,12 +28,13 @@ import { Input } from '@/components/ui/input';
 import { ListRow } from '@/components/ui/ListRow';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
-import { ListRowsSkeleton } from '@/components/ui/Skeletons';
+import { ListRowsSkeleton, PageHeaderSkeleton } from '@/components/ui/Skeletons';
 import CategoryIcon from '@/components/common/CategoryIcon';
 import { useAuth } from '@/providers/AuthProvider';
 import { activityApi } from '@/lib/api';
 import { useDataRefresh } from '@/lib/events';
 import { routes } from '@/lib/routes';
+import { readUrlEnumParam, readUrlIntParam, updateUrlParams } from '@/lib/useUrlState';
 import { cn, formatINR, shortName } from '@/lib/utils';
 
 type ActivityCategory =
@@ -222,14 +224,42 @@ function renderActivityLeadingIcon(activity: ActivityRecord) {
   );
 }
 
-export default function ActivityPage() {
+const ACTIVITY_FILTER_VALUES: readonly ActivityCategory[] = [
+  'ALL',
+  'EXPENSES',
+  'SETTLEMENTS',
+  'GROUPS',
+  'BUDGETS',
+];
+const ACTIVITY_URL_DEFAULTS = { filter: 'ALL', page: '1' };
+
+function ActivityContent() {
+  const searchParams = useSearchParams();
   const { user, profile, loading: authLoading } = useAuth();
   const queryClient = useQueryClient();
 
-  const [page, setPage] = useState(1);
-  const [selectedCategory, setSelectedCategory] =
-    useState<ActivityCategory>('ALL');
+  const [page, setPage] = useState(() => readUrlIntParam(searchParams, 'page', 1, 1, 10000));
+  const [selectedCategory, setSelectedCategory] = useState<ActivityCategory>(() =>
+    readUrlEnumParam(searchParams, 'filter', ACTIVITY_FILTER_VALUES, 'ALL'),
+  );
   const [searchQuery, setSearchQuery] = useState('');
+
+  const applyUrlState = useCallback((params: { get: (key: string) => string | null }) => {
+    setPage(readUrlIntParam(params, 'page', 1, 1, 10000));
+    setSelectedCategory(readUrlEnumParam(params, 'filter', ACTIVITY_FILTER_VALUES, 'ALL'));
+  }, []);
+
+  useEffect(() => {
+    applyUrlState(searchParams);
+  }, [searchParams, applyUrlState]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      applyUrlState(new URLSearchParams(window.location.search));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [applyUrlState]);
 
   const profileId = profile?.id;
 
@@ -360,7 +390,14 @@ export default function ActivityPage() {
           <SegmentedControl
             options={FILTER_CHIPS}
             value={selectedCategory}
-            onChange={setSelectedCategory}
+            onChange={(next) => {
+              setSelectedCategory(next);
+              setPage(1);
+              updateUrlParams(
+                { filter: next, page: 1 },
+                { mode: 'push', defaults: ACTIVITY_URL_DEFAULTS },
+              );
+            }}
             size="sm"
             fullWidthOnMobile
             aria-label="Filter activity by category"
@@ -396,6 +433,11 @@ export default function ActivityPage() {
             onAction={() => {
               setSearchQuery('');
               setSelectedCategory('ALL');
+              setPage(1);
+              updateUrlParams(
+                { filter: 'ALL', page: 1 },
+                { mode: 'push', defaults: ACTIVITY_URL_DEFAULTS },
+              );
             }}
           />
         ) : (
@@ -492,7 +534,14 @@ export default function ActivityPage() {
                     variant="secondary"
                     size="xs"
                     disabled={page <= 1}
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    onClick={() => {
+                      const nextPage = Math.max(1, page - 1);
+                      setPage(nextPage);
+                      updateUrlParams(
+                        { page: nextPage },
+                        { mode: 'replace', defaults: ACTIVITY_URL_DEFAULTS },
+                      );
+                    }}
                   >
                     <ChevronLeft className="h-3.5 w-3.5" />
                     <span>Prev</span>
@@ -502,9 +551,14 @@ export default function ActivityPage() {
                     variant="secondary"
                     size="xs"
                     disabled={page >= totalPages}
-                    onClick={() =>
-                      setPage((p) => Math.min(totalPages, p + 1))
-                    }
+                    onClick={() => {
+                      const nextPage = Math.min(totalPages, page + 1);
+                      setPage(nextPage);
+                      updateUrlParams(
+                        { page: nextPage },
+                        { mode: 'replace', defaults: ACTIVITY_URL_DEFAULTS },
+                      );
+                    }}
                   >
                     <span>Next</span>
                     <ChevronRight className="h-3.5 w-3.5" />
@@ -516,5 +570,22 @@ export default function ActivityPage() {
         )}
       </div>
     </AppLayout>
+  );
+}
+
+export default function ActivityPage() {
+  return (
+    <Suspense
+      fallback={
+        <AppLayout>
+          <div className="space-y-4 sm:space-y-5">
+            <PageHeaderSkeleton />
+            <ListRowsSkeleton rows={6} />
+          </div>
+        </AppLayout>
+      }
+    >
+      <ActivityContent />
+    </Suspense>
   );
 }

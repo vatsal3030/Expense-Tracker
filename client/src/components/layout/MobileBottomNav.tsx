@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LayoutGrid, Users, Plus, Wallet, MoreHorizontal } from 'lucide-react';
@@ -18,6 +18,12 @@ export default function MobileBottomNav() {
   const userKey = profile?.id || user?.id || null;
   const [addSheetOpen, setAddSheetOpen] = useState(false);
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
+
+  // Close mobile Hub/Add sheets cleanly after route transitions complete
+  useEffect(() => {
+    setMoreSheetOpen(false);
+    setAddSheetOpen(false);
+  }, [pathname]);
 
   const isActive = (path: string) => {
     if (path === '/dashboard') return pathname === '/dashboard' || pathname === '/';

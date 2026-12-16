@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { Suspense, useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { motion, useReducedMotion } from 'motion/react';
@@ -12,9 +13,11 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  FileText,
   GitMerge,
   Handshake,
   ListFilter,
+  Loader2,
   MessageCircle,
   Plus,
   QrCode,
@@ -33,6 +36,7 @@ import { ListRow } from '@/components/ui/ListRow';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import {
+  PageHeaderSkeleton,
   StatStripSkeleton,
   ListRowsSkeleton,
   Skeleton,
@@ -55,10 +59,12 @@ import { haptic } from '@/components/feedback/haptic';
 import { useAuth } from '@/providers/AuthProvider';
 import { dispatchWizardAction } from '@/providers/OnboardingProvider';
 import { invalidateAppQueries } from '@/providers/QueryProvider';
-import { settlementApi } from '@/lib/api';
+import { exportApi, settlementApi } from '@/lib/api';
 import { useDataRefresh, triggerDataRefresh, type DataRefreshDetail } from '@/lib/events';
+import { extractBlobErrorMessage, saveBlobFromResponse } from '@/lib/exportLedger';
 import { createIdempotencyKey, idempotencyConfig } from '@/lib/optimistic';
 import { toastWithUndo } from '@/lib/toast';
+import { readUrlEnumParam, readUrlIntParam, updateUrlParams } from '@/lib/useUrlState';
 import { cn, formatINR, shortName } from '@/lib/utils';
 
 interface SettlementParty {
@@ -163,13 +169,54 @@ const STATUS_TAB_OPTIONS = [
   { value: 'CONFIRMED' as const, label: 'Confirmed', icon: <CheckCircle2 className="h-3.5 w-3.5" /> },
 ];
 
-export default function SettlementsPage() {
+const DEBT_FILTER_VALUES: readonly DebtFilter[] = ['me', 'all'];
+const STATUS_TAB_VALUES: readonly StatusTab[] = ['ALL', 'PENDING', 'CONFIRMED'];
+const SETTLEMENTS_URL_DEFAULTS = {
+  filter: 'me',
+  status: 'ALL',
+  page: '1',
+};
+
+function readSettlementsUrlState(params: { get: (key: string) => string | null }) {
+  return {
+    filter: readUrlEnumParam(params, 'filter', DEBT_FILTER_VALUES, 'me'),
+    status: readUrlEnumParam(params, 'status', STATUS_TAB_VALUES, 'ALL'),
+    page: readUrlIntParam(params, 'page', 1, 1, 10000),
+  };
+}
+
+function SettlementsContent() {
+  const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const { user, profile, loading: authLoading } = useAuth();
 
-  const [debtFilter, setDebtFilter] = useState<DebtFilter>('me');
-  const [statusTab, setStatusTab] = useState<StatusTab>('ALL');
-  const [page, setPage] = useState(1);
+  const initialUrl = readSettlementsUrlState(searchParams);
+  const [debtFilter, setDebtFilter] = useState<DebtFilter>(initialUrl.filter);
+  const [statusTab, setStatusTab] = useState<StatusTab>(initialUrl.status);
+  const [page, setPage] = useState(initialUrl.page);
+  const [exportingPdf, setExportingPdf] = useState(false);
+  const exportingPdfRef = useRef(false);
+  const [exportingReceiptId, setExportingReceiptId] = useState<string | null>(null);
+  const exportingReceiptRef = useRef<string | null>(null);
+
+  const applyUrlState = useCallback((params: { get: (key: string) => string | null }) => {
+    const next = readSettlementsUrlState(params);
+    setDebtFilter(next.filter);
+    setStatusTab(next.status);
+    setPage(next.page);
+  }, []);
+
+  useEffect(() => {
+    applyUrlState(searchParams);
+  }, [searchParams, applyUrlState]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      applyUrlState(new URLSearchParams(window.location.search));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [applyUrlState]);
   const [confirmAction, setConfirmAction] = useState<DestructiveActionState>(null);
   const [upiModal, setUpiModal] = useState<UpiModalState>({
     open: false,
@@ -813,6 +860,54 @@ export default function SettlementsPage() {
     void queryClient.invalidateQueries({ queryKey: ['settlements'] });
   };
 
+  const handleExportPdf = async () => {
+    if (exportingPdfRef.current) return;
+    exportingPdfRef.current = true;
+    setExportingPdf(true);
+    try {
+      const params: { status?: string } = {};
+      if (statusTab !== 'ALL') params.status = statusTab;
+      const res = await exportApi.settlementsPdf(params);
+      await saveBlobFromResponse(
+        res.data,
+        `owino_settlements_${new Date().toISOString().slice(0, 10)}.pdf`,
+        res.headers?.['content-disposition'],
+        'application/pdf',
+      );
+      showToast('Settlements PDF downloaded.', 'success');
+    } catch (err: unknown) {
+      const msg = await extractBlobErrorMessage(err, 'Failed to export settlements PDF.');
+      showToast(msg, 'error');
+    } finally {
+      exportingPdfRef.current = false;
+      setExportingPdf(false);
+    }
+  };
+
+  const handleDownloadReceiptPdf = async (settlementId: string) => {
+    if (exportingReceiptRef.current === settlementId || settlementId.startsWith('temp-')) return;
+    exportingReceiptRef.current = settlementId;
+    setExportingReceiptId(settlementId);
+    try {
+      const res = await exportApi.settlementReceiptPdf(settlementId);
+      await saveBlobFromResponse(
+        res.data,
+        `owino_receipt_${settlementId.slice(0, 8)}.pdf`,
+        res.headers?.['content-disposition'],
+        'application/pdf',
+      );
+      showToast('Settlement receipt PDF downloaded.', 'success');
+    } catch (err: unknown) {
+      const msg = await extractBlobErrorMessage(err, 'Failed to download receipt PDF.');
+      showToast(msg, 'error');
+    } finally {
+      if (exportingReceiptRef.current === settlementId) {
+        exportingReceiptRef.current = null;
+      }
+      setExportingReceiptId((prev) => (prev === settlementId ? null : prev));
+    }
+  };
+
   const isBooting = authLoading || (Boolean(user) && !profileId);
   const isInitialLoading =
     isBooting || (simplifiedQuery.isLoading && settlementsQuery.isLoading);
@@ -838,6 +933,14 @@ export default function SettlementsPage() {
           }
           actions={
             <>
+              <HeaderActionButton
+                icon={FileText}
+                label={exportingPdf ? 'Exporting PDF...' : 'Export PDF'}
+                variant="secondary"
+                hideLabelOnMobile
+                loading={exportingPdf}
+                onClick={() => void handleExportPdf()}
+              />
               <HeaderActionButton
                 icon={RefreshCw}
                 label="Refresh"
@@ -958,6 +1061,10 @@ export default function SettlementsPage() {
                         onChange={(next) => {
                           dispatchWizardAction('settle_explore');
                           setDebtFilter(next);
+                          updateUrlParams(
+                            { filter: next },
+                            { mode: 'push', defaults: SETTLEMENTS_URL_DEFAULTS },
+                          );
                         }}
                       />
                     </div>
@@ -1015,7 +1122,13 @@ export default function SettlementsPage() {
                           }
                           onAction={
                             debtFilter === 'me' && allSimplifiedDebts.length > 0
-                              ? () => setDebtFilter('all')
+                              ? () => {
+                                  setDebtFilter('all');
+                                  updateUrlParams(
+                                    { filter: 'all' },
+                                    { mode: 'push', defaults: SETTLEMENTS_URL_DEFAULTS },
+                                  );
+                                }
                               : undefined
                           }
                         />
@@ -1246,6 +1359,10 @@ export default function SettlementsPage() {
                         onChange={(next) => {
                           setStatusTab(next);
                           setPage(1);
+                          updateUrlParams(
+                            { status: next, page: 1 },
+                            { mode: 'push', defaults: SETTLEMENTS_URL_DEFAULTS },
+                          );
                         }}
                       />
                     </div>
@@ -1497,6 +1614,23 @@ export default function SettlementsPage() {
                                         </>
                                       )}
                                     </div>
+                                  ) : isConfirmed && !s.id.startsWith('temp-') ? (
+                                    <Button
+                                      variant="secondary"
+                                      size="xs"
+                                      disabled={exportingReceiptId === s.id}
+                                      onClick={() => void handleDownloadReceiptPdf(s.id)}
+                                      aria-label={`Download receipt PDF for settlement with ${isPayer ? payeeLabel : payerLabel}`}
+                                      title="Download Receipt PDF"
+                                      className="h-8 w-8 px-0 sm:h-8 sm:w-auto sm:px-2.5 rounded-lg shrink-0"
+                                    >
+                                      {exportingReceiptId === s.id ? (
+                                        <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+                                      ) : (
+                                        <FileText className="h-3.5 w-3.5 shrink-0" />
+                                      )}
+                                      <span className="hidden sm:inline">Receipt</span>
+                                    </Button>
                                   ) : undefined
                                 }
                               />
@@ -1530,7 +1664,14 @@ export default function SettlementsPage() {
                                 variant="secondary"
                                 size="xs"
                                 disabled={page <= 1}
-                                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                                onClick={() => {
+                                  const nextPage = Math.max(1, page - 1);
+                                  setPage(nextPage);
+                                  updateUrlParams(
+                                    { page: nextPage },
+                                    { mode: 'replace', defaults: SETTLEMENTS_URL_DEFAULTS },
+                                  );
+                                }}
                               >
                                 <ChevronLeft className="h-3.5 w-3.5" />
                                 <span>Prev</span>
@@ -1539,9 +1680,14 @@ export default function SettlementsPage() {
                                 variant="secondary"
                                 size="xs"
                                 disabled={page >= totalPages}
-                                onClick={() =>
-                                  setPage((p) => Math.min(totalPages, p + 1))
-                                }
+                                onClick={() => {
+                                  const nextPage = Math.min(totalPages, page + 1);
+                                  setPage(nextPage);
+                                  updateUrlParams(
+                                    { page: nextPage },
+                                    { mode: 'replace', defaults: SETTLEMENTS_URL_DEFAULTS },
+                                  );
+                                }}
                               >
                                 <span>Next</span>
                                 <ChevronRight className="h-3.5 w-3.5" />
@@ -2043,5 +2189,23 @@ export default function SettlementsPage() {
         />
       </div>
     </AppLayout>
+  );
+}
+
+export default function SettlementsPage() {
+  return (
+    <Suspense
+      fallback={
+        <AppLayout>
+          <div className="space-y-5 sm:space-y-6">
+            <PageHeaderSkeleton />
+            <StatStripSkeleton columns={3} />
+            <ListRowsSkeleton rows={4} />
+          </div>
+        </AppLayout>
+      }
+    >
+      <SettlementsContent />
+    </Suspense>
   );
 }

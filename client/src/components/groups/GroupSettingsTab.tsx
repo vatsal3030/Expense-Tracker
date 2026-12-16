@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   AlertTriangle,
   ArrowRight,
   Download,
+  FileText,
   Lock,
   LogOut,
   Save,
@@ -27,7 +28,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import Sheet from '@/components/ui/Sheet';
 import { showToast } from '@/components/feedback/Toast';
-import { groupApi } from '@/lib/api';
+import { exportApi, groupApi } from '@/lib/api';
+import { extractBlobErrorMessage, saveBlobFromResponse } from '@/lib/exportLedger';
 import { triggerDataRefresh } from '@/lib/events';
 import { invalidateAppQueries } from '@/providers/QueryProvider';
 import { routes } from '@/lib/routes';
@@ -71,7 +73,12 @@ export function GroupSettingsTab({
   });
 
   const [saving, setSaving] = useState(false);
-  const [exporting, setExporting] = useState(false);
+  const [exporting, setExporting] = useState<{
+    pdf: boolean;
+    csv: boolean;
+    json: boolean;
+  }>({ pdf: false, csv: false, json: false });
+  const exportingRef = useRef({ pdf: false, csv: false, json: false });
   const [leaveSheetOpen, setLeaveSheetOpen] = useState(false);
   const [deleteSheetOpen, setDeleteSheetOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -166,102 +173,53 @@ export function GroupSettingsTab({
     }
   };
 
-  const handleExport = async (format: 'csv' | 'json') => {
-    setExporting(true);
+  const handleExport = async (format: 'pdf' | 'csv' | 'json') => {
+    if (exportingRef.current[format]) return;
+    exportingRef.current[format] = true;
+    setExporting((prev) => ({ ...prev, [format]: true }));
     try {
-      const res = await groupApi.export(group.id);
-      const exportData = res.data?.data;
-      if (!exportData) throw new Error('No export data received');
-
-      const cleanName = (exportData.group?.name || 'group')
+      const cleanName = (group.name || 'group')
         .toLowerCase()
         .replace(/[^a-z0-9]/g, '_');
       const stamp = new Date().toISOString().split('T')[0];
 
-      if (format === 'json') {
-        const blob = new Blob([JSON.stringify(exportData, null, 2)], {
-          type: 'application/json',
-        });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${cleanName}_ledger_${stamp}.json`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
+      if (format === 'pdf') {
+        const res = await exportApi.groupPdf(group.id);
+        await saveBlobFromResponse(
+          res.data,
+          `${cleanName}_statement_${stamp}.pdf`,
+          res.headers?.['content-disposition'],
+          'application/pdf',
+        );
+        showToast('Exported group statement (PDF)', 'success');
+      } else if (format === 'json') {
+        const res = await exportApi.groupJson(group.id);
+        await saveBlobFromResponse(
+          res.data,
+          `${cleanName}_ledger_${stamp}.json`,
+          res.headers?.['content-disposition'],
+          'application/json',
+        );
         showToast('Exported ledger as JSON', 'success');
       } else {
-        const headers = [
-          'Date',
-          'Description',
-          'Category',
-          'Paid By',
-          'Amount',
-          'Currency',
-          'Shares',
-        ];
-        const rows = (exportData.expenses || []).map(
-          (exp: Record<string, unknown>) => {
-            const dateStr = exp.date
-              ? new Date(String(exp.date)).toISOString().split('T')[0]
-              : '';
-            const titleText = String(exp.description || exp.title || '');
-            const title = `"${titleText.replace(/"/g, '""')}"`;
-            const category = String(exp.category || 'GENERAL');
-            const paidByRaw =
-              typeof exp.paidBy === 'string'
-                ? exp.paidBy
-                : (exp.paidBy as { name?: string } | undefined)?.name || '';
-            const paidBy = `"${paidByRaw.replace(/"/g, '""')}"`;
-            const amount = String(exp.amount ?? 0);
-            const currency = String(
-              exp.currency || exportData.group?.currency || 'INR',
-            );
-            const shareList = Array.isArray(exp.shares)
-              ? exp.shares
-              : Array.isArray(exp.splits)
-                ? exp.splits
-                : [];
-            const sharesStr = shareList
-              .map((s: { user?: string | { name?: string }; amount?: number }) => {
-                const who =
-                  typeof s.user === 'string' ? s.user : s.user?.name || 'Member';
-                return `${who}: ${s.amount ?? 0}`;
-              })
-              .join('; ');
-            return [
-              dateStr,
-              title,
-              category,
-              paidBy,
-              amount,
-              currency,
-              `"${sharesStr.replace(/"/g, '""')}"`,
-            ].join(',');
-          },
+        const res = await exportApi.groupCsv(group.id);
+        await saveBlobFromResponse(
+          res.data,
+          `${cleanName}_expenses_${stamp}.csv`,
+          res.headers?.['content-disposition'],
+          'text/csv;charset=utf-8;',
         );
-        const csvContent = [headers.join(','), ...rows].join('\n');
-        const blob = new Blob([csvContent], {
-          type: 'text/csv;charset=utf-8;',
-        });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${cleanName}_ledger_${stamp}.csv`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
         showToast('Exported ledger as CSV', 'success');
       }
     } catch (err: unknown) {
-      const msg =
-        (err as { response?: { data?: { error?: string } } })?.response?.data
-          ?.error || 'Could not export group data.';
+      const msg = await extractBlobErrorMessage(
+        err,
+        `Could not export group ${format.toUpperCase()}.`,
+      );
       showToast(msg, 'error');
     } finally {
-      setExporting(false);
+      exportingRef.current[format] = false;
+      setExporting((prev) => ({ ...prev, [format]: false }));
     }
   };
 
@@ -603,21 +561,31 @@ export function GroupSettingsTab({
                 type="button"
                 variant="secondary"
                 size="sm"
-                loading={exporting}
-                onClick={() => void handleExport('csv')}
+                loading={exporting.pdf}
+                onClick={() => void handleExport('pdf')}
               >
-                <Download className="h-3.5 w-3.5" />
-                <span>CSV</span>
+                <FileText className="h-3.5 w-3.5" />
+                <span>Export Statement (PDF)</span>
               </Button>
               <Button
                 type="button"
                 variant="secondary"
                 size="sm"
-                loading={exporting}
+                loading={exporting.csv}
+                onClick={() => void handleExport('csv')}
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>Export CSV</span>
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                loading={exporting.json}
                 onClick={() => void handleExport('json')}
               >
                 <Download className="h-3.5 w-3.5" />
-                <span>JSON</span>
+                <span>Export JSON</span>
               </Button>
             </div>
           </CardContent>

@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowRight,
@@ -19,7 +20,7 @@ import { SegmentedControl, type SegmentedOption } from '@/components/ui/Segmente
 import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
-import { CardGridSkeleton } from '@/components/ui/Skeletons';
+import { CardGridSkeleton, PageHeaderSkeleton } from '@/components/ui/Skeletons';
 import { GroupCard } from '@/components/groups/GroupCard';
 import { CreateGroupSheet } from '@/components/groups/CreateGroupSheet';
 import SplitwiseImportModal from '@/components/groups/SplitwiseImportModal';
@@ -32,6 +33,7 @@ import { invalidateAppQueries } from '@/providers/QueryProvider';
 import { groupApi } from '@/lib/api';
 import { useDataRefresh } from '@/lib/events';
 import { routes } from '@/lib/routes';
+import { readUrlEnumParam, updateUrlParams } from '@/lib/useUrlState';
 import { sortGroups } from '@/lib/utils';
 
 const FILTER_TYPES = [
@@ -62,12 +64,50 @@ const FILTER_TYPE_OPTIONS: SegmentedOption<string>[] = FILTER_TYPES.map((typeKey
   };
 });
 
-export default function GroupsPage() {
+const GROUPS_URL_DEFAULTS = { type: 'ALL' };
+
+function GroupsContent() {
+  const searchParams = useSearchParams();
   const { user, profile } = useAuth();
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedType, setSelectedType] = useState<string>('ALL');
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') || '');
+  const [selectedType, setSelectedType] = useState<string>(() =>
+    readUrlEnumParam(searchParams, 'type', FILTER_TYPES, 'ALL'),
+  );
   const [createOpen, setCreateOpen] = useState(false);
   const [splitwiseModalOpen, setSplitwiseModalOpen] = useState(false);
+  const lastSyncedSearchRef = useRef(searchParams.toString());
+
+  const applyUrlState = useCallback((params: { get: (key: string) => string | null }) => {
+    setSearchQuery(params.get('q') || '');
+    setSelectedType(readUrlEnumParam(params, 'type', FILTER_TYPES, 'ALL'));
+  }, []);
+
+  const syncUrl = useCallback(
+    (updates: Record<string, string | null>, mode: 'push' | 'replace') => {
+      updateUrlParams(updates, { mode, defaults: GROUPS_URL_DEFAULTS });
+      if (typeof window !== 'undefined') {
+        lastSyncedSearchRef.current = window.location.search.replace(/^\?/, '');
+      }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    const nextStr = searchParams.toString();
+    if (nextStr === lastSyncedSearchRef.current) return;
+    lastSyncedSearchRef.current = nextStr;
+    applyUrlState(searchParams);
+  }, [searchParams, applyUrlState]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      lastSyncedSearchRef.current = params.toString();
+      applyUrlState(params);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [applyUrlState]);
 
   const {
     data: groups = [],
@@ -159,7 +199,11 @@ export default function GroupsPage() {
           <div className="w-full sm:max-w-xs">
             <Input
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value;
+                setSearchQuery(next);
+                syncUrl({ q: next.trim() ? next : null }, 'replace');
+              }}
               placeholder="Search groups..."
               aria-label="Search groups"
               leadingIcon={<Search className="h-4 w-4" />}
@@ -167,7 +211,10 @@ export default function GroupsPage() {
                 searchQuery ? (
                   <button
                     type="button"
-                    onClick={() => setSearchQuery('')}
+                    onClick={() => {
+                      setSearchQuery('');
+                      syncUrl({ q: null }, 'replace');
+                    }}
                     aria-label="Clear search"
                     className="p-1 text-[#71717A] hover:text-[#F5F5F7] transition-colors cursor-pointer"
                   >
@@ -181,7 +228,10 @@ export default function GroupsPage() {
           <SegmentedControl
             options={FILTER_TYPE_OPTIONS}
             value={selectedType}
-            onChange={setSelectedType}
+            onChange={(next) => {
+              setSelectedType(next);
+              syncUrl({ type: next }, 'push');
+            }}
             size="sm"
             fullWidthOnMobile
             aria-label="Filter groups by category"
@@ -217,6 +267,7 @@ export default function GroupsPage() {
             onAction={() => {
               setSearchQuery('');
               setSelectedType('ALL');
+              syncUrl({ q: null, type: 'ALL' }, 'push');
             }}
             tone="neutral"
             compact
@@ -266,5 +317,22 @@ export default function GroupsPage() {
         currentUserName={currentUserName}
       />
     </AppLayout>
+  );
+}
+
+export default function GroupsPage() {
+  return (
+    <Suspense
+      fallback={
+        <AppLayout>
+          <div className="space-y-4 sm:space-y-5">
+            <PageHeaderSkeleton />
+            <CardGridSkeleton cards={6} />
+          </div>
+        </AppLayout>
+      }
+    >
+      <GroupsContent />
+    </Suspense>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ChartData, ChartOptions } from 'chart.js';
 import OwinoChart, {
@@ -12,6 +13,7 @@ import {
   ArrowRightLeft,
   CalendarDays,
   Download,
+  FileText,
   Lightbulb,
   PieChart as PieChartIcon,
   Receipt,
@@ -45,10 +47,16 @@ import { Button } from '@/components/ui/button';
 import CategoryIcon from '@/components/common/CategoryIcon';
 import { showToast } from '@/components/feedback/Toast';
 import { useAuth } from '@/providers/AuthProvider';
-import api, { groupApi } from '@/lib/api';
+import api, { exportApi, groupApi } from '@/lib/api';
 import { useDataRefresh } from '@/lib/events';
 import { routes } from '@/lib/routes';
-import { buildCsvDocument, triggerBlobDownload } from '@/lib/exportLedger';
+import {
+  buildCsvDocument,
+  extractBlobErrorMessage,
+  saveBlobFromResponse,
+  triggerBlobDownload,
+} from '@/lib/exportLedger';
+import { readUrlEnumParam, updateUrlParams } from '@/lib/useUrlState';
 import { cn, formatINR, sortGroups } from '@/lib/utils';
 
 type Timeframe = '7D' | '30D' | '90D' | '1Y' | 'ALL';
@@ -177,20 +185,66 @@ function getTimeframeDays(tf: Timeframe): number {
   }
 }
 
-export default function AnalyticsPage() {
+const TIMEFRAME_VALUES: readonly Timeframe[] = ['7D', '30D', '90D', '1Y', 'ALL'];
+const VIEW_MODE_VALUES: readonly ViewMode[] = ['share', 'total'];
+const ANALYTICS_CATEGORY_VALUES = CATEGORY_OPTIONS.map((c) => c.value);
+const ANALYTICS_URL_DEFAULTS = {
+  range: '30D',
+  view: 'share',
+  group: 'all',
+  category: 'all',
+};
+
+function readAnalyticsUrlState(params: { get: (key: string) => string | null }) {
+  return {
+    timeframe: readUrlEnumParam(params, 'range', TIMEFRAME_VALUES, '30D'),
+    viewType: readUrlEnumParam(params, 'view', VIEW_MODE_VALUES, 'share'),
+    groupId: params.get('group') || 'all',
+    category: readUrlEnumParam(params, 'category', ANALYTICS_CATEGORY_VALUES, 'all'),
+  };
+}
+
+function AnalyticsContent() {
+  const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const { user, profile } = useAuth();
   const userKey = profile?.id ?? user?.id ?? null;
 
+  const initialUrl = readAnalyticsUrlState(searchParams);
   const [mounted, setMounted] = useState(false);
-  const [timeframe, setTimeframe] = useState<Timeframe>('30D');
-  const [groupId, setGroupId] = useState<string>('all');
-  const [category, setCategory] = useState<string>('all');
-  const [viewType, setViewType] = useState<ViewMode>('share');
+  const [timeframe, setTimeframe] = useState<Timeframe>(initialUrl.timeframe);
+  const [groupId, setGroupId] = useState<string>(initialUrl.groupId);
+  const [category, setCategory] = useState<string>(initialUrl.category);
+  const [viewType, setViewType] = useState<ViewMode>(initialUrl.viewType);
+  const [exporting, setExporting] = useState<{ pdf: boolean; csv: boolean }>({
+    pdf: false,
+    csv: false,
+  });
+  const exportingRef = useRef({ pdf: false, csv: false });
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  const applyUrlState = useCallback((params: { get: (key: string) => string | null }) => {
+    const next = readAnalyticsUrlState(params);
+    setTimeframe(next.timeframe);
+    setViewType(next.viewType);
+    setGroupId(next.groupId);
+    setCategory(next.category);
+  }, []);
+
+  useEffect(() => {
+    applyUrlState(searchParams);
+  }, [searchParams, applyUrlState]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      applyUrlState(new URLSearchParams(window.location.search));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [applyUrlState]);
 
   const groupsQuery = useQuery<GroupOption[]>({
     queryKey: ['analytics', 'groups', userKey],
@@ -319,10 +373,43 @@ export default function AnalyticsPage() {
     setGroupId('all');
     setCategory('all');
     setViewType('share');
+    updateUrlParams(
+      { range: '30D', group: 'all', category: 'all', view: 'share' },
+      { mode: 'push', defaults: ANALYTICS_URL_DEFAULTS },
+    );
+  };
+
+  const handleExportPdf = async () => {
+    if (exportingRef.current.pdf) return;
+    exportingRef.current.pdf = true;
+    setExporting((prev) => ({ ...prev, pdf: true }));
+    try {
+      const res = await exportApi.analyticsPdf({
+        timeframe,
+        viewType,
+        ...(groupId !== 'all' ? { groupId } : {}),
+        ...(category !== 'all' ? { category } : {}),
+      });
+      await saveBlobFromResponse(
+        res.data,
+        `owino_analytics_${timeframe.toLowerCase()}_${new Date().toISOString().slice(0, 10)}.pdf`,
+        res.headers?.['content-disposition'],
+        'application/pdf',
+      );
+      showToast('Analytics PDF downloaded.', 'success');
+    } catch (err: unknown) {
+      const msg = await extractBlobErrorMessage(err, 'Failed to export analytics PDF.');
+      showToast(msg, 'error');
+    } finally {
+      exportingRef.current.pdf = false;
+      setExporting((prev) => ({ ...prev, pdf: false }));
+    }
   };
 
   const handleExportCsv = () => {
-    if (!raw) return;
+    if (!raw || exportingRef.current.csv) return;
+    exportingRef.current.csv = true;
+    setExporting((prev) => ({ ...prev, csv: true }));
     try {
       const headers = ['Section', 'Metric / Label', 'Amount', 'Details'];
       const rows: unknown[][] = [
@@ -351,6 +438,9 @@ export default function AnalyticsPage() {
       showToast('Analytics CSV exported.', 'success');
     } catch {
       showToast('Failed to export analytics CSV.', 'error');
+    } finally {
+      exportingRef.current.csv = false;
+      setExporting((prev) => ({ ...prev, csv: false }));
     }
   };
 
@@ -554,14 +644,26 @@ export default function AnalyticsPage() {
           title="Analytics"
           subtitle="Spending velocity, category composition, and cashflow telemetry"
           actions={
-            <HeaderActionButton
-              icon={Download}
-              label="Export"
-              variant="secondary"
-              hideLabelOnMobile
-              disabled={!raw || analyticsQuery.isLoading}
-              onClick={handleExportCsv}
-            />
+            <>
+              <HeaderActionButton
+                icon={FileText}
+                label={exporting.pdf ? 'Exporting PDF...' : 'Export PDF'}
+                variant="secondary"
+                hideLabelOnMobile
+                loading={exporting.pdf}
+                disabled={!raw || analyticsQuery.isLoading}
+                onClick={() => void handleExportPdf()}
+              />
+              <HeaderActionButton
+                icon={Download}
+                label={exporting.csv ? 'Exporting CSV...' : 'Export CSV'}
+                variant="primary"
+                hideLabelOnMobile
+                loading={exporting.csv}
+                disabled={!raw || analyticsQuery.isLoading}
+                onClick={handleExportCsv}
+              />
+            </>
           }
         />
 
@@ -571,7 +673,14 @@ export default function AnalyticsPage() {
             <SegmentedControl
               options={VIEW_MODE_OPTIONS}
               value={viewType}
-              onChange={(v) => setViewType(v as ViewMode)}
+              onChange={(v) => {
+                const next = v as ViewMode;
+                setViewType(next);
+                updateUrlParams(
+                  { view: next },
+                  { mode: 'push', defaults: ANALYTICS_URL_DEFAULTS },
+                );
+              }}
               size="sm"
               fullWidthOnMobile
               aria-label="Analytics volume mode"
@@ -579,7 +688,14 @@ export default function AnalyticsPage() {
             <SegmentedControl
               options={TIMEFRAME_OPTIONS}
               value={timeframe}
-              onChange={(v) => setTimeframe(v as Timeframe)}
+              onChange={(v) => {
+                const next = v as Timeframe;
+                setTimeframe(next);
+                updateUrlParams(
+                  { range: next },
+                  { mode: 'push', defaults: ANALYTICS_URL_DEFAULTS },
+                );
+              }}
               size="sm"
               aria-label="Analytics timeframe"
             />
@@ -590,7 +706,14 @@ export default function AnalyticsPage() {
               <select
                 aria-label="Filter by group"
                 value={groupId}
-                onChange={(e) => setGroupId(e.target.value)}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setGroupId(next);
+                  updateUrlParams(
+                    { group: next },
+                    { mode: 'push', defaults: ANALYTICS_URL_DEFAULTS },
+                  );
+                }}
                 className="h-9 rounded-xl bg-[#141418] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3 text-xs text-[#F5F5F7] sm:min-w-[160px]"
               >
                 <option value="all">All Groups</option>
@@ -604,7 +727,14 @@ export default function AnalyticsPage() {
               <select
                 aria-label="Filter by category"
                 value={category}
-                onChange={(e) => setCategory(e.target.value)}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setCategory(next);
+                  updateUrlParams(
+                    { category: next },
+                    { mode: 'push', defaults: ANALYTICS_URL_DEFAULTS },
+                  );
+                }}
                 className="h-9 rounded-xl bg-[#141418] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3 text-xs text-[#F5F5F7] sm:min-w-[160px]"
               >
                 {CATEGORY_OPTIONS.map((c) => (
@@ -934,5 +1064,30 @@ export default function AnalyticsPage() {
         )}
       </div>
     </AppLayout>
+  );
+}
+
+export default function AnalyticsPage() {
+  return (
+    <Suspense
+      fallback={
+        <AppLayout>
+          <div className="space-y-4 sm:space-y-5">
+            <PageHeaderSkeleton />
+            <StatStripSkeleton columns={4} />
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+              <div className="lg:col-span-8">
+                <ChartPanelSkeleton heightClass="h-72" />
+              </div>
+              <div className="lg:col-span-4">
+                <ChartPanelSkeleton heightClass="h-72" />
+              </div>
+            </div>
+          </div>
+        </AppLayout>
+      }
+    >
+      <AnalyticsContent />
+    </Suspense>
   );
 }

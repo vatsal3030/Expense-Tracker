@@ -98,13 +98,22 @@ export default function Sidebar({
   const [hideSetupWizard, setHideSetupWizard] = useState(false);
 
   useEffect(() => {
-    try {
-      if (localStorage.getItem('owino_hide_setup_wizard_nav') === 'true') {
-        setHideSetupWizard(true);
+    const syncPrefs = () => {
+      try {
+        setHideSetupWizard(
+          localStorage.getItem('owino_hide_setup_wizard_nav') === 'true',
+        );
+      } catch {
+        // Storage unavailable
       }
-    } catch {
-      // Storage unavailable
-    }
+    };
+    syncPrefs();
+    window.addEventListener('owino:sidebar-prefs-changed', syncPrefs);
+    window.addEventListener('storage', syncPrefs);
+    return () => {
+      window.removeEventListener('owino:sidebar-prefs-changed', syncPrefs);
+      window.removeEventListener('storage', syncPrefs);
+    };
   }, []);
 
   const handleDismissSetupWizard = (e: React.MouseEvent) => {

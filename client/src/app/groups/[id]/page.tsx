@@ -50,9 +50,11 @@ import { invalidateAppQueries } from '@/providers/QueryProvider';
 import { expenseApi, groupApi } from '@/lib/api';
 import { triggerDataRefresh, useDataRefresh } from '@/lib/events';
 import { routes } from '@/lib/routes';
+import { readUrlEnumParam, updateUrlParams } from '@/lib/useUrlState';
 import { cn } from '@/lib/utils';
 
 type GroupTabKey = 'expenses' | 'balances' | 'members' | 'settings';
+type ExpFilterParam = 'mine' | 'all';
 
 const VALID_TABS: readonly GroupTabKey[] = [
   'expenses',
@@ -60,6 +62,15 @@ const VALID_TABS: readonly GroupTabKey[] = [
   'members',
   'settings',
 ];
+const VALID_EXP_FILTERS: readonly ExpFilterParam[] = ['mine', 'all'];
+const GROUP_URL_DEFAULTS = { tab: 'expenses' };
+
+function readExpFilterMode(params: { get: (key: string) => string | null }): 'involving' | 'all' | null {
+  const raw = params.get('expFilter');
+  if (raw === 'mine') return 'involving';
+  if (raw === 'all') return 'all';
+  return null;
+}
 
 function GroupDetailSkeleton() {
   return (
@@ -82,11 +93,11 @@ function GroupDetailContent() {
   const { joinGroup, leaveGroup } = useSocket();
   const deletingExpenseIdsRef = useRef<Set<string>>(new Set());
 
-  const initialTabParam = searchParams.get('tab') as GroupTabKey | null;
-  const [activeTab, setActiveTab] = useState<GroupTabKey>(
-    initialTabParam && VALID_TABS.includes(initialTabParam)
-      ? initialTabParam
-      : 'expenses',
+  const [activeTab, setActiveTab] = useState<GroupTabKey>(() =>
+    readUrlEnumParam(searchParams, 'tab', VALID_TABS, 'expenses'),
+  );
+  const [expFilterMode, setExpFilterMode] = useState<'involving' | 'all' | null>(() =>
+    readExpFilterMode(searchParams),
   );
 
   const [extraExpenses, setExtraExpenses] = useState<GroupExpenseRecord[] | null>(
@@ -103,12 +114,42 @@ function GroupDetailContent() {
   const [addMemberOpen, setAddMemberOpen] = useState(false);
   const [payDebt, setPayDebt] = useState<SimplifiedDebt | null>(null);
 
+  const applyUrlState = useCallback((params: { get: (key: string) => string | null }) => {
+    setActiveTab(readUrlEnumParam(params, 'tab', VALID_TABS, 'expenses'));
+    const rawFilter = params.get('expFilter');
+    setExpFilterMode(
+      rawFilter && (VALID_EXP_FILTERS as readonly string[]).includes(rawFilter)
+        ? rawFilter === 'mine'
+          ? 'involving'
+          : 'all'
+        : null,
+    );
+  }, []);
+
   useEffect(() => {
-    const tabParam = searchParams.get('tab') as GroupTabKey | null;
-    if (tabParam && VALID_TABS.includes(tabParam)) {
-      setActiveTab(tabParam);
-    }
-  }, [searchParams]);
+    applyUrlState(searchParams);
+  }, [searchParams, applyUrlState]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      applyUrlState(new URLSearchParams(window.location.search));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [applyUrlState]);
+
+  const handleTabChange = useCallback((next: GroupTabKey) => {
+    setActiveTab(next);
+    updateUrlParams({ tab: next }, { mode: 'push', defaults: GROUP_URL_DEFAULTS });
+  }, []);
+
+  const handleExpFilterChange = useCallback((mode: 'involving' | 'all') => {
+    setExpFilterMode(mode);
+    updateUrlParams(
+      { expFilter: mode === 'involving' ? 'mine' : 'all' },
+      { mode: 'push', defaults: GROUP_URL_DEFAULTS },
+    );
+  }, []);
 
   useEffect(() => {
     if (!groupId) return;
@@ -396,7 +437,7 @@ function GroupDetailContent() {
                   label="Invite"
                   variant="secondary"
                   onClick={() => {
-                    setActiveTab('members');
+                    handleTabChange('members');
                     setAddMemberOpen(true);
                   }}
                 />
@@ -468,7 +509,7 @@ function GroupDetailContent() {
           <SegmentedControl
             options={tabOptions}
             value={activeTab}
-            onChange={setActiveTab}
+            onChange={handleTabChange}
             fullWidthOnMobile
             aria-label="Group sections"
           />
@@ -493,6 +534,8 @@ function GroupDetailContent() {
                   router.push(`${routes.expenseNew}?edit=${expenseId}&groupId=${group.id}`)
                 }
                 onDeleteExpense={(expenseId) => void handleDeleteExpense(expenseId)}
+                filterMode={expFilterMode}
+                onFilterModeChange={handleExpFilterChange}
               />
             </div>
 
@@ -506,10 +549,10 @@ function GroupDetailContent() {
                 profile={profile}
                 onPayDebt={(debt) => setPayDebt(debt)}
                 onRemindDebt={handleRemindDebt}
-                onOpenBalancesTab={() => setActiveTab('balances')}
-                onOpenMembersTab={() => setActiveTab('members')}
+                onOpenBalancesTab={() => handleTabChange('balances')}
+                onOpenMembersTab={() => handleTabChange('members')}
                 onOpenInvite={() => {
-                  setActiveTab('members');
+                  handleTabChange('members');
                   setAddMemberOpen(true);
                 }}
               />

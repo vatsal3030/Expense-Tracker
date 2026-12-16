@@ -5,7 +5,6 @@ import { usePathname } from 'next/navigation';
 import { trackKeyboard, detectPerfLite, releaseScrollLock, checkScrollHealth } from '@/lib/viewport';
 import { ToastContainer } from '@/components/feedback/Toast';
 import NetworkBanner from '@/components/feedback/NetworkBanner';
-import TopProgress from '@/components/feedback/TopProgress';
 
 export function MobileMotionProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -29,7 +28,6 @@ export function MobileMotionProvider({ children }: { children: React.ReactNode }
 
   return (
     <>
-      <TopProgress />
       <NetworkBanner />
       {children}
       <ToastContainer />

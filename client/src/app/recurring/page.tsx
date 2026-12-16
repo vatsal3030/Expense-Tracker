@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   Calendar,
   Clock,
+  FileText,
   Pencil,
   Play,
   Plus,
@@ -35,8 +36,9 @@ import { haptic } from '@/components/feedback/haptic';
 import { useAuth } from '@/providers/AuthProvider';
 import { dispatchWizardAction } from '@/providers/OnboardingProvider';
 import { invalidateAppQueries } from '@/providers/QueryProvider';
-import { recurringApi } from '@/lib/api';
+import { exportApi, recurringApi } from '@/lib/api';
 import { triggerDataRefresh, useDataRefresh } from '@/lib/events';
+import { extractBlobErrorMessage, saveBlobFromResponse } from '@/lib/exportLedger';
 import { createIdempotencyKey, idempotencyConfig } from '@/lib/optimistic';
 import { toastWithUndo } from '@/lib/toast';
 import {
@@ -147,6 +149,8 @@ export default function RecurringPage() {
   const [sheetMode, setSheetMode] = useState<'create' | 'edit' | null>(null);
   const [editingRule, setEditingRule] = useState<RecurringRule | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<RecurringRule | null>(null);
+  const [exportingPdf, setExportingPdf] = useState(false);
+  const exportingPdfRef = useRef(false);
   const latestActiveIntentRef = useRef<Map<string, boolean>>(new Map());
   const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -592,6 +596,31 @@ export default function RecurringPage() {
     };
   }, [rules]);
 
+  const handleExportPdf = async () => {
+    if (exportingPdfRef.current) return;
+    exportingPdfRef.current = true;
+    setExportingPdf(true);
+    try {
+      const res = await exportApi.recurringPdf();
+      await saveBlobFromResponse(
+        res.data,
+        `owino_recurring_${new Date().toISOString().slice(0, 10)}.pdf`,
+        res.headers?.['content-disposition'],
+        'application/pdf',
+      );
+      showToast('Recurring expenses PDF downloaded.', 'success');
+    } catch (err: unknown) {
+      const msg = await extractBlobErrorMessage(
+        err,
+        'Failed to export recurring expenses PDF.',
+      );
+      showToast(msg, 'error');
+    } finally {
+      exportingPdfRef.current = false;
+      setExportingPdf(false);
+    }
+  };
+
   const isFormSubmitting =
     createMutation.isPending || (updateMutation.isPending && sheetMode === 'edit');
 
@@ -615,6 +644,14 @@ export default function RecurringPage() {
           subtitle="Automated schedules for rent, subscriptions, and fixed bills"
           actions={
             <>
+              <HeaderActionButton
+                icon={FileText}
+                label={exportingPdf ? 'Exporting PDF...' : 'Export PDF'}
+                variant="secondary"
+                hideLabelOnMobile
+                loading={exportingPdf}
+                onClick={() => void handleExportPdf()}
+              />
               {profile?.isAdmin ? (
                 <HeaderActionButton
                   icon={Play}

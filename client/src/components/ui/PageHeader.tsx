@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { ArrowLeft, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, Loader2, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { buttonVariants, type ButtonVariant } from './button';
 
@@ -80,6 +80,7 @@ export interface HeaderActionButtonProps
   variant?: ButtonVariant;
   href?: string;
   hideLabelOnMobile?: boolean;
+  loading?: boolean;
 }
 
 export function HeaderActionButton({
@@ -88,6 +89,8 @@ export function HeaderActionButton({
   variant = 'secondary',
   href,
   hideLabelOnMobile = true,
+  loading = false,
+  disabled,
   className,
   ...props
 }: HeaderActionButtonProps) {
@@ -101,7 +104,11 @@ export function HeaderActionButton({
 
   const inner = (
     <>
-      <Icon className="h-4 w-4 shrink-0" />
+      {loading ? (
+        <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+      ) : (
+        <Icon className="h-4 w-4 shrink-0" />
+      )}
       <span className={hideLabelOnMobile ? 'hidden sm:inline' : 'inline'}>
         {label}
       </span>
@@ -117,7 +124,15 @@ export function HeaderActionButton({
   }
 
   return (
-    <button type="button" className={classes} aria-label={label} title={label} {...props}>
+    <button
+      type="button"
+      className={classes}
+      aria-label={label}
+      title={label}
+      aria-busy={loading || undefined}
+      disabled={disabled || loading}
+      {...props}
+    >
       {inner}
     </button>
   );

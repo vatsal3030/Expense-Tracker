@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -11,6 +11,7 @@ import {
   Eye,
   EyeOff,
   FileSpreadsheet,
+  FileText,
   KeyRound,
   Laptop,
   LogOut,
@@ -35,7 +36,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import Sheet from '@/components/ui/Sheet';
 import { showToast } from '@/components/feedback/Toast';
-import { expenseApi, groupApi } from '@/lib/api';
+import { expenseApi, exportApi, groupApi } from '@/lib/api';
+import { extractBlobErrorMessage, saveBlobFromResponse } from '@/lib/exportLedger';
 import { routes } from '@/lib/routes';
 import {
   PREFERENCES_STORAGE_KEY,
@@ -70,6 +72,8 @@ export function SecurityDataTab({
   const [updatingPassword, setUpdatingPassword] = useState(false);
 
   const [exporting, setExporting] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
+  const exportingPdfRef = useRef(false);
   const [resetCacheOpen, setResetCacheOpen] = useState(false);
 
   const handleChangePassword = async (e: React.FormEvent) => {
@@ -138,6 +142,31 @@ export function SecurityDataTab({
       showToast('Failed to generate full account backup.', 'error');
     } finally {
       setExporting(false);
+    }
+  };
+
+  const handleExportAccountSummaryPdf = async () => {
+    if (exportingPdfRef.current) return;
+    exportingPdfRef.current = true;
+    setExportingPdf(true);
+    try {
+      const res = await exportApi.accountSummaryPdf();
+      await saveBlobFromResponse(
+        res.data,
+        `owino_account_summary_${new Date().toISOString().split('T')[0]}.pdf`,
+        res.headers?.['content-disposition'],
+        'application/pdf',
+      );
+      showToast('Account Summary PDF downloaded.', 'success');
+    } catch (err: unknown) {
+      const msg = await extractBlobErrorMessage(
+        err,
+        'Failed to generate Account Summary PDF.',
+      );
+      showToast(msg, 'error');
+    } finally {
+      exportingPdfRef.current = false;
+      setExportingPdf(false);
     }
   };
 
@@ -401,6 +430,22 @@ export function SecurityDataTab({
                 </div>
                 <ArrowRight className="h-4 w-4 text-[#71717A] shrink-0" />
               </Link>
+
+              <Button
+                type="button"
+                variant="secondary"
+                size="lg"
+                loading={exportingPdf}
+                onClick={() => void handleExportAccountSummaryPdf()}
+                className="w-full"
+              >
+                <FileText className="h-4 w-4" />
+                <span>
+                  {exportingPdf
+                    ? 'Generating PDF Summary...'
+                    : 'Account Summary (PDF)'}
+                </span>
+              </Button>
 
               <Button
                 type="button"

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -8,11 +8,12 @@ import {
   ChevronRight,
   Code2,
   Download,
+  FileDown,
   FileSpreadsheet,
   FileText,
   Filter,
+  Loader2,
   Plus,
-  Printer,
   Receipt,
   Search,
   UtensilsCrossed,
@@ -41,17 +42,42 @@ import { useAuth } from '@/providers/AuthProvider';
 import { invalidateAppQueries } from '@/providers/QueryProvider';
 import { applyOptimisticQueries } from '@/lib/optimistic';
 import { haptic } from '@/components/feedback/haptic';
-import { expenseApi, groupApi } from '@/lib/api';
+import { expenseApi, exportApi, groupApi } from '@/lib/api';
 import { triggerDataRefresh, useDataRefresh } from '@/lib/events';
 import { routes } from '@/lib/routes';
 import {
   buildCsvDocument,
   buildLedgerJsonExport,
+  extractBlobErrorMessage,
+  saveBlobFromResponse,
   triggerBlobDownload,
 } from '@/lib/exportLedger';
+import {
+  readUrlEnumParam,
+  readUrlIntParam,
+  updateUrlParams,
+} from '@/lib/useUrlState';
 import { cn, sortGroups } from '@/lib/utils';
 
 type DatePreset = 'all' | 'today' | 'week' | 'month';
+
+const EXPENSES_URL_DEFAULTS = { page: '1' };
+
+function toLocalDateStr(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function readExpensesUrlState(params: { get: (key: string) => string | null }) {
+  return {
+    page: readUrlIntParam(params, 'page', 1, 1, 10000),
+    search: params.get('search') || '',
+    category: readUrlEnumParam(params, 'category', EXPENSE_CATEGORIES, ''),
+    groupId: params.get('groupId') || '',
+  };
+}
 
 function ExpensesContent() {
   const router = useRouter();
@@ -60,19 +86,12 @@ function ExpensesContent() {
   const { user, profile } = useAuth();
   const userKey = profile?.id || user?.id || null;
 
-  const [page, setPage] = useState(
-    () => parseInt(searchParams.get('page') || '1', 10) || 1,
-  );
-  const [searchQuery, setSearchQuery] = useState(
-    () => searchParams.get('search') || '',
-  );
-  const [debouncedSearch, setDebouncedSearch] = useState(searchQuery);
-  const [filterCategory, setFilterCategory] = useState(
-    () => searchParams.get('category') || '',
-  );
-  const [filterGroup, setFilterGroup] = useState(
-    () => searchParams.get('groupId') || '',
-  );
+  const initialUrl = readExpensesUrlState(searchParams);
+  const [page, setPage] = useState(initialUrl.page);
+  const [searchQuery, setSearchQuery] = useState(initialUrl.search);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialUrl.search.trim());
+  const [filterCategory, setFilterCategory] = useState<string>(initialUrl.category);
+  const [filterGroup, setFilterGroup] = useState(initialUrl.groupId);
   const [filterSplitType, setFilterSplitType] = useState('');
   const [filterDatePreset, setFilterDatePreset] = useState<DatePreset>('all');
   const [sortBy, setSortBy] = useState('date_desc');
@@ -81,11 +100,59 @@ function ExpensesContent() {
 
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const [exportSheetOpen, setExportSheetOpen] = useState(false);
+  const [exporting, setExporting] = useState<{
+    pdf: boolean;
+    csv: boolean;
+    json: boolean;
+    txt: boolean;
+  }>({ pdf: false, csv: false, json: false, txt: false });
+  const exportingRef = useRef({ pdf: false, csv: false, json: false, txt: false });
   const [addSheetOpen, setAddSheetOpen] = useState(
     () => searchParams.get('new') === 'true',
   );
   const [deleteTarget, setDeleteTarget] = useState<any | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const lastSyncedSearchRef = useRef(searchParams.toString());
+
+  const syncExpensesUrl = useCallback(
+    (
+      updates: Record<string, string | number | null | undefined>,
+      mode: 'push' | 'replace',
+    ) => {
+      updateUrlParams(updates, { mode, defaults: EXPENSES_URL_DEFAULTS });
+      if (typeof window !== 'undefined') {
+        lastSyncedSearchRef.current = window.location.search.replace(/^\?/, '');
+      }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    const nextStr = searchParams.toString();
+    if (nextStr === lastSyncedSearchRef.current) return;
+    lastSyncedSearchRef.current = nextStr;
+    const next = readExpensesUrlState(searchParams);
+    setPage(next.page);
+    setSearchQuery(next.search);
+    setDebouncedSearch(next.search.trim());
+    setFilterCategory(next.category);
+    setFilterGroup(next.groupId);
+  }, [searchParams]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      lastSyncedSearchRef.current = params.toString();
+      const next = readExpensesUrlState(params);
+      setPage(next.page);
+      setSearchQuery(next.search);
+      setDebouncedSearch(next.search.trim());
+      setFilterCategory(next.category);
+      setFilterGroup(next.groupId);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   // Debounce search input for server queries while preserving 0ms local filtering
   useEffect(() => {
@@ -93,25 +160,16 @@ function ExpensesContent() {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  // Keep URL query parameters synchronized cleanly without wiping router/sheet history state
+  // Keep search and pagination query parameters synchronized cleanly via replaceState
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const params = new URLSearchParams();
-    if (page > 1) params.set('page', String(page));
-    if (filterCategory) params.set('category', filterCategory);
-    if (filterGroup) params.set('groupId', filterGroup);
-    if (debouncedSearch) params.set('search', debouncedSearch);
-    const qs = params.toString();
-    const nextUrl = qs ? `${routes.expenses}?${qs}` : routes.expenses;
-    const currentUrl = `${window.location.pathname}${window.location.search}`;
-    if (nextUrl !== currentUrl) {
-      const prevState =
-        window.history.state && typeof window.history.state === 'object'
-          ? window.history.state
-          : {};
-      window.history.replaceState(prevState, '', nextUrl);
-    }
-  }, [page, filterCategory, filterGroup, debouncedSearch]);
+    syncExpensesUrl(
+      {
+        page,
+        search: debouncedSearch || null,
+      },
+      'replace',
+    );
+  }, [page, debouncedSearch, syncExpensesUrl]);
 
   const groupsQuery = useQuery<EditorGroup[]>({
     queryKey: ['groups', userKey],
@@ -270,6 +328,7 @@ function ExpensesContent() {
 
   const clearAllFilters = () => {
     setSearchQuery('');
+    setDebouncedSearch('');
     setFilterCategory('');
     setFilterGroup('');
     setFilterSplitType('');
@@ -278,6 +337,10 @@ function ExpensesContent() {
     setMaxAmount('');
     setSortBy('date_desc');
     setPage(1);
+    syncExpensesUrl(
+      { page: 1, search: null, category: null, groupId: null },
+      'push',
+    );
   };
 
   const handleConfirmDelete = async () => {
@@ -329,110 +392,177 @@ function ExpensesContent() {
     }
   };
 
-  // Export handlers
+  // Export handlers (independent per-format loading guards)
   const handleExportCSV = () => {
-    setExportSheetOpen(false);
-    if (filteredExpenses.length === 0) return;
-    const headers = [
-      'Description',
-      'Category',
-      'Amount',
-      'Currency',
-      'Paid By',
-      'Group',
-      'Split Type',
-      'Date',
-    ];
-    const rows = filteredExpenses.map((e) => [
-      e.description || '',
-      e.category || 'GENERAL',
-      Number(e.amount || 0).toFixed(2),
-      e.currency || 'INR',
-      e.paidBy?.name || 'Unknown',
-      e.group?.name || 'Personal',
-      e.splitType || 'EQUAL',
-      new Date(e.date).toISOString().split('T')[0],
-    ]);
-    const csvContent = buildCsvDocument(headers, rows);
-    triggerBlobDownload(
-      csvContent,
-      'text/csv;charset=utf-8;',
-      `owino_expenses_${new Date().toISOString().split('T')[0]}.csv`,
-    );
-    showToast('Exported CSV statement', 'success');
+    if (exportingRef.current.csv || filteredExpenses.length === 0) return;
+    exportingRef.current.csv = true;
+    setExporting((prev) => ({ ...prev, csv: true }));
+    try {
+      const headers = [
+        'Description',
+        'Category',
+        'Amount',
+        'Currency',
+        'Paid By',
+        'Group',
+        'Split Type',
+        'Date',
+      ];
+      const rows = filteredExpenses.map((e) => [
+        e.description || '',
+        e.category || 'GENERAL',
+        Number(e.amount || 0).toFixed(2),
+        e.currency || 'INR',
+        e.paidBy?.name || 'Unknown',
+        e.group?.name || 'Personal',
+        e.splitType || 'EQUAL',
+        new Date(e.date).toISOString().split('T')[0],
+      ]);
+      const csvContent = buildCsvDocument(headers, rows);
+      triggerBlobDownload(
+        csvContent,
+        'text/csv;charset=utf-8;',
+        `owino_expenses_${new Date().toISOString().split('T')[0]}.csv`,
+      );
+      setExportSheetOpen(false);
+      showToast('Exported CSV statement', 'success');
+    } catch {
+      showToast('Failed to export CSV statement', 'error');
+    } finally {
+      exportingRef.current.csv = false;
+      setExporting((prev) => ({ ...prev, csv: false }));
+    }
   };
 
   const handleExportJSON = () => {
-    setExportSheetOpen(false);
-    if (filteredExpenses.length === 0) return;
-    const totalSum = filteredExpenses.reduce(
-      (sum, e) => sum + Number(e.amount || 0),
-      0,
-    );
-    const exportData = buildLedgerJsonExport({
-      scopeLabel: 'Filtered Expenses',
-      summary: {
-        totalAmount: Number(totalSum.toFixed(2)),
-        recordCount: filteredExpenses.length,
-      },
-      records: filteredExpenses.map((e) => ({
-        id: e.id,
-        description: e.description,
-        amount: Number(e.amount),
-        currency: e.currency || 'INR',
-        category: e.category,
-        splitType: e.splitType,
-        date: e.date,
-        notes: e.notes,
-        paidBy: e.paidBy ? { id: e.paidBy.id, name: e.paidBy.name } : null,
-        group: e.group ? { id: e.group.id, name: e.group.name } : null,
-        shares: (e.shares || []).map((s: any) => ({
-          userId: s.userId,
-          amount: Number(s.amount),
-          userName: s.user?.name,
+    if (exportingRef.current.json || filteredExpenses.length === 0) return;
+    exportingRef.current.json = true;
+    setExporting((prev) => ({ ...prev, json: true }));
+    try {
+      const totalSum = filteredExpenses.reduce(
+        (sum, e) => sum + Number(e.amount || 0),
+        0,
+      );
+      const exportData = buildLedgerJsonExport({
+        scopeLabel: 'Filtered Expenses',
+        summary: {
+          totalAmount: Number(totalSum.toFixed(2)),
+          recordCount: filteredExpenses.length,
+        },
+        records: filteredExpenses.map((e) => ({
+          id: e.id,
+          description: e.description,
+          amount: Number(e.amount),
+          currency: e.currency || 'INR',
+          category: e.category,
+          splitType: e.splitType,
+          date: e.date,
+          notes: e.notes,
+          paidBy: e.paidBy ? { id: e.paidBy.id, name: e.paidBy.name } : null,
+          group: e.group ? { id: e.group.id, name: e.group.name } : null,
+          shares: (e.shares || []).map((s: any) => ({
+            userId: s.userId,
+            amount: Number(s.amount),
+            userName: s.user?.name,
+          })),
         })),
-      })),
-    });
-    triggerBlobDownload(
-      JSON.stringify(exportData, null, 2),
-      'application/json',
-      `owino_expenses_${new Date().toISOString().split('T')[0]}.json`,
-    );
-    showToast('Exported JSON ledger', 'success');
+      });
+      triggerBlobDownload(
+        JSON.stringify(exportData, null, 2),
+        'application/json',
+        `owino_expenses_${new Date().toISOString().split('T')[0]}.json`,
+      );
+      setExportSheetOpen(false);
+      showToast('Exported JSON ledger', 'success');
+    } catch {
+      showToast('Failed to export JSON ledger', 'error');
+    } finally {
+      exportingRef.current.json = false;
+      setExporting((prev) => ({ ...prev, json: false }));
+    }
   };
 
   const handleExportTXT = () => {
-    setExportSheetOpen(false);
-    if (filteredExpenses.length === 0) return;
-    const totalSum = filteredExpenses.reduce(
-      (sum, e) => sum + Number(e.amount || 0),
-      0,
-    );
-    const header = `====================================================\nOWINO EXPENSE STATEMENT\nGenerated: ${new Date().toLocaleString()}\nTotal Records: ${filteredExpenses.length} | Total Value: ₹${totalSum.toFixed(2)}\n====================================================\n\n`;
-    const lines = filteredExpenses
-      .map((e, idx) => {
-        const d = new Date(e.date).toLocaleDateString();
-        const paid = e.paidBy?.name || 'Unknown';
-        const grp = e.group?.name || 'Personal';
-        return `${idx + 1}. [${d}] ${(e.description || '').padEnd(25)} | ₹${Number(e.amount).toFixed(2).padStart(9)} | ${(e.category || 'GENERAL').padEnd(12)} | Paid: ${paid} | Group: ${grp}`;
-      })
-      .join('\n');
-    const footer = `\n\n====================================================\nEnd of Statement\n====================================================`;
-    const blob = new Blob([header + lines + footer], {
-      type: 'text/plain;charset=utf-8;',
-    });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `owino_statement_${new Date().toISOString().split('T')[0]}.txt`;
-    a.click();
-    window.URL.revokeObjectURL(url);
-    showToast('Exported text statement', 'success');
+    if (exportingRef.current.txt || filteredExpenses.length === 0) return;
+    exportingRef.current.txt = true;
+    setExporting((prev) => ({ ...prev, txt: true }));
+    try {
+      const totalSum = filteredExpenses.reduce(
+        (sum, e) => sum + Number(e.amount || 0),
+        0,
+      );
+      const header = `====================================================\nOWINO EXPENSE STATEMENT\nGenerated: ${new Date().toLocaleString()}\nTotal Records: ${filteredExpenses.length} | Total Value: ₹${totalSum.toFixed(2)}\n====================================================\n\n`;
+      const lines = filteredExpenses
+        .map((e, idx) => {
+          const d = new Date(e.date).toLocaleDateString();
+          const paid = e.paidBy?.name || 'Unknown';
+          const grp = e.group?.name || 'Personal';
+          return `${idx + 1}. [${d}] ${(e.description || '').padEnd(25)} | ₹${Number(e.amount).toFixed(2).padStart(9)} | ${(e.category || 'GENERAL').padEnd(12)} | Paid: ${paid} | Group: ${grp}`;
+        })
+        .join('\n');
+      const footer = `\n\n====================================================\nEnd of Statement\n====================================================`;
+      triggerBlobDownload(
+        header + lines + footer,
+        'text/plain;charset=utf-8;',
+        `owino_statement_${new Date().toISOString().split('T')[0]}.txt`,
+      );
+      setExportSheetOpen(false);
+      showToast('Exported text statement', 'success');
+    } catch {
+      showToast('Failed to export text statement', 'error');
+    } finally {
+      exportingRef.current.txt = false;
+      setExporting((prev) => ({ ...prev, txt: false }));
+    }
   };
 
-  const handlePrintStatement = () => {
-    setExportSheetOpen(false);
-    window.print();
+  const handleExportPDF = async () => {
+    if (exportingRef.current.pdf) return;
+    exportingRef.current.pdf = true;
+    setExporting((prev) => ({ ...prev, pdf: true }));
+    try {
+      const params: {
+        from?: string;
+        to?: string;
+        groupId?: string;
+        category?: string;
+        search?: string;
+        sortBy?: string;
+      } = {};
+      if (filterDatePreset !== 'all') {
+        const now = new Date();
+        params.to = toLocalDateStr(now);
+        if (filterDatePreset === 'today') {
+          params.from = toLocalDateStr(now);
+        } else if (filterDatePreset === 'week') {
+          const start = new Date(now);
+          start.setDate(now.getDate() - 7);
+          params.from = toLocalDateStr(start);
+        } else if (filterDatePreset === 'month') {
+          params.from = toLocalDateStr(new Date(now.getFullYear(), now.getMonth(), 1));
+        }
+      }
+      if (filterGroup) params.groupId = filterGroup;
+      if (filterCategory) params.category = filterCategory;
+      if (debouncedSearch) params.search = debouncedSearch;
+      if (sortBy) params.sortBy = sortBy;
+
+      const res = await exportApi.expensesPdf(params);
+      await saveBlobFromResponse(
+        res.data,
+        `owino_expenses_${toLocalDateStr(new Date())}.pdf`,
+        res.headers?.['content-disposition'],
+        'application/pdf',
+      );
+      setExportSheetOpen(false);
+      showToast('Exported PDF statement', 'success');
+    } catch (err: unknown) {
+      const message = await extractBlobErrorMessage(err, 'Failed to export PDF statement.');
+      showToast(message, 'error');
+    } finally {
+      exportingRef.current.pdf = false;
+      setExporting((prev) => ({ ...prev, pdf: false }));
+    }
   };
 
   const selectClass =
@@ -525,8 +655,13 @@ function ExpensesContent() {
               aria-label="Filter by category"
               value={filterCategory}
               onChange={(e) => {
-                setFilterCategory(e.target.value);
+                const nextCategory = e.target.value;
+                setFilterCategory(nextCategory);
                 setPage(1);
+                syncExpensesUrl(
+                  { category: nextCategory || null, page: 1 },
+                  'push',
+                );
               }}
               className={selectClass}
             >
@@ -544,8 +679,13 @@ function ExpensesContent() {
               aria-label="Filter by group"
               value={filterGroup}
               onChange={(e) => {
-                setFilterGroup(e.target.value);
+                const nextGroup = e.target.value;
+                setFilterGroup(nextGroup);
                 setPage(1);
+                syncExpensesUrl(
+                  { groupId: nextGroup || null, page: 1 },
+                  'push',
+                );
               }}
               className={selectClass}
             >
@@ -630,7 +770,14 @@ function ExpensesContent() {
               {filterCategory ? (
                 <button
                   type="button"
-                  onClick={() => setFilterCategory('')}
+                  onClick={() => {
+                    setFilterCategory('');
+                    setPage(1);
+                    syncExpensesUrl(
+                      { category: null, page: 1 },
+                      'push',
+                    );
+                  }}
                   className="cursor-pointer"
                 >
                   <Badge variant="emerald" className="gap-1">
@@ -642,7 +789,14 @@ function ExpensesContent() {
               {filterGroup ? (
                 <button
                   type="button"
-                  onClick={() => setFilterGroup('')}
+                  onClick={() => {
+                    setFilterGroup('');
+                    setPage(1);
+                    syncExpensesUrl(
+                      { groupId: null, page: 1 },
+                      'push',
+                    );
+                  }}
                   className="cursor-pointer"
                 >
                   <Badge variant="emerald" className="gap-1">
@@ -890,8 +1044,13 @@ function ExpensesContent() {
             <select
               value={filterGroup}
               onChange={(e) => {
-                setFilterGroup(e.target.value);
+                const nextGroup = e.target.value;
+                setFilterGroup(nextGroup);
                 setPage(1);
+                syncExpensesUrl(
+                  { groupId: nextGroup || null, page: 1 },
+                  'push',
+                );
               }}
               className={selectClass}
             >
@@ -912,8 +1071,13 @@ function ExpensesContent() {
             <select
               value={filterCategory}
               onChange={(e) => {
-                setFilterCategory(e.target.value);
+                const nextCategory = e.target.value;
+                setFilterCategory(nextCategory);
                 setPage(1);
+                syncExpensesUrl(
+                  { category: nextCategory || null, page: 1 },
+                  'push',
+                );
               }}
               className={selectClass}
             >
@@ -1030,60 +1194,85 @@ function ExpensesContent() {
         <div className="space-y-2">
           <button
             type="button"
-            disabled={filteredExpenses.length === 0}
+            disabled={filteredExpenses.length === 0 || exporting.csv}
             onClick={handleExportCSV}
             className="w-full flex items-center gap-3 p-3 rounded-xl bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.09] text-left transition-colors disabled:opacity-45 cursor-pointer"
           >
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#10B981]/14 border border-[#10B981]/30 text-[#34D399] shrink-0">
-              <FileSpreadsheet className="h-4 w-4" />
+              {exporting.csv ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <FileSpreadsheet className="h-4 w-4" />
+              )}
             </span>
             <div>
-              <p className="text-sm font-medium text-[#F5F5F7]">Export CSV</p>
+              <p className="text-sm font-medium text-[#F5F5F7]">
+                {exporting.csv ? 'Exporting CSV...' : 'Export CSV'}
+              </p>
               <p className="text-xs text-[#71717A]">Excel &amp; spreadsheet (.csv)</p>
             </div>
           </button>
 
           <button
             type="button"
-            disabled={filteredExpenses.length === 0}
+            disabled={filteredExpenses.length === 0 || exporting.json}
             onClick={handleExportJSON}
             className="w-full flex items-center gap-3 p-3 rounded-xl bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.09] text-left transition-colors disabled:opacity-45 cursor-pointer"
           >
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#818CF8]/14 border border-[#818CF8]/30 text-[#818CF8] shrink-0">
-              <Code2 className="h-4 w-4" />
+              {exporting.json ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Code2 className="h-4 w-4" />
+              )}
             </span>
             <div>
-              <p className="text-sm font-medium text-[#F5F5F7]">Export JSON</p>
+              <p className="text-sm font-medium text-[#F5F5F7]">
+                {exporting.json ? 'Exporting JSON...' : 'Export JSON'}
+              </p>
               <p className="text-xs text-[#71717A]">Structured ledger data (.json)</p>
             </div>
           </button>
 
           <button
             type="button"
-            disabled={filteredExpenses.length === 0}
+            disabled={filteredExpenses.length === 0 || exporting.txt}
             onClick={handleExportTXT}
             className="w-full flex items-center gap-3 p-3 rounded-xl bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.09] text-left transition-colors disabled:opacity-45 cursor-pointer"
           >
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FBBF24]/14 border border-[#FBBF24]/30 text-[#FBBF24] shrink-0">
-              <FileText className="h-4 w-4" />
+              {exporting.txt ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <FileText className="h-4 w-4" />
+              )}
             </span>
             <div>
-              <p className="text-sm font-medium text-[#F5F5F7]">Plain Text Summary</p>
+              <p className="text-sm font-medium text-[#F5F5F7]">
+                {exporting.txt ? 'Exporting TXT...' : 'Plain Text Summary'}
+              </p>
               <p className="text-xs text-[#71717A]">Readable statement (.txt)</p>
             </div>
           </button>
 
           <button
             type="button"
-            onClick={handlePrintStatement}
-            className="w-full flex items-center gap-3 p-3 rounded-xl bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.09] text-left transition-colors cursor-pointer"
+            disabled={exporting.pdf}
+            onClick={() => void handleExportPDF()}
+            className="w-full flex items-center gap-3 p-3 rounded-xl bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.09] text-left transition-colors disabled:opacity-45 cursor-pointer"
           >
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/[0.06] border border-white/[0.10] text-[#F5F5F7] shrink-0">
-              <Printer className="h-4 w-4" />
+              {exporting.pdf ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <FileDown className="h-4 w-4" />
+              )}
             </span>
             <div>
-              <p className="text-sm font-medium text-[#F5F5F7]">Print Statement</p>
-              <p className="text-xs text-[#71717A]">Save PDF or print ledger</p>
+              <p className="text-sm font-medium text-[#F5F5F7]">
+                {exporting.pdf ? 'Generating PDF...' : 'Export PDF'}
+              </p>
+              <p className="text-xs text-[#71717A]">Server-rendered A4 statement (.pdf)</p>
             </div>
           </button>
         </div>

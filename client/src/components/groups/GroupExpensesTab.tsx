@@ -45,6 +45,8 @@ export interface GroupExpensesTabProps {
   onLoadAll: () => void;
   onEditExpense: (expenseId: string) => void;
   onDeleteExpense: (expenseId: string) => void;
+  filterMode?: 'involving' | 'all' | null;
+  onFilterModeChange?: (mode: 'involving' | 'all') => void;
 }
 
 export function GroupExpensesTab({
@@ -60,9 +62,20 @@ export function GroupExpensesTab({
   onLoadAll,
   onEditExpense,
   onDeleteExpense,
+  filterMode: controlledFilterMode,
+  onFilterModeChange,
 }: GroupExpensesTabProps) {
   const currency = group.currency || 'INR';
-  const [filterMode, setFilterMode] = useState<'involving' | 'all' | null>(null);
+  const [internalFilterMode, setInternalFilterMode] = useState<'involving' | 'all' | null>(null);
+  const filterMode =
+    controlledFilterMode !== undefined ? controlledFilterMode : internalFilterMode;
+  const setFilterMode = (mode: 'involving' | 'all') => {
+    if (onFilterModeChange) {
+      onFilterModeChange(mode);
+    } else {
+      setInternalFilterMode(mode);
+    }
+  };
 
   const involvingExpenses = useMemo(
     () =>

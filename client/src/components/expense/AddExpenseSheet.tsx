@@ -64,43 +64,63 @@ export default function AddExpenseSheet({
   const [scanSheetOpen, setScanSheetOpen] = useState(false);
 
   const idempotencyKeyRef = useRef<string>('');
+  const wasOpenRef = useRef(false);
 
+  // Initialize form state ONLY on false -> true open transition so nested pickers
+  // or parent re-renders never wipe entered amount, description, category, or group.
   useEffect(() => {
-    if (!open) return;
-    idempotencyKeyRef.current =
-      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-        ? crypto.randomUUID()
-        : `exp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    if (!open) {
+      wasOpenRef.current = false;
+      setGroupSheetOpen(false);
+      setScanSheetOpen(false);
+      return;
+    }
 
-    setScope(initialGroupId ? 'GROUP' : 'GROUP');
-    setAmountStr('0');
-    setTitle('');
-    setCategory('FOOD');
-    setErrorMsg('');
-    setShowKeypad(true);
+    if (!wasOpenRef.current) {
+      wasOpenRef.current = true;
+      idempotencyKeyRef.current =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `exp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
+      setScope('GROUP');
+      setAmountStr('0');
+      setTitle('');
+      setCategory('FOOD');
+      setErrorMsg('');
+      setShowKeypad(true);
+      setSelectedGroupId(initialGroupId || '');
+    }
+
+    let cancelled = false;
     groupApi
       .list()
       .then((res) => {
+        if (cancelled) return;
         const list = sortGroups(
           Array.isArray(res.data?.data) ? (res.data.data as GroupOption[]) : [],
         );
         setGroups(list);
-        if (initialGroupId) {
-          setSelectedGroupId(initialGroupId);
-        } else if (list.length > 0) {
+        setSelectedGroupId((current) => {
+          if (current) return current;
+          if (initialGroupId) return initialGroupId;
+          if (list.length === 0) return '';
           const firstShared = list.find(
             (g) =>
               !g.isDefault &&
               g.type !== 'PERSONAL' &&
               g.name.toLowerCase() !== 'personal',
           );
-          setSelectedGroupId((firstShared ?? list[0]).id);
-        }
+          return (firstShared ?? list[0]).id;
+        });
       })
       .catch(() => {
         // Non-blocking: user can still log personal expense
       });
+
+    return () => {
+      cancelled = true;
+    };
   }, [open, initialGroupId]);
 
   const handleKeypadPress = (val: string) => {
@@ -451,7 +471,8 @@ export default function AddExpenseSheet({
                 <button
                   key={g.id}
                   type="button"
-                  onClick={() => {
+                  onClick={(e) => {
+                    e.stopPropagation();
                     setSelectedGroupId(g.id);
                     setGroupSheetOpen(false);
                     haptic('light');
