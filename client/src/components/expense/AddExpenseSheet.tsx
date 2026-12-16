@@ -12,7 +12,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { invalidateAppQueries } from '@/providers/QueryProvider';
 import { useAuth } from '@/providers/AuthProvider';
 import { formatINR, sortGroups, cn } from '@/lib/utils';
-import { Users, User, ChevronDown, Check, Delete } from 'lucide-react';
+import { Users, User, ChevronDown, Check, Delete, ScanLine } from 'lucide-react';
+import ReceiptScanSheet, { type ScannedReceiptData } from './ReceiptScanSheet';
 
 export interface AddExpenseSheetProps {
   open: boolean;
@@ -60,6 +61,7 @@ export default function AddExpenseSheet({
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [groupSheetOpen, setGroupSheetOpen] = useState(false);
+  const [scanSheetOpen, setScanSheetOpen] = useState(false);
 
   const idempotencyKeyRef = useRef<string>('');
 
@@ -210,6 +212,17 @@ export default function AddExpenseSheet({
 
   const selectedGroup = groups.find((g) => g.id === selectedGroupId);
 
+  const handleReceiptApplied = (receipt: ScannedReceiptData) => {
+    setAmountStr(String(receipt.grandTotal));
+    if (receipt.merchantName) setTitle(receipt.merchantName);
+    if (CATEGORIES.includes(receipt.category as (typeof CATEGORIES)[number])) {
+      setCategory(receipt.category);
+    }
+    setErrorMsg('');
+    setShowKeypad(false);
+    showToast(`Filled ${formatINR(receipt.grandTotal)} from verified receipt`, 'success');
+  };
+
   return (
     <>
       <Sheet
@@ -222,9 +235,24 @@ export default function AddExpenseSheet({
         <div className="flex flex-col gap-3.5 pb-2 select-none">
           {/* Header & Scope Pill */}
           <div className="flex items-center justify-between gap-2">
-            <span className="text-base font-semibold tracking-[-0.01em] text-[#F5F5F7]">
-              Add Expense
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-base font-semibold tracking-[-0.01em] text-[#F5F5F7]">
+                Add Expense
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  haptic('tick');
+                  setScanSheetOpen(true);
+                }}
+                aria-label="Scan receipt"
+                title="Scan receipt"
+                className="inline-flex h-7 items-center gap-1 rounded-lg bg-[var(--accent-soft)] border border-[var(--brand-primary)]/35 px-2 text-[11px] font-semibold text-[var(--brand-primary)] hover:brightness-110 transition-all cursor-pointer"
+              >
+                <ScanLine className="h-3.5 w-3.5" />
+                <span>Scan</span>
+              </button>
+            </div>
             <div className="inline-flex items-center p-1 rounded-full bg-[#141418] border border-white/[0.10] text-xs">
               <button
                 type="button"
@@ -423,6 +451,12 @@ export default function AddExpenseSheet({
           )}
         </div>
       </Sheet>
+
+      <ReceiptScanSheet
+        open={scanSheetOpen}
+        onClose={() => setScanSheetOpen(false)}
+        onApply={handleReceiptApplied}
+      />
     </>
   );
 }

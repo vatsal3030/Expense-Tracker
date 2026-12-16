@@ -14,6 +14,7 @@ import {
   Handshake,
   ListFilter,
   MessageCircle,
+  Plus,
   QrCode,
   RefreshCw,
   ShieldCheck,
@@ -43,10 +44,12 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
 import Sheet from '@/components/ui/Sheet';
 import UserAvatar from '@/components/common/UserAvatar';
 import UpiPaymentModal from '@/components/settlement/UpiPaymentModal';
 import { showToast } from '@/components/feedback/Toast';
+import { haptic } from '@/components/feedback/haptic';
 import { useAuth } from '@/providers/AuthProvider';
 import { dispatchWizardAction } from '@/providers/OnboardingProvider';
 import { invalidateAppQueries } from '@/providers/QueryProvider';
@@ -164,6 +167,14 @@ export default function SettlementsPage() {
     payeeName: '',
     amount: 0,
   });
+  const [recordSheetOpen, setRecordSheetOpen] = useState(false);
+  const [recordDirection, setRecordDirection] = useState<'received' | 'paid'>('received');
+  const [recordPartyId, setRecordPartyId] = useState('');
+  const [recordPartyName, setRecordPartyName] = useState('');
+  const [recordGroupId, setRecordGroupId] = useState<string | undefined>(undefined);
+  const [recordAmount, setRecordAmount] = useState('');
+  const [recordNotes, setRecordNotes] = useState('');
+  const [busyDebtKey, setBusyDebtKey] = useState<string | null>(null);
 
   const profileId = profile?.id;
   const supabaseId = user?.id;
@@ -394,6 +405,218 @@ export default function SettlementsPage() {
     },
   });
 
+  const recordSettlementMutation = useMutation({
+    mutationFn: (payload: {
+      payerId?: string;
+      payeeId: string;
+      amount: number;
+      groupId?: string;
+      notes?: string;
+      direction: 'received' | 'paid';
+      counterpartyName: string;
+      tempId: string;
+    }) =>
+      settlementApi.create({
+        ...(payload.payerId ? { payerId: payload.payerId } : {}),
+        payeeId: payload.payeeId,
+        amount: payload.amount,
+        ...(payload.groupId ? { groupId: payload.groupId } : {}),
+        currency: profile?.defaultCurrency || 'INR',
+        notes: payload.notes,
+      }),
+    onMutate: async (vars) => {
+      haptic('success');
+      await queryClient.cancelQueries({ queryKey: ['settlements'] });
+
+      const previousList = queryClient.getQueriesData<SettlementListPayload>({
+        queryKey: ['settlements', 'list', profileId],
+      });
+      const previousSimplified = queryClient.getQueryData<SimplifiedBalancesData>([
+        'settlements',
+        'simplified',
+        profileId,
+      ]);
+
+      const optimisticRecord: SettlementRecord = {
+        id: vars.tempId,
+        groupId: vars.groupId ?? null,
+        payerId: vars.direction === 'received' ? (vars.payerId || '') : (profileId || ''),
+        payeeId: vars.payeeId,
+        amount: vars.amount,
+        currency: profile?.defaultCurrency || 'INR',
+        status: vars.direction === 'received' ? 'CONFIRMED' : 'PENDING',
+        notes: vars.notes ?? null,
+        settledAt: vars.direction === 'received' ? new Date().toISOString() : null,
+        createdAt: new Date().toISOString(),
+        payer: {
+          id: vars.direction === 'received' ? (vars.payerId || '') : (profileId || ''),
+          name: vars.direction === 'received' ? vars.counterpartyName : (profile?.name || 'You'),
+        },
+        payee: {
+          id: vars.payeeId,
+          name: vars.direction === 'received' ? (profile?.name || 'You') : vars.counterpartyName,
+        },
+      };
+
+      queryClient.setQueriesData<SettlementListPayload>(
+        { queryKey: ['settlements', 'list', profileId] },
+        (old) => {
+          if (!old) return old;
+          return {
+            ...old,
+            items: [optimisticRecord, ...old.items],
+            pagination: {
+              ...old.pagination,
+              total: old.pagination.total + 1,
+            },
+          };
+        },
+      );
+
+      queryClient.setQueryData<SimplifiedBalancesData>(
+        ['settlements', 'simplified', profileId],
+        (old) => {
+          if (!old) return old;
+          const nextDebts = old.simplifiedDebts
+            .map((d) => {
+              const matches =
+                vars.direction === 'received'
+                  ? d.from.id === vars.payerId && d.to.id === vars.payeeId
+                  : d.to.id === vars.payeeId &&
+                    isCurrentUserParty(d.from, profileId, supabaseId, myDisplayName);
+              if (!matches) return d;
+              const rem = round2(d.amount - vars.amount);
+              return rem > 0.01 ? { ...d, amount: rem } : null;
+            })
+            .filter(Boolean) as SimplifiedDebt[];
+
+          return {
+            ...old,
+            simplifiedDebts: nextDebts,
+          };
+        },
+      );
+
+      setRecordSheetOpen(false);
+      setRecordAmount('');
+      setRecordNotes('');
+      return { previousList, previousSimplified };
+    },
+    onSuccess: (res, vars) => {
+      const created = res?.data?.data as SettlementRecord | undefined;
+      if (created?.id) {
+        queryClient.setQueriesData<SettlementListPayload>(
+          { queryKey: ['settlements', 'list', profileId] },
+          (old) => {
+            if (!old) return old;
+            return {
+              ...old,
+              items: old.items.map((it) => (it.id === vars.tempId ? created : it)),
+            };
+          },
+        );
+      }
+      dispatchWizardAction('settle_explore');
+      triggerDataRefresh({ type: 'settlement' });
+      void invalidateAppQueries();
+      showToast(
+        vars.direction === 'received'
+          ? `Marked ${formatINR(vars.amount)} received from ${shortName(vars.counterpartyName)}`
+          : `Recorded ${formatINR(vars.amount)} payment to ${shortName(vars.counterpartyName)}`,
+        'success',
+      );
+    },
+    onError: (err: unknown, _vars, context) => {
+      if (context?.previousList) {
+        for (const [key, data] of context.previousList) {
+          queryClient.setQueryData(key, data);
+        }
+      }
+      if (context?.previousSimplified) {
+        queryClient.setQueryData(
+          ['settlements', 'simplified', profileId],
+          context.previousSimplified,
+        );
+      }
+      haptic('error');
+      const msg =
+        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
+        'Could not record settlement — reverted.';
+      showToast(msg, 'error');
+    },
+    onSettled: () => {
+      setBusyDebtKey(null);
+    },
+  });
+
+  const handleQuickMarkReceived = (debt: SimplifiedDebt) => {
+    const key = `${debt.from.id}-${debt.to.id}`;
+    setBusyDebtKey(key);
+    recordSettlementMutation.mutate({
+      payerId: debt.from.id,
+      payeeId: debt.to.id,
+      amount: round2(Number(debt.amount)),
+      groupId: debt.groupId,
+      notes: debt.groupName ? `Received (${debt.groupName})` : 'Marked received in Owino',
+      direction: 'received',
+      counterpartyName: debt.from.name,
+      tempId: `temp-settle-${Date.now()}`,
+    });
+  };
+
+  const openRecordSheet = (presetDebt?: SimplifiedDebt, dir?: 'received' | 'paid') => {
+    if (presetDebt) {
+      const isRecv = dir === 'received' || isCurrentUserParty(presetDebt.to, profileId, supabaseId, myDisplayName);
+      setRecordDirection(isRecv ? 'received' : 'paid');
+      setRecordPartyId(isRecv ? presetDebt.from.id : presetDebt.to.id);
+      setRecordPartyName(isRecv ? presetDebt.from.name : presetDebt.to.name);
+      setRecordGroupId(presetDebt.groupId);
+      setRecordAmount(String(round2(Number(presetDebt.amount))));
+    } else {
+      const defaultDebt = incomingDebts[0] ?? outgoingDebts[0];
+      if (defaultDebt) {
+        const isRecv = incomingDebts.length > 0;
+        setRecordDirection(isRecv ? 'received' : 'paid');
+        setRecordPartyId(isRecv ? defaultDebt.from.id : defaultDebt.to.id);
+        setRecordPartyName(isRecv ? defaultDebt.from.name : defaultDebt.to.name);
+        setRecordGroupId(defaultDebt.groupId);
+        setRecordAmount(String(round2(Number(defaultDebt.amount))));
+      } else {
+        setRecordDirection('received');
+        setRecordPartyId('');
+        setRecordPartyName('');
+        setRecordGroupId(undefined);
+        setRecordAmount('');
+      }
+    }
+    setRecordNotes('');
+    setRecordSheetOpen(true);
+  };
+
+  const handleSubmitRecordSheet = (e: React.FormEvent) => {
+    e.preventDefault();
+    const amt = Number.parseFloat(recordAmount);
+    if (!recordPartyId) {
+      showToast('Select a person to settle with.', 'error');
+      return;
+    }
+    if (!Number.isFinite(amt) || amt <= 0) {
+      showToast('Enter a valid amount greater than ₹0.', 'error');
+      return;
+    }
+    if (!profileId) return;
+    recordSettlementMutation.mutate({
+      payerId: recordDirection === 'received' ? recordPartyId : profileId,
+      payeeId: recordDirection === 'received' ? profileId : recordPartyId,
+      amount: round2(amt),
+      groupId: recordGroupId,
+      notes: recordNotes.trim() || undefined,
+      direction: recordDirection,
+      counterpartyName: recordPartyName || 'Member',
+      tempId: `temp-settle-${Date.now()}`,
+    });
+  };
+
   const allSimplifiedDebts = useMemo(
     () => simplifiedQuery.data?.simplifiedDebts ?? [],
     [simplifiedQuery.data],
@@ -544,14 +767,24 @@ export default function SettlementsPage() {
             ) : undefined
           }
           actions={
-            <HeaderActionButton
-              icon={RefreshCw}
-              label="Refresh"
-              variant="secondary"
-              onClick={handleRefreshAll}
-              disabled={isRefreshing}
-              className={isRefreshing ? '[&_svg]:animate-spin' : undefined}
-            />
+            <>
+              <HeaderActionButton
+                icon={RefreshCw}
+                label="Refresh"
+                variant="secondary"
+                hideLabelOnMobile
+                onClick={handleRefreshAll}
+                disabled={isRefreshing}
+                className={isRefreshing ? '[&_svg]:animate-spin' : undefined}
+              />
+              <HeaderActionButton
+                icon={Plus}
+                label="Record Settlement"
+                variant="primary"
+                hideLabelOnMobile
+                onClick={() => openRecordSheet()}
+              />
+            </>
           }
         />
 
@@ -815,17 +1048,31 @@ export default function SettlementsPage() {
                                     <span className="hidden sm:inline">Pay</span>
                                   </Button>
                                 ) : isUserReceiving ? (
-                                  <Button
-                                    variant="emerald-outline"
-                                    size="xs"
-                                    onClick={() => handleWhatsAppRemind(debt)}
-                                    aria-label={`Remind ${fromLabel} on WhatsApp`}
-                                    title={`Remind ${fromLabel} on WhatsApp`}
-                                    className="h-8 w-8 px-0 sm:h-8 sm:w-auto sm:px-3 rounded-lg shrink-0"
-                                  >
-                                    <MessageCircle className="h-3.5 w-3.5 shrink-0" />
-                                    <span className="hidden sm:inline">Remind</span>
-                                  </Button>
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    <Button
+                                      variant="secondary"
+                                      size="xs"
+                                      onClick={() => handleWhatsAppRemind(debt)}
+                                      aria-label={`Remind ${fromLabel} on WhatsApp`}
+                                      title={`Remind ${fromLabel} on WhatsApp`}
+                                      className="h-8 w-8 px-0 sm:h-8 sm:w-auto sm:px-2.5 rounded-lg shrink-0"
+                                    >
+                                      <MessageCircle className="h-3.5 w-3.5 shrink-0" />
+                                      <span className="hidden sm:inline">Remind</span>
+                                    </Button>
+                                    <Button
+                                      variant="primary"
+                                      size="xs"
+                                      disabled={busyDebtKey === `${debt.from.id}-${debt.to.id}`}
+                                      onClick={() => handleQuickMarkReceived(debt)}
+                                      aria-label={`Mark ${formatINR(debt.amount)} received from ${fromLabel}`}
+                                      title={`Mark ${formatINR(debt.amount)} received from ${fromLabel}`}
+                                      className="h-8 w-8 px-0 sm:h-8 sm:w-auto sm:px-2.5 rounded-lg shrink-0"
+                                    >
+                                      <Check className="h-3.5 w-3.5 shrink-0" />
+                                      <span className="hidden sm:inline">Received</span>
+                                    </Button>
+                                  </div>
                                 ) : undefined
                               }
                             />
@@ -1366,6 +1613,157 @@ export default function SettlementsPage() {
               </div>
             </div>
           ) : null}
+        </Sheet>
+
+        {/* Quick Record Settlement Sheet */}
+        <Sheet
+          open={recordSheetOpen}
+          onClose={() => setRecordSheetOpen(false)}
+          title="Record Settlement"
+          subtitle="Log cash or direct UPI payments in one tap"
+          maxWidth={460}
+        >
+          <form onSubmit={handleSubmitRecordSheet} className="space-y-4">
+            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#141418] border border-white/[0.08]">
+              <button
+                type="button"
+                onClick={() => {
+                  setRecordDirection('received');
+                  const first = incomingDebts[0];
+                  if (first) {
+                    setRecordPartyId(first.from.id);
+                    setRecordPartyName(first.from.name);
+                    setRecordGroupId(first.groupId);
+                    setRecordAmount(String(round2(Number(first.amount))));
+                  }
+                }}
+                className={cn(
+                  'h-9 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
+                  recordDirection === 'received'
+                    ? 'bg-[var(--brand-primary)] text-[var(--brand-primary-fg)]'
+                    : 'text-[#A1A1AA] hover:text-[#F5F5F7]',
+                )}
+              >
+                I Received
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setRecordDirection('paid');
+                  const first = outgoingDebts[0];
+                  if (first) {
+                    setRecordPartyId(first.to.id);
+                    setRecordPartyName(first.to.name);
+                    setRecordGroupId(first.groupId);
+                    setRecordAmount(String(round2(Number(first.amount))));
+                  }
+                }}
+                className={cn(
+                  'h-9 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
+                  recordDirection === 'paid'
+                    ? 'bg-[var(--brand-primary)] text-[var(--brand-primary-fg)]'
+                    : 'text-[#A1A1AA] hover:text-[#F5F5F7]',
+                )}
+              >
+                I Paid
+              </button>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-[#A1A1AA]">
+                {recordDirection === 'received' ? 'Received from' : 'Paid to'}
+              </label>
+              {(recordDirection === 'received' ? incomingDebts : outgoingDebts).length > 0 ? (
+                <div className="space-y-1.5 max-h-44 overflow-y-auto">
+                  {(recordDirection === 'received' ? incomingDebts : outgoingDebts).map((d, idx) => {
+                    const party = recordDirection === 'received' ? d.from : d.to;
+                    const active = recordPartyId === party.id;
+                    return (
+                      <button
+                        key={`${party.id}-${idx}`}
+                        type="button"
+                        onClick={() => {
+                          setRecordPartyId(party.id);
+                          setRecordPartyName(party.name);
+                          setRecordGroupId(d.groupId);
+                          setRecordAmount(String(round2(Number(d.amount))));
+                        }}
+                        className={cn(
+                          'w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg border text-left transition-colors cursor-pointer',
+                          active
+                            ? 'bg-[var(--accent-soft)] border-[var(--brand-primary)]/50 text-[#F5F5F7]'
+                            : 'bg-[#141418] border-white/[0.08] text-[#A1A1AA] hover:text-[#F5F5F7]',
+                        )}
+                      >
+                        <span className="text-xs font-medium truncate">
+                          {shortName(party.name) || party.name}
+                          {d.groupName ? ` · ${d.groupName}` : ''}
+                        </span>
+                        <span className="text-xs font-semibold tabular-nums text-[#F5F5F7] shrink-0">
+                          {formatINR(d.amount)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="rounded-lg bg-[#141418] border border-white/[0.08] px-3 py-2.5 text-xs text-[#71717A]">
+                  {recordDirection === 'received'
+                    ? 'No pending incoming balances to select right now.'
+                    : 'No pending outgoing balances to select right now.'}
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="record-settlement-amount" className="block text-xs font-medium text-[#A1A1AA]">
+                Amount (INR)
+              </label>
+              <Input
+                id="record-settlement-amount"
+                type="number"
+                inputMode="decimal"
+                step="0.01"
+                min="0.01"
+                value={recordAmount}
+                onChange={(e) => setRecordAmount(e.target.value)}
+                placeholder="0.00"
+                className="font-semibold tabular-nums"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="record-settlement-notes" className="block text-xs font-medium text-[#A1A1AA]">
+                Note (Optional)
+              </label>
+              <Input
+                id="record-settlement-notes"
+                value={recordNotes}
+                onChange={(e) => setRecordNotes(e.target.value)}
+                placeholder="e.g. Cash, GPay, Bank transfer"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                onClick={() => setRecordSheetOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                size="md"
+                disabled={!recordPartyId || !recordAmount}
+              >
+                <Check className="h-4 w-4" />
+                <span>{recordDirection === 'received' ? 'Mark Received' : 'Record Payment'}</span>
+              </Button>
+            </div>
+          </form>
         </Sheet>
 
         {/* UPI Payment Sheet Modal */}

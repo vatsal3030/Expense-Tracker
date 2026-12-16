@@ -3,15 +3,16 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Copy, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
+import { Copy, RotateCcw, ScanLine, Sparkles, Trash2 } from 'lucide-react';
 import AppLayout from '@/components/layout/AppLayout';
-import { PageHeader } from '@/components/ui/PageHeader';
+import { HeaderActionButton, PageHeader } from '@/components/ui/PageHeader';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/ErrorState';
 import OwinoInteractiveLoader from '@/components/common/OwinoInteractiveLoader';
 import ItemizedBillSplitModal from '@/components/expense/ItemizedBillSplitModal';
+import ReceiptScanSheet, { type ScannedReceiptData } from '@/components/expense/ReceiptScanSheet';
 import { ExpenseDetailsCard } from '@/components/expense/editor/ExpenseDetailsCard';
 import { ExpenseParticipantsCard } from '@/components/expense/editor/ExpenseParticipantsCard';
 import { ExpenseSplitMethodCard } from '@/components/expense/editor/ExpenseSplitMethodCard';
@@ -119,6 +120,7 @@ function NewExpenseContent() {
   const [draftRestored, setDraftRestored] = useState(false);
   const [availableDraft, setAvailableDraft] = useState<EditorDraftData | null>(null);
   const [itemizedModalOpen, setItemizedModalOpen] = useState(false);
+  const [scanSheetOpen, setScanSheetOpen] = useState(false);
   const [participantPickerOpen, setParticipantPickerOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -994,6 +996,22 @@ function NewExpenseContent() {
 
   const backHref = groupId ? routes.groupDetail(groupId) : routes.expenses;
 
+  const handleReceiptApplied = (receipt: ScannedReceiptData) => {
+    isFormDirtyRef.current = true;
+    setAmount(String(receipt.grandTotal));
+    if (receipt.merchantName) setDescription(receipt.merchantName);
+    if (receipt.category) setCategory(receipt.category);
+    if (receipt.date) setDate(receipt.date);
+    const metaParts: string[] = ['Scanned & math-verified receipt'];
+    if (receipt.subtotal !== null) metaParts.push(`Subtotal: ${receipt.subtotal.toFixed(2)}`);
+    if ((receipt.taxTotal ?? 0) > 0) metaParts.push(`Tax: ${(receipt.taxTotal ?? 0).toFixed(2)}`);
+    if ((receipt.tipOrServiceCharge ?? 0) > 0) metaParts.push(`Tip/Svc: ${(receipt.tipOrServiceCharge ?? 0).toFixed(2)}`);
+    if ((receipt.discount ?? 0) > 0) metaParts.push(`Discount: -${(receipt.discount ?? 0).toFixed(2)}`);
+    setNotes(metaParts.join(' · ').slice(0, 500));
+    setErrorMsg('');
+    showToast('Verified receipt values applied — review and save.', 'success');
+  };
+
   if (targetExpenseId && sourceExpenseQuery.isError) {
     return (
       <AppLayout>
@@ -1032,6 +1050,17 @@ function NewExpenseContent() {
             }
             backHref={backHref}
             backLabel={groupId ? 'Back to group' : 'All expenses'}
+            actions={
+              !isEditMode ? (
+                <HeaderActionButton
+                  icon={ScanLine}
+                  label="Scan Receipt"
+                  variant="secondary"
+                  hideLabelOnMobile
+                  onClick={() => setScanSheetOpen(true)}
+                />
+              ) : undefined
+            }
             badge={
               draftRestored ? (
                 <Badge variant="emerald" className="gap-1.5">
@@ -1235,6 +1264,12 @@ function NewExpenseContent() {
         onResetToSelf={() =>
           setSelectedMemberIds(currentUserId ? [currentUserId] : [])
         }
+      />
+
+      <ReceiptScanSheet
+        open={scanSheetOpen}
+        onClose={() => setScanSheetOpen(false)}
+        onApply={handleReceiptApplied}
       />
     </AppLayout>
   );

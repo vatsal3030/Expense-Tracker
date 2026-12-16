@@ -221,16 +221,14 @@ function SettingsContent() {
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
-      document.documentElement.classList.remove(
-        'fx-rich',
-        'fx-balanced',
-        'fx-lite',
-      );
-      document.documentElement.classList.add(
-        `fx-${preferences.effectsLevel || 'balanced'}`,
-      );
+      const root = document.documentElement;
+      root.classList.remove('fx-rich', 'fx-balanced', 'fx-lite');
+      root.classList.add(`fx-${preferences.effectsLevel || 'balanced'}`);
+      root.classList.toggle('perf-lite', preferences.effectsLevel === 'lite');
+      root.classList.toggle('owino-privacy-blur', Boolean(preferences.privacyBlur));
+      root.classList.toggle('owino-compact', Boolean(preferences.compactDensity));
     }
-  }, [preferences.effectsLevel]);
+  }, [preferences.effectsLevel, preferences.privacyBlur, preferences.compactDensity]);
 
   const isDirty = useMemo(() => {
     return (
@@ -351,15 +349,42 @@ function SettingsContent() {
       }
       return next;
     });
+    // Live-preview avatar and display name immediately across Header & Sidebar before saving
+    if (patch.avatarUrl !== undefined || patch.name !== undefined) {
+      const cleanPreviewAvatar =
+        patch.avatarUrl !== undefined
+          ? sanitizeAvatarUrl(patch.avatarUrl) || null
+          : undefined;
+      updateProfileOptimistic({
+        ...(patch.name !== undefined ? { name: patch.name.trim() || profile?.name || 'Member' } : {}),
+        ...(cleanPreviewAvatar !== undefined ? { avatarUrl: cleanPreviewAvatar } : {}),
+      });
+    }
   };
 
   const handlePreferencesChange = (patch: Partial<UserPreferencesState>) => {
-    setPreferences((prev) => ({ ...prev, ...patch }));
+    setPreferences((prev) => {
+      const next = { ...prev, ...patch };
+      if (patch.avatarSwatch !== undefined) {
+        updateProfileOptimistic({
+          preferences: {
+            ...(profile?.preferences || {}),
+            ...next,
+          } as unknown as Record<string, unknown>,
+        });
+      }
+      return next;
+    });
   };
 
   const handleDiscardChanges = () => {
     setForm(savedForm);
     setPreferences(savedPreferences);
+    updateProfileOptimistic({
+      name: savedForm.name.trim() || profile?.name || 'Member',
+      avatarUrl: sanitizeAvatarUrl(savedForm.avatarUrl) || null,
+      preferences: savedPreferences as unknown as Record<string, unknown>,
+    });
     if (profile?.id && typeof window !== 'undefined') {
       try {
         const verified = localStorage.getItem(`verified_phone_${profile.id}`);

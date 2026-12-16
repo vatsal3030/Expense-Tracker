@@ -84,7 +84,7 @@ function PrefToggle({
       onClick={() => onChange(!checked)}
       className={cn(
         'w-11 h-6 rounded-full transition-colors relative shrink-0 cursor-pointer',
-        checked ? 'bg-[#10B981]' : 'bg-white/[0.14]',
+        checked ? 'bg-[var(--brand-primary)]' : 'bg-white/[0.14]',
       )}
     >
       <span
@@ -297,7 +297,7 @@ export function PreferencesTab({
           <CardHeader>
             <div className="flex items-center justify-between gap-2">
               <CardTitle className="flex items-center gap-2">
-                <Palette className="h-4 w-4 text-[#34D399]" />
+                <Palette className="h-4 w-4 text-[var(--brand-primary)]" />
                 <span>Brand Accent Color</span>
               </CardTitle>
               <Badge variant="emerald">Live</Badge>
@@ -318,9 +318,10 @@ export function PreferencesTab({
                   className={cn(
                     'rounded-xl border p-3 text-left transition-colors cursor-pointer',
                     selected
-                      ? 'bg-[#141418] border-[#10B981]/50'
+                      ? 'bg-[#141418]'
                       : 'bg-[#141418]/60 border-white/[0.09] hover:border-white/[0.18]',
                   )}
+                  style={selected ? { borderColor: preset.hex } : undefined}
                 >
                   <div className="flex items-center justify-between gap-2 mb-2">
                     <span
@@ -372,7 +373,7 @@ export function PreferencesTab({
                   className={cn(
                     'w-full rounded-xl border p-3 text-left transition-colors cursor-pointer',
                     selected
-                      ? 'bg-[#10B981]/12 border-[#10B981]/45'
+                      ? 'bg-[var(--accent-soft)] border-[var(--brand-primary)]/50'
                       : 'bg-[#141418] border-white/[0.09] hover:border-white/[0.18]',
                   )}
                 >
@@ -380,7 +381,7 @@ export function PreferencesTab({
                     <span
                       className={cn(
                         'text-xs font-semibold',
-                        selected ? 'text-[#34D399]' : 'text-[#F5F5F7]',
+                        selected ? 'text-[var(--brand-primary)]' : 'text-[#F5F5F7]',
                       )}
                     >
                       {eff.label}

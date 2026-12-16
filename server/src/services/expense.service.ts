@@ -6,6 +6,7 @@ import { recurringRouter } from '../routes/recurring.routes';
 import { fxRouter } from '../routes/fx.routes';
 import { financeRouter } from '../routes/finance.routes';
 import { importRouter } from '../routes/import.routes';
+import { receiptRouter } from '../routes/receipt.routes';
 
 // =============================================================================
 // EXPENSE & CORE DOMAIN MICROSERVICE
@@ -22,5 +23,6 @@ export const expenseService = createMicroservice({
     { path: '/api/fx', router: fxRouter },
     { path: '/api/finance', router: financeRouter },
     { path: '/api/import', router: importRouter },
+    { path: '/api/receipts', router: receiptRouter },
   ],
 });

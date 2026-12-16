@@ -420,3 +420,10 @@ export const exportApi = {
     api.post('/export/import-splitwise', payload, { timeout: 180000 }),
 };
 
+// Receipt Vision OCR Scanner
+export const receiptApi = {
+  status: () => api.get('/receipts/status'),
+  scan: (payload: { imageBase64: string; mimeType: string }) =>
+    api.post('/receipts/scan', payload, { timeout: 25000 }),
+};
+

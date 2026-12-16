@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
@@ -143,7 +143,8 @@ export default function RecurringPage() {
   const [sheetMode, setSheetMode] = useState<'create' | 'edit' | null>(null);
   const [editingRule, setEditingRule] = useState<RecurringRule | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<RecurringRule | null>(null);
-  const [busyRuleIds, setBusyRuleIds] = useState<Set<string>>(() => new Set());
+  const latestActiveIntentRef = useRef<Map<string, boolean>>(new Map());
+  const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
@@ -182,6 +183,14 @@ export default function RecurringPage() {
       void queryClient.invalidateQueries({ queryKey: ['recurring'] });
     }, [queryClient]),
   );
+
+  const scheduleSyncAfterMutation = useCallback(() => {
+    if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+    syncTimerRef.current = setTimeout(() => {
+      void invalidateAppQueries([['recurring'], ['expenses'], ['dashboard'], ['spending']]);
+      triggerDataRefresh({ type: 'expense' });
+    }, 350);
+  }, []);
 
   const syncAfterMutation = async () => {
     await invalidateAppQueries([['recurring'], ['expenses'], ['dashboard'], ['spending']]);
@@ -268,7 +277,9 @@ export default function RecurringPage() {
     }) => recurringApi.update(payload.id, payload.data),
     onMutate: async (vars) => {
       dispatchWizardAction('guardrail_explore');
-      setBusyRuleIds((prev) => new Set(prev).add(vars.id));
+      if (vars.data.isActive !== undefined) {
+        latestActiveIntentRef.current.set(vars.id, vars.data.isActive);
+      }
       await queryClient.cancelQueries({ queryKey: ['recurring', 'list', userKey] });
       const previous = queryClient.getQueryData<RecurringRule[]>(['recurring', 'list', userKey]);
       queryClient.setQueryData<RecurringRule[]>(['recurring', 'list', userKey], (old = []) =>
@@ -291,23 +302,37 @@ export default function RecurringPage() {
     },
     onSuccess: (res, vars) => {
       const updated = res.data?.data as RecurringRule | undefined;
-      if (updated?.id) {
+      const latestIntent = latestActiveIntentRef.current.get(vars.id);
+      const isStaleToggle =
+        vars.data.isActive !== undefined &&
+        latestIntent !== undefined &&
+        latestIntent !== vars.data.isActive;
+
+      if (updated?.id && !isStaleToggle) {
         queryClient.setQueryData<RecurringRule[]>(['recurring', 'list', userKey], (old = []) =>
           old.map((r) => (r.id === updated.id ? { ...r, ...updated } : r)),
         );
       }
       if (vars.data.isActive !== undefined) {
-        showToast(
-          vars.data.isActive ? 'Recurring rule resumed.' : 'Recurring rule paused.',
-          'info',
-        );
+        if (!isStaleToggle) {
+          showToast(
+            vars.data.isActive ? 'Recurring rule resumed.' : 'Recurring rule paused.',
+            'info',
+          );
+          scheduleSyncAfterMutation();
+        }
       } else {
         showToast('Recurring rule updated.', 'success');
+        void syncAfterMutation();
       }
-      void syncAfterMutation();
     },
-    onError: (err: unknown, _vars, context) => {
-      if (context?.previous) {
+    onError: (err: unknown, vars, context) => {
+      const latestIntent = latestActiveIntentRef.current.get(vars.id);
+      const isStaleToggle =
+        vars.data.isActive !== undefined &&
+        latestIntent !== undefined &&
+        latestIntent !== vars.data.isActive;
+      if (!isStaleToggle && context?.previous) {
         queryClient.setQueryData(['recurring', 'list', userKey], context.previous);
       }
       const msg =
@@ -317,18 +342,17 @@ export default function RecurringPage() {
       showToast(msg, 'error');
     },
     onSettled: (_res, _err, vars) => {
-      setBusyRuleIds((prev) => {
-        const next = new Set(prev);
-        next.delete(vars.id);
-        return next;
-      });
+      if (vars.data.isActive !== undefined) {
+        if (latestActiveIntentRef.current.get(vars.id) === vars.data.isActive) {
+          latestActiveIntentRef.current.delete(vars.id);
+        }
+      }
     },
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => recurringApi.delete(id),
     onMutate: async (id) => {
-      setBusyRuleIds((prev) => new Set(prev).add(id));
       await queryClient.cancelQueries({ queryKey: ['recurring', 'list', userKey] });
       const previous = queryClient.getQueryData<RecurringRule[]>(['recurring', 'list', userKey]);
       queryClient.setQueryData<RecurringRule[]>(['recurring', 'list', userKey], (old = []) =>
@@ -349,13 +373,6 @@ export default function RecurringPage() {
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
         'Failed to delete recurring rule.';
       showToast(msg, 'error');
-    },
-    onSettled: (_res, _err, id) => {
-      setBusyRuleIds((prev) => {
-        const next = new Set(prev);
-        next.delete(id);
-        return next;
-      });
     },
   });
 
@@ -530,14 +547,16 @@ export default function RecurringPage() {
           subtitle="Automated schedules for rent, subscriptions, and fixed bills"
           actions={
             <>
-              <HeaderActionButton
-                icon={Play}
-                label="Run Due Now"
-                variant="secondary"
-                hideLabelOnMobile
-                disabled={processMutation.isPending}
-                onClick={() => processMutation.mutate()}
-              />
+              {profile?.isAdmin ? (
+                <HeaderActionButton
+                  icon={Play}
+                  label="Run Due Now"
+                  variant="secondary"
+                  hideLabelOnMobile
+                  disabled={processMutation.isPending}
+                  onClick={() => processMutation.mutate()}
+                />
+              ) : null}
               <HeaderActionButton
                 icon={Plus}
                 label="Add Recurring"
@@ -609,7 +628,6 @@ export default function RecurringPage() {
             >
               {rules.map((rule) => {
                 const status = getRuleStatus(rule);
-                const isToggling = busyRuleIds.has(rule.id);
 
                 return (
                   <Card
@@ -653,7 +671,6 @@ export default function RecurringPage() {
                               ? `Pause ${rule.description}`
                               : `Resume ${rule.description}`
                           }
-                          disabled={isToggling}
                           onClick={() =>
                             updateMutation.mutate({
                               id: rule.id,
@@ -661,9 +678,9 @@ export default function RecurringPage() {
                             })
                           }
                           className={cn(
-                            'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/60',
+                            'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]/60',
                             rule.isActive
-                              ? 'bg-[#10B981] border-[#10B981]'
+                              ? 'bg-[var(--brand-primary)] border-[var(--brand-primary)]'
                               : 'bg-[#1B1B21] border-white/[0.14]',
                           )}
                         >

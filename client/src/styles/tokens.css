@@ -272,20 +272,18 @@ html.fx-lite .glass-deep {
   }
 }
 
-/* Lightweight GPU-only route content entrance (persistent chrome never remounts) */
+/* Lightweight GPU-only route content entrance (no transform containing block so fixed modals stay viewport-locked) */
 @keyframes owino-route-enter {
   from {
-    opacity: 0;
-    transform: translate3d(0, 6px, 0);
+    opacity: 0.01;
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
   }
 }
 
 .owino-route-enter {
-  animation: owino-route-enter 190ms var(--ease-standard) both;
+  animation: owino-route-enter 160ms var(--ease-standard) backwards;
 }
 
 @keyframes owino-auth-progress {
@@ -308,4 +306,26 @@ html.fx-lite .glass-deep {
   .owino-auth-progress {
     animation: none !important;
   }
+}
+
+/* Live Settings Preview Modes (instant 0ms feedback before save) */
+html.owino-privacy-blur .currency-amount,
+html.owino-privacy-blur .font-money,
+html.owino-privacy-blur .num {
+  filter: blur(7px);
+  transition: filter 160ms ease;
+  user-select: none;
+}
+html.owino-privacy-blur .currency-amount:hover,
+html.owino-privacy-blur .font-money:hover,
+html.owino-privacy-blur .num:hover {
+  filter: blur(0);
+}
+
+html.owino-compact main {
+  font-size: 0.94rem;
+}
+html.owino-compact .space-y-5 > :not(:first-child),
+html.owino-compact .space-y-6 > :not(:first-child) {
+  margin-top: 0.85rem;
 }

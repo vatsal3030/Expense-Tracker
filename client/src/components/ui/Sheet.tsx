@@ -17,6 +17,11 @@ interface SheetProps {
   maxWidth?: string | number;
 }
 
+// Module-level LIFO stack so nested Sheets (e.g. Add Expense -> Choose Group)
+// only pop and close the topmost sheet on mobile Back gesture / Escape.
+let nextSheetSeq = 1;
+const openSheetStack: number[] = [];
+
 export default function Sheet({
   open,
   onClose,
@@ -38,6 +43,8 @@ export default function Sheet({
   const velocityRef = useRef(0);
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const historyPushedRef = useRef(false);
+  const sheetIdRef = useRef<number | null>(null);
+  const [stackDepth, setStackDepth] = useState(0);
   const onCloseRef = useRef(onClose);
 
   useEffect(() => {
@@ -48,18 +55,26 @@ export default function Sheet({
     setMounted(true);
   }, []);
 
-  // Android hardware back button handling via popstate — keep effect keyed only on [open]
-  // so typing inside Sheet inputs never tears down/re-pushes history or triggers popstate close.
+  // Android hardware back button handling via LIFO popstate stack — keyed only on [open]
+  // so typing inside Sheet inputs never tears down/re-pushes history, and nested pickers
+  // only close the topmost sheet on Back instead of dismissing parent sheets.
   useEffect(() => {
     if (!open || typeof window === 'undefined') return;
+    const sheetId = nextSheetSeq++;
+    sheetIdRef.current = sheetId;
+    openSheetStack.push(sheetId);
+    setStackDepth(openSheetStack.length - 1);
+
     const prevState =
       window.history.state && typeof window.history.state === 'object'
         ? window.history.state
         : {};
-    window.history.pushState({ ...prevState, owinoSheetOpen: true }, '');
+    window.history.pushState({ ...prevState, owinoSheetOpen: true, owinoSheetId: sheetId }, '');
     historyPushedRef.current = true;
 
     const handlePopState = () => {
+      if (openSheetStack[openSheetStack.length - 1] !== sheetId) return;
+      openSheetStack.pop();
       historyPushedRef.current = false;
       onCloseRef.current();
     };
@@ -67,19 +82,24 @@ export default function Sheet({
     window.addEventListener('popstate', handlePopState);
     return () => {
       window.removeEventListener('popstate', handlePopState);
+      const idx = openSheetStack.indexOf(sheetId);
+      if (idx !== -1) openSheetStack.splice(idx, 1);
       if (historyPushedRef.current) {
         historyPushedRef.current = false;
-        if (window.history.state?.owinoSheetOpen) {
+        if (window.history.state?.owinoSheetId === sheetId) {
           window.history.back();
         }
       }
+      sheetIdRef.current = null;
     };
   }, [open]);
 
   useEffect(() => {
     if (!open) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCloseRef.current();
+      if (e.key !== 'Escape') return;
+      if (openSheetStack[openSheetStack.length - 1] !== sheetIdRef.current) return;
+      onCloseRef.current();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -116,9 +136,9 @@ export default function Sheet({
 
     const sheetHeight = sheetRef.current?.offsetHeight || 300;
     const draggedPct = dragY / sheetHeight;
-    const isFastFlickDown = velocityRef.current > 0.6;
+    const isFastFlickDown = velocityRef.current > 0.78;
 
-    if (draggedPct > 0.35 || isFastFlickDown) {
+    if (draggedPct > 0.40 || isFastFlickDown) {
       onClose();
     } else {
       setDragY(0);
@@ -140,8 +160,11 @@ export default function Sheet({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-[var(--z-modal)] flex flex-col justify-end md:justify-center items-center p-0 md:p-4"
-      style={{ touchAction: 'none' }}
+      className="fixed inset-0 flex flex-col justify-end md:justify-center items-center p-0 md:p-4"
+      style={{
+        touchAction: 'none',
+        zIndex: `calc(var(--z-modal) + ${stackDepth * 4})`,
+      }}
     >
       {/* Pure Obsidian Backdrop Scrim */}
       <div

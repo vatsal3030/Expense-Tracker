@@ -39,35 +39,25 @@ export function formatINR(
 }
 
 /**
- * Compact name formatter for space-constrained UI elements (cards, chips, mobile lists).
- * Converts "Vatsal Vadgama" -> "Vatsal V."
- * Converts "Aryan Sureshkumar Prajapati" -> "Aryan P."
- * Converts "Vatsal Vadgama (You)" -> "Vatsal V. (You)"
+ * Returns a clean full display name without truncating surnames so users always
+ * see the exact person when splitting expenses or recording settlements.
  */
 export function formatShortName(name?: string | null): string {
   if (!name) return "";
   const trimmed = name.trim();
   if (!trimmed) return "";
-  
+
   const hasYou = /\(you\)/i.test(trimmed);
-  const clean = trimmed.replace(/\(you\)/i, "").trim();
-  const parts = clean.split(/\s+/).filter(Boolean);
-  
-  if (parts.length <= 1) {
-    return hasYou ? `${parts[0] || ""} (You)` : parts[0] || "";
-  }
-  
-  const firstName = parts[0];
-  const lastInitial = parts[parts.length - 1].charAt(0).toUpperCase();
-  const formatted = `${firstName} ${lastInitial}.`;
-  return hasYou ? `${formatted} (You)` : formatted;
+  const clean = trimmed.replace(/\(you\)/i, "").replace(/\s+/g, " ").trim();
+  if (!clean) return hasYou ? "(You)" : "";
+  return hasYou ? `${clean} (You)` : clean;
 }
 
 /**
- * Strict clean name formatter that completely strips guest_* prefixes,
- * raw UUIDs, and formats names compactly ("First L.").
+ * Strips guest_* prefixes and raw UUIDs while preserving the full readable name
+ * so people never mistake one contact for another in financial ledgers.
  */
-export function shortName(full?: string | null, taken?: Set<string>): string {
+export function shortName(full?: string | null, _taken?: Set<string>): string {
   if (!full) return "";
   const clean = full
     .replace(/\(.*?\)/g, '')
@@ -75,13 +65,7 @@ export function shortName(full?: string | null, taken?: Set<string>): string {
     .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '')
     .replace(/\s+/g, ' ')
     .trim();
-  if (!clean) return "Member";
-  const [first = '', ...rest] = clean.split(' ');
-  const last = rest[rest.length - 1];
-  let s = last ? `${first} ${last[0].toUpperCase()}.` : first;
-  if (taken?.has(s) && last) s = `${first} ${last.slice(0, 2)}.`;
-  if (taken?.has(s)) s = clean;
-  return s.length > 16 ? s.slice(0, 15) + '…' : s;
+  return clean || "Member";
 }
 
 /**

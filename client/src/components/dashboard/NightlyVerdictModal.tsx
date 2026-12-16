@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Share2, CheckCircle, Flame } from 'lucide-react';
 import VerdictShareCard from './VerdictShareCard';
 import { dashboardApi } from '@/lib/api';
@@ -42,6 +43,20 @@ export default function NightlyVerdictModal({
   const [shareOpen, setShareOpen] = useState(false);
   const [savingSnapshot, setSavingSnapshot] = useState(false);
   const [snapshotDone, setSnapshotDone] = useState(data.snapshotTaken);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!open || typeof document === 'undefined') return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [open]);
 
   useEffect(() => {
     setSnapshotDone(data.snapshotTaken);
@@ -56,7 +71,7 @@ export default function NightlyVerdictModal({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [open, shareOpen, onClose]);
 
-  if (!open) return null;
+  if (!open || !mounted) return null;
 
   const { safeToSpend, verdict } = data;
   const spentNum = parseFloat(safeToSpend.spentToday) || 0;
@@ -78,13 +93,13 @@ export default function NightlyVerdictModal({
     }
   };
 
-  return (
+  return createPortal(
     <>
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Nightly pulse check-in"
-        className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-[#040406]/80 backdrop-blur-md animate-fade-in"
+        className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center p-4 bg-[#040406]/82 backdrop-blur-md animate-fade-in"
         onClick={onClose}
       >
         <div
@@ -204,6 +219,7 @@ export default function NightlyVerdictModal({
         topCategory={verdict.topCategory}
         paceStatus={safeToSpend.paceStatus}
       />
-    </>
+    </>,
+    document.getElementById('overlay-root') || document.body,
   );
 }

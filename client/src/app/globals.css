@@ -377,16 +377,26 @@ input:-webkit-autofill:active {
   background: var(--surface-1) !important;
 }
 
-/* Native Date Input Calendar Icon */
-input[type="date"] {
+/* Native Date/Time Input Calendar Icon — force light silver-white regardless of browser dark glyph */
+input[type="date"],
+input[type="datetime-local"],
+input[type="time"],
+input[type="month"] {
   color-scheme: dark !important;
 }
 input[type="date"]::-webkit-calendar-picker-indicator,
 input[type="datetime-local"]::-webkit-calendar-picker-indicator,
-input[type="time"]::-webkit-calendar-picker-indicator {
-  filter: invert(1) brightness(1.6) !important;
+input[type="time"]::-webkit-calendar-picker-indicator,
+input[type="month"]::-webkit-calendar-picker-indicator {
+  filter: brightness(0) invert(0.88) !important;
   cursor: pointer;
   opacity: 0.85;
+}
+input[type="date"]::-webkit-calendar-picker-indicator:hover,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover,
+input[type="time"]::-webkit-calendar-picker-indicator:hover,
+input[type="month"]::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
 }
 
 /* Print Paper Document Stylesheet — Crisp Dark Ink on White Paper across Legal, Docs & Financial Reports */

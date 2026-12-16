@@ -27,6 +27,7 @@ import { fxRouter } from './routes/fx.routes';
 import { exportRouter } from './routes/export.routes';
 import { financeRouter } from './routes/finance.routes';
 import { importRouter } from './routes/import.routes';
+import { receiptRouter } from './routes/receipt.routes';
 
 dotenv.config();
 
@@ -112,6 +113,7 @@ app.use('/api/fx', fxRouter);
 app.use('/api/export', exportRouter);
 app.use('/api/finance', financeRouter);
 app.use('/api/import', importRouter);
+app.use('/api/receipts', receiptRouter);
 
 // =============================================================================
 // ERROR HANDLING

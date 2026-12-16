@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Share2, X } from 'lucide-react';
 import { showToast } from '@/components/feedback/Toast';
 import { haptic } from '@/components/feedback/haptic';
@@ -42,7 +43,13 @@ export default function VerdictShareCard({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [open, onClose]);
 
-  if (!open) return null;
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!open || !mounted) return null;
 
   const handleShare = async () => {
     haptic('tick');
@@ -70,12 +77,12 @@ export default function VerdictShareCard({
     }
   };
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label="Share daily verdict"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#040406]/80 backdrop-blur-md animate-fade-in"
+      className="fixed inset-0 z-[calc(var(--z-modal)+10)] flex items-center justify-center p-4 bg-[#040406]/82 backdrop-blur-md animate-fade-in"
       onClick={onClose}
     >
       <div
@@ -166,6 +173,7 @@ export default function VerdictShareCard({
           <span>Share Verdict Story</span>
         </Button>
       </div>
-    </div>
+    </div>,
+    document.getElementById('overlay-root') || document.body,
   );
 }

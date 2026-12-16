@@ -14,11 +14,12 @@ export const settlementRouter = Router();
 settlementRouter.use(authenticate);
 settlementRouter.param('id', validateUuidParam('id'));
 
-// POST /api/settlements — Create a settlement
+// POST /api/settlements — Create a settlement (either as payer sending money or payee recording receipt)
 const createSettlementSchema = z.object({
   groupId: z.string().uuid().optional().nullable(),
+  payerId: z.string().uuid('Invalid payer ID').optional(),
   payeeId: z.string().uuid('Payee ID is required'),
-  amount: z.number().positive('Amount must be positive').min(0.01, 'Minimum settlement is ₹0.01').max(10000000, 'Settlement amount cannot exceed ₹10,000,000'),
+  amount: z.number().finite().positive('Amount must be positive').min(0.01, 'Minimum settlement is ₹0.01').max(10000000, 'Settlement amount cannot exceed ₹10,000,000'),
   currency: z.string().trim().length(3).default('INR'),
   notes: z.string().trim().max(300, 'Notes cannot exceed 300 characters').optional(),
 });
@@ -28,9 +29,19 @@ settlementRouter.post(
   validate({ body: createSettlementSchema }),
   async (req: AuthenticatedRequest, res: Response): Promise<void> => {
     try {
-      const { groupId, payeeId, amount, currency, notes } = req.body;
+      const { groupId, payerId, payeeId, amount, currency, notes } = req.body;
+      const effectivePayerId = payerId || req.user!.id;
 
-      if (payeeId === req.user!.id) {
+      // Anti-IDOR: caller must be either the sender (payer) or the receiver (payee)
+      if (effectivePayerId !== req.user!.id && payeeId !== req.user!.id) {
+        res.status(403).json({
+          success: false,
+          error: 'Access denied: You can only record settlements you paid or received.',
+        });
+        return;
+      }
+
+      if (payeeId === effectivePayerId) {
         res.status(400).json({ success: false, error: 'Cannot settle with yourself.' });
         return;
       }
@@ -39,15 +50,16 @@ settlementRouter.post(
       const clientIdemKey = sanitizeIdempotencyKey(req.headers['idempotency-key']);
       const idempotencyKey = clientIdemKey
         ? `${req.user!.id}:${clientIdemKey}`
-        : `settle:${req.user!.id}:${payeeId}:${amount}:${groupId || 'none'}`;
+        : `settle:${req.user!.id}:${effectivePayerId}:${payeeId}:${amount}:${groupId || 'none'}`;
       const cachedSettlement = appCache.getSync(`idempotent:${idempotencyKey}`);
       if (cachedSettlement) {
         res.status(200).json({ success: true, data: cachedSettlement, idempotent: true });
         return;
       }
 
-      // Parallel group membership & confirmation rules lookup
-      let autoConfirm = false;
+      // If payee records a payment received directly, it is confirmed immediately.
+      const recordedByPayee = payeeId === req.user!.id;
+      let autoConfirm = recordedByPayee;
       if (groupId) {
         const [groupMembers, grp] = await Promise.all([
           prisma.groupMember.findMany({
@@ -66,12 +78,12 @@ settlementRouter.post(
           return;
         }
 
-        if (!memberIdSet.has(payeeId)) {
-          res.status(400).json({ success: false, error: 'Payee must be an active member of this group.' });
+        if (!memberIdSet.has(effectivePayerId) || !memberIdSet.has(payeeId)) {
+          res.status(400).json({ success: false, error: 'Both parties must be active members of this group.' });
           return;
         }
 
-        if (grp) {
+        if (grp && !recordedByPayee) {
           const meta = parseGroupMeta(grp.description);
           autoConfirm = !meta.requireSettlementConfirmation;
         }
@@ -80,7 +92,7 @@ settlementRouter.post(
       const settlement = await prisma.settlement.create({
         data: {
           groupId: groupId || null,
-          payerId: req.user!.id,
+          payerId: effectivePayerId,
           payeeId,
           amount: new Prisma.Decimal(amount),
           currency,
@@ -97,20 +109,23 @@ settlementRouter.post(
 
       const actorId = req.user!.id;
       appCache.set(`idempotent:${idempotencyKey}`, settlement, 8000);
-      await bumpUserVersionAsync([actorId, payeeId], groupId);
+      await bumpUserVersionAsync([actorId, effectivePayerId, payeeId], groupId);
       res.status(201).json({ success: true, data: settlement });
 
       runAfterResponse('settlement:create', async () => {
         const notifType = autoConfirm ? 'SETTLEMENT_CONFIRMED' : 'SETTLEMENT_REQUEST';
+        const notifRecipientId = recordedByPayee ? effectivePayerId : payeeId;
         const notifTitle = autoConfirm ? 'Payment Settled' : 'Settlement Request';
-        const notifMessage = autoConfirm
+        const notifMessage = recordedByPayee
+          ? `${settlement.payee.name} marked your ₹${amount.toFixed(2)} payment as received.`
+          : autoConfirm
           ? `${settlement.payer.name} settled ₹${amount.toFixed(2)} with you.`
           : `${settlement.payer.name} wants to settle ₹${amount.toFixed(2)} with you.`;
 
         const [notif] = await Promise.all([
           prisma.notification.create({
             data: {
-              userId: payeeId,
+              userId: notifRecipientId,
               type: notifType,
               title: notifTitle,
               message: notifMessage,
@@ -122,14 +137,16 @@ settlementRouter.post(
               userId: actorId,
               groupId: groupId || null,
               type: autoConfirm ? 'SETTLEMENT_CONFIRMED' : 'SETTLEMENT_CREATED',
-              message: `${autoConfirm ? 'settled' : 'recorded a payment of'} ₹${amount.toFixed(2)} to ${settlement.payee.name}`,
+              message: recordedByPayee
+                ? `confirmed receiving ₹${amount.toFixed(2)} from ${settlement.payer.name}`
+                : `${autoConfirm ? 'settled' : 'recorded a payment of'} ₹${amount.toFixed(2)} to ${settlement.payee.name}`,
             },
           }),
         ]);
 
-        emitToUser(payeeId, 'notification', notif);
+        emitToUser(notifRecipientId, 'notification', notif);
         emitToUser(payeeId, 'settlement:created', settlement);
-        emitToUser(actorId, 'settlement:created', settlement);
+        emitToUser(effectivePayerId, 'settlement:created', settlement);
         if (groupId) {
           emitToGroup(groupId, 'settlement:created', settlement);
         }

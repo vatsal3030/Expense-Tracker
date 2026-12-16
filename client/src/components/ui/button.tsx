@@ -24,9 +24,9 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
   default:
-    'bg-[#10B981] text-[#04110B] font-semibold hover:bg-[#34D399] border border-[#10B981] shadow-[0_0_20px_-4px_rgba(16,185,129,0.45)]',
+    'bg-[var(--brand-primary)] text-[var(--brand-primary-fg)] font-semibold hover:brightness-110 border border-[var(--brand-primary)] shadow-[0_0_20px_-4px_var(--accent-soft)]',
   primary:
-    'bg-[#10B981] text-[#04110B] font-semibold hover:bg-[#34D399] border border-[#10B981] shadow-[0_0_20px_-4px_rgba(16,185,129,0.45)]',
+    'bg-[var(--brand-primary)] text-[var(--brand-primary-fg)] font-semibold hover:brightness-110 border border-[var(--brand-primary)] shadow-[0_0_20px_-4px_var(--accent-soft)]',
   secondary:
     'bg-[#141418] text-[#F5F5F7] font-medium border border-white/[0.12] hover:bg-[#1B1B21] hover:border-white/[0.20]',
   outline:
@@ -62,7 +62,7 @@ export function buttonVariants({
   return cn(
     'inline-flex items-center justify-center whitespace-nowrap transition-all duration-150 cursor-pointer select-none',
     'active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45',
-    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/60 focus-visible:ring-offset-1 focus-visible:ring-offset-[#060608]',
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]/60 focus-visible:ring-offset-1 focus-visible:ring-offset-[#060608]',
     BUTTON_VARIANTS[variant],
     BUTTON_SIZES[size],
     className,

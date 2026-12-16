@@ -9,6 +9,7 @@ import {
   Copy,
   Plus,
   Receipt,
+  ScanLine,
   Share2,
   Trash2,
   Users,
@@ -24,6 +25,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { PageHeaderSkeleton, Skeleton } from '@/components/ui/Skeletons';
 import Sheet from '@/components/ui/Sheet';
+import ReceiptScanSheet, { type ScannedReceiptData } from '@/components/expense/ReceiptScanSheet';
 import {
   SplitBillMemberAssignSheet,
   type SplitBillMemberOption,
@@ -118,6 +120,7 @@ function SplitBillContent() {
   ]);
 
   const [assignSheetItemId, setAssignSheetItemId] = useState<string | null>(null);
+  const [scanSheetOpen, setScanSheetOpen] = useState(false);
   const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -499,6 +502,36 @@ function SplitBillContent() {
     );
   }
 
+  const handleReceiptApplied = (receipt: ScannedReceiptData) => {
+    if (receipt.merchantName) setBillTitle(receipt.merchantName);
+    const defaultMemberIds = members.map((m) => m.id);
+    if (receipt.lineItems.length > 0) {
+      setItems(
+        receipt.lineItems.map((it, idx) => ({
+          id: `scan-${Date.now()}-${idx}`,
+          name: it.quantity !== 1 ? `${it.quantity}× ${it.name}` : it.name,
+          amount: it.totalPrice.toFixed(2),
+          assignedMemberIds: defaultMemberIds,
+        })),
+      );
+    } else {
+      setItems([
+        {
+          id: `scan-${Date.now()}-0`,
+          name: receipt.merchantName || 'Receipt Total',
+          amount: receipt.grandTotal.toFixed(2),
+          assignedMemberIds: defaultMemberIds,
+        },
+      ]);
+    }
+    setTaxPercent(String(receipt.taxPercent || 0));
+    setTipPercent(String(receipt.tipPercent || 0));
+    showToast(
+      `Loaded ${receipt.lineItems.length || 1} verified item${receipt.lineItems.length === 1 ? '' : 's'} from receipt`,
+      'success',
+    );
+  };
+
   return (
     <AppLayout>
       <div className="space-y-4 sm:space-y-5 pb-20 lg:pb-0">
@@ -509,6 +542,13 @@ function SplitBillContent() {
           backLabel={selectedGroupId ? 'Back to group' : 'All expenses'}
           actions={
             <>
+              <HeaderActionButton
+                icon={ScanLine}
+                label="Scan Receipt"
+                variant="primary"
+                hideLabelOnMobile
+                onClick={() => setScanSheetOpen(true)}
+              />
               <HeaderActionButton
                 icon={Copy}
                 label="Copy"
@@ -1099,6 +1139,12 @@ function SplitBillContent() {
         onClearToFirst={() => {
           if (activeAssignItem) handleClearToFirstFor(activeAssignItem.id);
         }}
+      />
+
+      <ReceiptScanSheet
+        open={scanSheetOpen}
+        onClose={() => setScanSheetOpen(false)}
+        onApply={handleReceiptApplied}
       />
     </AppLayout>
   );
