@@ -60,7 +60,7 @@ receiptRouter.get('/status', (_req: AuthenticatedRequest, res: Response): void =
     data: {
       configured: isReceiptScannerConfigured(),
       provider: 'gemini-vision',
-      model: process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash',
+      model: process.env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite',
     },
   });
 });
