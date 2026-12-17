@@ -21,6 +21,7 @@ import {
 import { useAuth } from '@/providers/AuthProvider';
 import { notificationApi, groupApi } from '@/lib/api';
 import { useDataRefresh } from '@/lib/events';
+import { resolveNotificationHref } from '@/lib/notifications';
 import { routes } from '@/lib/routes';
 import BrandLogo from '@/components/brand/BrandLogo';
 import UserAvatar from '@/components/common/UserAvatar';
@@ -42,7 +43,12 @@ interface HeaderNotification {
   type: string;
   data?: {
     groupId?: string;
+    expenseId?: string;
+    settlementId?: string;
     requesterId?: string;
+    url?: string;
+    href?: string;
+    actionUrl?: string;
   };
   actionUrl: string;
 }
@@ -56,19 +62,6 @@ function formatTimeAgo(dateString: string): string {
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return `${hours}h`;
   return `${Math.floor(hours / 24)}d`;
-}
-
-function resolveNotificationTarget(n: {
-  type?: string;
-  data?: { groupId?: string };
-}): string {
-  if (n.data?.groupId) return routes.groupDetail(n.data.groupId);
-  if (n.type?.includes('EXPENSE')) return routes.expenses;
-  if (n.type?.includes('SETTLEMENT')) return routes.settlements;
-  if (n.type?.includes('FRIEND')) return routes.friends;
-  if (n.type?.includes('BUDGET')) return routes.budgets;
-  if (n.type?.includes('GROUP')) return routes.groups;
-  return routes.notifications;
 }
 
 export default function Header({ onMenuToggle: _onMenuToggle }: HeaderProps) {
@@ -104,7 +97,13 @@ export default function Header({ onMenuToggle: _onMenuToggle }: HeaderProps) {
           isRead: Boolean(n.isRead),
           type,
           data,
-          actionUrl: resolveNotificationTarget({ type, data }),
+          actionUrl: resolveNotificationHref({
+            type,
+            actionUrl: typeof n.actionUrl === 'string' ? n.actionUrl : undefined,
+            url: typeof n.url === 'string' ? n.url : undefined,
+            link: typeof n.link === 'string' ? n.link : undefined,
+            data,
+          }),
         };
       });
     },
@@ -190,17 +189,17 @@ export default function Header({ onMenuToggle: _onMenuToggle }: HeaderProps) {
     }
   };
 
-  const handleNotifClick = async (item: HeaderNotification) => {
+  const handleNotifClick = (item: HeaderNotification) => {
     updateLocalNotifications((prev) =>
       prev.map((n) => (n.id === item.id ? { ...n, isRead: true } : n)),
     );
     setNotifOpen(false);
-    try {
-      await notificationApi.markRead(item.id);
-    } catch {
-      // Non-critical read marker failure
+    if (!item.isRead) {
+      void notificationApi.markRead(item.id).catch(() => {
+        // Non-critical read marker failure
+      });
     }
-    if (item.actionUrl) router.push(item.actionUrl);
+    router.push(resolveNotificationHref(item));
   };
 
   const handleApproveJoin = async (
@@ -480,7 +479,10 @@ export default function Header({ onMenuToggle: _onMenuToggle }: HeaderProps) {
               >
                 <UserAvatar
                   name={displayName}
-                  avatarUrl={profile?.avatarUrl}
+                  avatarUrl={
+                    profile?.avatarUrl ||
+                    (user?.user_metadata?.avatar_url as string | undefined)
+                  }
                   size="md"
                   className="h-9 w-9 border-0"
                 />

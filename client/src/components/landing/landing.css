@@ -39,20 +39,28 @@
 }
 
 .owino-landing {
-  --ow-bg: #0b1f1a;
-  --ow-panel: #102b24;
-  --ow-border: rgba(243, 247, 242, 0.14);
-  --ow-paper: #f3f7f2;
-  --ow-paper-muted: #dbe5dd;
-  --ow-paper-ink: #0b1f1a;
-  --ow-paper-sub: #3b554d;
-  --ow-text: #f3f7f2;
-  --ow-text-sub: #cde0d8;
-  --ow-mint: #2fd39a;
+  --ow-bg: #0d1b17;
+  --ow-bg-deep: #091310;
+  --ow-panel: #132620;
+  --ow-panel-nested: #19322a;
+  --ow-border: rgba(243, 246, 241, 0.12);
+  --ow-border-strong: rgba(243, 246, 241, 0.22);
+  --ow-paper: #f3f6f1;
+  --ow-paper-ink: #0d1b17;
+  --ow-paper-sub: #3a544b;
+  --ow-text: #f3f6f1;
+  --ow-text-sub: #c8dbd3;
+  --ow-text-muted: #93afa3;
+  --ow-cta: #146348;
+  --ow-cta-hover: #197857;
+  --ow-mint: #3ae0a5;
   --ow-coral: #ff7a6b;
-  --ow-marigold: #ffc247;
+  --ow-amber: #f6c453;
 
   background-color: var(--ow-bg);
+  background-image:
+    radial-gradient(900px 520px at 78% -4%, rgba(58, 224, 165, 0.11), transparent 68%),
+    radial-gradient(720px 420px at 10% 18%, rgba(20, 99, 72, 0.18), transparent 72%);
   color: var(--ow-text);
   font-family: 'Figtree Variable', 'Figtree', -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: 16px;
@@ -72,15 +80,61 @@
   font-feature-settings: 'tnum' 1;
 }
 
+/* Subtle liquid glass for sticky header, story rail, and mobile CTA bar */
 .owino-header-glass {
-  background-color: rgba(11, 31, 26, 0.86);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(243, 247, 242, 0.12);
+  background-color: rgba(13, 27, 23, 0.78);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border-bottom: 1px solid rgba(243, 246, 241, 0.1);
+  box-shadow: inset 0 -1px 0 rgba(58, 224, 165, 0.04);
+}
+
+.owino-rail-glass {
+  background-color: rgba(11, 23, 19, 0.82);
+  backdrop-filter: blur(16px) saturate(135%);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+  border-bottom: 1px solid rgba(243, 246, 241, 0.09);
+}
+
+.owino-mobile-cta-glass {
+  background-color: rgba(13, 27, 23, 0.84);
+  backdrop-filter: blur(20px) saturate(145%);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  border-top: 1px solid rgba(243, 246, 241, 0.12);
+  box-shadow: inset 0 1px 0 rgba(243, 246, 241, 0.08), 0 -12px 32px -12px rgba(4, 12, 9, 0.65);
+}
+
+/* Realistic inside-the-app phone frame bezel */
+.owino-phone-frame {
+  border-radius: 30px;
+  border: 1px solid rgba(243, 246, 241, 0.16);
+  background: linear-gradient(180deg, #0a1512 0%, #07100d 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(243, 246, 241, 0.14),
+    0 28px 64px -22px rgba(2, 9, 7, 0.82);
+}
+
+.owino-cta-primary {
+  background-color: var(--ow-cta);
+  color: var(--ow-paper);
+  border: 1px solid rgba(58, 224, 165, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(243, 246, 241, 0.14),
+    0 10px 26px -12px rgba(20, 99, 72, 0.9);
+  transition: transform 160ms ease, background-color 160ms ease, border-color 160ms ease;
+}
+
+.owino-cta-primary:hover {
+  background-color: var(--ow-cta-hover);
+  border-color: rgba(58, 224, 165, 0.48);
+}
+
+.owino-cta-primary:active {
+  transform: translateY(1px);
 }
 
 .owino-receipt-shadow {
-  filter: drop-shadow(0 10px 22px rgba(4, 14, 11, 0.45));
+  filter: drop-shadow(0 12px 24px rgba(4, 14, 11, 0.45));
 }
 
 /* Uniform pixel-width serrated paper teeth regardless of receipt width */
@@ -90,8 +144,8 @@
   margin-bottom: -1px;
   background-color: transparent;
   background-image:
-    linear-gradient(135deg, transparent 50%, #f3f7f2 50%),
-    linear-gradient(225deg, transparent 50%, #f3f7f2 50%);
+    linear-gradient(135deg, transparent 50%, #f3f6f1 50%),
+    linear-gradient(225deg, transparent 50%, #f3f6f1 50%);
   background-position: top left;
   background-size: 10px 7px;
   background-repeat: repeat-x;
@@ -103,8 +157,8 @@
   margin-top: -1px;
   background-color: transparent;
   background-image:
-    linear-gradient(315deg, transparent 50%, #f3f7f2 50%),
-    linear-gradient(45deg, transparent 50%, #f3f7f2 50%);
+    linear-gradient(315deg, transparent 50%, #f3f6f1 50%),
+    linear-gradient(45deg, transparent 50%, #f3f6f1 50%);
   background-position: top left;
   background-size: 10px 7px;
   background-repeat: repeat-x;
@@ -114,12 +168,74 @@
   min-height: 44px;
 }
 
+@keyframes owinoFadeUp {
+  from {
+    opacity: 0.01;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.owino-enter {
+  animation: owinoFadeUp 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.owino-enter-delay {
+  animation: owinoFadeUp 560ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+}
+
+.owino-reveal {
+  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1), transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.owino-chapter-connector {
+  position: relative;
+}
+
+@media (min-width: 1024px) {
+  .owino-chapter-connector::before {
+    content: '';
+    position: absolute;
+    left: 2rem;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: linear-gradient(
+      180deg,
+      rgba(58, 224, 165, 0) 0%,
+      rgba(58, 224, 165, 0.22) 8%,
+      rgba(58, 224, 165, 0.22) 92%,
+      rgba(58, 224, 165, 0) 100%
+    );
+    pointer-events: none;
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   .owino-landing *,
   .owino-landing *::before,
   .owino-landing *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .owino-enter,
+  .owino-enter-delay {
+    opacity: 1 !important;
+    transform: none !important;
   }
 }

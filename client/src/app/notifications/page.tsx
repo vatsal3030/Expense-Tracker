@@ -32,7 +32,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import { invalidateAppQueries } from '@/providers/QueryProvider';
 import { groupApi, notificationApi } from '@/lib/api';
 import { triggerDataRefresh, useDataRefresh } from '@/lib/events';
-import { routes } from '@/lib/routes';
+import { resolveNotificationHref } from '@/lib/notifications';
 import { cn } from '@/lib/utils';
 
 type NotificationFilter = 'all' | 'unread';
@@ -44,12 +44,18 @@ interface NotificationRecord {
   message: string;
   isRead: boolean;
   createdAt: string;
+  actionUrl?: string | null;
+  url?: string | null;
+  link?: string | null;
   data?: {
     groupId?: string;
     requesterId?: string;
     friendshipId?: string;
     settlementId?: string;
     expenseId?: string;
+    url?: string;
+    href?: string;
+    actionUrl?: string;
   } | null;
 }
 
@@ -74,21 +80,6 @@ function formatNotifTimestamp(dateStr: string): string {
     minute: '2-digit',
     hour12: false,
   });
-}
-
-function resolveNotificationTarget(item: NotificationRecord): string | null {
-  if (item.data?.groupId) return routes.groupDetail(item.data.groupId);
-  if (item.data?.expenseId && !item.type?.includes('DELETED')) {
-    return routes.expenseDetail(item.data.expenseId);
-  }
-  if (item.type === 'FRIEND_REQUEST') return `${routes.friends}?tab=incoming`;
-  if (item.type?.includes('FRIEND')) return routes.friends;
-  if (item.type?.includes('SETTLEMENT')) return routes.settlements;
-  if (item.type?.includes('EXPENSE')) return routes.expenses;
-  if (item.type?.includes('BUDGET')) return routes.budgets;
-  if (item.type?.includes('RECURRING')) return routes.recurring;
-  if (item.type?.includes('GROUP')) return routes.groups;
-  return null;
 }
 
 function renderNotifBadge(type: string) {
@@ -373,10 +364,9 @@ export default function NotificationsPage() {
     }
   };
 
-  const handleActionClick = async (item: NotificationRecord) => {
-    await handleMarkAsRead(item);
-    const target = resolveNotificationTarget(item);
-    if (target) router.push(target);
+  const handleActionClick = (item: NotificationRecord) => {
+    void handleMarkAsRead(item);
+    router.push(resolveNotificationHref(item));
   };
 
   const filterOptions = useMemo(

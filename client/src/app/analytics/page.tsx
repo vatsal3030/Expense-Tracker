@@ -56,7 +56,7 @@ import {
   saveBlobFromResponse,
   triggerBlobDownload,
 } from '@/lib/exportLedger';
-import { readUrlEnumParam, updateUrlParams } from '@/lib/useUrlState';
+import { loadPageFilters, readUrlEnumParam, savePageFilters, updateUrlParams } from '@/lib/useUrlState';
 import { cn, formatINR, sortGroups } from '@/lib/utils';
 
 type Timeframe = '7D' | '30D' | '90D' | '1Y' | 'ALL';
@@ -204,6 +204,22 @@ function readAnalyticsUrlState(params: { get: (key: string) => string | null }) 
   };
 }
 
+function hasExplicitAnalyticsParams(params: { get: (key: string) => string | null }): boolean {
+  return Boolean(
+    params.get('range') ||
+      params.get('view') ||
+      params.get('group') ||
+      params.get('category'),
+  );
+}
+
+interface SavedAnalyticsFilters {
+  timeframe?: Timeframe;
+  viewType?: ViewMode;
+  groupId?: string;
+  category?: string;
+}
+
 function AnalyticsContent() {
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
@@ -222,11 +238,14 @@ function AnalyticsContent() {
   });
   const exportingRef = useRef({ pdf: false, csv: false });
 
+  const restoredFiltersForRef = useRef<string | null>(null);
+
   useEffect(() => {
     setMounted(true);
   }, []);
 
   const applyUrlState = useCallback((params: { get: (key: string) => string | null }) => {
+    if (!hasExplicitAnalyticsParams(params)) return;
     const next = readAnalyticsUrlState(params);
     setTimeframe(next.timeframe);
     setViewType(next.viewType);
@@ -240,11 +259,51 @@ function AnalyticsContent() {
 
   useEffect(() => {
     const onPopState = () => {
-      applyUrlState(new URLSearchParams(window.location.search));
+      const next = readAnalyticsUrlState(new URLSearchParams(window.location.search));
+      setTimeframe(next.timeframe);
+      setViewType(next.viewType);
+      setGroupId(next.groupId);
+      setCategory(next.category);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, [applyUrlState]);
+  }, []);
+
+  useEffect(() => {
+    if (!userKey || restoredFiltersForRef.current === userKey) return;
+    restoredFiltersForRef.current = userKey;
+    if (hasExplicitAnalyticsParams(searchParams)) return;
+    const saved = loadPageFilters<SavedAnalyticsFilters>('analytics', userKey);
+    if (!saved) return;
+    if (saved.timeframe && TIMEFRAME_VALUES.includes(saved.timeframe)) {
+      setTimeframe(saved.timeframe);
+    }
+    if (saved.viewType && VIEW_MODE_VALUES.includes(saved.viewType)) {
+      setViewType(saved.viewType);
+    }
+    if (typeof saved.groupId === 'string' && saved.groupId) {
+      setGroupId(saved.groupId);
+    }
+    if (
+      typeof saved.category === 'string' &&
+      (ANALYTICS_CATEGORY_VALUES as readonly string[]).includes(saved.category)
+    ) {
+      setCategory(saved.category);
+    }
+  }, [userKey, searchParams]);
+
+  const persistAnalyticsFilters = useCallback(
+    (patch: Partial<SavedAnalyticsFilters>) => {
+      if (!userKey) return;
+      savePageFilters('analytics', userKey, {
+        timeframe: patch.timeframe ?? timeframe,
+        viewType: patch.viewType ?? viewType,
+        groupId: patch.groupId ?? groupId,
+        category: patch.category ?? category,
+      });
+    },
+    [userKey, timeframe, viewType, groupId, category],
+  );
 
   const groupsQuery = useQuery<GroupOption[]>({
     queryKey: ['analytics', 'groups', userKey],
@@ -374,6 +433,12 @@ function AnalyticsContent() {
     setGroupId('all');
     setCategory('all');
     setViewType('share');
+    persistAnalyticsFilters({
+      timeframe: '30D',
+      groupId: 'all',
+      category: 'all',
+      viewType: 'share',
+    });
     updateUrlParams(
       { range: '30D', group: 'all', category: 'all', view: 'share' },
       { mode: 'push', defaults: ANALYTICS_URL_DEFAULTS },
@@ -661,6 +726,7 @@ function AnalyticsContent() {
               onChange={(v) => {
                 const next = v as ViewMode;
                 setViewType(next);
+                persistAnalyticsFilters({ viewType: next });
                 updateUrlParams(
                   { view: next },
                   { mode: 'push', defaults: ANALYTICS_URL_DEFAULTS },
@@ -676,6 +742,7 @@ function AnalyticsContent() {
               onChange={(v) => {
                 const next = v as Timeframe;
                 setTimeframe(next);
+                persistAnalyticsFilters({ timeframe: next });
                 updateUrlParams(
                   { range: next },
                   { mode: 'push', defaults: ANALYTICS_URL_DEFAULTS },
@@ -694,6 +761,7 @@ function AnalyticsContent() {
                 onChange={(e) => {
                   const next = e.target.value;
                   setGroupId(next);
+                  persistAnalyticsFilters({ groupId: next });
                   updateUrlParams(
                     { group: next },
                     { mode: 'push', defaults: ANALYTICS_URL_DEFAULTS },
@@ -715,6 +783,7 @@ function AnalyticsContent() {
                 onChange={(e) => {
                   const next = e.target.value;
                   setCategory(next);
+                  persistAnalyticsFilters({ category: next });
                   updateUrlParams(
                     { category: next },
                     { mode: 'push', defaults: ANALYTICS_URL_DEFAULTS },
@@ -911,7 +980,7 @@ function AnalyticsContent() {
                               <div
                                 className="h-full rounded-full transition-all duration-500"
                                 style={{
-                                  width: `${Math.max(4, Math.min(100, cat.percentage))}%`,
+                                  width: `${Math.min(100, Math.max(cat.percentage > 0 ? 2 : 0, cat.percentage))}%`,
                                   backgroundColor: cat.color,
                                 }}
                               />

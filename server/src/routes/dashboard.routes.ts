@@ -584,16 +584,19 @@ dashboardRouter.get('/analytics', async (req: AuthenticatedRequest, res: Respons
       0
     );
 
-    const categoriesWithPercent = categoryAggregates.map((c) => {
-      const amt = Number(c._sum.amount || 0);
-      return {
-        category: c.category,
-        amount: amt,
-        count: c._count,
-        percentage: totalCategorySpend > 0 ? Math.round((amt / totalCategorySpend) * 100) : 0,
-        average: c._count > 0 ? Math.round(amt / c._count) : 0,
-      };
-    });
+    const categoriesWithPercent = categoryAggregates
+      .map((c) => {
+        const amt = Number(c._sum.amount || 0);
+        const rawPct = totalCategorySpend > 0 ? Math.round((amt / totalCategorySpend) * 100) : 0;
+        return {
+          category: c.category,
+          amount: amt,
+          count: c._count,
+          percentage: Math.max(0, Math.min(100, rawPct)),
+          average: c._count > 0 ? Math.round(amt / c._count) : 0,
+        };
+      })
+      .sort((a, b) => b.amount - a.amount);
 
     // 4. Cashflow (Inflow vs Outflow) for the last 6 months (fetched in 2 batch queries instead of 12)
     const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 5, 1);

@@ -25,6 +25,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { PageHeaderSkeleton, Skeleton } from '@/components/ui/Skeletons';
 import Sheet from '@/components/ui/Sheet';
+import UserAvatar from '@/components/common/UserAvatar';
 import ReceiptScanSheet, { type ScannedReceiptData } from '@/components/expense/ReceiptScanSheet';
 import {
   SplitBillMemberAssignSheet,
@@ -970,11 +971,13 @@ function SplitBillContent() {
                             className="flex items-center justify-between gap-2 rounded-xl bg-[#141418] border border-white/[0.07] px-3 py-2"
                           >
                             <div className="flex items-center gap-2 min-w-0">
-                              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/[0.08] text-[10px] font-bold text-[#F5F5F7] shrink-0">
-                                {display.charAt(0).toUpperCase()}
-                              </span>
+                              <UserAvatar
+                                name={m.name || display}
+                                avatarUrl={m.avatarUrl}
+                                size="xs"
+                              />
                               <span className="text-xs font-medium text-[#F5F5F7] truncate">
-                                {display}
+                                {m.name?.trim() || display}
                               </span>
                             </div>
                             <span
@@ -1102,12 +1105,15 @@ function SplitBillContent() {
                   key={m.id}
                   className="p-2.5 rounded-xl bg-[#141418] border border-white/[0.07] flex items-center justify-between"
                 >
-                  <div className="flex items-center gap-2">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.08] text-xs font-bold text-[#F5F5F7]">
-                      {display.charAt(0).toUpperCase()}
-                    </span>
-                    <span className="text-sm font-medium text-[#F5F5F7]">
-                      {display}
+                  <div className="flex items-center gap-2 min-w-0">
+                    <UserAvatar
+                      name={m.name || display}
+                      avatarUrl={m.avatarUrl}
+                      size="xs"
+                      className="h-7 w-7 text-[11px]"
+                    />
+                    <span className="text-sm font-medium text-[#F5F5F7] truncate">
+                      {m.name?.trim() || display}
                     </span>
                   </div>
                   <span className="font-bold text-sm text-[#34D399] tabular-nums">

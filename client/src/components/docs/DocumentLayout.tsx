@@ -331,8 +331,8 @@ export default function DocumentLayout({
             <p>Corporate Identity &amp; Ledger Transparency • FinTech Innovation Center, Bengaluru 560034</p>
             <p>
               Statutory Grievance &amp; Legal Inquiries:{' '}
-              <a href="mailto:support@owino.app" className="text-[#34D399] print:text-[#065F46] hover:underline">
-                support@owino.app
+              <a href="mailto:vatsalvadgama06@gmail.com" className="text-[#34D399] print:text-[#065F46] hover:underline">
+                vatsalvadgama06@gmail.com
               </a>
             </p>
           </div>

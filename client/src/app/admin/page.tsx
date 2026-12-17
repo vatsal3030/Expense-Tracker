@@ -672,7 +672,7 @@ export default function AdminPage() {
                   <span className="text-[#A1A1AA]">Security Envelope</span>
                   <span className="inline-flex items-center gap-1 font-semibold text-[#34D399]">
                     <Shield className="h-3.5 w-3.5" />
-                    TLS 1.3 + DAG Invariant
+                    TLS 1.3 + Balance Checks
                   </span>
                 </div>
               </CardContent>

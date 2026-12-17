@@ -19,6 +19,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import UserAvatar from '@/components/common/UserAvatar';
 import { cn } from '@/lib/utils';
 import {
   cleanEditorName,
@@ -317,9 +318,12 @@ export function ExpenseSplitMethodCard({
                   className="rounded-xl bg-[#141418] border border-white/[0.08] hover:border-white/[0.15] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition-colors"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.08] border border-white/[0.12] text-xs font-bold text-[#F5F5F7] shrink-0">
-                      {display.charAt(0).toUpperCase()}
-                    </span>
+                    <UserAvatar
+                      name={m.user?.name || display}
+                      avatarUrl={m.user?.avatarUrl}
+                      size="sm"
+                      tone={isYou ? 'emerald' : 'default'}
+                    />
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
                         <span className="text-sm font-medium text-[#F5F5F7] truncate">

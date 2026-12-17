@@ -154,8 +154,8 @@ export default function MarketingLayout({ children }: MarketingLayoutProps) {
                 </p>
                 <p>
                   <strong className="text-[#D4D4D8]">Contact:</strong>{' '}
-                  <a href="mailto:support@owino.app" className="text-[#F5F5F7] hover:underline">
-                    support@owino.app
+                  <a href="mailto:vatsalvadgama06@gmail.com" className="text-[#F5F5F7] hover:underline">
+                    vatsalvadgama06@gmail.com
                   </a>
                 </p>
               </div>
@@ -191,7 +191,7 @@ export default function MarketingLayout({ children }: MarketingLayoutProps) {
                 <li><Link href="/privacy" className="hover:text-[#F5F5F7] transition-colors">Privacy Policy (DPDP)</Link></li>
                 <li><Link href="/terms" className="hover:text-[#F5F5F7] transition-colors">Terms of Service</Link></li>
                 <li><Link href="/privacy#security-controls" className="hover:text-[#F5F5F7] transition-colors">256-Bit TLS Security</Link></li>
-                <li><a href="https://github.com/vatsal3030/Expense-Tracker" target="_blank" rel="noopener noreferrer" className="hover:text-[#F5F5F7] transition-colors">GitHub Open Source</a></li>
+                <li><Link href="/settings/delete" className="hover:text-[#F5F5F7] transition-colors">Delete Account</Link></li>
               </ul>
             </div>
           </div>

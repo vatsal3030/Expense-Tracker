@@ -929,7 +929,7 @@ export default function DashboardPage() {
                             <div
                               className="h-full rounded-full transition-all duration-500"
                               style={{
-                                width: `${Math.max(4, percentage)}%`,
+                                width: `${Math.min(100, Math.max(percentage > 0 ? 2 : 0, percentage))}%`,
                                 backgroundColor: color,
                               }}
                             />

@@ -5,6 +5,7 @@ import { Check, Search, X } from 'lucide-react';
 import Sheet from '@/components/ui/Sheet';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import UserAvatar from '@/components/common/UserAvatar';
 import { cn } from '@/lib/utils';
 import { cleanEditorName, type EditorMember } from './expenseEditorTypes';
 
@@ -120,16 +121,12 @@ export function ParticipantPickerSheet({
                   )}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span
-                      className={cn(
-                        'flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold border shrink-0',
-                        selected
-                          ? 'bg-[#10B981]/20 border-[#10B981]/40 text-[#34D399]'
-                          : 'bg-white/[0.06] border-white/[0.12] text-[#F5F5F7]',
-                      )}
-                    >
-                      {display.charAt(0).toUpperCase()}
-                    </span>
+                    <UserAvatar
+                      name={m.user?.name || display}
+                      avatarUrl={m.user?.avatarUrl}
+                      size="sm"
+                      tone={selected ? 'emerald' : 'default'}
+                    />
                     <div className="min-w-0">
                       <p className="text-sm font-medium truncate">
                         {display} {isYou ? '(You)' : ''}

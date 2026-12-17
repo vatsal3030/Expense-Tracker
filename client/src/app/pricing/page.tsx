@@ -6,8 +6,8 @@ import {
   ArrowRight,
   CheckCircle2,
   HelpCircle,
+  Mail,
   Scale,
-  Server,
   ShieldCheck,
   Zap,
 } from 'lucide-react';
@@ -37,22 +37,21 @@ export default function PricingPage() {
       ],
     },
     {
-      name: 'Self-Hosted / Open Source',
-      badge: 'Full Infrastructure Control',
-      price: 'MIT / Open',
-      period: 'deploy on your stack',
+      name: 'Support & Feedback',
+      badge: 'Direct Contact',
+      price: 'Included',
+      period: 'email support',
       description:
-        'Run the Next.js + Express microservices architecture on your own Docker, Kubernetes, or cloud PostgreSQL instance.',
-      cta: 'View GitHub Repo',
-      ctaHref: 'https://github.com/vatsal3030/Expense-Tracker',
+        'Need help importing a Splitwise CSV, exporting your ledger, or reporting a bug? Reach out directly by email.',
+      cta: 'Email Support',
+      ctaHref: 'mailto:vatsalvadgama06@gmail.com',
       external: true,
       highlighted: false,
       features: [
-        'Everything in Personal & Groups',
-        '4 decoupled Express microservices + NGINX gateway',
-        'Prisma ORM schema for PostgreSQL',
-        'Redis L2 caching & Socket.IO real-time sync',
-        'Kubernetes & Terraform deployment manifests included',
+        'Splitwise CSV migration guidance',
+        'CSV, JSON, and PDF export assistance',
+        'Privacy & account deletion requests',
+        'Direct bug reports and feature feedback',
       ],
     },
   ];
@@ -136,11 +135,9 @@ export default function PricingPage() {
                 {plan.external ? (
                   <a
                     href={plan.ctaHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.12] text-xs font-bold text-[#F5F5F7] transition-colors"
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.12] text-xs font-bold text-[#F5F5F7] transition-colors"
                   >
-                    <Server className="h-4 w-4 text-[#818CF8]" />
+                    <Mail className="h-4 w-4 text-[#34D399]" />
                     <span>{plan.cta}</span>
                   </a>
                 ) : (

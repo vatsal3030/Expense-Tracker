@@ -150,7 +150,7 @@ export function SpendingInsightsTab({
                 <div className="w-full h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
                   <div
                     className="h-full rounded-full bg-[#10B981]"
-                    style={{ width: `${Math.max(4, cat.percentage)}%` }}
+                    style={{ width: `${Math.min(100, Math.max(cat.percentage > 0 ? 2 : 0, cat.percentage))}%` }}
                   />
                 </div>
               </div>

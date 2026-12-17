@@ -8,6 +8,7 @@ import { SocketProvider } from '@/providers/SocketProvider';
 import { OnboardingProvider } from '@/providers/OnboardingProvider';
 import GuidedTourOverlay from '@/components/onboarding/GuidedTourOverlay';
 import CookieConsentBanner from '@/components/common/CookieConsentBanner';
+import StartupSplash from '@/components/common/StartupSplash';
 import PersistentAppShell from '@/components/layout/PersistentAppShell';
 import { MobileMotionProvider } from '@/providers/MobileMotionProvider';
 import { Toaster } from 'sonner';
@@ -27,8 +28,8 @@ export const metadata: Metadata = {
     'split expenses free',
     'splitwise alternative',
     'free splitwise alternative',
-    'debt minimization algorithm',
-    'greedy graph expense splitting',
+    'group expense tracker',
+    'shared bill splitter',
     'upi expense tracker',
     'roommate expense splitter',
     'trip bill splitter',
@@ -36,7 +37,7 @@ export const metadata: Metadata = {
     'fairshare',
     'owino',
   ],
-  authors: [{ name: 'Vatsal Vadgama', url: 'https://github.com/vatsal3030' }],
+  authors: [{ name: 'Vatsal Vadgama' }],
   creator: 'Owino FairShare Technologies',
   publisher: 'Owino FairShare Technologies',
   applicationName: 'Owino FairShare',
@@ -94,7 +95,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   viewportFit: 'cover',
-  themeColor: '#060A08',
+  themeColor: '#0D1B17',
   colorScheme: 'dark',
 };
 
@@ -127,8 +128,7 @@ export default function RootLayout({
                   founder: {
                     '@type': 'Person',
                     name: 'Vatsal Vadgama',
-                    jobTitle: 'Lead Financial Systems Architect & Founder',
-                    url: 'https://github.com/vatsal3030',
+                    jobTitle: 'Founder',
                   },
                   address: {
                     '@type': 'PostalAddress',
@@ -140,14 +140,10 @@ export default function RootLayout({
                   },
                   contactPoint: {
                     '@type': 'ContactPoint',
-                    email: 'support@fairshare.io',
+                    email: 'vatsalvadgama06@gmail.com',
                     contactType: 'Customer Support',
                     availableLanguage: ['English', 'Hindi'],
                   },
-                  sameAs: [
-                    'https://github.com/vatsal3030/Expense-Tracker',
-                    'https://twitter.com/fairshare_app',
-                  ],
                 },
                 {
                   '@type': 'SoftwareApplication',
@@ -182,6 +178,7 @@ export default function RootLayout({
               <SocketProvider>
                 <OnboardingProvider>
                   <MobileMotionProvider>
+                    <StartupSplash />
                     <PersistentAppShell>{children}</PersistentAppShell>
                     <GuidedTourOverlay />
                     <CookieConsentBanner />
@@ -190,13 +187,13 @@ export default function RootLayout({
                       theme="dark"
                       toastOptions={{
                         style: {
-                          background: 'rgba(16, 16, 20, 0.96)',
-                          border: '1px solid rgba(255, 255, 255, 0.14)',
-                          color: '#F5F5F7',
+                          background: 'rgba(17, 35, 30, 0.94)',
+                          border: '1px solid rgba(240, 244, 236, 0.14)',
+                          color: '#F3F6F1',
                           borderRadius: '10px',
                           fontSize: '0.8125rem',
-                          boxShadow: '0 12px 32px -4px rgba(0, 0, 0, 0.78)',
-                          backdropFilter: 'blur(20px)',
+                          boxShadow: 'inset 0 1px 0 rgba(243, 247, 242, 0.14), 0 14px 36px -10px rgba(0, 0, 0, 0.62)',
+                          backdropFilter: 'blur(18px) saturate(165%)',
                         },
                       }}
                     />

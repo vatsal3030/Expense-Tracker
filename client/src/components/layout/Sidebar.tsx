@@ -141,13 +141,13 @@ export default function Sidebar({
       style={{ width: collapsed ? COLLAPSED_WIDTH : DRAWER_WIDTH }}
       className={cn(
         'hidden md:flex flex-col fixed inset-y-0 left-0 z-40',
-        'bg-[#09090C] border-r border-white/[0.08] transition-[width] duration-200 ease-out select-none print:hidden',
+        'liquid-glass !border-y-0 !border-l-0 !rounded-none border-r border-[var(--line)] transition-[width] duration-200 ease-out select-none print:hidden',
       )}
     >
       {/* Top Brand Header & Collapse Toggle */}
       <div
         className={cn(
-          'h-16 flex items-center shrink-0 border-b border-white/[0.07] px-3',
+          'h-16 flex items-center shrink-0 border-b border-[var(--line-subtle)] px-3',
           collapsed ? 'justify-center gap-1' : 'justify-between px-4',
         )}
       >
@@ -163,7 +163,7 @@ export default function Sidebar({
             onClick={onToggleCollapse}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-[#71717A] hover:text-[#F5F5F7] hover:bg-white/[0.07] transition-colors cursor-pointer"
+            className="flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--surface-2)]/80 text-[var(--text-3)] hover:text-[var(--text-1)] hover:bg-[var(--surface-3)] transition-colors cursor-pointer"
           >
             {collapsed ? (
               <ChevronRight className="h-3.5 w-3.5" />
@@ -181,8 +181,8 @@ export default function Sidebar({
           onClick={onClose}
           title={collapsed ? 'Add Expense' : undefined}
           className={cn(
-            'flex items-center justify-center gap-2 rounded-lg font-semibold transition-all duration-150',
-            'bg-[#10B981] text-[#04110B] hover:bg-[#34D399] shadow-[0_0_20px_-6px_rgba(16,185,129,0.5)]',
+            'flex items-center justify-center gap-2 rounded-lg font-semibold transition-all duration-150 border border-[rgba(243,247,242,0.16)]',
+            'bg-[var(--brand-primary)] text-[var(--brand-primary-fg)] hover:bg-[var(--brand-primary-hover)] shadow-[0_6px_18px_-6px_rgba(0,0,0,0.48),inset_0_1px_0_rgba(243,247,242,0.18)]',
             collapsed ? 'h-10 w-10 mx-auto' : 'h-10 w-full px-3.5 text-[13px]',
           )}
         >
@@ -196,11 +196,11 @@ export default function Sidebar({
         {NAV_SECTIONS.map((section) => (
           <div key={section.title}>
             {!collapsed ? (
-              <div className="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.09em] text-[#52525B]">
+              <div className="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.09em] text-[var(--text-3)]">
                 {section.title}
               </div>
             ) : (
-              <div className="mx-3 my-1.5 h-px bg-white/[0.06]" />
+              <div className="mx-3 my-1.5 h-px bg-[var(--line-subtle)]" />
             )}
             <ul className="space-y-0.5">
               {section.items.map((item) => {
@@ -226,14 +226,14 @@ export default function Sidebar({
                         'flex items-center gap-3 rounded-lg px-2.5 py-2 text-[13.5px] transition-all duration-150 border',
                         collapsed && 'justify-center px-0 h-10 w-10 mx-auto',
                         active
-                          ? 'bg-[var(--surface-2)] border-transparent border-l-2 border-l-[var(--brand-primary)] text-[var(--brand-primary)] font-semibold'
-                          : 'border-transparent text-[var(--text-2)] font-medium hover:text-[var(--text-1)] hover:bg-white/[0.04]',
+                          ? 'bg-[var(--surface-2)] border-[var(--line-subtle)] border-l-2 border-l-[var(--accent-text)] text-[var(--accent-text)] font-semibold'
+                          : 'border-transparent text-[var(--text-2)] font-medium hover:text-[var(--text-1)] hover:bg-white/[0.045]',
                       )}
                     >
                       <Icon
                         className={cn(
                           'h-[18px] w-[18px] shrink-0',
-                          active ? 'text-[var(--brand-primary)]' : 'text-[var(--text-3)]',
+                          active ? 'text-[var(--accent-text)]' : 'text-[var(--text-3)]',
                         )}
                       />
                       {!collapsed ? (
@@ -249,15 +249,15 @@ export default function Sidebar({
       </nav>
 
       {/* Bottom Utility Links */}
-      <div className="p-2.5 border-t border-white/[0.08] space-y-0.5">
+      <div className="p-2.5 border-t border-[var(--line-subtle)] space-y-0.5">
         {!hideSetupWizard ? (
           <div
             className={cn(
               'group relative flex items-center rounded-lg border transition-all duration-150',
               collapsed ? 'justify-center h-10 w-10 mx-auto' : 'w-full',
               isTourActive
-                ? 'bg-[#10B981]/14 border-[#10B981]/40 text-[#34D399]'
-                : 'border-transparent text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.045]',
+                ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-text)]'
+                : 'border-transparent text-[var(--text-2)] hover:text-[var(--text-1)] hover:bg-white/[0.045]',
             )}
           >
             <button
@@ -276,7 +276,7 @@ export default function Sidebar({
               <Sparkles
                 className={cn(
                   'h-[17px] w-[17px] shrink-0',
-                  isTourActive ? 'text-[#34D399]' : 'text-[#71717A]',
+                  isTourActive ? 'text-[var(--accent-text)]' : 'text-[var(--text-3)]',
                 )}
               />
               {!collapsed ? <span className="truncate">Setup Wizard</span> : null}
@@ -287,7 +287,7 @@ export default function Sidebar({
                 onClick={handleDismissSetupWizard}
                 aria-label="Dismiss Setup Wizard from sidebar"
                 title="Dismiss"
-                className="absolute right-1.5 h-6 w-6 rounded-md flex items-center justify-center text-[#71717A] hover:text-[#F5F5F7] hover:bg-white/[0.08] transition-colors cursor-pointer"
+                className="absolute right-1.5 h-6 w-6 rounded-md flex items-center justify-center text-[var(--text-3)] hover:text-[var(--text-1)] hover:bg-white/[0.08] transition-colors cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -317,14 +317,14 @@ export default function Sidebar({
                 'flex items-center gap-3 rounded-lg px-2.5 py-2 text-[13px] transition-all duration-150 border',
                 collapsed && 'justify-center px-0 h-10 w-10 mx-auto',
                 active
-                  ? 'bg-[#10B981]/14 border-[#10B981]/40 text-[#34D399] font-semibold'
-                  : 'border-transparent text-[#A1A1AA] font-medium hover:text-[#F5F5F7] hover:bg-white/[0.045]',
+                  ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-text)] font-semibold'
+                  : 'border-transparent text-[var(--text-2)] font-medium hover:text-[var(--text-1)] hover:bg-white/[0.045]',
               )}
             >
               <Icon
                 className={cn(
                   'h-[17px] w-[17px] shrink-0',
-                  active ? 'text-[#34D399]' : 'text-[#71717A]',
+                  active ? 'text-[var(--accent-text)]' : 'text-[var(--text-3)]',
                 )}
               />
               {!collapsed ? <span className="truncate">{item.label}</span> : null}

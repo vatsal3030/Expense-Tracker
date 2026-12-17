@@ -87,7 +87,7 @@ export function AnimatedTabs<T extends string = string>({
               onChange(tab.id);
             }}
             className={cn(
-              'relative inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md px-3.5 text-sm font-medium whitespace-nowrap transition-colors cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)]',
+              'relative inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md px-3.5 text-sm font-medium whitespace-nowrap transition-colors cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-[var(--accent-text)]',
               fullWidth && 'flex-1',
               isActive
                 ? 'text-[var(--text-1)]'
@@ -115,7 +115,7 @@ export function AnimatedTabs<T extends string = string>({
                   className={cn(
                     'inline-flex min-w-[20px] items-center justify-center rounded-md px-1.5 py-0.5 text-[12px] font-semibold tabular-nums',
                     isActive
-                      ? 'bg-[var(--accent-soft)] text-[var(--brand-primary)]'
+                      ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
                       : 'bg-[var(--surface-3)] text-[var(--text-2)]',
                   )}
                 >

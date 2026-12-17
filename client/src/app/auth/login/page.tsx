@@ -17,6 +17,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AuthSuccessOverlay from '@/components/auth/AuthSuccessOverlay';
 import {
+  AUTH_INPUT_CONTAINER_CLS,
+  AUTH_INPUT_TEXT_CLS,
+  AUTH_PRIMARY_BTN_CLS,
+  AUTH_SECONDARY_BTN_CLS,
   AuthLoadingFallback,
   AuthSplitShell,
   GoogleGlyph,
@@ -28,17 +32,17 @@ function formatOAuthQueryError(
 ): string {
   if (!errorCode) return '';
   if (errorCode === 'access_denied') {
-    return 'Google sign-in was cancelled. You can retry Google sign-in or sign in with your email and password.';
+    return 'Google sign-in was cancelled. Try again or sign in with your email and password.';
   }
   if (errorCode === 'callback_failed') {
     return errorDescription
-      ? `OAuth sign-in failed (${errorDescription}). Ensure this origin's /auth/callback URL is allowed in Supabase Auth settings, or sign in with email and password.`
-      : 'Could not verify your OAuth session. Check that this URL is listed in Supabase Redirect URLs or sign in with your email and password.';
+      ? `Sign-in could not be completed (${errorDescription}). Please try again or use email and password.`
+      : 'Could not verify your Google sign-in session. Please try again or use email and password.';
   }
   if (errorDescription) {
     return `Sign-in failed (${errorCode}): ${errorDescription}`;
   }
-  return `Authentication returned an error (${errorCode}). Please try again or use Email & Password.`;
+  return `Sign-in returned an error (${errorCode}). Please try again or use email and password.`;
 }
 
 function LoginForm() {
@@ -94,9 +98,15 @@ function LoginForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    setLoading(true);
 
-    const result = await signIn(email.trim(), password);
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !trimmedEmail.includes('@')) {
+      setError('Enter a valid email address.');
+      return;
+    }
+
+    setLoading(true);
+    const result = await signIn(trimmedEmail, password);
     if (result.error) {
       setError(result.error);
       setLoading(false);
@@ -119,172 +129,172 @@ function LoginForm() {
 
   return (
     <>
-    <AuthSuccessOverlay
-      visible={signedInSuccess}
-      title="Welcome back"
-      subtitle="Opening your Owino ledger..."
-      onComplete={() => router.push(effectiveRedirect)}
-    />
-    <AuthSplitShell badgeText="Free Forever">
-      <div className="mb-5">
-        <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#F5F5F7]">
-          Welcome back
-        </h1>
-        <p className="mt-1 text-xs sm:text-[13px] text-[#A1A1AA]">
-          Sign in to manage groups, splits, and direct UPI settlements.
-        </p>
-      </div>
-
-      {isVerified && (
-        <div
-          role="status"
-          className="mb-4 flex items-start gap-2.5 rounded-xl bg-[#10B981]/12 border border-[#10B981]/30 px-3.5 py-2.5 text-xs text-[#34D399]"
-        >
-          <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
-          <span>Email verified. You can now sign in to your account.</span>
+      <AuthSuccessOverlay
+        visible={signedInSuccess}
+        title="Welcome back"
+        subtitle="Opening your Owino ledger..."
+        onComplete={() => router.push(effectiveRedirect)}
+      />
+      <AuthSplitShell badgeText="Sign in">
+        <div className="mb-5">
+          <h1 className="text-[24px] font-bold tracking-[-0.02em] text-[#F3F6F1]">
+            Welcome back
+          </h1>
+          <p className="mt-1 text-[13.5px] text-[#C8DBD3]">
+            Sign in to view your groups, balances, and UPI settlements.
+          </p>
         </div>
-      )}
 
-      {isReset && (
-        <div
-          role="status"
-          className="mb-4 flex items-start gap-2.5 rounded-xl bg-[#10B981]/12 border border-[#10B981]/30 px-3.5 py-2.5 text-xs text-[#34D399]"
-        >
-          <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
-          <span>Password updated. Please sign in with your new password.</span>
-        </div>
-      )}
-
-      {error && (
-        <div
-          role="alert"
-          className="mb-4 flex items-start justify-between gap-2.5 rounded-xl bg-[#FB7185]/12 border border-[#FB7185]/35 px-3.5 py-2.5 text-xs text-[#FDA4AF]"
-        >
-          <div className="flex items-start gap-2">
-            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-[#FB7185]" />
-            <span className="leading-relaxed">{error}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setError('')}
-            aria-label="Dismiss error"
-            className="text-[11px] font-semibold text-[#FDA4AF] hover:text-white shrink-0 px-1 cursor-pointer"
+        {isVerified && (
+          <div
+            role="status"
+            className="mb-4 flex items-start gap-2.5 rounded-xl bg-[#0F201B] border border-[#3AE0A5]/35 px-3.5 py-2.5 text-[12.5px] text-[#3AE0A5]"
           >
-            Dismiss
-          </button>
-        </div>
-      )}
-
-      {/* Google SSO */}
-      <Button
-        type="button"
-        variant="secondary"
-        size="lg"
-        loading={googleLoading}
-        onClick={handleGoogleLogin}
-        className="w-full h-10 sm:h-11 justify-center rounded-lg bg-[#141418] border-white/[0.12] hover:bg-[#1B1B21] hover:border-white/[0.22] text-sm font-semibold"
-      >
-        {!googleLoading && <GoogleGlyph />}
-        <span>Continue with Google</span>
-      </Button>
-
-      {/* Divider */}
-      <div className="my-5 flex items-center gap-3">
-        <div className="h-px flex-1 bg-white/[0.08]" />
-        <span className="text-[12px] font-medium text-[#8A8A94]">
-          Or with email
-        </span>
-        <div className="h-px flex-1 bg-white/[0.08]" />
-      </div>
-
-      {/* Email & Password Form */}
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
-        <div className="space-y-1.5">
-          <label
-            htmlFor="email"
-            className="block text-xs font-semibold text-[#B4B4BC]"
-          >
-            Email address
-          </label>
-          <Input
-            id="email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            placeholder="name@example.com"
-            autoFocus
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            leadingIcon={<Mail className="h-4 w-4" />}
-          />
-        </div>
-
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
-            <label
-              htmlFor="password"
-              className="block text-xs font-semibold text-[#B4B4BC]"
-            >
-              Password
-            </label>
-            <Link
-              href="/auth/forgot-password"
-              className="text-xs font-semibold text-[#34D399] hover:text-[#10B981] hover:underline py-1"
-            >
-              Forgot password?
-            </Link>
+            <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>Email verified. You can now sign in to your account.</span>
           </div>
-          <Input
-            id="password"
-            name="password"
-            type={showPassword ? 'text' : 'password'}
-            autoComplete="current-password"
-            placeholder="••••••••••••"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            leadingIcon={<Lock className="h-4 w-4" />}
-            trailingElement={
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-[#8A8A94] hover:text-[#F5F5F7] hover:bg-white/[0.06] transition-colors cursor-pointer"
-              >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            }
-          />
-        </div>
+        )}
 
+        {isReset && (
+          <div
+            role="status"
+            className="mb-4 flex items-start gap-2.5 rounded-xl bg-[#0F201B] border border-[#3AE0A5]/35 px-3.5 py-2.5 text-[12.5px] text-[#3AE0A5]"
+          >
+            <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>Password updated. Please sign in with your new password.</span>
+          </div>
+        )}
+
+        {error && (
+          <div
+            role="alert"
+            className="mb-4 flex items-start justify-between gap-2 rounded-xl bg-[#FF7A6B]/12 border border-[#FF7A6B]/40 px-3.5 py-2 text-[12.5px] text-[#FFB4AB]"
+          >
+            <div className="flex items-start gap-2 pt-1">
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-[#FF7A6B]" aria-hidden="true" />
+              <span className="leading-relaxed">{error}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setError('')}
+              aria-label="Dismiss error"
+              className="min-h-[44px] px-2 text-[12px] font-semibold text-[#FFB4AB] hover:text-[#F3F6F1] shrink-0 cursor-pointer"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        {/* Google SSO */}
         <Button
-          type="submit"
-          variant="primary"
+          type="button"
+          variant="secondary"
           size="lg"
-          loading={loading}
-          disabled={loading || !email.trim() || !password}
-          className="w-full h-10 sm:h-11 rounded-lg text-sm font-bold"
+          loading={googleLoading}
+          onClick={handleGoogleLogin}
+          className={`w-full h-11 justify-center rounded-lg text-sm font-semibold ${AUTH_SECONDARY_BTN_CLS}`}
         >
-          <span>Sign In</span>
-          {!loading && <ArrowRight className="h-4 w-4" />}
+          {!googleLoading && <GoogleGlyph />}
+          <span>Continue with Google</span>
         </Button>
-      </form>
 
-      <div className="mt-5 text-center">
-        <p className="text-xs text-[#A1A1AA]">
-          Don&apos;t have an account?{' '}
-          <Link
-            href={`/auth/signup${
-              redirectTarget !== '/dashboard'
-                ? `?redirect=${encodeURIComponent(redirectTarget)}`
-                : ''
-            }`}
-            className="font-bold text-[#34D399] hover:text-[#10B981] hover:underline"
+        {/* Divider */}
+        <div className="my-5 flex items-center gap-3">
+          <div className="h-px flex-1 bg-[rgba(243,246,241,0.1)]" />
+          <span className="text-[12px] font-medium text-[#93AFA3]">Or with email</span>
+          <div className="h-px flex-1 bg-[rgba(243,246,241,0.1)]" />
+        </div>
+
+        {/* Email & Password Form */}
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          <div className="space-y-1.5">
+            <label htmlFor="email" className="block text-[12.5px] font-medium text-[#C8DBD3]">
+              Email address
+            </label>
+            <Input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              placeholder="name@example.com"
+              autoFocus
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              leadingIcon={<Mail className="h-4 w-4 text-[#93AFA3]" aria-hidden="true" />}
+              containerClassName={AUTH_INPUT_CONTAINER_CLS}
+              className={AUTH_INPUT_TEXT_CLS}
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor="password" className="block text-[12.5px] font-medium text-[#C8DBD3]">
+                Password
+              </label>
+              <Link
+                href="/auth/forgot-password"
+                className="inline-flex min-h-[44px] -my-3 items-center px-1 text-[12.5px] font-medium text-[#3AE0A5] hover:underline"
+              >
+                Forgot password?
+              </Link>
+            </div>
+            <Input
+              id="password"
+              name="password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              placeholder="Enter your password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              leadingIcon={<Lock className="h-4 w-4 text-[#93AFA3]" aria-hidden="true" />}
+              containerClassName={AUTH_INPUT_CONTAINER_CLS}
+              className={AUTH_INPUT_TEXT_CLS}
+              trailingElement={
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="flex h-10 w-10 items-center justify-center rounded-lg text-[#93AFA3] hover:text-[#F3F6F1] hover:bg-white/[0.06] transition-colors cursor-pointer"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+              }
+            />
+          </div>
+
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            loading={loading}
+            disabled={loading || !email.trim() || !password}
+            className={`w-full h-11 rounded-lg text-sm font-semibold ${AUTH_PRIMARY_BTN_CLS}`}
           >
-            Sign up free
-          </Link>
-        </p>
-      </div>
-    </AuthSplitShell>
+            <span>Sign in</span>
+            {!loading && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
+          </Button>
+        </form>
+
+        <div className="mt-4 text-center">
+          <p className="text-[13px] text-[#C8DBD3]">
+            New to Owino?{' '}
+            <Link
+              href={`/auth/signup${
+                redirectTarget !== '/dashboard'
+                  ? `?redirect=${encodeURIComponent(redirectTarget)}`
+                  : ''
+              }`}
+              className="inline-flex min-h-[44px] items-center font-semibold text-[#3AE0A5] hover:underline"
+            >
+              Create free account
+            </Link>
+          </p>
+        </div>
+      </AuthSplitShell>
     </>
   );
 }

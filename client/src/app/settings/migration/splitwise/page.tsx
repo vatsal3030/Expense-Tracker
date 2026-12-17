@@ -946,8 +946,8 @@ export default function SplitwiseMigrationPage() {
                   </span>
                 </div>
                 <div className="flex items-center justify-between py-2">
-                  <span className="text-[#A1A1AA]">DAG Balance Invariant</span>
-                  <Badge variant="emerald">Zero-Sum Conserved</Badge>
+                  <span className="text-[#A1A1AA]">Balance Check</span>
+                  <Badge variant="emerald">Balanced</Badge>
                 </div>
               </CardContent>
             </Card>

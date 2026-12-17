@@ -293,7 +293,7 @@ export function FinancialUpiTab({
                 </span>
                 <div className="min-w-0">
                   <div className="text-sm font-medium text-[#F5F5F7]">
-                    Auto-Debt Simplification (DAG Reduction)
+                    Auto-Simplify Group Balances
                   </div>
                   <p className="text-xs text-[#71717A] mt-0.5">
                     Minimizes total transfers across groups (if A owes B and B owes C, A pays C directly).

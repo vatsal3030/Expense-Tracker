@@ -51,7 +51,7 @@ export function SegmentedControl<T extends string = string>({
       role="tablist"
       aria-label={ariaLabel}
       className={cn(
-        'inline-flex items-center gap-1 rounded-xl bg-[var(--surface-1,#0B110E)] border border-[var(--line,rgba(232,245,238,0.12))] p-1',
+        'inline-flex items-center gap-1 rounded-xl bg-[var(--surface-1)] border border-[var(--line)] p-1',
         'max-w-full overflow-x-auto no-scrollbar',
         stretchMobile && 'flex w-full sm:inline-flex sm:w-auto',
         className,
@@ -77,15 +77,15 @@ export function SegmentedControl<T extends string = string>({
             }}
             className={cn(
               'relative inline-flex items-center justify-center rounded-lg transition-colors duration-150 cursor-pointer active:scale-[0.97]',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2FD39A]/60',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-text)]/60',
               size === 'sm'
                 ? 'h-8 sm:h-8 px-2.5 sm:px-3 text-xs gap-1.5'
                 : 'h-9 sm:h-9 px-2.5 sm:px-4 text-[12px] sm:text-[13px] gap-1.5',
               stretchMobile ? 'flex-1 min-w-0 sm:flex-initial' : 'shrink-0 min-w-0',
               useIconOnlyOnMobile && 'px-1.5 sm:px-3',
               active
-                ? 'text-[#04130D] font-semibold'
-                : 'text-[#B6C2BB] font-medium hover:text-[#F2F7F4] hover:bg-white/[0.04]',
+                ? 'text-[var(--brand-primary-fg)] font-semibold'
+                : 'text-[var(--text-2)] font-medium hover:text-[var(--text-1)] hover:bg-white/[0.04]',
             )}
           >
             {active ? (
@@ -97,7 +97,7 @@ export function SegmentedControl<T extends string = string>({
                     ? { duration: 0 }
                     : SPRING_SNAPPY
                 }
-                className="absolute inset-0 rounded-lg bg-[#2FD39A] shadow-[0_2px_14px_-2px_rgba(47,211,154,0.42)]"
+                className="absolute inset-0 rounded-lg bg-[var(--brand-primary)] border border-[rgba(243,247,242,0.16)] shadow-[inset_0_1px_0_rgba(243,247,242,0.18),0_2px_10px_-2px_rgba(0,0,0,0.42)]"
               />
             ) : null}
 
@@ -127,8 +127,8 @@ export function SegmentedControl<T extends string = string>({
                   className={cn(
                     'inline-flex h-4 min-w-[16px] items-center justify-center rounded-md px-1 text-[10px] font-bold tabular-nums leading-none shrink-0',
                     active
-                      ? 'bg-[#04110B]/18 text-[#04110B]'
-                      : 'bg-white/[0.09] text-[#F5F5F7]',
+                      ? 'bg-white/[0.16] text-[var(--brand-primary-fg)]'
+                      : 'bg-white/[0.09] text-[var(--text-1)]',
                   )}
                 >
                   {opt.badge}

@@ -16,6 +16,7 @@ import Sheet from '@/components/ui/Sheet';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import UserAvatar from '@/components/common/UserAvatar';
 import { showToast } from '@/components/feedback/Toast';
 import { cn, shortName } from '@/lib/utils';
 import { routes } from '@/lib/routes';
@@ -23,7 +24,7 @@ import { routes } from '@/lib/routes';
 export interface BillMember {
   id: string;
   name: string;
-  avatarUrl?: string;
+  avatarUrl?: string | null;
 }
 
 export interface BillLineItem {
@@ -543,12 +544,14 @@ export default function ItemizedBillSplitModal({
                   className="flex items-center justify-between gap-2 rounded-xl bg-[#141418] border border-white/[0.07] px-3 py-2"
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/[0.08] text-[10px] font-bold text-[#F5F5F7] shrink-0">
-                      {display.charAt(0).toUpperCase()}
-                    </span>
+                    <UserAvatar
+                      name={m.name || display}
+                      avatarUrl={m.avatarUrl}
+                      size="xs"
+                    />
                     <div className="min-w-0">
                       <p className="text-xs font-medium text-[#F5F5F7] truncate">
-                        {display}
+                        {m.name?.trim() || display}
                       </p>
                       <p className="text-[10px] text-[#71717A] tabular-nums">
                         Items ₹{sub.toFixed(2)}

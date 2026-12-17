@@ -112,10 +112,10 @@ export default function ReviewsPage() {
               <span>Share Product Feedback</span>
             </button>
             <a
-              href="mailto:support@owino.app?subject=Owino%20Product%20Feedback"
+              href="mailto:vatsalvadgama06@gmail.com?subject=Owino%20Product%20Feedback"
               className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.12] px-5 text-xs font-semibold text-[#F5F5F7] transition-colors"
             >
-              <span>Email support@owino.app</span>
+              <span>Email vatsalvadgama06@gmail.com</span>
             </a>
           </div>
         </div>

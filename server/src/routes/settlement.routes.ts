@@ -15,6 +15,14 @@ export const settlementRouter = Router();
 settlementRouter.use(authenticate);
 settlementRouter.param('id', validateUuidParam('id'));
 
+const DUPLICATE_SETTLEMENT_WINDOW_MS = 15_000;
+const SETTLEMENT_INCLUDE = {
+  payer: { select: { id: true, name: true, avatarUrl: true } },
+  payee: { select: { id: true, name: true, avatarUrl: true } },
+  group: { select: { id: true, name: true } },
+} as const;
+const inFlightSettlementCreates = new Map<string, Promise<any>>();
+
 // POST /api/settlements — Create a settlement (either as payer sending money or payee recording receipt)
 const createSettlementSchema = z.object({
   groupId: z.string().uuid().optional().nullable(),
@@ -52,7 +60,9 @@ settlementRouter.post(
       const idempotencyKey = clientIdemKey
         ? `${req.user!.id}:${clientIdemKey}`
         : `settle:${req.user!.id}:${effectivePayerId}:${payeeId}:${amount}:${groupId || 'none'}`;
-      const cachedSettlement = appCache.getSync(`idempotent:${idempotencyKey}`);
+      const cachedSettlement =
+        appCache.getSync(`idempotent:${idempotencyKey}`) ||
+        (await appCache.get(`idempotent:${idempotencyKey}`));
       if (cachedSettlement) {
         res.status(200).json({ success: true, data: cachedSettlement, idempotent: true });
         return;
@@ -90,26 +100,88 @@ settlementRouter.post(
         }
       }
 
-      const settlement = await prisma.settlement.create({
-        data: {
-          groupId: groupId || null,
-          payerId: effectivePayerId,
-          payeeId,
-          amount: new Prisma.Decimal(amount),
-          currency,
-          notes,
-          status: autoConfirm ? 'CONFIRMED' : 'PENDING',
-          settledAt: autoConfirm ? new Date() : null,
-        },
-        include: {
-          payer: { select: { id: true, name: true, avatarUrl: true } },
-          payee: { select: { id: true, name: true, avatarUrl: true } },
-          group: { select: { id: true, name: true } },
-        },
-      });
+      const decimalAmount = new Prisma.Decimal(amount);
+      const normalizedGroupId = groupId || null;
+      const duplicateTupleKey = `${effectivePayerId}:${payeeId}:${normalizedGroupId || 'none'}:${decimalAmount.toFixed(2)}`;
+
+      // Coalesce concurrent rapid double-taps even when clients send distinct Idempotency-Keys
+      const activeCreate = inFlightSettlementCreates.get(duplicateTupleKey);
+      if (activeCreate) {
+        const pendingResult = await activeCreate;
+        if (pendingResult) {
+          appCache.set(`idempotent:${idempotencyKey}`, pendingResult, DUPLICATE_SETTLEMENT_WINDOW_MS);
+          res.status(200).json({
+            success: true,
+            data: pendingResult,
+            idempotent: true,
+            duplicatePrevented: true,
+          });
+          return;
+        }
+      }
+
+      const dedupOrCreate = (async () => {
+        const existing = await prisma.settlement.findFirst({
+          where: {
+            payerId: effectivePayerId,
+            payeeId,
+            groupId: normalizedGroupId,
+            amount: decimalAmount,
+            status: { in: ['PENDING', 'CONFIRMED'] },
+            createdAt: { gte: new Date(Date.now() - DUPLICATE_SETTLEMENT_WINDOW_MS) },
+          },
+          include: SETTLEMENT_INCLUDE,
+          orderBy: { createdAt: 'desc' },
+        });
+        if (existing) {
+          return { settlement: existing, duplicatePrevented: true as const };
+        }
+
+        const created = await prisma.settlement.create({
+          data: {
+            groupId: normalizedGroupId,
+            payerId: effectivePayerId,
+            payeeId,
+            amount: decimalAmount,
+            currency,
+            notes,
+            status: autoConfirm ? 'CONFIRMED' : 'PENDING',
+            settledAt: autoConfirm ? new Date() : null,
+          },
+          include: SETTLEMENT_INCLUDE,
+        });
+        return { settlement: created, duplicatePrevented: false as const };
+      })();
+
+      const storedPromise = dedupOrCreate.then(
+        (r) => r.settlement,
+        () => null
+      );
+      inFlightSettlementCreates.set(duplicateTupleKey, storedPromise);
+
+      let createOutcome: { settlement: any; duplicatePrevented: boolean };
+      try {
+        createOutcome = await dedupOrCreate;
+      } finally {
+        if (inFlightSettlementCreates.get(duplicateTupleKey) === storedPromise) {
+          inFlightSettlementCreates.delete(duplicateTupleKey);
+        }
+      }
+
+      const settlement = createOutcome.settlement;
+      if (createOutcome.duplicatePrevented) {
+        appCache.set(`idempotent:${idempotencyKey}`, settlement, DUPLICATE_SETTLEMENT_WINDOW_MS);
+        res.status(200).json({
+          success: true,
+          data: settlement,
+          idempotent: true,
+          duplicatePrevented: true,
+        });
+        return;
+      }
 
       const actorId = req.user!.id;
-      appCache.set(`idempotent:${idempotencyKey}`, settlement, 8000);
+      appCache.set(`idempotent:${idempotencyKey}`, settlement, DUPLICATE_SETTLEMENT_WINDOW_MS);
       await bumpUserVersionAsync([actorId, effectivePayerId, payeeId], groupId);
       res.status(201).json({ success: true, data: settlement });
 
@@ -130,13 +202,17 @@ settlementRouter.post(
               type: notifType,
               title: notifTitle,
               message: notifMessage,
-              data: { settlementId: settlement.id },
+              data: {
+                settlementId: settlement.id,
+                groupId: normalizedGroupId,
+                url: autoConfirm ? '/settlements?tab=history' : '/settlements?tab=incoming',
+              },
             },
           }),
           prisma.activity.create({
             data: {
               userId: actorId,
-              groupId: groupId || null,
+              groupId: normalizedGroupId,
               type: autoConfirm ? 'SETTLEMENT_CONFIRMED' : 'SETTLEMENT_CREATED',
               message: recordedByPayee
                 ? `confirmed receiving ₹${amount.toFixed(2)} from ${settlement.payer.name}`
@@ -152,7 +228,7 @@ settlementRouter.post(
           emitToGroup(groupId, 'settlement:created', settlement);
         }
 
-        invalidateAndPrecomputeSimplifiedBalances([actorId, payeeId]);
+        invalidateAndPrecomputeSimplifiedBalances([actorId, effectivePayerId, payeeId]);
       });
     } catch (error: any) {
       console.error('Create settlement error:', error);
@@ -407,7 +483,11 @@ settlementRouter.patch('/:id/confirm', async (req: AuthenticatedRequest, res: Re
             type: 'SETTLEMENT_CONFIRMED',
             title: 'Settlement Confirmed',
             message: `${updated.payee.name} confirmed your payment of ₹${Number(updated.amount).toFixed(2)}.`,
-            data: { settlementId: updated.id },
+            data: {
+              settlementId: updated.id,
+              groupId: updated.groupId || null,
+              url: '/settlements?tab=history',
+            },
           },
         }),
         prisma.activity.create({
@@ -451,8 +531,8 @@ settlementRouter.patch('/:id/reject', async (req: AuthenticatedRequest, res: Res
     const updated = await prisma.settlement.findUnique({
       where: { id },
       include: {
-        payer: { select: { id: true, name: true } },
-        payee: { select: { id: true, name: true } },
+        payer: { select: { id: true, name: true, avatarUrl: true } },
+        payee: { select: { id: true, name: true, avatarUrl: true } },
       },
     });
 

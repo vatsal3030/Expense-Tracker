@@ -177,39 +177,39 @@ export default function AuthCallbackPage() {
         if (nextRoute) router.replace(nextRoute);
       }}
     />
-    <div className="relative min-h-[100dvh] w-full bg-[#060608] text-[#F5F5F7] flex items-center justify-center px-4 overflow-hidden">
+    <div className="relative min-h-[100dvh] w-full bg-[#0D1B17] text-[#F3F6F1] flex items-center justify-center px-4 overflow-hidden">
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[320px] rounded-full bg-[#10B981]/[0.07] blur-[120px]" />
+        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[320px] rounded-full bg-[#146348]/[0.22] blur-[120px]" />
       </div>
 
-      <div className="relative z-10 w-full max-w-sm rounded-xl bg-[#0D0D10] border border-white/[0.09] p-5 sm:p-6 text-center shadow-[0_20px_50px_-12px_rgba(0,0,0,0.85)]">
+      <div className="relative z-10 w-full max-w-sm rounded-2xl bg-[#132620]/82 backdrop-blur-xl border border-[rgba(243,246,241,0.14)] p-6 text-center shadow-[0_24px_56px_-18px_rgba(2,9,7,0.82)]">
         <div className="flex justify-center mb-4">
-          <BrandLogo size="sm" asLink={false} />
+          <BrandLogo size="sm" asLink={false} textColor="text-[#F3F6F1]" />
         </div>
 
-        <div className="mx-auto mb-3.5 flex h-11 w-11 items-center justify-center rounded-lg bg-[#10B981]/10 border border-[#10B981]/30 text-[#34D399]">
-          <Loader2 className="h-5 w-5 animate-spin" />
+        <div className="mx-auto mb-3.5 flex h-11 w-11 items-center justify-center rounded-lg bg-[#0F201B] border border-[#3AE0A5]/30 text-[#3AE0A5]">
+          <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
         </div>
 
-        <h1 className="text-base font-bold tracking-tight text-[#F5F5F7] mb-1">
+        <h1 className="text-base font-bold tracking-tight text-[#F3F6F1] mb-1">
           Completing sign-in
         </h1>
-        <p className="text-xs text-[#A1A1AA] leading-relaxed mb-4">
-          Verifying your authentication session and restoring your destination...
+        <p className="text-[13px] text-[#C8DBD3] leading-relaxed mb-4">
+          Verifying your session and opening your ledger...
         </p>
 
-        <div className="inline-flex items-center gap-1.5 rounded-md bg-[#141418] border border-white/[0.08] px-2.5 py-1 text-[11px] text-[#8A8A94]">
-          <ShieldCheck className="h-3.5 w-3.5 text-[#10B981]" />
-          <span>Encrypted PKCE Session Handshake</span>
+        <div className="inline-flex items-center gap-1.5 rounded-md bg-[#0F201B] border border-[rgba(243,246,241,0.1)] px-2.5 py-1 text-[11.5px] text-[#93AFA3]">
+          <ShieldCheck className="h-3.5 w-3.5 text-[#3AE0A5]" aria-hidden="true" />
+          <span>Verifying your sign-in securely</span>
         </div>
 
         {stalled && (
-          <div className="mt-4 pt-3.5 border-t border-white/[0.08]">
+          <div className="mt-4 pt-3.5 border-t border-[rgba(243,246,241,0.1)]">
             <Link
               href="/auth/login"
-              className="inline-flex min-h-[40px] items-center justify-center rounded-lg bg-[#141418] border border-white/[0.12] px-4 text-xs font-semibold text-[#F5F5F7] hover:bg-[#1B1B21] transition-colors"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#0F201B] border border-[rgba(243,246,241,0.16)] px-4 text-[13px] font-semibold text-[#F3F6F1] hover:bg-[#162C25] transition-colors"
             >
-              Taking too long? Return to Sign In
+              Taking too long? Return to Sign in
             </Link>
           </div>
         )}

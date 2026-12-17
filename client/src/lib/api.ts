@@ -44,10 +44,21 @@ interface CachedEtagEntry {
 const ETAG_CACHE_MAX = 250;
 const etagGetCache = new Map<string, CachedEtagEntry>();
 
+export function clearApiSessionState(): void {
+  inMemoryToken = null;
+  inMemoryUserId = null;
+  tokenExpiresAt = 0;
+  etagGetCache.clear();
+  inFlightGetRequests.clear();
+}
+
 export function setApiActiveUserId(userId: string | null): void {
   if (inMemoryUserId !== userId) {
     inMemoryUserId = userId;
     etagGetCache.clear();
+    if (!userId) {
+      inFlightGetRequests.clear();
+    }
   }
 }
 

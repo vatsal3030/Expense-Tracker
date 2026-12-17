@@ -177,10 +177,10 @@ export default function FaqPage() {
           </p>
           <div className="flex flex-wrap justify-center gap-2.5 pt-1">
             <a
-              href="mailto:support@owino.app"
+              href="mailto:vatsalvadgama06@gmail.com"
               className="inline-flex min-h-[40px] items-center px-4 rounded-lg text-xs font-semibold bg-[#141418] border border-white/[0.12] text-[#F5F5F7] hover:bg-[#1B1B21] transition-colors"
             >
-              Email support@owino.app
+              Email vatsalvadgama06@gmail.com
             </a>
             <Link
               href="/auth/signup"

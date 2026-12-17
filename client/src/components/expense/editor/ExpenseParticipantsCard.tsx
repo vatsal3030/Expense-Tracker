@@ -4,6 +4,7 @@ import React from 'react';
 import { Lock, Pencil, User, Users, ChevronDown } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import UserAvatar from '@/components/common/UserAvatar';
 import { cn } from '@/lib/utils';
 import {
   cleanEditorName,
@@ -214,9 +215,13 @@ export function ExpenseParticipantsCard({
                         : 'bg-[#141418] border-white/[0.10] text-[#E4E4E7] hover:border-white/[0.20]',
                     )}
                   >
-                    <span className="flex h-4 w-4 items-center justify-center rounded-full bg-white/[0.10] text-[10px] font-bold text-[#F5F5F7]">
-                      {display.charAt(0).toUpperCase()}
-                    </span>
+                    <UserAvatar
+                      name={m.user?.name || display}
+                      avatarUrl={m.user?.avatarUrl}
+                      size="xs"
+                      tone={isYou ? 'emerald' : 'default'}
+                      className="h-4 w-4 text-[9px] border-0"
+                    />
                     <span>{isYou ? `${display} (You)` : display}</span>
                   </button>
                 );

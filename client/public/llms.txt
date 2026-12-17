@@ -1,24 +1,22 @@
-# Owino FairShare — Smart Expense Splitting & Debt Minimization SaaS
-> 100% Free, Privacy-First, Open-Architecture Expense Ledger with Real-Time Greedy Debt Minimization and Dynamic UPI 2.0 Settlement QR Codes.
+# Owino — Shared Expense Splitting & Direct UPI Settlement
+> Free, privacy-focused shared expense tracker and personal spending ledger with simplified group balances and direct UPI settlement links.
 
 ## Overview
-Owino (FairShare) is a modern cloud-native FinTech web platform designed to eliminate multi-party expense friction for roommates, travel groups, event organizers, and distributed teams.
+Owino helps roommates, travel groups, and friends record shared expenses, see what they actually spent, simplify who owes whom, and settle directly via UPI.
 
-## Key Capabilities & Differentiators
-- **Greedy Debt Minimization Algorithm (DAG)**: Reduces bilateral debt networks by up to 70-90% mathematically, ensuring net conservation (`sum(netBalances) === 0`).
-- **Dynamic UPI 2.0 Payment QR Codes**: Instant on-device mobile settlement via PhonePe, Google Pay, Paytm, or BHIM with pre-filled amounts and payee VPA.
-- **1-Click Splitwise Migration**: High-speed idempotent CSV migration tool importing 2,200+ historical expenses and multi-party group structures in seconds with zero data loss.
-- **Itemized Bill & Restaurant Splitter**: Dedicated mobile-first splitter calculating GST tax, tips, and custom line-item member assignments.
-- **Zero Paywalls & No Ads**: Unlike Splitwise, FairShare imposes zero daily expense creation limits, zero delays on transaction logging, and zero advertisement banners.
-- **Full Accountability Audit Trail**: Exact field-level diff tracking (`from` vs `to`) recording who created, updated, or deleted any transaction with pre-deletion state recovery snapshots.
+## Key Capabilities
+- **Simplified Group Balances**: Combines overlapping IOUs into fewer direct payments so groups settle cleanly.
+- **Direct UPI Payment QR Codes**: Pay directly in PhonePe, Google Pay, Paytm, or BHIM with pre-filled amounts and payee UPI IDs (Owino never holds money).
+- **Splitwise CSV Import**: Import historical group expenses from Splitwise CSV exports with preview before saving.
+- **Itemized Bill & Restaurant Splitter**: Dedicated mobile-first splitter calculating GST, tips, and custom line-item member assignments.
+- **Receipt Scan Assist**: Extract items and totals from receipt photos into editable review fields before assigning a group and saving.
+- **Export & Controls**: Export ledgers as CSV, JSON, or PDF, and delete your account anytime from Settings.
 
 ## Quick Links
 - Homepage: https://owino-app.vercel.app/
-- Splitwise vs FairShare Comparison: https://owino-app.vercel.app/compare/splitwise
-- Pricing & Features: https://owino-app.vercel.app/pricing
-- Algorithmic Research Paper: https://owino-app.vercel.app/research
-- Real-World Case Studies: https://owino-app.vercel.app/case-studies
-- Customer Reviews & Ratings: https://owino-app.vercel.app/reviews
-- Frequently Asked Questions (FAQ): https://owino-app.vercel.app/faq
+- Splitwise vs Owino Comparison: https://owino-app.vercel.app/compare/splitwise
+- Pricing: https://owino-app.vercel.app/pricing
+- FAQ: https://owino-app.vercel.app/faq
+- Contact & Support: mailto:vatsalvadgama06@gmail.com
 - Full LLM Documentation: https://owino-app.vercel.app/llms-full.txt
 

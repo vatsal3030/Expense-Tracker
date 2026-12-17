@@ -1,222 +1,235 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-
-interface PersonSpendView {
-  id: 'aarav' | 'diya' | 'kabir' | 'neha';
-  name: string;
-  paid: number;
-  realSpend: number;
-  deltaLabel: string;
-  deltaAmount: string;
-  note: string;
-  yoursPct: number;
-}
-
-const PERSON_VIEWS: readonly PersonSpendView[] = [
-  {
-    id: 'aarav',
-    name: 'Aarav',
-    paid: 12000,
-    realSpend: 4500,
-    deltaLabel: 'Coming back',
-    deltaAmount: '+₹7,500',
-    note: 'Aarav paid ₹12,000 for the villa upfront, so ₹7,500 comes back from friends.',
-    yoursPct: 37.5,
-  },
-  {
-    id: 'diya',
-    name: 'Diya',
-    paid: 2400,
-    realSpend: 4500,
-    deltaLabel: 'Owed to Aarav',
-    deltaAmount: '₹2,100',
-    note: 'Diya paid ₹2,400 for scooters and owes ₹2,100 more to cover her ₹4,500 share.',
-    yoursPct: 53.3,
-  },
-  {
-    id: 'kabir',
-    name: 'Kabir',
-    paid: 3600,
-    realSpend: 4500,
-    deltaLabel: 'Owed to Aarav',
-    deltaAmount: '₹900',
-    note: 'Kabir paid ₹3,600 for dinner and pays Aarav the remaining ₹900.',
-    yoursPct: 80,
-  },
-  {
-    id: 'neha',
-    name: 'Neha',
-    paid: 0,
-    realSpend: 4500,
-    deltaLabel: 'Owed to Aarav',
-    deltaAmount: '₹4,500',
-    note: 'Neha did not front a bill on the trip and transfers her ₹4,500 share to Aarav.',
-    yoursPct: 100,
-  },
-];
+import { CheckCircle2, PieChart } from 'lucide-react';
+import { GOA_MEMBERS, GOA_PER_PERSON, formatINR, type GoaMember } from './goaDemo';
 
 export default function RealSpendSection() {
-  const [selectedId, setSelectedId] = useState<'aarav' | 'diya' | 'kabir' | 'neha'>('aarav');
+  const [selectedId, setSelectedId] = useState<GoaMember['id']>('aarav');
+  const [revealed, setRevealed] = useState(false);
   const sectionRef = useRef<HTMLElement | null>(null);
-  const leftBarRef = useRef<HTMLDivElement | null>(null);
-  const rightBarRef = useRef<HTMLDivElement | null>(null);
 
-  const active = PERSON_VIEWS.find((p) => p.id === selectedId) ?? PERSON_VIEWS[0];
+  const active = GOA_MEMBERS.find((m) => m.id === selectedId) ?? GOA_MEMBERS[0];
+  const isCreditor = active.deltaAmount > 0;
+  const maxReference = isCreditor ? active.paid : GOA_PER_PERSON;
+  const spendScale = maxReference > 0 ? Math.min(1, active.realSpend / maxReference) : 0;
+  const deltaScale = maxReference > 0 ? Math.min(1, Math.abs(active.deltaAmount) / maxReference) : 0;
 
   useEffect(() => {
-    const section = sectionRef.current;
-    const leftBar = leftBarRef.current;
-    const rightBar = rightBarRef.current;
-    if (!section || !leftBar || !rightBar) return;
+    const el = sectionRef.current;
+    if (!el) return;
 
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-    if (reduced) return;
-
-    let ctx: { revert: () => void } | null = null;
-    let cancelled = false;
-    let started = false;
-    let observer: IntersectionObserver | null = null;
-
-    const runBarSplit = async () => {
-      if (started || cancelled) return;
-      started = true;
-      const [{ gsap }, { ScrollTrigger }] = await Promise.all([
-        import('gsap'),
-        import('gsap/ScrollTrigger'),
-      ]);
-      if (cancelled) return;
-      gsap.registerPlugin(ScrollTrigger);
-
-      ctx = gsap.context(() => {
-        const tl = gsap.timeline({
-          scrollTrigger: {
-            trigger: section,
-            start: 'top 74%',
-            once: true,
-          },
-        });
-
-        tl.fromTo(
-          leftBar,
-          { x: 14, opacity: 0.85 },
-          { x: 0, opacity: 1, duration: 0.6, ease: 'power2.out', clearProps: 'transform,opacity' }
-        ).fromTo(
-          rightBar,
-          { x: -16, opacity: 0.65 },
-          { x: 0, opacity: 1, duration: 0.6, ease: 'power2.out', clearProps: 'transform,opacity' },
-          '<'
-        );
-      }, section);
-    };
-
-    if (typeof IntersectionObserver !== 'undefined') {
-      observer = new IntersectionObserver(
-        (entries) => {
-          if (entries.some((entry) => entry.isIntersecting)) {
-            observer?.disconnect();
-            void runBarSplit();
-          }
-        },
-        { rootMargin: '250px 0px' }
-      );
-      observer.observe(section);
-    } else {
-      void runBarSplit();
+    if (reduced || typeof IntersectionObserver === 'undefined') {
+      setRevealed(true);
+      return;
     }
 
-    return () => {
-      cancelled = true;
-      observer?.disconnect();
-      ctx?.revert();
-    };
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setRevealed(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.25 }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
   }, []);
 
   return (
     <section
+      id="story-real-spend"
       ref={sectionRef}
-      className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-[72px] lg:py-24 border-t border-[#F3F7F2]/10"
+      aria-labelledby="real-spend-heading"
+      className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-24 border-t border-[rgba(243,246,241,0.08)]"
     >
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6 sm:mb-8">
-        <div className="space-y-2.5 max-w-[54ch]">
-          <h2 className="text-[28px] sm:text-[36px] font-bold leading-[1.12] tracking-[-0.02em] text-[#F3F7F2]">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+        {/* Copy column first on mobile, right on desktop */}
+        <div className="order-1 lg:order-2 lg:col-span-6 space-y-4">
+          <div className="inline-flex items-center gap-2 text-[13px] font-semibold text-[#3AE0A5] owino-money">
+            <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#146348] text-[#F3F6F1] border border-[#3AE0A5]/35 text-[11px]">
+              03
+            </span>
+            <span>Real Spend</span>
+          </div>
+
+          <h2
+            id="real-spend-heading"
+            className="text-[30px] sm:text-[36px] lg:text-[42px] font-bold leading-[1.08] tracking-[-0.02em] text-[#F3F6F1]"
+          >
             You paid ₹12,000. You spent ₹4,500.
           </h2>
-          <p className="text-[16px] sm:text-[18px] leading-[1.5] text-[#CDE0D8]">
-            Paying upfront for a group makes your bank outflow look misleadingly high. Owino separates what actually left your pocket from what friends owe you back.
+
+          <p className="text-[16px] sm:text-[17px] leading-[1.55] text-[#C8DBD3] max-w-[46ch]">
+            Paying upfront for a group makes your bank outflow look much higher than your real budget. Owino separates your personal share from what friends still owe you back.
           </p>
+
+          <ul className="space-y-2.5 pt-1 text-[15px] text-[#F3F6F1]">
+            <li className="flex items-start gap-2.5">
+              <CheckCircle2 className="h-5 w-5 text-[#3AE0A5] shrink-0 mt-0.5" strokeWidth={1.9} aria-hidden="true" />
+              <span>Tracks each person&apos;s share independently of who swiped their card.</span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <CheckCircle2 className="h-5 w-5 text-[#3AE0A5] shrink-0 mt-0.5" strokeWidth={1.9} aria-hidden="true" />
+              <span>Keeps reimbursements from distorting your monthly spending totals.</span>
+            </li>
+          </ul>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Switch Goa trip member">
-          {PERSON_VIEWS.map((person) => {
-            const isSelected = person.id === active.id;
-            return (
-              <button
-                key={person.id}
-                type="button"
-                onClick={() => setSelectedId(person.id)}
-                className={`owino-tap-target px-3.5 rounded-[10px] text-[14px] font-medium border transition-colors cursor-pointer ${
-                  isSelected
-                    ? 'bg-[#2FD39A] text-[#0B1F1A] border-[#2FD39A] font-semibold'
-                    : 'bg-transparent text-[#CDE0D8] border-[#F3F7F2]/20 hover:border-[#F3F7F2]/40'
-                }`}
+        {/* Inside-the-app Personal Spending phone/card frame */}
+        <div className="order-2 lg:order-1 lg:col-span-6 flex justify-center lg:justify-start">
+          <div className="owino-phone-frame w-full max-w-[380px] p-3">
+            {/* Phone top bar */}
+            <div className="flex items-center justify-between px-2.5 pb-2.5 pt-1 text-[12px]">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[#F3F6F1]">
+                <PieChart className="h-3.5 w-3.5 text-[#3AE0A5]" strokeWidth={1.9} aria-hidden="true" />
+                <span>Personal spending</span>
+              </span>
+              <span className="rounded-md bg-[#132620] border border-[rgba(243,246,241,0.12)] px-2 py-0.5 text-[11px] font-medium text-[#C8DBD3]">
+                Example
+              </span>
+            </div>
+
+            <div className="space-y-3">
+              {/* Switcher for Aarav, Diya, Kabir, Neha */}
+              <div
+                role="group"
+                aria-label="Switch Goa trip member"
+                className="grid grid-cols-4 gap-1 rounded-[10px] bg-[#0F201B] p-1 border border-[rgba(243,246,241,0.09)]"
               >
-                {person.name}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+                {GOA_MEMBERS.map((member) => {
+                  const isSelected = member.id === active.id;
+                  return (
+                    <button
+                      key={member.id}
+                      type="button"
+                      onClick={() => setSelectedId(member.id)}
+                      className={`owino-tap-target rounded-[8px] px-1 text-[12px] font-medium transition-colors cursor-pointer ${
+                        isSelected
+                          ? 'bg-[#19322A] text-[#F3F6F1] border border-[rgba(58,224,165,0.35)]'
+                          : 'text-[#93AFA3] hover:text-[#F3F6F1] border border-transparent'
+                      }`}
+                    >
+                      {member.name}
+                    </button>
+                  );
+                })}
+              </div>
 
-      {/* Horizontal Proportional Split Bar (transform + opacity animation) */}
-      <div className="space-y-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 text-[15px] text-[#CDE0D8]">
-          <span>
-            Example · {active.name} paid upfront:{' '}
-            <strong className="owino-money text-[#F3F7F2]">
-              ₹{active.paid.toLocaleString('en-IN')}
-            </strong>
-          </span>
-          <span>
-            Trip share per person:{' '}
-            <strong className="owino-money text-[#F3F7F2]">₹4,500</strong>
-          </span>
-        </div>
+              {/* Member spending summary card */}
+              <div
+                aria-live="polite"
+                className="rounded-[14px] border border-[rgba(243,246,241,0.12)] bg-[#0F201B] p-4 space-y-4"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-[12px] font-semibold ${active.chipClass}`}
+                    >
+                      {active.initial}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[14px] font-semibold text-[#F3F6F1] truncate">
+                        {active.name} · Goa trip
+                      </p>
+                      <p className="text-[11px] text-[#93AFA3]">Equal split across 4 friends</p>
+                    </div>
+                  </div>
+                  <span
+                    className={`rounded-md px-2 py-0.5 text-[11px] font-semibold owino-money shrink-0 ${
+                      isCreditor
+                        ? 'bg-[#3AE0A5]/14 text-[#3AE0A5] border border-[#3AE0A5]/30'
+                        : 'bg-[#FF7A6B]/14 text-[#FF9B90] border border-[#FF7A6B]/30'
+                    }`}
+                  >
+                    {isCreditor ? '+' : ''}
+                    {formatINR(active.deltaAmount)}
+                  </span>
+                </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch gap-2.5">
-          {/* Left: Real spend */}
-          <div
-            ref={leftBarRef}
-            style={{ width: active.id === 'aarav' ? undefined : '100%' }}
-            className={`rounded-[10px] px-4 py-3.5 sm:py-4 flex items-center justify-between gap-3 transition-[flex-basis] duration-300 ${
-              active.id === 'aarav'
-                ? 'sm:w-[37.5%] bg-[#F3F7F2] text-[#0B1F1A]'
-                : 'sm:flex-1 bg-[#F3F7F2] text-[#0B1F1A]'
-            }`}
-          >
-            <span className="text-[14px] sm:text-[15px] font-semibold">Yours</span>
-            <span className="text-[20px] sm:text-[22px] font-bold owino-money">
-              ₹{active.realSpend.toLocaleString('en-IN')}
-            </span>
+                {/* 3 metric strip */}
+                <div className="grid grid-cols-3 gap-2 rounded-lg bg-[#162C25] p-3 text-[12px]">
+                  <div>
+                    <span className="block text-[11px] text-[#93AFA3]">Paid</span>
+                    <span className="font-semibold text-[#F3F6F1] owino-money">
+                      {formatINR(active.paid)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-[11px] text-[#93AFA3]">Real spend</span>
+                    <span className="font-semibold text-[#F3F6F1] owino-money">
+                      {formatINR(active.realSpend)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-[11px] text-[#93AFA3] truncate">
+                      {isCreditor ? 'Coming back' : 'To pay'}
+                    </span>
+                    <span
+                      className={`font-semibold owino-money ${
+                        isCreditor ? 'text-[#3AE0A5]' : 'text-[#FF7A6B]'
+                      }`}
+                    >
+                      {isCreditor ? '+' : ''}
+                      {formatINR(active.deltaAmount)}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Clean horizontal bar using transform scaleX only */}
+                <div className="space-y-2.5">
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-[12px]">
+                      <span className="text-[#C8DBD3]">Your real spend</span>
+                      <span className="font-semibold text-[#F3F6F1] owino-money">
+                        {formatINR(active.realSpend)}
+                      </span>
+                    </div>
+                    <div className="h-3 w-full rounded-md bg-[#08120F] overflow-hidden border border-[rgba(243,246,241,0.08)]">
+                      <div
+                        className="h-full w-full origin-left rounded-md bg-[#F3F6F1] transition-transform duration-500 ease-out"
+                        style={{
+                          transform: `scaleX(${revealed ? spendScale : 0.04})`,
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-[12px]">
+                      <span className="text-[#C8DBD3]">{active.deltaLabel}</span>
+                      <span
+                        className={`font-semibold owino-money ${
+                          isCreditor ? 'text-[#3AE0A5]' : 'text-[#FF7A6B]'
+                        }`}
+                      >
+                        {isCreditor ? '+' : ''}
+                        {formatINR(active.deltaAmount)}
+                      </span>
+                    </div>
+                    <div className="h-3 w-full rounded-md bg-[#08120F] overflow-hidden border border-[rgba(243,246,241,0.08)]">
+                      <div
+                        className={`h-full w-full origin-left rounded-md transition-transform duration-500 ease-out ${
+                          isCreditor ? 'bg-[#3AE0A5]' : 'bg-[#FF7A6B]'
+                        }`}
+                        style={{
+                          transform: `scaleX(${revealed ? deltaScale : 0.04})`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <p className="pt-2 border-t border-[rgba(243,246,241,0.08)] text-[13px] leading-[1.45] text-[#C8DBD3]">
+                  {active.note}
+                </p>
+              </div>
+            </div>
           </div>
-
-          {/* Right: Coming back vs still owed */}
-          <div
-            ref={rightBarRef}
-            className={`rounded-[10px] px-4 py-3.5 sm:py-4 flex items-center justify-between gap-3 ${
-              active.id === 'aarav'
-                ? 'sm:w-[62.5%] bg-[#2FD39A] text-[#0B1F1A]'
-                : 'sm:w-[38%] bg-[#FF7A6B] text-[#0B1F1A]'
-            }`}
-          >
-            <span className="text-[14px] sm:text-[15px] font-semibold">{active.deltaLabel}</span>
-            <span className="text-[20px] sm:text-[22px] font-bold owino-money">
-              {active.deltaAmount}
-            </span>
-          </div>
         </div>
-
-        <p className="text-[16px] text-[#CDE0D8]">{active.note}</p>
       </div>
     </section>
   );

@@ -51,23 +51,23 @@ export default function SplitCalculatorSection() {
   return (
     <section
       id="calculator"
-      className="max-w-[960px] mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-[72px] lg:py-24 border-t border-[#F3F7F2]/10"
+      className="max-w-[960px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-24 border-t border-[rgba(243,246,241,0.08)]"
     >
       <div className="space-y-2.5 max-w-[46ch] mb-6 sm:mb-8">
-        <h2 className="text-[28px] sm:text-[36px] font-bold leading-[1.12] tracking-[-0.02em] text-[#F3F7F2]">
+        <h2 className="text-[28px] sm:text-[36px] font-bold leading-[1.12] tracking-[-0.02em] text-[#F3F6F1]">
           Try it yourself.
         </h2>
-        <p className="text-[16px] sm:text-[18px] text-[#CDE0D8]">
+        <p className="text-[16px] sm:text-[17px] text-[#C8DBD3]">
           Change the bill total and number of friends. Equal splits account for every single rupee cleanly.
         </p>
       </div>
 
-      <div className="rounded-[14px] bg-[#102B24] border border-[#F3F7F2]/14 p-4 sm:p-6">
+      <div className="rounded-[16px] bg-[#132620] border border-[rgba(243,246,241,0.12)] p-4 sm:p-6">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
           {/* Controls */}
-          <div className="md:col-span-6 space-y-4">
+          <div className="md:col-span-6 space-y-5">
             <div>
-              <label htmlFor="calc-bill-amount" className="block text-[14px] font-medium text-[#CDE0D8] mb-2">
+              <label htmlFor="calc-bill-amount" className="block text-[14px] font-medium text-[#C8DBD3] mb-2">
                 Bill amount (₹)
               </label>
               <input
@@ -79,18 +79,18 @@ export default function SplitCalculatorSection() {
                 step="any"
                 value={rawAmount}
                 onChange={(e) => setRawAmount(e.target.value)}
-                className="w-full owino-tap-target px-3.5 rounded-[6px] bg-[#0B1F1A] border border-[#F3F7F2]/25 text-[18px] font-semibold owino-money text-[#F3F7F2] focus:outline-none focus:border-[#2FD39A]"
+                className="w-full owino-tap-target px-3.5 rounded-lg bg-[#0B1713] border border-[rgba(243,246,241,0.18)] text-[18px] font-semibold owino-money text-[#F3F6F1] focus:outline-none focus:border-[#3AE0A5] transition-colors"
               />
-              <div className="mt-2 flex flex-wrap gap-2">
+              <div className="mt-2.5 flex flex-wrap gap-2">
                 {PRESET_AMOUNTS.map((preset) => (
                   <button
                     key={preset}
                     type="button"
                     onClick={() => setRawAmount(String(preset))}
-                    className={`owino-tap-target px-3 rounded-[10px] text-[13px] font-medium border owino-money cursor-pointer transition-colors ${
+                    className={`owino-tap-target px-3.5 rounded-lg text-[13px] font-medium border owino-money cursor-pointer transition-colors ${
                       numericAmount === preset
-                        ? 'bg-[#2FD39A] text-[#0B1F1A] border-[#2FD39A] font-semibold'
-                        : 'text-[#CDE0D8] border-[#F3F7F2]/20 hover:border-[#F3F7F2]/40'
+                        ? 'bg-[#146348] text-[#F3F6F1] border-[#3AE0A5]/45'
+                        : 'bg-[#0B1713]/60 text-[#C8DBD3] border-[rgba(243,246,241,0.14)] hover:border-[rgba(243,246,241,0.3)]'
                     }`}
                   >
                     ₹{preset.toLocaleString('en-IN')}
@@ -100,7 +100,7 @@ export default function SplitCalculatorSection() {
             </div>
 
             <div>
-              <span id="calc-friends-label" className="block text-[14px] font-medium text-[#CDE0D8] mb-2">
+              <span id="calc-friends-label" className="block text-[14px] font-medium text-[#C8DBD3] mb-2">
                 Friends splitting equally
               </span>
               <div className="inline-flex items-center gap-3">
@@ -109,13 +109,13 @@ export default function SplitCalculatorSection() {
                   aria-label="Fewer friends"
                   disabled={friendsCount <= 2}
                   onClick={() => setFriendsCount((c) => Math.max(2, c - 1))}
-                  className="h-11 w-11 inline-flex items-center justify-center rounded-[10px] bg-[#0B1F1A] border border-[#F3F7F2]/20 text-[#F3F7F2] disabled:opacity-40 cursor-pointer hover:border-[#2FD39A] transition-colors"
+                  className="h-11 w-11 inline-flex items-center justify-center rounded-lg bg-[#0B1713] border border-[rgba(243,246,241,0.18)] text-[#F3F6F1] disabled:opacity-40 cursor-pointer hover:border-[#3AE0A5] transition-colors"
                 >
                   <Minus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 </button>
                 <span
                   aria-labelledby="calc-friends-label"
-                  className="w-12 text-center text-[20px] font-bold owino-money text-[#F3F7F2]"
+                  className="w-12 text-center text-[20px] font-bold owino-money text-[#F3F6F1]"
                 >
                   {friendsCount}
                 </span>
@@ -124,7 +124,7 @@ export default function SplitCalculatorSection() {
                   aria-label="More friends"
                   disabled={friendsCount >= 8}
                   onClick={() => setFriendsCount((c) => Math.min(8, c + 1))}
-                  className="h-11 w-11 inline-flex items-center justify-center rounded-[10px] bg-[#0B1F1A] border border-[#F3F7F2]/20 text-[#F3F7F2] disabled:opacity-40 cursor-pointer hover:border-[#2FD39A] transition-colors"
+                  className="h-11 w-11 inline-flex items-center justify-center rounded-lg bg-[#0B1713] border border-[rgba(243,246,241,0.18)] text-[#F3F6F1] disabled:opacity-40 cursor-pointer hover:border-[#3AE0A5] transition-colors"
                 >
                   <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 </button>
@@ -136,11 +136,11 @@ export default function SplitCalculatorSection() {
           <div className="md:col-span-6" aria-live="polite">
             <TornReceipt>
               <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-dashed border-[#B7C7BE]">
-                  <span className="text-[14px] font-bold text-[#0B1F1A]">
+                <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-dashed border-[#B2C2B9]">
+                  <span className="text-[14px] font-bold text-[#0D1B17]">
                     Equal split ({friendsCount} friends)
                   </span>
-                  <span className="text-[14px] font-bold owino-money text-[#0D6B4A]">
+                  <span className="text-[14px] font-bold owino-money text-[#146348]">
                     {formatINRDecimal(shares[0] ?? 0)} / person
                   </span>
                 </div>
@@ -151,19 +151,19 @@ export default function SplitCalculatorSection() {
                       key={idx}
                       className="py-1 flex items-center justify-between text-[14px]"
                     >
-                      <span className="text-[#3B554D]">
+                      <span className="text-[#3A544B]">
                         {idx === 0 ? 'Person 1 (You)' : `Friend ${idx + 1}`}
                       </span>
-                      <span className="font-semibold owino-money text-[#0B1F1A]">
+                      <span className="font-semibold owino-money text-[#0D1B17]">
                         {formatINRDecimal(share)}
                       </span>
                     </li>
                   ))}
                 </ul>
 
-                <div className="pt-1.5 border-t border-dashed border-[#B7C7BE] flex items-center justify-between text-[13px] font-semibold text-[#0B1F1A]">
+                <div className="pt-1.5 border-t border-dashed border-[#B2C2B9] flex items-center justify-between text-[13px] font-semibold text-[#0D1B17]">
                   <span>Shares always add up</span>
-                  <span className="owino-money text-[#0D6B4A]">
+                  <span className="owino-money text-[#146348]">
                     Total {formatINRDecimal(sumShares)}
                   </span>
                 </div>

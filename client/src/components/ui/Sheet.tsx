@@ -271,7 +271,7 @@ export default function Sheet({
     >
       {/* Backdrop Scrim */}
       <div
-        className="owino-scrim-enter fixed inset-0 bg-[#040605]/75 transition-opacity duration-200"
+        className="owino-scrim-enter fixed inset-0 bg-[#07110E]/72 transition-opacity duration-200"
         onClick={(e) => {
           e.stopPropagation();
           if (closeOnBackdrop) handleClose(e);
@@ -284,7 +284,7 @@ export default function Sheet({
         ref={sheetRef}
         onClick={(e) => e.stopPropagation()}
         onMouseDown={(e) => e.stopPropagation()}
-        className={`owino-sheet-enter relative w-full mx-auto rounded-t-xl md:rounded-xl bg-[var(--surface-1,#0B110E)]/98 backdrop-blur-xl border-t border-x md:border-b border-[var(--line,rgba(232,245,238,0.12))] border-t-[rgba(232,245,238,0.2)] shadow-[0_24px_64px_-12px_rgba(0,0,0,0.9)] flex flex-col overflow-hidden text-[var(--text-1,#F2F7F4)] ${className}`}
+        className={`owino-sheet-enter liquid-glass relative w-full mx-auto rounded-t-xl md:rounded-xl !border-b-0 md:!border-b flex flex-col overflow-hidden text-[var(--text-1)] ${className}`}
         style={{
           maxWidth,
           maxHeight: maxHeightStyle,
@@ -304,12 +304,12 @@ export default function Sheet({
         )}
 
         {(title || subtitle) && (
-          <div className="px-5 py-3 flex items-center justify-between border-b border-[var(--line-subtle,rgba(232,245,238,0.08))] shrink-0">
+          <div className="px-5 py-3 flex items-center justify-between border-b border-[var(--line-subtle)] shrink-0">
             <div className="min-w-0">
               {typeof title === 'string' ? (
                 <h2
                   id={titleId}
-                  className="text-[15px] font-semibold text-[var(--text-1,#F2F7F4)] tracking-tight truncate"
+                  className="text-[15px] font-semibold text-[var(--text-1)] tracking-tight truncate"
                 >
                   {title}
                 </h2>
@@ -317,7 +317,7 @@ export default function Sheet({
                 <div id={titleId}>{title}</div>
               )}
               {subtitle && (
-                <p className="text-xs text-[var(--text-3,#8A978F)] mt-0.5 truncate">
+                <p className="text-xs text-[var(--text-3)] mt-0.5 truncate">
                   {subtitle}
                 </p>
               )}
@@ -326,7 +326,7 @@ export default function Sheet({
               type="button"
               onClick={handleClose}
               aria-label="Close panel"
-              className="w-9 h-9 rounded-full flex items-center justify-center text-[var(--text-2,#B6C2BB)] hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer shrink-0"
+              className="w-9 h-9 rounded-full flex items-center justify-center text-[var(--text-2)] hover:text-[var(--text-1)] hover:bg-white/[0.08] transition-colors cursor-pointer shrink-0"
             >
               <X className="w-4 h-4" />
             </button>
@@ -342,7 +342,7 @@ export default function Sheet({
 
         {footer && (
           <div
-            className="px-5 py-3 border-t border-[var(--line-subtle,rgba(232,245,238,0.08))] shrink-0 bg-[var(--surface-1,#0B110E)]"
+            className="px-5 py-3 border-t border-[var(--line-subtle)] shrink-0 bg-[var(--surface-1)]/92"
             style={{ paddingBottom: 'calc(var(--safe-bottom, 0px) + 12px)' }}
           >
             {footer}

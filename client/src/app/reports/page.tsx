@@ -53,9 +53,11 @@ import {
   triggerBlobDownload,
 } from '@/lib/exportLedger';
 import {
+  loadPageFilters,
   readUrlDateParam,
   readUrlEnumParam,
   readUrlIntParam,
+  savePageFilters,
   updateUrlParams,
 } from '@/lib/useUrlState';
 import { cn, formatINR, shortName, sortGroups } from '@/lib/utils';
@@ -248,6 +250,27 @@ function readReportUrlState(params: { get: (key: string) => string | null }) {
   };
 }
 
+function hasExplicitReportParams(params: { get: (key: string) => string | null }): boolean {
+  return Boolean(
+    params.get('preset') ||
+      params.get('from') ||
+      params.get('to') ||
+      params.get('group') ||
+      params.get('category') ||
+      params.get('page') ||
+      params.get('rows'),
+  );
+}
+
+interface SavedReportFilters {
+  preset?: PeriodPreset;
+  from?: string;
+  to?: string;
+  group?: string;
+  category?: string;
+  rows?: number | 'all';
+}
+
 function ReportsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -275,7 +298,10 @@ function ReportsContent() {
   });
   const [printDateLabel, setPrintDateLabel] = useState<string>('');
 
+  const restoredFiltersForRef = useRef<string | null>(null);
+
   const applyUrlState = useCallback((params: { get: (key: string) => string | null }) => {
+    if (!hasExplicitReportParams(params)) return;
     const next = readReportUrlState(params);
     setPeriodPreset(next.preset);
     setDateFrom(next.from);
@@ -292,11 +318,69 @@ function ReportsContent() {
 
   useEffect(() => {
     const onPopState = () => {
-      applyUrlState(new URLSearchParams(window.location.search));
+      const next = readReportUrlState(new URLSearchParams(window.location.search));
+      setPeriodPreset(next.preset);
+      setDateFrom(next.from);
+      setDateTo(next.to);
+      setSelectedGroup(next.group);
+      setSelectedCategory(next.category);
+      setReportPage(next.page);
+      setRowsPerPage(next.rows);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, [applyUrlState]);
+  }, []);
+
+  useEffect(() => {
+    if (!userKey || restoredFiltersForRef.current === userKey) return;
+    restoredFiltersForRef.current = userKey;
+    if (hasExplicitReportParams(searchParams)) return;
+    const saved = loadPageFilters<SavedReportFilters>('reports', userKey);
+    if (!saved) return;
+    if (saved.preset && PERIOD_PRESET_VALUES.includes(saved.preset)) {
+      setPeriodPreset(saved.preset);
+      if (saved.preset === 'custom') {
+        if (typeof saved.from === 'string') setDateFrom(saved.from);
+        if (typeof saved.to === 'string') setDateTo(saved.to);
+      } else {
+        const range = getPresetRange(saved.preset);
+        setDateFrom(range.from);
+        setDateTo(range.to);
+      }
+    }
+    if (typeof saved.group === 'string' && saved.group) {
+      setSelectedGroup(saved.group);
+    }
+    if (
+      typeof saved.category === 'string' &&
+      (CATEGORY_VALUES as readonly string[]).includes(saved.category)
+    ) {
+      setSelectedCategory(saved.category);
+    }
+    if (
+      saved.rows === 'all' ||
+      saved.rows === 25 ||
+      saved.rows === 50 ||
+      saved.rows === 100
+    ) {
+      setRowsPerPage(saved.rows);
+    }
+  }, [userKey, searchParams]);
+
+  const persistReportFilters = useCallback(
+    (patch: Partial<SavedReportFilters>) => {
+      if (!userKey) return;
+      savePageFilters('reports', userKey, {
+        preset: patch.preset ?? periodPreset,
+        from: patch.from ?? dateFrom,
+        to: patch.to ?? dateTo,
+        group: patch.group ?? selectedGroup,
+        category: patch.category ?? selectedCategory,
+        rows: patch.rows ?? rowsPerPage,
+      });
+    },
+    [userKey, periodPreset, dateFrom, dateTo, selectedGroup, selectedCategory, rowsPerPage],
+  );
 
   useEffect(() => {
     setPrintDateLabel(
@@ -387,6 +471,7 @@ function ReportsContent() {
     setDateFrom(range.from);
     setDateTo(range.to);
     setReportPage(1);
+    persistReportFilters({ preset, from: range.from, to: range.to });
     updateUrlParams(
       { preset, from: null, to: null, page: 1 },
       { mode: 'push', defaults: REPORT_URL_DEFAULTS },
@@ -402,6 +487,14 @@ function ReportsContent() {
     setSelectedCategory('ALL');
     setReportPage(1);
     setRowsPerPage(25);
+    persistReportFilters({
+      preset: 'last30',
+      from: range.from,
+      to: range.to,
+      group: 'personal',
+      category: 'ALL',
+      rows: 25,
+    });
     updateUrlParams(
       {
         group: 'personal',
@@ -516,8 +609,6 @@ function ReportsContent() {
         color: CHART_PALETTE[index % CHART_PALETTE.length],
       }));
   }, [summary.categoryBreakdown, summary.totalAmount]);
-
-  const maxCategoryAmount = categoryEntries[0]?.amount || 1;
 
   const analytics = useMemo(() => {
     const startTs = dateFrom ? new Date(dateFrom).getTime() : NaN;
@@ -801,6 +892,7 @@ function ReportsContent() {
                   const nextGroup = e.target.value;
                   setSelectedGroup(nextGroup);
                   setReportPage(1);
+                  persistReportFilters({ group: nextGroup });
                   updateUrlParams(
                     { group: nextGroup, page: 1 },
                     { mode: 'push', defaults: REPORT_URL_DEFAULTS },
@@ -831,6 +923,7 @@ function ReportsContent() {
                   const nextCategory = e.target.value;
                   setSelectedCategory(nextCategory);
                   setReportPage(1);
+                  persistReportFilters({ category: nextCategory });
                   updateUrlParams(
                     { category: nextCategory, page: 1 },
                     { mode: 'push', defaults: REPORT_URL_DEFAULTS },
@@ -863,6 +956,7 @@ function ReportsContent() {
                     setDateFrom(nextFrom);
                     setPeriodPreset('custom');
                     setReportPage(1);
+                    persistReportFilters({ preset: 'custom', from: nextFrom, to: dateTo });
                     updateUrlParams(
                       { preset: 'custom', from: nextFrom || null, to: dateTo || null, page: 1 },
                       { mode: 'replace', defaults: REPORT_URL_DEFAULTS },
@@ -890,6 +984,7 @@ function ReportsContent() {
                     setDateTo(nextTo);
                     setPeriodPreset('custom');
                     setReportPage(1);
+                    persistReportFilters({ preset: 'custom', from: dateFrom, to: nextTo });
                     updateUrlParams(
                       { preset: 'custom', from: dateFrom || null, to: nextTo || null, page: 1 },
                       { mode: 'replace', defaults: REPORT_URL_DEFAULTS },
@@ -1033,10 +1128,8 @@ function ReportsContent() {
                 <CardContent>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     {categoryEntries.map((entry) => {
-                      const barWidth =
-                        maxCategoryAmount > 0
-                          ? Math.max(6, Math.round((entry.amount / maxCategoryAmount) * 100))
-                          : 0;
+                      const pct = Number.isFinite(entry.pct) ? entry.pct : 0;
+                      const barWidth = Math.min(100, Math.max(pct > 0 ? 2 : 0, pct));
                       return (
                         <div
                           key={entry.category}
@@ -1253,6 +1346,7 @@ function ReportsContent() {
                       const v = e.target.value === 'all' ? 'all' : Number(e.target.value);
                       setRowsPerPage(v);
                       setReportPage(1);
+                      persistReportFilters({ rows: v });
                       updateUrlParams(
                         { rows: String(v), page: 1 },
                         { mode: 'replace', defaults: REPORT_URL_DEFAULTS },

@@ -6,8 +6,6 @@ import {
   ArrowRight,
   Building2,
   Calendar,
-  Code2,
-  ExternalLink,
   FileText,
   Mail,
   MapPin,
@@ -17,23 +15,21 @@ import MarketingLayout from '@/components/layout/MarketingLayout';
 
 const REFERENCES = [
   {
-    name: 'GitHub Open-Source Repository',
-    category: 'Source Code & Architecture',
-    badge: 'Active Codebase',
+    name: 'Help Center & FAQ',
+    category: 'Product Documentation',
+    badge: 'Quick Answers',
     description:
-      'Inspect the Next.js 16 frontend, Express + Prisma microservices, NGINX gateway config, and CI/CD workflows directly on GitHub.',
-    href: 'https://github.com/vatsal3030/Expense-Tracker',
-    external: true,
-    cta: 'View Repository',
+      'Straight answers on splitting bills, direct UPI settlement links, Splitwise CSV imports, and account privacy controls.',
+    href: '/faq',
+    cta: 'Read FAQ',
   },
   {
-    name: 'Algorithmic Debt Minimization Notes',
+    name: 'Settlement Math Notes',
     category: 'Technical Documentation',
-    badge: 'O(N log N) DAG',
+    badge: 'Balanced Totals',
     description:
-      'Formal problem formulation, zero-sum conservation proof, and complexity notes for the greedy balance-matching engine.',
+      'Problem formulation, balanced-total rules, and clear notes on how Owino pairs group balances into fewer direct payments.',
     href: '/research',
-    external: false,
     cta: 'Read Whitepaper',
   },
   {
@@ -43,7 +39,6 @@ const REFERENCES = [
     description:
       'Data minimization rules, non-commercial data mandate, sub-processor transparency, and Data Principal rights.',
     href: '/privacy',
-    external: false,
     cta: 'View Privacy Policy',
   },
   {
@@ -53,7 +48,6 @@ const REFERENCES = [
     description:
       'Clear non-custodial disclosure confirming Owino never holds funds and all UPI payments occur directly peer-to-peer.',
     href: '/terms',
-    external: false,
     cta: 'View Terms',
   },
 ];
@@ -82,7 +76,7 @@ export default function DirectoriesPage() {
             },
             contactPoint: {
               '@type': 'ContactPoint',
-              email: 'support@owino.app',
+              email: 'vatsalvadgama06@gmail.com',
               contactType: 'Customer Support',
             },
           }),
@@ -103,7 +97,7 @@ export default function DirectoriesPage() {
           </h1>
 
           <p className="text-sm sm:text-base text-[#A1A1AA] leading-relaxed max-w-2xl mx-auto">
-            Canonical organization details, open-source repository links, and legal documentation for Owino (FairShare).
+            Canonical organization details, product documentation, and legal records for Owino (FairShare).
           </p>
         </div>
 
@@ -141,8 +135,8 @@ export default function DirectoriesPage() {
                 <span>Support Contact</span>
               </div>
               <p>
-                <a href="mailto:support@owino.app" className="text-[#34D399] hover:underline">
-                  support@owino.app
+                <a href="mailto:vatsalvadgama06@gmail.com" className="text-[#34D399] hover:underline">
+                  vatsalvadgama06@gmail.com
                 </a>
               </p>
               <p className="text-[#8A8A94]">Grievance &amp; Privacy Inquiries</p>
@@ -181,32 +175,16 @@ export default function DirectoriesPage() {
 
                 <div className="flex items-center justify-between pt-3 border-t border-white/[0.08] text-xs">
                   <span className="inline-flex items-center gap-1.5 text-[11px] text-[#8A8A94]">
-                    {item.external ? (
-                      <Code2 className="h-3.5 w-3.5 text-[#818CF8]" />
-                    ) : (
-                      <FileText className="h-3.5 w-3.5 text-[#10B981]" />
-                    )}
-                    <span>{item.external ? 'External Source' : 'Internal Document'}</span>
+                    <FileText className="h-3.5 w-3.5 text-[#10B981]" />
+                    <span>Internal Document</span>
                   </span>
-                  {item.external ? (
-                    <a
-                      href={item.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[#34D399] hover:underline font-semibold"
-                    >
-                      <span>{item.cta}</span>
-                      <ExternalLink className="h-3.5 w-3.5" />
-                    </a>
-                  ) : (
-                    <Link
-                      href={item.href}
-                      className="inline-flex items-center gap-1 text-[#34D399] hover:underline font-semibold"
-                    >
-                      <span>{item.cta}</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
-                  )}
+                  <Link
+                    href={item.href}
+                    className="inline-flex items-center gap-1 text-[#34D399] hover:underline font-semibold"
+                  >
+                    <span>{item.cta}</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
                 </div>
               </div>
             ))}

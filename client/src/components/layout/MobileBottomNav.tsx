@@ -35,9 +35,14 @@ export default function MobileBottomNav() {
       <nav
         aria-label="Mobile navigation"
         data-tour="mobile-nav"
-        className="mobile-bottom-nav md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-white/[0.09] bg-[#0A0A0D]/95 backdrop-blur-xl pb-[env(safe-area-inset-bottom)] print:hidden"
+        className="mobile-bottom-nav md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--line)] bg-[#0D1B17]/90 liquid-glass !border-x-0 !border-b-0 !rounded-none pb-[env(safe-area-inset-bottom)] print:hidden"
       >
-        <div className="flex items-center justify-around h-14 px-2 max-w-[460px] mx-auto">
+        {/* Clean dark forest-ink backdrop under Android 3-button safe-area inset */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[env(safe-area-inset-bottom)] bg-[#0D1B17]"
+        />
+        <div className="relative z-10 flex items-center justify-around h-14 px-2 max-w-[460px] mx-auto">
           <Link
             href={routes.dashboard}
             scroll={false}
@@ -46,13 +51,13 @@ export default function MobileBottomNav() {
             onClick={() => haptic('tick')}
             className={cn(
               'relative flex flex-col items-center justify-center min-w-[56px] h-11 rounded-xl transition-all active:scale-95',
-              isActive('/dashboard') ? 'text-[#34D399]' : 'text-[#71717A]',
+              isActive('/dashboard') ? 'text-[var(--money-credit)]' : 'text-[var(--text-3)]',
             )}
           >
             <LayoutGrid className="h-[19px] w-[19px]" />
             <span className="mt-0.5 text-[10px] font-medium">Home</span>
             {isActive('/dashboard') ? (
-              <span className="absolute -bottom-0.5 h-1 w-1 rounded-full bg-[#10B981]" />
+              <span className="absolute -bottom-0.5 h-1 w-1 rounded-full bg-[var(--money-credit)]" />
             ) : null}
           </Link>
 
@@ -64,13 +69,13 @@ export default function MobileBottomNav() {
             onClick={() => haptic('tick')}
             className={cn(
               'relative flex flex-col items-center justify-center min-w-[56px] h-11 rounded-xl transition-all active:scale-95',
-              isActive('/groups') ? 'text-[#34D399]' : 'text-[#71717A]',
+              isActive('/groups') ? 'text-[var(--money-credit)]' : 'text-[var(--text-3)]',
             )}
           >
             <Users className="h-[19px] w-[19px]" />
             <span className="mt-0.5 text-[10px] font-medium">Groups</span>
             {isActive('/groups') ? (
-              <span className="absolute -bottom-0.5 h-1 w-1 rounded-full bg-[#10B981]" />
+              <span className="absolute -bottom-0.5 h-1 w-1 rounded-full bg-[var(--money-credit)]" />
             ) : null}
           </Link>
 
@@ -82,11 +87,11 @@ export default function MobileBottomNav() {
                 setAddSheetOpen(true);
               }}
               aria-label="Add expense"
-              className="-mt-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#10B981] text-[#04110B] shadow-[0_6px_22px_rgba(16,185,129,0.45)] border-4 border-[#060608] active:scale-95 transition-transform cursor-pointer"
+              className="-mt-4 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--brand-primary)] text-[var(--brand-primary-fg)] hover:bg-[var(--brand-primary-hover)] shadow-[0_8px_22px_-4px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(243,247,242,0.22)] border-4 border-[var(--canvas)] active:scale-95 transition-all cursor-pointer"
             >
               <Plus className="h-5 w-5 stroke-[2.75]" />
             </button>
-            <span className="text-[10px] font-semibold text-[#A1A1AA]">Add</span>
+            <span className="text-[10px] font-semibold text-[var(--text-2)]">Add</span>
           </div>
 
           <Link
@@ -97,13 +102,13 @@ export default function MobileBottomNav() {
             onClick={() => haptic('tick')}
             className={cn(
               'relative flex flex-col items-center justify-center min-w-[56px] h-11 rounded-xl transition-all active:scale-95',
-              isActive('/spending') ? 'text-[#34D399]' : 'text-[#71717A]',
+              isActive('/spending') ? 'text-[var(--money-credit)]' : 'text-[var(--text-3)]',
             )}
           >
             <Wallet className="h-[19px] w-[19px]" />
             <span className="mt-0.5 text-[10px] font-medium">Spending</span>
             {isActive('/spending') ? (
-              <span className="absolute -bottom-0.5 h-1 w-1 rounded-full bg-[#10B981]" />
+              <span className="absolute -bottom-0.5 h-1 w-1 rounded-full bg-[var(--money-credit)]" />
             ) : null}
           </Link>
 
@@ -114,7 +119,7 @@ export default function MobileBottomNav() {
               setMoreSheetOpen(true);
             }}
             aria-label="Open navigation hub"
-            className="flex flex-col items-center justify-center min-w-[56px] h-11 rounded-xl text-[#71717A] hover:text-[#F5F5F7] active:scale-95 transition-all cursor-pointer"
+            className="flex flex-col items-center justify-center min-w-[56px] h-11 rounded-xl text-[var(--text-3)] hover:text-[var(--text-1)] active:scale-95 transition-all cursor-pointer"
           >
             <MoreHorizontal className="h-[19px] w-[19px]" />
             <span className="mt-0.5 text-[10px] font-medium">Hub</span>

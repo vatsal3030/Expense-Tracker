@@ -6,6 +6,7 @@ import { isAxiosError } from 'axios';
 import {
   activityApi,
   budgetApi,
+  clearApiSessionState,
   dashboardApi,
   expenseApi,
   friendApi,
@@ -16,9 +17,29 @@ import {
 } from '@/lib/api';
 
 let sharedQueryClient: QueryClient | null = null;
+let persistTimer: ReturnType<typeof setTimeout> | null = null;
+let isPersistenceBlocked = false;
 
 const PERSIST_CACHE_KEY_PREFIX = 'owino_rq_snapshot_v1_';
 const CACHE_TTL_MS = 15 * 60_000;
+const PRESERVED_LOCAL_KEYS = new Set([
+  'fairshare_sidebar_collapsed',
+  'owino_accent_preset',
+  'owino_effects_level',
+]);
+const SESSION_WIPE_PREFIXES = [
+  'owino_rq_snapshot_v1_',
+  'owino_filters_',
+  'owino_draft_',
+  'owino_expense_new_draft_',
+  'owino_recent_searches',
+  'fairshare_cached_',
+  'fairshare_gamification_cache',
+];
+const SESSION_WIPE_EXACT = new Set([
+  'owino_active_uid',
+  'fairshare_user_profile',
+]);
 const PERSISTABLE_ROOTS = new Set([
   'dashboard',
   'groups',
@@ -168,8 +189,69 @@ export function prefetchRouteData(path: string, userId?: string | null): void {
   }
 }
 
+export function allowQueryCachePersistence(): void {
+  isPersistenceBlocked = false;
+}
+
+export function clearAllClientSessionState(): void {
+  isPersistenceBlocked = true;
+  if (persistTimer) {
+    clearTimeout(persistTimer);
+    persistTimer = null;
+  }
+  prefetchedRoutes.clear();
+  clearApiSessionState();
+  sharedQueryClient?.cancelQueries().catch(() => {});
+  sharedQueryClient?.clear();
+
+  if (typeof window === 'undefined') return;
+
+  try {
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || PRESERVED_LOCAL_KEYS.has(k)) continue;
+      if (
+        SESSION_WIPE_EXACT.has(k) ||
+        SESSION_WIPE_PREFIXES.some((prefix) => k.startsWith(prefix))
+      ) {
+        keysToRemove.push(k);
+      }
+    }
+    for (const k of keysToRemove) {
+      localStorage.removeItem(k);
+    }
+  } catch {}
+
+  try {
+    const sessionKeysToRemove: string[] = [];
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const k = sessionStorage.key(i);
+      if (k && k.startsWith('owino_')) {
+        sessionKeysToRemove.push(k);
+      }
+    }
+    for (const k of sessionKeysToRemove) {
+      sessionStorage.removeItem(k);
+    }
+  } catch {}
+
+  try {
+    if ('caches' in window && typeof window.caches?.keys === 'function') {
+      void window.caches
+        .keys()
+        .then((names) => Promise.all(names.map((n) => window.caches.delete(n))))
+        .catch(() => {});
+    }
+  } catch {}
+
+  try {
+    navigator.serviceWorker?.controller?.postMessage({ type: 'CLEAR_CACHE' });
+  } catch {}
+}
+
 export function hydrateQueryCacheForUser(userId: string): void {
-  if (typeof window === 'undefined' || !sharedQueryClient || !userId) return;
+  if (typeof window === 'undefined' || !sharedQueryClient || !userId || isPersistenceBlocked) return;
   try {
     const raw = localStorage.getItem(`${PERSIST_CACHE_KEY_PREFIX}${userId}`);
     if (!raw) return;
@@ -195,7 +277,7 @@ export function hydrateQueryCacheForUser(userId: string): void {
 }
 
 export function persistQueryCacheForUser(userId: string): void {
-  if (typeof window === 'undefined' || !sharedQueryClient || !userId) return;
+  if (typeof window === 'undefined' || !sharedQueryClient || !userId || isPersistenceBlocked) return;
   try {
     const queries = sharedQueryClient.getQueryCache().getAll();
     const entries = queries
@@ -233,10 +315,12 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
   });
 
   useEffect(() => {
-    let persistTimer: ReturnType<typeof setTimeout> | null = null;
     const unsubscribe = queryClient.getQueryCache().subscribe(() => {
+      if (isPersistenceBlocked) return;
       if (persistTimer) clearTimeout(persistTimer);
       persistTimer = setTimeout(() => {
+        persistTimer = null;
+        if (isPersistenceBlocked) return;
         try {
           const activeUser = localStorage.getItem('owino_active_uid');
           if (activeUser) persistQueryCacheForUser(activeUser);
@@ -245,7 +329,10 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
     });
     return () => {
       unsubscribe();
-      if (persistTimer) clearTimeout(persistTimer);
+      if (persistTimer) {
+        clearTimeout(persistTimer);
+        persistTimer = null;
+      }
     };
   }, [queryClient]);
 

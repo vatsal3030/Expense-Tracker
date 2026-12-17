@@ -11,7 +11,7 @@ if (!webpush?.setVapidDetails && (webpushImport as any)?.setVapidDetails) {
 
 const vapidPublicKey = (process.env.VAPID_PUBLIC_KEY || '').trim();
 const vapidPrivateKey = (process.env.VAPID_PRIVATE_KEY || '').trim();
-const vapidSubject = (process.env.VAPID_SUBJECT || 'mailto:support@owino.app').trim();
+const vapidSubject = (process.env.VAPID_SUBJECT || 'mailto:vatsalvadgama06@gmail.com').trim();
 
 if (vapidPublicKey && vapidPrivateKey && webpush && typeof webpush.setVapidDetails === 'function') {
   try {

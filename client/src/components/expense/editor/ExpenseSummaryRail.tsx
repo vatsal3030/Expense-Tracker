@@ -13,6 +13,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import CategoryIcon from '@/components/common/CategoryIcon';
+import UserAvatar from '@/components/common/UserAvatar';
 import { cn } from '@/lib/utils';
 import {
   cleanEditorName,
@@ -222,16 +223,12 @@ export function ExpenseSummaryRail({
                     className="flex items-center justify-between gap-2 text-xs"
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <span
-                        className={cn(
-                          'flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold border shrink-0',
-                          isYou
-                            ? 'bg-[#10B981]/16 border-[#10B981]/35 text-[#34D399]'
-                            : 'bg-white/[0.06] border-white/[0.10] text-[#F5F5F7]',
-                        )}
-                      >
-                        {display.charAt(0).toUpperCase()}
-                      </span>
+                      <UserAvatar
+                        name={m.user?.name || display}
+                        avatarUrl={m.user?.avatarUrl}
+                        size="xs"
+                        tone={isYou ? 'emerald' : 'default'}
+                      />
                       <span
                         className={cn(
                           'truncate',

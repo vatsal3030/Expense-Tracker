@@ -1,55 +1,68 @@
 import React from 'react';
-import { ArrowDownLeft, ArrowUpRight, CheckCircle2, Receipt, Wallet } from 'lucide-react';
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Car,
+  CheckCircle2,
+  Home,
+  Receipt,
+  Utensils,
+  Wallet,
+} from 'lucide-react';
+import { GOA_BILLS, GOA_MEMBERS, GOA_PAYOUTS, formatINR } from './goaDemo';
+
+function getBillIcon(category: 'Stay' | 'Ride' | 'Food') {
+  if (category === 'Stay') return <Home className="h-3.5 w-3.5 text-[#C8DBD3]" strokeWidth={1.8} aria-hidden="true" />;
+  if (category === 'Ride') return <Car className="h-3.5 w-3.5 text-[#C8DBD3]" strokeWidth={1.8} aria-hidden="true" />;
+  return <Utensils className="h-3.5 w-3.5 text-[#C8DBD3]" strokeWidth={1.8} aria-hidden="true" />;
+}
 
 /**
- * Honestly labeled phone-frame preview of the real Ink & Ledger app screen
- * using the same Goa trip example numbers used across the landing page.
+ * Chapter 02 — Shared Ledger: expanded inside-the-app Goa trip phone frame.
  */
 export default function AppPreviewSection() {
-  const recentRows = [
-    { title: 'Villa booking', meta: 'Paid by Aarav · 4 people', amount: '₹12,000', share: 'Your share ₹3,000' },
-    { title: 'Scooters', meta: 'Paid by Diya · 4 people', amount: '₹2,400', share: 'Your share ₹600' },
-    { title: 'Dinner', meta: 'Paid by Kabir · 4 people', amount: '₹3,600', share: 'Your share ₹900' },
-  ];
-
-  const payouts = [
-    { from: 'Neha', amount: '₹4,500' },
-    { from: 'Diya', amount: '₹2,100' },
-    { from: 'Kabir', amount: '₹900' },
-  ];
-
   return (
     <section
-      id="inside-app"
+      id="story-group"
       aria-labelledby="app-preview-heading"
-      className="py-12 md:py-[72px] lg:py-24 px-4"
+      className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-24 border-t border-[rgba(243,246,241,0.08)]"
     >
-      <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
         <div className="lg:col-span-6 space-y-4">
+          <div className="inline-flex items-center gap-2 text-[13px] font-semibold text-[#3AE0A5] owino-money">
+            <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#146348] text-[#F3F6F1] border border-[#3AE0A5]/35 text-[11px]">
+              02
+            </span>
+            <span>Group</span>
+          </div>
+
           <h2
             id="app-preview-heading"
-            className="text-[30px] sm:text-[36px] lg:text-[42px] font-bold leading-[1.08] tracking-[-0.02em] text-[#F3F7F2]"
+            className="text-[30px] sm:text-[36px] lg:text-[42px] font-bold leading-[1.08] tracking-[-0.02em] text-[#F3F6F1]"
           >
             What it looks like inside the app
           </h2>
-          <p className="text-base sm:text-[17px] text-[#CDE0D8] leading-relaxed max-w-md">
-            Same ink-green workspace on desktop and phone. One headline balance, your real personal share, and clear UPI settlement rows without clutter.
+
+          <p className="text-[16px] sm:text-[17px] text-[#C8DBD3] leading-[1.55] max-w-[46ch]">
+            Every bill stays in one calm group screen. See the headline balance, what you paid, your real share, and the exact payments needed to square up.
           </p>
-          <p className="text-[13px] text-[#8A978F]">
-            Example preview for Aarav using the Goa trip numbers on this page (₹18,000 total, ₹4,500 each).
+
+          <p className="text-[13px] text-[#93AFA3]">
+            Example preview for Aarav using the Goa trip bills (₹18,000 total, ₹4,500 each).
           </p>
-          <ul className="space-y-2.5 pt-2 text-[15px] text-[#F3F7F2]">
+
+          <ul className="space-y-2.5 pt-1 text-[15px] text-[#F3F6F1]">
             <li className="flex items-start gap-2.5">
-              <CheckCircle2 className="w-5 h-5 text-[#2FD39A] shrink-0 mt-0.5" strokeWidth={2} />
+              <CheckCircle2 className="h-5 w-5 text-[#3AE0A5] shrink-0 mt-0.5" strokeWidth={1.9} aria-hidden="true" />
               <span>Your real spend stays neutral so money spent never looks like money earned.</span>
             </li>
             <li className="flex items-start gap-2.5">
-              <CheckCircle2 className="w-5 h-5 text-[#2FD39A] shrink-0 mt-0.5" strokeWidth={2} />
-              <span>Mint marks money coming back to you; coral marks what you owe.</span>
+              <CheckCircle2 className="h-5 w-5 text-[#3AE0A5] shrink-0 mt-0.5" strokeWidth={1.9} aria-hidden="true" />
+              <span>Mint marks money coming back to you; coral marks what you still owe.</span>
             </li>
             <li className="flex items-start gap-2.5">
-              <CheckCircle2 className="w-5 h-5 text-[#2FD39A] shrink-0 mt-0.5" strokeWidth={2} />
-              <span>Confirmed settlements land on paper receipts with a clear Settled mark.</span>
+              <CheckCircle2 className="h-5 w-5 text-[#3AE0A5] shrink-0 mt-0.5" strokeWidth={1.9} aria-hidden="true" />
+              <span>Every bill records who paid and your exact share underneath.</span>
             </li>
           </ul>
         </div>
@@ -57,92 +70,137 @@ export default function AppPreviewSection() {
         <div className="lg:col-span-6 flex justify-center lg:justify-end">
           <div
             role="img"
-            aria-label="Example mobile app screen preview showing Aarav's Goa trip balance of plus ₹7,500 owed to him, real spend of ₹4,500, and three incoming payments"
-            className="w-full max-w-[340px] rounded-[28px] border border-[rgba(232,245,238,0.16)] bg-[#060A08] p-3 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.75)]"
+            aria-label="Example mobile app screen preview showing Aarav's Goa trip balance of plus ₹7,500 owed to him, ₹12,000 paid, ₹4,500 real spend, three incoming payments, and all three trip bills"
+            className="owino-phone-frame w-full max-w-[360px] p-3"
           >
-            {/* Status notch bar */}
-            <div className="flex items-center justify-between px-3 pb-3 pt-1 text-[12px] text-[#8A978F]">
-              <span className="font-semibold text-[#F2F7F4]">Owino</span>
-              <span className="rounded-md bg-[#111915] border border-[rgba(232,245,238,0.10)] px-2 py-0.5 text-[11px] text-[#B6C2BB]">
+            {/* Status bar */}
+            <div className="flex items-center justify-between px-2.5 pb-2.5 pt-1 text-[12px]">
+              <span className="font-semibold text-[#F3F6F1]">Owino</span>
+              <span className="rounded-md bg-[#132620] border border-[rgba(243,246,241,0.12)] px-2 py-0.5 text-[11px] font-medium text-[#C8DBD3]">
                 Example
               </span>
             </div>
 
             <div className="space-y-3">
+              {/* Group header with avatars */}
+              <div className="flex items-center justify-between gap-2 px-1">
+                <div>
+                  <p className="text-[14px] font-semibold text-[#F3F6F1]">Goa trip</p>
+                  <p className="text-[11px] text-[#93AFA3]">4 members · Equal split</p>
+                </div>
+                <div className="flex -space-x-1.5" aria-hidden="true">
+                  {GOA_MEMBERS.map((member) => (
+                    <span
+                      key={member.id}
+                      className={`inline-flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#08120F] text-[10px] font-semibold ${member.chipClass}`}
+                    >
+                      {member.initial}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
               {/* Hero balance card */}
               <div
-                className="rounded-[14px] border border-[rgba(232,245,238,0.12)] p-4"
+                className="rounded-[14px] border border-[rgba(243,246,241,0.12)] p-4"
                 style={{
                   background:
-                    'radial-gradient(280px 140px at 0% 0%, rgba(47,211,154,0.16), transparent 72%), #0B110E',
+                    'radial-gradient(280px 140px at 0% 0%, rgba(58,224,165,0.18), transparent 72%), #0F201B',
                 }}
               >
-                <div className="flex items-center gap-1.5 text-[12px] text-[#B6C2BB]">
-                  <Wallet className="w-3.5 h-3.5 text-[#2FD39A]" strokeWidth={2} />
-                  <span>Goa trip · In this group</span>
+                <div className="flex items-center gap-1.5 text-[12px] text-[#C8DBD3]">
+                  <Wallet className="h-3.5 w-3.5 text-[#3AE0A5]" strokeWidth={2} aria-hidden="true" />
+                  <span>In this group</span>
                 </div>
-                <p className="mt-1.5 text-[32px] font-bold leading-none tracking-[-0.02em] text-[#2FD39A] owino-money">
-                  <span className="text-[20px] align-top mr-0.5 text-[#B6C2BB]">₹</span>
+                <p className="mt-1.5 text-[34px] font-bold leading-none tracking-[-0.025em] text-[#3AE0A5] owino-money">
+                  <span className="text-[20px] align-top mr-0.5 text-[#C8DBD3]">₹</span>
                   +7,500
                 </p>
-                <p className="mt-1 text-[12px] text-[#B6C2BB]">Owed to you</p>
+                <p className="mt-1 text-[12px] text-[#C8DBD3]">Owed to you</p>
 
-                <div className="mt-3 pt-3 border-t border-[rgba(232,245,238,0.08)] grid grid-cols-2 gap-2 text-[12px]">
+                <div className="mt-3 pt-3 border-t border-[rgba(243,246,241,0.09)] grid grid-cols-2 gap-3 text-[12px]">
                   <div>
-                    <span className="block text-[#8A978F]">You paid</span>
-                    <span className="font-semibold text-[#F2F7F4] owino-money">₹12,000</span>
+                    <span className="block text-[#93AFA3]">You paid</span>
+                    <span className="font-semibold text-[#F3F6F1] owino-money">₹12,000</span>
                   </div>
                   <div>
-                    <span className="block text-[#8A978F]">Your real spend</span>
-                    <span className="font-semibold text-[#F2F7F4] owino-money">₹4,500</span>
+                    <span className="block text-[#93AFA3]">Your real spend</span>
+                    <span className="font-semibold text-[#F3F6F1] owino-money">₹4,500</span>
                   </div>
                 </div>
               </div>
 
-              {/* 3 simplified payments */}
-              <div className="rounded-[12px] border border-[rgba(232,245,238,0.10)] bg-[#0B110E] p-3.5">
-                <div className="flex items-center justify-between text-[12px] text-[#B6C2BB] mb-2">
-                  <span className="font-medium text-[#F2F7F4]">3 payments to Aarav</span>
-                  <span className="inline-flex items-center gap-0.5 text-[#2FD39A]">
-                    <ArrowDownLeft className="w-3.5 h-3.5" strokeWidth={2} />
+              {/* Who owes whom */}
+              <div className="rounded-[12px] border border-[rgba(243,246,241,0.1)] bg-[#0F201B] p-3.5">
+                <div className="flex items-center justify-between text-[12px] mb-2">
+                  <span className="font-medium text-[#F3F6F1]">3 payments to Aarav</span>
+                  <span className="inline-flex items-center gap-0.5 text-[#3AE0A5]">
+                    <ArrowDownLeft className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
                     Incoming
                   </span>
                 </div>
                 <div className="space-y-1.5">
-                  {payouts.map((p) => (
+                  {GOA_PAYOUTS.map((p) => (
                     <div
                       key={p.from}
-                      className="flex items-center justify-between rounded-lg bg-[#111915] px-2.5 py-2 text-[13px]"
+                      className="flex items-center justify-between rounded-lg bg-[#162C25] px-2.5 py-2 text-[13px]"
                     >
-                      <span className="text-[#F2F7F4] font-medium">{p.from} pays you</span>
-                      <span className="font-semibold text-[#2FD39A] owino-money">{p.amount}</span>
+                      <span className="inline-flex items-center gap-2 text-[#F3F6F1] font-medium">
+                        <span
+                          className={`inline-flex h-5 w-5 items-center justify-center rounded-full border text-[10px] font-semibold ${p.chipClass}`}
+                        >
+                          {p.initial}
+                        </span>
+                        <span>{p.from} pays you</span>
+                      </span>
+                      <span className="font-semibold text-[#3AE0A5] owino-money">{p.amount}</span>
                     </div>
                   ))}
                 </div>
               </div>
 
-              {/* Recent expenses */}
-              <div className="rounded-[12px] border border-[rgba(232,245,238,0.10)] bg-[#0B110E] p-3.5">
-                <div className="flex items-center gap-1.5 text-[12px] font-medium text-[#F2F7F4] mb-2">
-                  <Receipt className="w-3.5 h-3.5 text-[#8A978F]" strokeWidth={2} />
-                  <span>Trip bills</span>
+              {/* Trip bills with icons + payer avatar chip */}
+              <div className="rounded-[12px] border border-[rgba(243,246,241,0.1)] bg-[#0F201B] p-3.5">
+                <div className="flex items-center justify-between text-[12px] font-medium text-[#F3F6F1] mb-2.5">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Receipt className="h-3.5 w-3.5 text-[#93AFA3]" strokeWidth={2} aria-hidden="true" />
+                    <span>Trip bills</span>
+                  </span>
+                  <span className="text-[11px] font-normal text-[#93AFA3] owino-money">₹18,000 total</span>
                 </div>
-                <div className="divide-y divide-[rgba(232,245,238,0.07)]">
-                  {recentRows.map((row) => (
-                    <div key={row.title} className="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
-                      <div className="min-w-0">
-                        <p className="text-[13px] font-medium text-[#F2F7F4] truncate">{row.title}</p>
-                        <p className="text-[11px] text-[#8A978F] truncate">{row.meta}</p>
+                <div className="divide-y divide-[rgba(243,246,241,0.08)]">
+                  {GOA_BILLS.map((bill) => {
+                    const payer = GOA_MEMBERS.find((m) => m.id === bill.payerId) ?? GOA_MEMBERS[0];
+                    return (
+                      <div key={bill.id} className="flex items-center justify-between gap-2.5 py-2 first:pt-0 last:pb-0">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#162C25] border border-[rgba(243,246,241,0.08)]">
+                            {getBillIcon(bill.category)}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-[13px] font-medium text-[#F3F6F1] truncate">{bill.title}</p>
+                            <p className="flex items-center gap-1 text-[11px] text-[#93AFA3] min-w-0">
+                              <span
+                                className={`inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border text-[8px] font-semibold ${payer.chipClass}`}
+                              >
+                                {payer.initial}
+                              </span>
+                              <span className="truncate">Paid by {bill.payerName} · 4 people</span>
+                            </p>
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <p className="text-[13px] font-semibold text-[#F3F6F1] owino-money">
+                            {formatINR(bill.amount)}
+                          </p>
+                          <p className="inline-flex items-center gap-0.5 text-[11px] text-[#93AFA3] owino-money">
+                            <ArrowUpRight className="h-3 w-3 text-[#FF7A6B]" strokeWidth={2} aria-hidden="true" />
+                            Your share {formatINR(bill.yourShare)}
+                          </p>
+                        </div>
                       </div>
-                      <div className="text-right shrink-0">
-                        <p className="text-[13px] font-semibold text-[#F2F7F4] owino-money">{row.amount}</p>
-                        <p className="inline-flex items-center gap-0.5 text-[11px] text-[#8A978F] owino-money">
-                          <ArrowUpRight className="w-3 h-3 text-[#FF7A6B]" strokeWidth={2} />
-                          {row.share}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             </div>

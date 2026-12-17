@@ -14,9 +14,9 @@ export default function DebtSimplificationFeaturePage() {
           __html: JSON.stringify({
             '@context': 'https://schema.org',
             '@type': 'TechArticle',
-            headline: 'Greedy Directed Acyclic Graph (DAG) Debt Minimization Algorithm',
+            headline: 'How Owino Simplifies Shared Group Balances',
             description:
-              'How Owino FairShare reduces group payment transfers by up to 70% using greedy net balance matching while conserving zero sum.',
+              'How Owino combines overlapping group IOUs into fewer direct payments so everyone settles cleanly.',
             publisher: {
               '@type': 'Organization',
               name: 'Owino FairShare',
@@ -27,17 +27,17 @@ export default function DebtSimplificationFeaturePage() {
 
       <div className="space-y-8 sm:space-y-10 max-w-4xl mx-auto">
         <div className="text-center space-y-3 pt-1">
-          <div className="inline-flex items-center gap-2 rounded-md bg-[#10B981]/12 border border-[#10B981]/30 px-3 py-1 text-xs font-semibold text-[#34D399]">
+          <div className="inline-flex items-center gap-2 rounded-md bg-[var(--brand-primary)]/20 border border-[var(--accent-border)] px-3 py-1 text-xs font-semibold text-[var(--accent-text)]">
             <GitFork className="h-3.5 w-3.5" />
-            <span>Algorithmic Core Engine</span>
+            <span>Balance Simplification</span>
           </div>
           <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#F5F5F7]">
-            Greedy Debt Minimization.
+            Fewer Transfers.
             <br />
-            <span className="text-[#A1A1AA]">Cut Transfers by Up to 70%.</span>
+            <span className="text-[#BFCBC4]">Cleaner Group Settlements.</span>
           </h1>
-          <p className="text-sm sm:text-base text-[#A1A1AA] leading-relaxed max-w-2xl mx-auto">
-            When roommates or travel groups spend together, bilateral IOUs multiply into circular transfers. Owino matches largest debtors with largest creditors while guaranteeing exact zero-sum balance conservation.
+          <p className="text-sm sm:text-base text-[#BFCBC4] leading-relaxed max-w-2xl mx-auto">
+            When roommates or travel groups spend together, overlapping IOUs pile up fast. Owino calculates each person&apos;s net balance so everyone settles with fewer direct payments.
           </p>
         </div>
 
@@ -62,15 +62,15 @@ export default function DebtSimplificationFeaturePage() {
 
           <div className="rounded-xl bg-[#0D0D10] border border-[#10B981]/40 p-4 sm:p-5 space-y-3 shadow-[0_20px_50px_-14px_rgba(16,185,129,0.16)]">
             <span className="text-[12px] font-medium text-[#34D399]">
-              With Owino Greedy DAG
+              With Owino Simplification
             </span>
             <div className="p-3.5 rounded-lg bg-[#141418] text-xs space-y-2 border border-[#10B981]/25">
               <p className="text-[#34D399] font-bold flex items-center gap-2"><Check className="h-3.5 w-3.5" /> Alex pays Charlie ₹300</p>
               <p className="text-[#D4D4D8] flex items-center gap-2"><Check className="h-3.5 w-3.5 text-[#10B981]" /> Bob is already settled (₹0)</p>
               <p className="text-[#D4D4D8] flex items-center gap-2"><Check className="h-3.5 w-3.5 text-[#10B981]" /> Dave is already settled (₹0)</p>
-              <p className="text-[#D4D4D8] flex items-center gap-2"><Check className="h-3.5 w-3.5 text-[#10B981]" /> Net balance strictly conserved</p>
+              <p className="text-[#D4D4D8] flex items-center gap-2"><Check className="h-3.5 w-3.5 text-[#10B981]" /> Every person&apos;s total stays identical</p>
               <p className="text-[#F5F5F7] border-t border-white/[0.08] pt-2 font-bold">
-                Total: 1 Direct Payment (75% Reduction)
+                Total: 1 Direct Payment (Example)
               </p>
             </div>
             <p className="text-xs text-[#A1A1AA] leading-relaxed">
@@ -82,7 +82,7 @@ export default function DebtSimplificationFeaturePage() {
         <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-6 space-y-4">
           <h2 className="text-lg sm:text-xl font-bold text-[#F5F5F7] flex items-center gap-2">
             <Sigma className="h-5 w-5 text-[#34D399]" />
-            <span>The Zero-Sum Conservation Invariant</span>
+            <span>Every Balance Adds Up to Zero</span>
           </h2>
           <div className="space-y-3 text-xs sm:text-sm text-[#B4B4BC] leading-relaxed">
             <p>

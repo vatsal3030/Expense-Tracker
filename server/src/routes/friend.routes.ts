@@ -121,7 +121,7 @@ friendRouter.post(
             type: 'FRIEND_REQUEST',
             title: 'New Friend Request',
             message: `${requester?.name || 'A user'} sent you a friend request.`,
-            data: { friendshipId: friendship.id },
+            data: { friendshipId: friendship.id, url: '/friends?tab=incoming' },
           },
         });
       });

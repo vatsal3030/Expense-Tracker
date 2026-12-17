@@ -219,7 +219,7 @@ export default function PrivacyPolicyPage() {
       {/* 9. Erasure & Account Deletion Requests */}
       <DocumentSection id="erasure-workflow" title="9. Erasure & Account Deletion Requests">
         <p>
-          To exercise your right of erasure, navigate to <strong>Settings → Account Preferences → Delete Account</strong> or transmit a formal deletion request to <a href="mailto:support@owino.app" className="text-[#34D399] underline underline-offset-4 hover:text-[#10B981] print:text-[#065F46]">support@owino.app</a> using your registered email address.
+          To exercise your right of erasure, navigate to <strong>Settings → Account Preferences → Delete Account</strong> or transmit a formal deletion request to <a href="mailto:vatsalvadgama06@gmail.com" className="text-[#34D399] underline underline-offset-4 hover:text-[#10B981] print:text-[#065F46]">vatsalvadgama06@gmail.com</a> using your registered email address.
         </p>
         <p>
           Account deletion requests are reviewed and fulfilled within 7 business days following authentication confirmation.
@@ -250,7 +250,7 @@ export default function PrivacyPolicyPage() {
             <p><strong>Designation:</strong> Data Protection &amp; Grievance Officer</p>
             <p><strong>Entity:</strong> Owino FairShare Technologies Private Limited</p>
             <p><strong>Address:</strong> FinTech Innovation Hub, 4th Block Koramangala, Bengaluru, Karnataka 560034, India</p>
-            <p><strong>Official Email:</strong> <a href="mailto:support@owino.app" className="text-[#34D399] underline print:text-[#065F46]">support@owino.app</a></p>
+            <p><strong>Official Email:</strong> <a href="mailto:vatsalvadgama06@gmail.com" className="text-[#34D399] underline print:text-[#065F46]">vatsalvadgama06@gmail.com</a></p>
             <p><strong>Response Turnaround:</strong> Maximum 15 business days as stipulated by applicable statutory guidelines.</p>
           </div>
         </DocumentCallout>

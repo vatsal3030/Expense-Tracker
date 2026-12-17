@@ -30,14 +30,14 @@ const COMPARISON_ITEMS = [
     settleup: 'Unlimited',
   },
   {
-    feature: 'Greedy Debt Simplification (DAG)',
-    owino: 'Included Free (Up to 70% fewer transfers)',
+    feature: 'Simplified Group Balances',
+    owino: 'Included Free',
     splitwise: 'Requires Paid Pro Subscription',
     tricount: 'Basic pairwise simplification',
     settleup: 'Paid Feature Only',
   },
   {
-    feature: 'Dynamic UPI 2.0 QR Settlements',
+    feature: 'Direct UPI QR Settlements',
     owino: 'Yes (GPay, PhonePe, Paytm, BHIM)',
     splitwise: 'No native UPI QR',
     tricount: 'No UPI Support',

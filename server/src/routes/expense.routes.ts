@@ -275,7 +275,7 @@ expenseRouter.post(
                   type: 'EXPENSE_ADDED',
                   title: 'New Shared Expense',
                   message: `${creatorName} added "${effectiveDescription}". Your share is ₹${shareAmount}.`,
-                  data: { expenseId: expense.id, groupId: groupId || null },
+                  data: { expenseId: expense.id, groupId: groupId || null, url: `/expenses/${expense.id}` },
                 };
               }),
             })
@@ -288,7 +288,7 @@ expenseRouter.post(
               type: 'EXPENSE_ADDED',
               title: 'New Shared Expense',
               message: `${creatorName} added "${effectiveDescription}". Your share is ₹${shareAmount}.`,
-              data: { expenseId: expense.id, groupId: groupId || null },
+              data: { expenseId: expense.id, groupId: groupId || null, url: `/expenses/${expense.id}` },
             });
           });
         }
@@ -468,7 +468,7 @@ expenseRouter.get('/:id', async (req: AuthenticatedRequest, res: Response): Prom
             user: { select: { id: true, name: true, avatarUrl: true, email: true, username: true } },
           },
         },
-        group: { select: { id: true, name: true } },
+        group: { select: { id: true, name: true, currency: true } },
       },
     });
 

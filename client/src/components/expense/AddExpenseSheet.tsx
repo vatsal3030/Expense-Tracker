@@ -13,7 +13,10 @@ import { invalidateAppQueries } from '@/providers/QueryProvider';
 import { useAuth } from '@/providers/AuthProvider';
 import { formatINR, sortGroups, cn } from '@/lib/utils';
 import { Users, User, ChevronDown, Check, Delete, ScanLine } from 'lucide-react';
-import ReceiptScanSheet, { type ScannedReceiptData } from './ReceiptScanSheet';
+import ReceiptScanSheet, {
+  type ScannedReceiptAssignment,
+  type ScannedReceiptData,
+} from './ReceiptScanSheet';
 
 export interface AddExpenseSheetProps {
   open: boolean;
@@ -62,6 +65,8 @@ export default function AddExpenseSheet({
   const [errorMsg, setErrorMsg] = useState('');
   const [groupSheetOpen, setGroupSheetOpen] = useState(false);
   const [scanSheetOpen, setScanSheetOpen] = useState(false);
+  const [scannedPaidById, setScannedPaidById] = useState<string | null>(null);
+  const [scannedParticipantIds, setScannedParticipantIds] = useState<string[] | null>(null);
 
   const idempotencyKeyRef = useRef<string>('');
   const wasOpenRef = useRef(false);
@@ -90,6 +95,8 @@ export default function AddExpenseSheet({
       setErrorMsg('');
       setShowKeypad(true);
       setSelectedGroupId(initialGroupId || '');
+      setScannedPaidById(null);
+      setScannedParticipantIds(null);
     }
 
     let cancelled = false;
@@ -188,17 +195,21 @@ export default function AddExpenseSheet({
     });
 
     try {
+      const effectivePaidById = scannedPaidById || profile?.id || user?.id;
       const payload: Record<string, unknown> = {
         description: trimmedTitle,
         amount: numAmount,
         category,
         date: new Date().toISOString(),
         splitType: 'EQUAL',
-        ...(profile?.id || user?.id ? { paidById: profile?.id || user?.id } : {}),
+        ...(effectivePaidById ? { paidById: effectivePaidById } : {}),
       };
 
       if (scope === 'GROUP' && selectedGroupId) {
         payload.groupId = selectedGroupId;
+        if (scannedParticipantIds && scannedParticipantIds.length > 0) {
+          payload.splits = scannedParticipantIds.map((uid) => ({ userId: uid }));
+        }
       }
 
       await expenseApi.create(payload, {
@@ -233,15 +244,87 @@ export default function AddExpenseSheet({
 
   const selectedGroup = groups.find((g) => g.id === selectedGroupId);
 
-  const handleReceiptApplied = (receipt: ScannedReceiptData) => {
+  const handleReceiptApplied = (
+    receipt: ScannedReceiptData,
+    assignment?: ScannedReceiptAssignment,
+  ) => {
     setAmountStr(String(receipt.grandTotal));
     if (receipt.merchantName) setTitle(receipt.merchantName);
     if (CATEGORIES.includes(receipt.category as (typeof CATEGORIES)[number])) {
       setCategory(receipt.category);
     }
+    if (assignment) {
+      setScope(assignment.scope);
+      if (assignment.scope === 'GROUP' && assignment.groupId) {
+        setSelectedGroupId(assignment.groupId);
+        setScannedPaidById(assignment.paidById || null);
+        setScannedParticipantIds(
+          assignment.participantIds.length > 0 ? assignment.participantIds : null,
+        );
+      } else {
+        setScannedPaidById(null);
+        setScannedParticipantIds(null);
+      }
+    }
     setErrorMsg('');
     setShowKeypad(false);
     showToast(`Filled ${formatINR(receipt.grandTotal)} from verified receipt`, 'success');
+  };
+
+  const handleReceiptSaveNow = async (
+    receipt: ScannedReceiptData,
+    assignment: ScannedReceiptAssignment,
+  ) => {
+    const trimmedTitle = (receipt.merchantName || 'Scanned Receipt').trim();
+    const effectivePaidById = assignment.paidById || profile?.id || user?.id;
+    const isGroup = assignment.scope === 'GROUP' && Boolean(assignment.groupId);
+    const parsedReceiptDate = receipt.date ? new Date(receipt.date) : null;
+    const safeDateIso =
+      parsedReceiptDate && !Number.isNaN(parsedReceiptDate.getTime())
+        ? parsedReceiptDate.toISOString()
+        : new Date().toISOString();
+    const payload: Record<string, unknown> = {
+      description: trimmedTitle,
+      amount: receipt.grandTotal,
+      currency: receipt.currency || profile?.defaultCurrency || 'INR',
+      category: CATEGORIES.includes(receipt.category as (typeof CATEGORIES)[number])
+        ? receipt.category
+        : 'GENERAL',
+      date: safeDateIso,
+      splitType: 'EQUAL',
+      ...(effectivePaidById ? { paidById: effectivePaidById } : {}),
+      ...(isGroup ? { groupId: assignment.groupId } : {}),
+      ...(assignment.participantIds.length > 0
+        ? { splits: assignment.participantIds.map((uid) => ({ userId: uid })) }
+        : {}),
+      isShared: isGroup || assignment.participantIds.length > 1,
+    };
+
+    try {
+      await expenseApi.create(payload, {
+        headers: {
+          'idempotency-key': idempotencyKeyRef.current || `scan-${Date.now()}`,
+        },
+      });
+      triggerDataRefresh({ type: 'expense' });
+      void invalidateAppQueries();
+      showToast(
+        `Saved ${formatINR(receipt.grandTotal)} • ${trimmedTitle}${
+          assignment.groupName ? ` (${assignment.groupName})` : ''
+        }`,
+        'success',
+      );
+      onClose();
+    } catch (err: unknown) {
+      const apiMsg =
+        (err as { response?: { data?: { error?: string; message?: string } } })?.response?.data
+          ?.error ||
+        (err as { response?: { data?: { message?: string } } })?.response?.data
+          ?.message ||
+        'Unable to save scanned receipt. Please try again.';
+      showToast(apiMsg, 'error');
+      throw err;
+    }
   };
 
   return (
@@ -473,6 +556,10 @@ export default function AddExpenseSheet({
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
+                    if (g.id !== selectedGroupId) {
+                      setScannedPaidById(null);
+                      setScannedParticipantIds(null);
+                    }
                     setSelectedGroupId(g.id);
                     setGroupSheetOpen(false);
                     haptic('light');
@@ -506,7 +593,10 @@ export default function AddExpenseSheet({
       <ReceiptScanSheet
         open={scanSheetOpen}
         onClose={() => setScanSheetOpen(false)}
+        groups={groups}
+        initialGroupId={scope === 'GROUP' ? selectedGroupId : null}
         onApply={handleReceiptApplied}
+        onSaveNow={handleReceiptSaveNow}
       />
     </>
   );

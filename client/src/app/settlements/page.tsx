@@ -64,7 +64,13 @@ import { useDataRefresh, triggerDataRefresh, type DataRefreshDetail } from '@/li
 import { extractBlobErrorMessage, saveBlobFromResponse } from '@/lib/exportLedger';
 import { createIdempotencyKey, idempotencyConfig } from '@/lib/optimistic';
 import { toastWithUndo } from '@/lib/toast';
-import { readUrlEnumParam, readUrlIntParam, updateUrlParams } from '@/lib/useUrlState';
+import {
+  loadPageFilters,
+  readUrlEnumParam,
+  readUrlIntParam,
+  savePageFilters,
+  updateUrlParams,
+} from '@/lib/useUrlState';
 import { cn, formatINR, shortName } from '@/lib/utils';
 
 interface SettlementParty {
@@ -178,11 +184,28 @@ const SETTLEMENTS_URL_DEFAULTS = {
 };
 
 function readSettlementsUrlState(params: { get: (key: string) => string | null }) {
+  const tab = params.get('tab');
+  const defaultStatus: StatusTab =
+    tab === 'incoming' ? 'PENDING' : tab === 'history' ? 'CONFIRMED' : 'ALL';
   return {
     filter: readUrlEnumParam(params, 'filter', DEBT_FILTER_VALUES, 'me'),
-    status: readUrlEnumParam(params, 'status', STATUS_TAB_VALUES, 'ALL'),
+    status: readUrlEnumParam(params, 'status', STATUS_TAB_VALUES, defaultStatus),
     page: readUrlIntParam(params, 'page', 1, 1, 10000),
   };
+}
+
+function hasExplicitSettlementsParams(params: { get: (key: string) => string | null }): boolean {
+  return Boolean(
+    params.get('filter') ||
+      params.get('status') ||
+      params.get('page') ||
+      params.get('tab'),
+  );
+}
+
+interface SavedSettlementsFilters {
+  filter?: DebtFilter;
+  status?: StatusTab;
 }
 
 function SettlementsContent() {
@@ -199,7 +222,43 @@ function SettlementsContent() {
   const [exportingReceiptId, setExportingReceiptId] = useState<string | null>(null);
   const exportingReceiptRef = useRef<string | null>(null);
 
+  // Synchronous mutex + idempotency key map preventing double / reverse settlement submissions
+  const inFlightRef = useRef<Set<string>>(new Set());
+  const inFlightIdemKeysRef = useRef<Map<string, string>>(new Map());
+  const [inFlightKeys, setInFlightKeys] = useState<Set<string>>(() => new Set());
+  const restoredFiltersForRef = useRef<string | null>(null);
+
+  const lockAction = useCallback((lockKey: string, prefix: string): string | null => {
+    if (inFlightRef.current.has(lockKey)) {
+      return null;
+    }
+    const existingKey = inFlightIdemKeysRef.current.get(lockKey);
+    const idempotencyKey = existingKey || createIdempotencyKey(prefix);
+    inFlightIdemKeysRef.current.set(lockKey, idempotencyKey);
+    inFlightRef.current.add(lockKey);
+    setInFlightKeys((prev) => {
+      const next = new Set(prev);
+      next.add(lockKey);
+      return next;
+    });
+    return idempotencyKey;
+  }, []);
+
+  const releaseAction = useCallback((lockKey: string, clearIdemKey = true) => {
+    inFlightRef.current.delete(lockKey);
+    if (clearIdemKey) {
+      inFlightIdemKeysRef.current.delete(lockKey);
+    }
+    setInFlightKeys((prev) => {
+      if (!prev.has(lockKey)) return prev;
+      const next = new Set(prev);
+      next.delete(lockKey);
+      return next;
+    });
+  }, []);
+
   const applyUrlState = useCallback((params: { get: (key: string) => string | null }) => {
+    if (!hasExplicitSettlementsParams(params)) return;
     const next = readSettlementsUrlState(params);
     setDebtFilter(next.filter);
     setStatusTab(next.status);
@@ -212,11 +271,15 @@ function SettlementsContent() {
 
   useEffect(() => {
     const onPopState = () => {
-      applyUrlState(new URLSearchParams(window.location.search));
+      const params = new URLSearchParams(window.location.search);
+      const next = readSettlementsUrlState(params);
+      setDebtFilter(next.filter);
+      setStatusTab(next.status);
+      setPage(next.page);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, [applyUrlState]);
+  }, []);
   const [confirmAction, setConfirmAction] = useState<DestructiveActionState>(null);
   const [upiModal, setUpiModal] = useState<UpiModalState>({
     open: false,
@@ -249,9 +312,36 @@ function SettlementsContent() {
 
   const profileId = profile?.id;
   const supabaseId = user?.id;
+  const filterUserKey = profileId ?? supabaseId ?? null;
   const myDisplayName =
     profile?.name ||
     (user?.user_metadata as Record<string, string> | undefined)?.name;
+
+  // Restore saved filters once per user when URL has no explicit query params
+  useEffect(() => {
+    if (!filterUserKey || restoredFiltersForRef.current === filterUserKey) return;
+    restoredFiltersForRef.current = filterUserKey;
+    if (hasExplicitSettlementsParams(searchParams)) return;
+    const saved = loadPageFilters<SavedSettlementsFilters>('settlements', filterUserKey);
+    if (!saved) return;
+    if (saved.filter && DEBT_FILTER_VALUES.includes(saved.filter)) {
+      setDebtFilter(saved.filter);
+    }
+    if (saved.status && STATUS_TAB_VALUES.includes(saved.status)) {
+      setStatusTab(saved.status);
+    }
+  }, [filterUserKey, searchParams]);
+
+  const persistSettlementFilters = useCallback(
+    (next: { filter?: DebtFilter; status?: StatusTab }) => {
+      if (!filterUserKey) return;
+      savePageFilters('settlements', filterUserKey, {
+        filter: next.filter ?? debtFilter,
+        status: next.status ?? statusTab,
+      });
+    },
+    [filterUserKey, debtFilter, statusTab],
+  );
 
   const simplifiedQuery = useQuery<SimplifiedBalancesData>({
     queryKey: ['settlements', 'simplified', profileId],
@@ -308,7 +398,7 @@ function SettlementsContent() {
   useDataRefresh(handleDataRefresh);
 
   const confirmMutation = useMutation({
-    mutationFn: (vars: { id: string; idempotencyKey: string }) =>
+    mutationFn: (vars: { id: string; idempotencyKey: string; lockKey: string }) =>
       settlementApi.confirm(vars.id, idempotencyConfig(vars.idempotencyKey)),
     onMutate: async ({ id }) => {
       setRowError((prev) => (prev?.key === id ? null : prev));
@@ -389,24 +479,36 @@ function SettlementsContent() {
       }
       const msg = error?.response?.data?.error || 'Could not confirm settlement.';
       haptic('error');
-      triggerRowError(vars.id, msg, () => confirmMutation.mutate(vars));
+      triggerRowError(vars.id, msg, () => {
+        const key = lockAction(vars.lockKey, 'settle-confirm');
+        if (!key) return;
+        confirmMutation.mutate({ ...vars, idempotencyKey: key });
+      });
       toast.error(msg, {
         duration: 6000,
         action: {
           label: 'Retry',
-          onClick: () => confirmMutation.mutate(vars),
+          onClick: () => {
+            const key = lockAction(vars.lockKey, 'settle-confirm');
+            if (!key) return;
+            confirmMutation.mutate({ ...vars, idempotencyKey: key });
+          },
         },
       });
     },
-    onSuccess: () => {
+    onSuccess: (_res, vars) => {
+      inFlightIdemKeysRef.current.delete(vars.lockKey);
       triggerDataRefresh({ type: 'settlement' });
       void invalidateAppQueries();
       showToast('Settlement confirmed and balance updated.', 'success');
     },
+    onSettled: (_data, error, vars) => {
+      releaseAction(vars.lockKey, !error);
+    },
   });
 
   const rejectMutation = useMutation({
-    mutationFn: (vars: { id: string; idempotencyKey: string }) =>
+    mutationFn: (vars: { id: string; idempotencyKey: string; lockKey: string }) =>
       settlementApi.reject(vars.id, idempotencyConfig(vars.idempotencyKey)),
     onMutate: async ({ id }) => {
       setRowError((prev) => (prev?.key === id ? null : prev));
@@ -439,24 +541,36 @@ function SettlementsContent() {
       }
       const msg = error?.response?.data?.error || 'Could not reject settlement.';
       haptic('error');
-      triggerRowError(vars.id, msg, () => rejectMutation.mutate(vars));
+      triggerRowError(vars.id, msg, () => {
+        const key = lockAction(vars.lockKey, 'settle-reject');
+        if (!key) return;
+        rejectMutation.mutate({ ...vars, idempotencyKey: key });
+      });
       toast.error(msg, {
         duration: 6000,
         action: {
           label: 'Retry',
-          onClick: () => rejectMutation.mutate(vars),
+          onClick: () => {
+            const key = lockAction(vars.lockKey, 'settle-reject');
+            if (!key) return;
+            rejectMutation.mutate({ ...vars, idempotencyKey: key });
+          },
         },
       });
     },
-    onSuccess: () => {
+    onSuccess: (_res, vars) => {
+      inFlightIdemKeysRef.current.delete(vars.lockKey);
       triggerDataRefresh({ type: 'settlement' });
       void invalidateAppQueries();
       showToast('Settlement request rejected.', 'success');
     },
+    onSettled: (_data, error, vars) => {
+      releaseAction(vars.lockKey, !error);
+    },
   });
 
   const cancelMutation = useMutation({
-    mutationFn: (vars: { id: string; idempotencyKey: string }) =>
+    mutationFn: (vars: { id: string; idempotencyKey: string; lockKey: string }) =>
       settlementApi.cancel(vars.id, idempotencyConfig(vars.idempotencyKey)),
     onMutate: async ({ id }) => {
       setRowError((prev) => (prev?.key === id ? null : prev));
@@ -485,19 +599,31 @@ function SettlementsContent() {
       }
       const msg = error?.response?.data?.error || 'Could not cancel settlement.';
       haptic('error');
-      triggerRowError(vars.id, msg, () => cancelMutation.mutate(vars));
+      triggerRowError(vars.id, msg, () => {
+        const key = lockAction(vars.lockKey, 'settle-cancel');
+        if (!key) return;
+        cancelMutation.mutate({ ...vars, idempotencyKey: key });
+      });
       toast.error(msg, {
         duration: 6000,
         action: {
           label: 'Retry',
-          onClick: () => cancelMutation.mutate(vars),
+          onClick: () => {
+            const key = lockAction(vars.lockKey, 'settle-cancel');
+            if (!key) return;
+            cancelMutation.mutate({ ...vars, idempotencyKey: key });
+          },
         },
       });
     },
-    onSuccess: () => {
+    onSuccess: (_res, vars) => {
+      inFlightIdemKeysRef.current.delete(vars.lockKey);
       triggerDataRefresh({ type: 'settlement' });
       void invalidateAppQueries();
       showToast('Pending settlement cancelled.', 'success');
+    },
+    onSettled: (_data, error, vars) => {
+      releaseAction(vars.lockKey, !error);
     },
   });
 
@@ -512,6 +638,7 @@ function SettlementsContent() {
       counterpartyName: string;
       tempId: string;
       idempotencyKey: string;
+      lockKey: string;
       rowKey?: string;
     }) =>
       settlementApi.create(
@@ -621,6 +748,7 @@ function SettlementsContent() {
           },
         );
       }
+      inFlightIdemKeysRef.current.delete(vars.lockKey);
       dispatchWizardAction('settle_explore');
       triggerDataRefresh({ type: 'settlement' });
       void invalidateAppQueries();
@@ -634,11 +762,16 @@ function SettlementsContent() {
       if (canUndo && created?.id) {
         toastWithUndo(
           label,
-          () =>
+          () => {
+            const cancelLock = `cancel:${created.id}`;
+            const key = lockAction(cancelLock, 'settle-cancel');
+            if (!key) return;
             cancelMutation.mutate({
               id: created.id,
-              idempotencyKey: createIdempotencyKey('settle-cancel'),
-            }),
+              idempotencyKey: key,
+              lockKey: cancelLock,
+            });
+          },
           { durationMs: 5000 },
         );
       } else {
@@ -662,16 +795,26 @@ function SettlementsContent() {
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
         'Could not record settlement — reverted.';
       const targetKey = vars.rowKey || 'record-banner';
-      triggerRowError(targetKey, msg, () => recordSettlementMutation.mutate(vars));
+      triggerRowError(targetKey, msg, () => {
+        const key = lockAction(vars.lockKey, 'settle');
+        if (!key) return;
+        recordSettlementMutation.mutate({ ...vars, idempotencyKey: key });
+      });
       toast.error(msg, {
         duration: 6000,
         action: {
           label: 'Retry',
-          onClick: () => recordSettlementMutation.mutate(vars),
+          onClick: () => {
+            const key = lockAction(vars.lockKey, 'settle');
+            if (!key) return;
+            recordSettlementMutation.mutate({ ...vars, idempotencyKey: key });
+          },
         },
       });
     },
-    onSettled: () => {},
+    onSettled: (_data, error, vars) => {
+      releaseAction(vars.lockKey, !error);
+    },
   });
 
   // Always confirm receipt in the pre-filled sheet (A6: prevents accidental 1-tap money confirmations)
@@ -720,16 +863,23 @@ function SettlementsContent() {
       return;
     }
     if (!profileId) return;
+    const roundedAmt = round2(amt);
+    const payerId = recordDirection === 'received' ? recordPartyId : profileId;
+    const payeeId = recordDirection === 'received' ? profileId : recordPartyId;
+    const lockKey = `${recordDirection}:${payerId}:${payeeId}:${recordGroupId || 'none'}:${roundedAmt}`;
+    const idempotencyKey = lockAction(lockKey, 'settle');
+    if (!idempotencyKey) return;
     recordSettlementMutation.mutate({
-      payerId: recordDirection === 'received' ? recordPartyId : profileId,
-      payeeId: recordDirection === 'received' ? profileId : recordPartyId,
-      amount: round2(amt),
+      payerId,
+      payeeId,
+      amount: roundedAmt,
       groupId: recordGroupId,
       notes: recordNotes.trim() || undefined,
       direction: recordDirection,
       counterpartyName: recordPartyName || 'Member',
       tempId: nextTempSettlementId('temp-settle'),
-      idempotencyKey: createIdempotencyKey('settle'),
+      idempotencyKey,
+      lockKey,
     });
   };
 
@@ -918,6 +1068,35 @@ function SettlementsContent() {
   const isDestructivePending =
     rejectMutation.isPending || cancelMutation.isPending;
 
+  const handleConfirmWriteOff = () => {
+    if (!writeOffDebt) return;
+    const isRecv = isCurrentUserParty(
+      writeOffDebt.to,
+      profileId,
+      supabaseId,
+      myDisplayName,
+    );
+    const counterparty = isRecv ? writeOffDebt.from : writeOffDebt.to;
+    const debtRowKey = `${writeOffDebt.from.id}-${writeOffDebt.to.id}-${writeOffDebt.groupId || 'all'}`;
+    const amt = round2(Number(writeOffDebt.amount));
+    const lockKey = `writeoff:${writeOffDebt.from.id}:${writeOffDebt.to.id}:${writeOffDebt.groupId || 'none'}:${amt}`;
+    const idempotencyKey = lockAction(lockKey, 'settle-writeoff');
+    if (!idempotencyKey) return;
+    recordSettlementMutation.mutate({
+      payerId: writeOffDebt.from.id,
+      payeeId: writeOffDebt.to.id,
+      amount: amt,
+      groupId: writeOffDebt.groupId,
+      notes: 'Tiny balance write-off (< ₹1)',
+      direction: isRecv ? 'received' : 'paid',
+      counterpartyName: counterparty.name || 'Member',
+      tempId: nextTempSettlementId('temp-writeoff'),
+      idempotencyKey,
+      lockKey,
+      rowKey: debtRowKey,
+    });
+  };
+
   return (
     <AppLayout>
       <div className="space-y-5 sm:space-y-6">
@@ -1062,8 +1241,9 @@ function SettlementsContent() {
                         onChange={(next) => {
                           dispatchWizardAction('settle_explore');
                           setDebtFilter(next);
+                          persistSettlementFilters({ filter: next });
                           updateUrlParams(
-                            { filter: next },
+                            { filter: next, tab: null },
                             { mode: 'push', defaults: SETTLEMENTS_URL_DEFAULTS },
                           );
                         }}
@@ -1123,13 +1303,14 @@ function SettlementsContent() {
                           }
                           onAction={
                             debtFilter === 'me' && allSimplifiedDebts.length > 0
-                              ? () => {
-                                  setDebtFilter('all');
-                                  updateUrlParams(
-                                    { filter: 'all' },
-                                    { mode: 'push', defaults: SETTLEMENTS_URL_DEFAULTS },
-                                  );
-                                }
+                                ? () => {
+                                    setDebtFilter('all');
+                                    persistSettlementFilters({ filter: 'all' });
+                                    updateUrlParams(
+                                      { filter: 'all', tab: null },
+                                      { mode: 'push', defaults: SETTLEMENTS_URL_DEFAULTS },
+                                    );
+                                  }
                               : undefined
                           }
                         />
@@ -1360,8 +1541,9 @@ function SettlementsContent() {
                         onChange={(next) => {
                           setStatusTab(next);
                           setPage(1);
+                          persistSettlementFilters({ status: next });
                           updateUrlParams(
-                            { status: next, page: 1 },
+                            { status: next, page: 1, tab: null },
                             { mode: 'push', defaults: SETTLEMENTS_URL_DEFAULTS },
                           );
                         }}
@@ -1535,13 +1717,14 @@ function SettlementsContent() {
                                     : 'default'
                                 }
                                 trailing={
-                                  isPending ? (
+                                    isPending && !s.id.startsWith('temp-') ? (
                                     <div className="flex items-center gap-1.5">
                                       {isPayer && (
                                         <>
                                           <Button
                                             variant="primary"
                                             size="xs"
+                                            disabled={inFlightKeys.has(`cancel:${s.id}`)}
                                             onClick={() => openPayForPendingSettlement(s)}
                                             aria-label={`Pay ${payeeLabel} via UPI QR`}
                                             title={`Pay ${payeeLabel} via UPI QR`}
@@ -1553,6 +1736,8 @@ function SettlementsContent() {
                                           <Button
                                             variant="outline"
                                             size="xs"
+                                            disabled={inFlightKeys.has(`cancel:${s.id}`)}
+                                            loading={inFlightKeys.has(`cancel:${s.id}`)}
                                             onClick={() =>
                                               setConfirmAction({
                                                 kind: 'cancel',
@@ -1563,7 +1748,9 @@ function SettlementsContent() {
                                             title="Cancel pending settlement"
                                             className="h-8 w-8 px-0 rounded-lg text-[#A1A1AA] hover:text-[#FB7185] hover:border-[#FB7185]/40 shrink-0"
                                           >
-                                            <X className="h-3.5 w-3.5" />
+                                            {!inFlightKeys.has(`cancel:${s.id}`) ? (
+                                              <X className="h-3.5 w-3.5" />
+                                            ) : null}
                                           </Button>
                                         </>
                                       )}
@@ -1573,24 +1760,26 @@ function SettlementsContent() {
                                           <Button
                                             variant="emerald-outline"
                                             size="xs"
-                                            loading={
-                                              confirmMutation.isPending &&
-                                              confirmMutation.variables?.id === s.id
+                                            disabled={
+                                              inFlightKeys.has(`confirm:${s.id}`) ||
+                                              inFlightKeys.has(`reject:${s.id}`)
                                             }
-                                            onClick={() =>
+                                            loading={inFlightKeys.has(`confirm:${s.id}`)}
+                                            onClick={() => {
+                                              const lockKey = `confirm:${s.id}`;
+                                              const idempotencyKey = lockAction(lockKey, 'settle-confirm');
+                                              if (!idempotencyKey) return;
                                               confirmMutation.mutate({
                                                 id: s.id,
-                                                idempotencyKey: createIdempotencyKey('settle-confirm'),
-                                              })
-                                            }
+                                                idempotencyKey,
+                                                lockKey,
+                                              });
+                                            }}
                                             aria-label={`Confirm ${formatINR(numericAmount)} from ${payerLabel}`}
                                             title="Confirm settlement"
                                             className="h-8 w-8 px-0 sm:h-8 sm:w-auto sm:px-2.5 rounded-lg shrink-0"
                                           >
-                                            {!(
-                                              confirmMutation.isPending &&
-                                              confirmMutation.variables?.id === s.id
-                                            ) ? (
+                                            {!inFlightKeys.has(`confirm:${s.id}`) ? (
                                               <Check className="h-3.5 w-3.5 shrink-0" />
                                             ) : null}
                                             <span className="hidden sm:inline">
@@ -1600,6 +1789,11 @@ function SettlementsContent() {
                                           <Button
                                             variant="destructive"
                                             size="xs"
+                                            disabled={
+                                              inFlightKeys.has(`confirm:${s.id}`) ||
+                                              inFlightKeys.has(`reject:${s.id}`)
+                                            }
+                                            loading={inFlightKeys.has(`reject:${s.id}`)}
                                             onClick={() =>
                                               setConfirmAction({
                                                 kind: 'reject',
@@ -1610,11 +1804,18 @@ function SettlementsContent() {
                                             title="Reject settlement"
                                             className="h-8 w-8 px-0 rounded-lg shrink-0"
                                           >
-                                            <X className="h-3.5 w-3.5" />
+                                            {!inFlightKeys.has(`reject:${s.id}`) ? (
+                                              <X className="h-3.5 w-3.5" />
+                                            ) : null}
                                           </Button>
                                         </>
                                       )}
                                     </div>
+                                  ) : isPending && s.id.startsWith('temp-') ? (
+                                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#A1A1AA] shrink-0">
+                                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                      <span className="hidden sm:inline">Saving…</span>
+                                    </span>
                                   ) : isConfirmed && !s.id.startsWith('temp-') ? (
                                     <Button
                                       variant="secondary"
@@ -1871,33 +2072,33 @@ function SettlementsContent() {
               myDisplayName,
             );
             const counterparty = isRecv ? writeOffDebt.from : writeOffDebt.to;
-            const debtRowKey = `${writeOffDebt.from.id}-${writeOffDebt.to.id}-${writeOffDebt.groupId || 'all'}`;
+            const writeOffLockKey = `writeoff:${writeOffDebt.from.id}:${writeOffDebt.to.id}:${writeOffDebt.groupId || 'none'}:${round2(Number(writeOffDebt.amount))}`;
             return (
               <div className="space-y-4">
-                <div className="p-3.5 rounded-xl bg-[#141418] border border-white/[0.09] space-y-1.5 text-xs">
-                  <div className="flex items-center justify-between text-[#A1A1AA]">
+                <div className="p-3.5 rounded-xl bg-[#132620] border border-white/[0.09] space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between text-[#BFCBC4]">
                     <span>{isRecv ? 'From' : 'To'}</span>
-                    <span className="font-medium text-[#F5F5F7]">
-                      {shortName(counterparty.name) || 'Member'}
+                    <span className="font-medium text-[#F3F6F1]">
+                      {counterparty.name || 'Member'}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between text-[#A1A1AA]">
+                  <div className="flex items-center justify-between text-[#BFCBC4]">
                     <span>Amount</span>
-                    <span className="font-semibold text-[#F5F5F7] tabular-nums">
+                    <span className="font-semibold text-[#F3F6F1] tabular-nums">
                       {formatINR(Number(writeOffDebt.amount) || 0)}
                     </span>
                   </div>
                   {writeOffDebt.groupName ? (
-                    <div className="flex items-center justify-between text-[#A1A1AA]">
+                    <div className="flex items-center justify-between text-[#BFCBC4]">
                       <span>Group</span>
-                      <span className="font-medium text-[#F5F5F7] truncate max-w-[60%]">
+                      <span className="font-medium text-[#F3F6F1] truncate max-w-[60%]">
                         {writeOffDebt.groupName}
                       </span>
                     </div>
                   ) : null}
                 </div>
-                <p className="text-xs text-[#A1A1AA] leading-relaxed">
-                  Records a settlement note <span className="text-[#F5F5F7]">&ldquo;Tiny balance write-off (&lt; ₹1)&rdquo;</span> so your balance clears cleanly.
+                <p className="text-xs text-[#BFCBC4] leading-relaxed">
+                  Records a settlement note <span className="text-[#F3F6F1]">&ldquo;Tiny balance write-off (&lt; ₹1)&rdquo;</span> so your balance clears cleanly.
                 </p>
                 <div className="flex items-center justify-end gap-2 pt-1">
                   <Button
@@ -1912,20 +2113,9 @@ function SettlementsContent() {
                     type="button"
                     variant="primary"
                     size="md"
-                    onClick={() => {
-                      recordSettlementMutation.mutate({
-                        payerId: writeOffDebt.from.id,
-                        payeeId: writeOffDebt.to.id,
-                        amount: round2(Number(writeOffDebt.amount)),
-                        groupId: writeOffDebt.groupId,
-                        notes: 'Tiny balance write-off (< ₹1)',
-                        direction: isRecv ? 'received' : 'paid',
-                        counterpartyName: counterparty.name || 'Member',
-                        tempId: nextTempSettlementId('temp-writeoff'),
-                        idempotencyKey: createIdempotencyKey('settle-writeoff'),
-                        rowKey: debtRowKey,
-                      });
-                    }}
+                    disabled={inFlightKeys.has(writeOffLockKey)}
+                    loading={inFlightKeys.has(writeOffLockKey)}
+                    onClick={handleConfirmWriteOff}
                   >
                     Write off balance
                   </Button>
@@ -2000,17 +2190,31 @@ function SettlementsContent() {
                 <Button
                   variant="destructive"
                   size="md"
-                  loading={isDestructivePending}
+                  disabled={
+                    isDestructivePending ||
+                    inFlightKeys.has(`${confirmAction.kind}:${confirmAction.settlement.id}`)
+                  }
+                  loading={
+                    isDestructivePending ||
+                    inFlightKeys.has(`${confirmAction.kind}:${confirmAction.settlement.id}`)
+                  }
                   onClick={() => {
+                    const lockKey = `${confirmAction.kind}:${confirmAction.settlement.id}`;
+                    const prefix =
+                      confirmAction.kind === 'reject' ? 'settle-reject' : 'settle-cancel';
+                    const idempotencyKey = lockAction(lockKey, prefix);
+                    if (!idempotencyKey) return;
                     if (confirmAction.kind === 'reject') {
                       rejectMutation.mutate({
                         id: confirmAction.settlement.id,
-                        idempotencyKey: createIdempotencyKey('settle-reject'),
+                        idempotencyKey,
+                        lockKey,
                       });
                     } else {
                       cancelMutation.mutate({
                         id: confirmAction.settlement.id,
-                        idempotencyKey: createIdempotencyKey('settle-cancel'),
+                        idempotencyKey,
+                        lockKey,
                       });
                     }
                   }}
@@ -2166,9 +2370,16 @@ function SettlementsContent() {
                 type="submit"
                 variant="primary"
                 size="md"
-                disabled={!recordPartyId || !recordAmount}
+                loading={recordSettlementMutation.isPending}
+                disabled={
+                  !recordPartyId ||
+                  !recordAmount ||
+                  recordSettlementMutation.isPending
+                }
               >
-                <Check className="h-4 w-4" />
+                {!recordSettlementMutation.isPending ? (
+                  <Check className="h-4 w-4" />
+                ) : null}
                 <span>{recordDirection === 'received' ? 'Mark Received' : 'Record Payment'}</span>
               </Button>
             </div>

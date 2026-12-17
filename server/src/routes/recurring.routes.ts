@@ -293,7 +293,7 @@ recurringRouter.post('/process', async (req: AuthenticatedRequest, res: Response
     const affectedUserIds = new Set<string>();
     const results = await Promise.allSettled(
       dueRules.map(async (rule) => {
-        await prisma.$transaction(async (tx) => {
+        const createdExpenseId = await prisma.$transaction(async (tx) => {
           const expense = await tx.expense.create({
             data: {
               createdById: rule.userId,
@@ -326,15 +326,18 @@ recurringRouter.post('/process', async (req: AuthenticatedRequest, res: Response
               type: 'RECURRING_DUE',
               title: 'Recurring Expense Logged',
               message: `₹${Number(rule.amount).toLocaleString('en-IN')} for "${rule.description}" has been automatically logged.`,
-              data: { expenseId: expense.id, recurringId: rule.id },
+              data: { expenseId: expense.id, recurringId: rule.id, url: '/recurring' },
             },
           });
+
+          return expense.id;
         });
 
         affectedUserIds.add(rule.userId);
         emitToUser(rule.userId, 'notification', {
           title: 'Recurring Expense Logged',
           message: `₹${Number(rule.amount).toLocaleString('en-IN')} for "${rule.description}"`,
+          data: { expenseId: createdExpenseId, recurringId: rule.id, url: '/recurring' },
         });
         emitToUser(rule.userId, 'data-refresh', { type: 'expense' });
       })
@@ -357,7 +360,7 @@ recurringRouter.post('/process', async (req: AuthenticatedRequest, res: Response
       type: 'RECURRING_DUE';
       title: string;
       message: string;
-      data: { recurringId: string };
+      data: { recurringId: string; url: string };
     }> = [];
 
     for (const rule of upcomingRules) {
@@ -371,7 +374,7 @@ recurringRouter.post('/process', async (req: AuthenticatedRequest, res: Response
           type: 'RECURRING_DUE',
           title: 'Upcoming Recurring Expense',
           message: `₹${Number(rule.amount).toLocaleString('en-IN')} for "${rule.description}" will be logged in ${daysUntil} day${daysUntil > 1 ? 's' : ''}.`,
-          data: { recurringId: rule.id },
+          data: { recurringId: rule.id, url: '/recurring' },
         });
         appCache.setLocal(cacheKey, true, 86400 * 3 * 1000);
       }

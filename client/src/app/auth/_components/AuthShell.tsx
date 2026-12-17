@@ -3,17 +3,17 @@
 import React from 'react';
 import Link from 'next/link';
 import {
-  CheckCircle2,
-  Loader2,
-  QrCode,
-  Receipt,
-  Scale,
-  ShieldCheck,
-  Utensils,
   Car,
-  Sparkles,
+  Download,
+  Home,
+  Loader2,
+  ShieldCheck,
+  Trash2,
+  Utensils,
+  Wallet,
 } from 'lucide-react';
 import BrandLogo from '@/components/brand/BrandLogo';
+import { GOA_BILLS, GOA_MEMBERS, formatINR } from '@/components/landing/goaDemo';
 
 export function GoogleGlyph() {
   return (
@@ -38,15 +38,32 @@ export function GoogleGlyph() {
   );
 }
 
+export const AUTH_PRIMARY_BTN_CLS =
+  'bg-[#146348] hover:bg-[#197857] text-[#F3F6F1] border-[#3AE0A5]/30 shadow-[0_10px_24px_-12px_rgba(20,99,72,0.9)] focus-visible:ring-[#3AE0A5]/60 focus-visible:ring-offset-[#0D1B17]';
+
+export const AUTH_SECONDARY_BTN_CLS =
+  'bg-[#0F201B] hover:bg-[#162C25] text-[#F3F6F1] border-[rgba(243,246,241,0.16)] hover:border-[rgba(243,246,241,0.28)] focus-visible:ring-[#3AE0A5]/60 focus-visible:ring-offset-[#0D1B17]';
+
+export const AUTH_INPUT_CONTAINER_CLS =
+  'bg-[#091511] border-[rgba(243,246,241,0.16)] hover:border-[rgba(243,246,241,0.26)] focus-within:border-[#3AE0A5]/70 focus-within:ring-[#3AE0A5]/20';
+
+export const AUTH_INPUT_TEXT_CLS = 'text-[#F3F6F1] placeholder:text-[#7E988E]';
+
+function getCategoryIcon(category: 'Stay' | 'Ride' | 'Food') {
+  if (category === 'Stay') return <Home className="h-3.5 w-3.5 text-[#C8DBD3]" strokeWidth={1.8} aria-hidden="true" />;
+  if (category === 'Ride') return <Car className="h-3.5 w-3.5 text-[#C8DBD3]" strokeWidth={1.8} aria-hidden="true" />;
+  return <Utensils className="h-3.5 w-3.5 text-[#C8DBD3]" strokeWidth={1.8} aria-hidden="true" />;
+}
+
 export function AuthLoadingFallback() {
   return (
-    <div className="min-h-[100dvh] w-full bg-[#060608] text-[#F5F5F7] flex items-center justify-center px-4">
-      <div className="w-full max-w-xs rounded-xl bg-[#0D0D10] border border-white/[0.09] p-6 text-center shadow-[0_20px_50px_-12px_rgba(0,0,0,0.85)]">
+    <div className="min-h-[100dvh] w-full bg-[#0D1B17] text-[#F3F6F1] flex items-center justify-center px-4">
+      <div className="w-full max-w-xs rounded-2xl bg-[#132620]/85 backdrop-blur-xl border border-[rgba(243,246,241,0.12)] p-6 text-center shadow-[0_24px_56px_-18px_rgba(2,9,7,0.8)]">
         <div className="flex justify-center mb-4">
-          <BrandLogo size="sm" asLink={false} />
+          <BrandLogo size="sm" asLink={false} textColor="text-[#F3F6F1]" />
         </div>
-        <Loader2 className="mx-auto mb-3 h-6 w-6 animate-spin text-[#10B981]" />
-        <p className="text-xs text-[#A1A1AA]">Preparing secure authentication...</p>
+        <Loader2 className="mx-auto mb-3 h-6 w-6 animate-spin text-[#3AE0A5]" aria-hidden="true" />
+        <p className="text-[13px] text-[#C8DBD3]">Preparing sign-in...</p>
       </div>
     </div>
   );
@@ -58,152 +75,189 @@ interface AuthSplitShellProps {
   footerNote?: string;
 }
 
-const SAMPLE_LEDGER_ROWS = [
+const TRUST_POINTS = [
   {
-    title: 'Dinner & Drinks',
-    subtitle: 'Paid by you • Equal 4-way split',
-    amount: '+₹1,800',
-    positive: true,
-    icon: Utensils,
+    icon: ShieldCheck,
+    text: 'Owino never holds your money — settle directly in your own UPI app',
   },
   {
-    title: 'Airport Cab',
-    subtitle: 'Paid by roommate • Your share',
-    amount: '−₹450',
-    positive: false,
-    icon: Car,
+    icon: Download,
+    text: 'Export your ledger anytime as CSV, JSON, or PDF',
   },
   {
-    title: 'Apartment Groceries',
-    subtitle: 'Paid by you • Verified share',
-    amount: '+₹920',
-    positive: true,
-    icon: Receipt,
+    icon: Trash2,
+    text: 'Delete your account anytime from Settings',
   },
-];
+] as const;
 
 export function AuthSplitShell({
   badgeText,
   children,
-  footerNote = 'Secured by Supabase Auth · End-to-End TLS',
+  footerNote = 'Secured by Supabase Auth · Encrypted over HTTPS',
 }: AuthSplitShellProps) {
   return (
-    <div className="relative min-h-[100dvh] w-full bg-[#060608] text-[#F5F5F7] flex flex-col lg:flex-row overflow-x-clip">
-      {/* Subtle Ambient Emerald + Indigo Background Glow */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden z-0">
-        <div className="absolute -top-24 left-[12%] h-[420px] w-[420px] rounded-full bg-[#10B981]/[0.07] blur-[130px]" />
-        <div className="absolute bottom-0 right-[8%] h-[380px] w-[380px] rounded-full bg-[#818CF8]/[0.05] blur-[130px]" />
-      </div>
-
-      {/* Left Column: Auth Surface */}
-      <div className="relative z-10 flex-1 lg:flex-[0_0_50%] xl:flex-[0_0_46%] flex flex-col justify-center items-center px-3.5 sm:px-6 lg:px-10 py-5 sm:py-8 min-h-[100dvh]">
-        <div className="w-full max-w-[420px]">
-          <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-6 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.85)]">
-            {/* Top Brand Header */}
-            <div className="flex items-center justify-between gap-2.5 mb-4">
-              <BrandLogo size="sm" asLink href="/" />
-              <span className="inline-flex items-center gap-1.5 rounded-md bg-[#10B981]/10 border border-[#10B981]/30 px-2 py-0.5 text-[10.5px] font-semibold text-[#34D399]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+    <div
+      className="relative min-h-[100dvh] w-full bg-[#0D1B17] text-[#F3F6F1] flex flex-col lg:flex-row overflow-x-clip"
+      style={{
+        backgroundImage:
+          'radial-gradient(760px 460px at 14% 0%, rgba(20,99,72,0.22), transparent 68%), radial-gradient(640px 420px at 88% 10%, rgba(58,224,165,0.09), transparent 70%)',
+      }}
+    >
+      {/* Left Column: Liquid-glass Auth Surface */}
+      <div className="relative z-10 flex-1 lg:flex-[0_0_50%] xl:flex-[0_0_46%] flex flex-col justify-center items-center px-4 sm:px-6 lg:px-10 py-6 sm:py-10 min-h-[100dvh]">
+        <div className="w-full max-w-[432px]">
+          <div
+            className="rounded-2xl bg-[#132620]/78 backdrop-blur-xl border border-[rgba(243,246,241,0.14)] p-5 sm:p-7"
+            style={{
+              boxShadow:
+                'inset 0 1px 0 rgba(243,246,241,0.12), 0 28px 64px -20px rgba(2,9,7,0.82)',
+            }}
+          >
+            {/* Brand Header */}
+            <div className="flex items-center justify-between gap-2.5 mb-5">
+              <BrandLogo size="sm" asLink href="/" textColor="text-[#F3F6F1]" />
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-[#0F201B] border border-[rgba(243,246,241,0.12)] px-2.5 py-1 text-[11px] font-medium text-[#C8DBD3]">
                 {badgeText}
               </span>
             </div>
 
             {children}
 
-            {/* Security & Non-Custodial Statutory Note */}
-            <div className="mt-5 pt-3.5 border-t border-white/[0.08] space-y-1.5 text-center">
-              <div className="flex items-center justify-center gap-1.5 text-[11px] font-medium text-[#A1A1AA]">
-                <ShieldCheck className="h-3.5 w-3.5 text-[#10B981]" />
+            {/* Legal, Support & Security Links */}
+            <div className="mt-6 pt-4 border-t border-[rgba(243,246,241,0.1)] space-y-2.5 text-center">
+              <div className="flex items-center justify-center gap-1.5 text-[12px] text-[#C8DBD3]">
+                <ShieldCheck className="h-3.5 w-3.5 text-[#3AE0A5] shrink-0" aria-hidden="true" />
                 <span>{footerNote}</span>
               </div>
-              <p className="text-[10.5px] leading-relaxed text-[#71717A]">
-                Owino is a non-custodial expense ledger. Money moves exclusively peer-to-peer inside your bank or UPI app.
+              <nav
+                aria-label="Legal and support"
+                className="flex flex-wrap items-center justify-center gap-x-4 gap-y-0.5 text-[12px] text-[#93AFA3]"
+              >
+                <Link
+                  href="/privacy"
+                  className="inline-flex min-h-[44px] items-center hover:text-[#3AE0A5] transition-colors"
+                >
+                  Privacy
+                </Link>
+                <Link
+                  href="/terms"
+                  className="inline-flex min-h-[44px] items-center hover:text-[#3AE0A5] transition-colors"
+                >
+                  Terms
+                </Link>
+                <a
+                  href="mailto:vatsalvadgama06@gmail.com"
+                  className="inline-flex min-h-[44px] items-center hover:text-[#3AE0A5] transition-colors"
+                >
+                  Support
+                </a>
+              </nav>
+              <p className="text-[11px] text-[#8EA198]">
+                Contact:{' '}
+                <a href="mailto:vatsalvadgama06@gmail.com" className="hover:text-[#3AE0A5] underline underline-offset-2">
+                  vatsalvadgama06@gmail.com
+                </a>
               </p>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Right Column: Obsidian Ledger & Capability Summary (Desktop) */}
-      <aside className="relative z-10 hidden lg:flex lg:flex-[0_0_50%] xl:flex-[0_0_54%] flex-col justify-center items-center p-8 xl:p-12 border-l border-white/[0.08] bg-[#08080B]">
-        <div className="w-full max-w-[460px] space-y-4">
-          <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 rounded-md bg-[#141418] border border-white/[0.09] px-2.5 py-1 text-[11px] font-semibold text-[#B4B4BC]">
-              <Sparkles className="h-3.5 w-3.5 text-[#10B981]" />
-              Sample Ledger Preview
-            </span>
-            <Link
-              href="/features/debt-simplification"
-              className="text-xs font-medium text-[#34D399] hover:text-[#10B981] transition-colors"
-            >
-              How DAG Math Works →
-            </Link>
-          </div>
+      {/* Right Column: Calm Real-App Goa Preview + 3 Honest Trust Statements (Desktop) */}
+      <aside className="relative z-10 hidden lg:flex lg:flex-[0_0_50%] xl:flex-[0_0_54%] flex-col justify-center items-center p-8 xl:p-12 border-l border-[rgba(243,246,241,0.09)] bg-[#0A1612]/65">
+        <div className="w-full max-w-[440px] space-y-5">
+          {/* Calm real-app Goa preview card */}
+          <div
+            className="rounded-[22px] border border-[rgba(243,246,241,0.14)] bg-[#091511] p-4 space-y-3"
+            style={{
+              boxShadow:
+                'inset 0 1px 0 rgba(243,246,241,0.1), 0 24px 56px -18px rgba(2,9,7,0.8)',
+            }}
+          >
+            <div className="flex items-center justify-between gap-2 px-0.5 text-[12px]">
+              <span className="inline-flex items-center gap-1.5 font-medium text-[#F3F6F1]">
+                <Wallet className="h-3.5 w-3.5 text-[#3AE0A5]" strokeWidth={2} aria-hidden="true" />
+                <span>Goa trip · Aarav</span>
+              </span>
+              <span className="rounded-md bg-[#132620] border border-[rgba(243,246,241,0.12)] px-2 py-0.5 text-[11px] font-medium text-[#C8DBD3]">
+                Example
+              </span>
+            </div>
 
-          {/* Net Balance Preview Card */}
-          <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-5 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.85)] space-y-4">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-[13px] sm:text-[12px] font-medium text-[#A1A1AA]">
-                  Sample Net Position
-                </p>
-                <p className="mt-1 text-3xl font-extrabold tracking-tight text-[#34D399] font-mono tabular-nums">
-                  +₹2,270
-                </p>
-                <div className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-[#10B981]/12 border border-[#10B981]/30 px-2 py-0.5 text-[11px] font-semibold text-[#34D399]">
-                  Zero-Sum Conserved (∑ = 0)
+            <div
+              className="rounded-[14px] border border-[rgba(243,246,241,0.12)] p-4"
+              style={{
+                background:
+                  'radial-gradient(280px 140px at 0% 0%, rgba(58,224,165,0.16), transparent 72%), #0F201B',
+              }}
+            >
+              <p className="text-[32px] font-bold leading-none tracking-[-0.025em] text-[#3AE0A5] tabular-nums">
+                <span className="text-[19px] align-top mr-0.5 text-[#C8DBD3]">₹</span>
+                +7,500
+              </p>
+              <p className="mt-1 text-[12px] text-[#C8DBD3]">Owed to you across 4 friends</p>
+
+              <div className="mt-3 pt-3 border-t border-[rgba(243,246,241,0.09)] grid grid-cols-2 gap-3 text-[12px]">
+                <div>
+                  <span className="block text-[#93AFA3]">You paid</span>
+                  <span className="font-semibold text-[#F3F6F1] tabular-nums">₹12,000</span>
                 </div>
-              </div>
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#141418] border border-white/[0.10] text-[#10B981]">
-                <Scale className="h-4.5 w-4.5" />
+                <div>
+                  <span className="block text-[#93AFA3]">Your real spend</span>
+                  <span className="font-semibold text-[#F3F6F1] tabular-nums">₹4,500</span>
+                </div>
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <p className="text-[13px] sm:text-[12px] font-medium text-[#A1A1AA]">
-                Split Activity Sample
-              </p>
-              {SAMPLE_LEDGER_ROWS.map((row) => {
-                const Icon = row.icon;
+            <div className="divide-y divide-[rgba(243,246,241,0.08)] rounded-[12px] border border-[rgba(243,246,241,0.09)] bg-[#0F201B] px-3">
+              {GOA_BILLS.map((bill) => {
+                const payer = GOA_MEMBERS.find((m) => m.id === bill.payerId) ?? GOA_MEMBERS[0];
                 return (
-                  <div
-                    key={row.title}
-                    className="flex items-center justify-between gap-3 rounded-lg bg-[#141418] border border-white/[0.07] px-3 py-2"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0D0D10] border border-white/[0.09] text-[#B4B4BC]">
-                        <Icon className="h-4 w-4" />
-                      </div>
+                  <div key={bill.id} className="flex items-center justify-between gap-2.5 py-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#162C25] border border-[rgba(243,246,241,0.08)]">
+                        {getCategoryIcon(bill.category)}
+                      </span>
                       <div className="min-w-0">
-                        <p className="truncate text-xs font-semibold text-[#F5F5F7]">
-                          {row.title}
+                        <p className="truncate text-[13px] font-medium text-[#F3F6F1]">{bill.title}</p>
+                        <p className="flex items-center gap-1 text-[11px] text-[#93AFA3]">
+                          <span
+                            className={`inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border text-[8px] font-semibold ${payer.chipClass}`}
+                          >
+                            {payer.initial}
+                          </span>
+                          <span className="truncate">Paid by {bill.payerName}</span>
                         </p>
-                        <p className="truncate text-[11px] text-[#8A8A94]">{row.subtitle}</p>
                       </div>
                     </div>
-                    <span
-                      className={`text-xs font-bold font-mono tabular-nums shrink-0 ${
-                        row.positive ? 'text-[#34D399]' : 'text-[#FB7185]'
-                      }`}
-                    >
-                      {row.amount}
-                    </span>
+                    <div className="text-right shrink-0">
+                      <p className="text-[13px] font-semibold text-[#F3F6F1] tabular-nums">
+                        {formatINR(bill.amount)}
+                      </p>
+                      <p className="text-[11px] text-[#93AFA3] tabular-nums">
+                        Share {formatINR(bill.yourShare)}
+                      </p>
+                    </div>
                   </div>
                 );
               })}
             </div>
-
-            <div className="pt-3 border-t border-white/[0.08] grid grid-cols-2 gap-3 text-[11px]">
-              <div className="flex items-center gap-2 text-[#B4B4BC]">
-                <QrCode className="h-4 w-4 text-[#10B981] shrink-0" />
-                <span>Direct UPI 2.0 QR</span>
-              </div>
-              <div className="flex items-center gap-2 text-[#B4B4BC]">
-                <CheckCircle2 className="h-4 w-4 text-[#10B981] shrink-0" />
-                <span>Up to 70% Fewer Transfers</span>
-              </div>
-            </div>
           </div>
+
+          {/* 3 Honest Trust Statements */}
+          <ul className="space-y-3 px-1">
+            {TRUST_POINTS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <li key={item.text} className="flex items-start gap-3 text-[13.5px] leading-snug text-[#C8DBD3]">
+                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#132620] border border-[rgba(58,224,165,0.28)] text-[#3AE0A5]">
+                    <Icon className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
+                  </span>
+                  <span>{item.text}</span>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       </aside>
     </div>
@@ -218,20 +272,47 @@ export function AuthCenteredShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="relative min-h-[100dvh] w-full bg-[#060608] text-[#F5F5F7] flex items-center justify-center px-4 py-8 overflow-x-clip">
-      <div className="pointer-events-none fixed inset-0 overflow-hidden z-0">
-        <div className="absolute -top-24 left-1/2 -translate-x-1/2 h-[380px] w-[520px] rounded-full bg-[#10B981]/[0.07] blur-[130px]" />
-      </div>
-
-      <div className="relative z-10 w-full max-w-[420px]">
-        <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-5 sm:p-6 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.85)]">
-          <div className="flex items-center justify-between gap-3 mb-4">
-            <BrandLogo size="sm" asLink href="/" />
-            <span className="inline-flex items-center gap-1.5 rounded-md bg-[#10B981]/10 border border-[#10B981]/30 px-2 py-0.5 text-[10.5px] font-semibold text-[#34D399]">
+    <div
+      className="relative min-h-[100dvh] w-full bg-[#0D1B17] text-[#F3F6F1] flex items-center justify-center px-4 py-8 overflow-x-clip"
+      style={{
+        backgroundImage:
+          'radial-gradient(640px 380px at 50% 0%, rgba(20,99,72,0.24), transparent 72%)',
+      }}
+    >
+      <div className="relative z-10 w-full max-w-[432px]">
+        <div
+          className="rounded-2xl bg-[#132620]/78 backdrop-blur-xl border border-[rgba(243,246,241,0.14)] p-5 sm:p-7"
+          style={{
+            boxShadow:
+              'inset 0 1px 0 rgba(243,246,241,0.12), 0 28px 64px -20px rgba(2,9,7,0.82)',
+          }}
+        >
+          <div className="flex items-center justify-between gap-3 mb-5">
+            <BrandLogo size="sm" asLink href="/" textColor="text-[#F3F6F1]" />
+            <span className="inline-flex items-center rounded-md bg-[#0F201B] border border-[rgba(243,246,241,0.12)] px-2.5 py-1 text-[11px] font-medium text-[#C8DBD3]">
               {badgeText}
             </span>
           </div>
+
           {children}
+
+          <nav
+            aria-label="Legal and support"
+            className="mt-5 pt-3.5 border-t border-[rgba(243,246,241,0.1)] flex flex-wrap items-center justify-center gap-x-4 gap-y-0.5 text-[12px] text-[#93AFA3]"
+          >
+            <Link href="/privacy" className="inline-flex min-h-[44px] items-center hover:text-[#3AE0A5] transition-colors">
+              Privacy
+            </Link>
+            <Link href="/terms" className="inline-flex min-h-[44px] items-center hover:text-[#3AE0A5] transition-colors">
+              Terms
+            </Link>
+            <a
+              href="mailto:vatsalvadgama06@gmail.com"
+              className="inline-flex min-h-[44px] items-center hover:text-[#3AE0A5] transition-colors"
+            >
+              vatsalvadgama06@gmail.com
+            </a>
+          </nav>
         </div>
       </div>
     </div>

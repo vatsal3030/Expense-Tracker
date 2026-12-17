@@ -18,14 +18,20 @@ import {
   ThumbsUp,
   Trash2,
   Upload,
+  User,
+  Users,
+  Check,
+  Loader2,
 } from 'lucide-react';
 import Sheet from '@/components/ui/Sheet';
 import { Button } from '@/components/ui/button';
 import { ReceiptEdge } from '@/components/ui/ReceiptEdge';
+import UserAvatar from '@/components/common/UserAvatar';
+import { useAuth } from '@/providers/AuthProvider';
 import { MOTION_DURATION, triggerHaptic, useMotionOk } from '@/lib/motion';
 import { prepareReceiptImage } from '@/lib/receiptImage';
-import { receiptApi } from '@/lib/api';
-import { formatINR, cn } from '@/lib/utils';
+import { groupApi, receiptApi } from '@/lib/api';
+import { formatINR, sortGroups, cn } from '@/lib/utils';
 
 export interface ScannedReceiptLineItem {
   name: string;
@@ -115,10 +121,44 @@ type ScanState =
     }
   | { kind: 'unconfigured'; message: string };
 
+export interface ReceiptMemberOption {
+  id: string;
+  name: string;
+  avatarUrl?: string | null;
+}
+
+export interface ReceiptGroupOption {
+  id: string;
+  name: string;
+  isDefault?: boolean;
+  isPersonal?: boolean;
+  type?: string;
+  members?: Array<{
+    userId?: string;
+    user?: {
+      id?: string;
+      name?: string | null;
+      email?: string | null;
+      avatarUrl?: string | null;
+    } | null;
+  }>;
+}
+
+export interface ScannedReceiptAssignment {
+  scope: 'PERSONAL' | 'GROUP';
+  groupId: string | null;
+  groupName?: string | null;
+  paidById?: string | null;
+  participantIds: string[];
+}
+
 interface ReceiptScanSheetProps {
   open: boolean;
   onClose: () => void;
-  onApply: (receipt: ScannedReceiptData) => void;
+  onApply: (receipt: ScannedReceiptData, assignment?: ScannedReceiptAssignment) => void;
+  onSaveNow?: (receipt: ScannedReceiptData, assignment: ScannedReceiptAssignment) => Promise<void> | void;
+  groups?: ReceiptGroupOption[];
+  initialGroupId?: string | null;
 }
 
 const DEFAULT_TIPS = [
@@ -348,7 +388,16 @@ export default function ReceiptScanSheet({
   open,
   onClose,
   onApply,
+  onSaveNow,
+  groups: propGroups,
+  initialGroupId,
 }: ReceiptScanSheetProps) {
+  const { user, profile } = useAuth();
+  const currentUserId = profile?.id || user?.id || '';
+  const currentUserName = profile?.name || user?.email?.split('@')[0] || 'You';
+  const currentUserAvatar =
+    profile?.avatarUrl || (user?.user_metadata?.avatar_url as string | undefined) || null;
+
   const motionOk = useMotionOk();
   const [state, setState] = useState<ScanState>({ kind: 'idle' });
   const [dragActive, setDragActive] = useState(false);
@@ -357,9 +406,40 @@ export default function ReceiptScanSheet({
     buildReviewForm({}),
   );
   const [feedback, setFeedback] = useState<'up' | 'down' | null>(null);
+  const [savingNow, setSavingNow] = useState(false);
+
+  // Inline Assign & Split state
+  const [availableGroups, setAvailableGroups] = useState<ReceiptGroupOption[]>([]);
+  const [loadingGroups, setLoadingGroups] = useState(false);
+  const [assignScope, setAssignScope] = useState<'PERSONAL' | 'GROUP'>('GROUP');
+  const [assignGroupId, setAssignGroupId] = useState<string>('');
+  const [groupMembersCache, setGroupMembersCache] = useState<Record<string, ReceiptMemberOption[]>>({});
+  const [loadingMembers, setLoadingMembers] = useState(false);
+  const [assignPaidById, setAssignPaidById] = useState<string>('');
+  const [assignParticipantIds, setAssignParticipantIds] = useState<string[]>([]);
+
   const nextItemIdRef = useRef(1);
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const memberReqRef = useRef(0);
+
+  const normalizeMembersFromGroup = (g?: ReceiptGroupOption | null): ReceiptMemberOption[] => {
+    if (!g?.members || !Array.isArray(g.members)) return [];
+    const seen = new Set<string>();
+    const out: ReceiptMemberOption[] = [];
+    for (const m of g.members) {
+      const id = m.userId || m.user?.id;
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      const isMe = id === currentUserId;
+      out.push({
+        id,
+        name: m.user?.name?.trim() || (isMe ? currentUserName : m.user?.email?.split('@')[0] || 'Member'),
+        avatarUrl: isMe ? (currentUserAvatar ?? m.user?.avatarUrl ?? null) : (m.user?.avatarUrl ?? null),
+      });
+    }
+    return out;
+  };
 
   useEffect(() => {
     if (!open) {
@@ -367,8 +447,415 @@ export default function ReceiptScanSheet({
       setDragActive(false);
       setPreviewExpanded(false);
       setFeedback(null);
+      setSavingNow(false);
+      return;
     }
-  }, [open]);
+
+    const applyGroups = (list: ReceiptGroupOption[]) => {
+      const sorted = sortGroups(
+        list.filter((g) => !g.isPersonal && g.type !== 'PERSONAL' && g.name?.toLowerCase() !== 'personal'),
+      );
+      setAvailableGroups(sorted);
+      const preferred =
+        (initialGroupId && sorted.find((g) => g.id === initialGroupId)?.id) ||
+        sorted[0]?.id ||
+        '';
+      if (preferred) {
+        setAssignScope('GROUP');
+        setAssignGroupId((prev) => (prev && sorted.some((g) => g.id === prev) ? prev : preferred));
+      } else {
+        setAssignScope('PERSONAL');
+        setAssignGroupId('');
+      }
+      if (currentUserId) {
+        setAssignPaidById((prev) => prev || currentUserId);
+      }
+    };
+
+    if (propGroups && propGroups.length > 0) {
+      applyGroups(propGroups);
+      return;
+    }
+
+    let cancelled = false;
+    setLoadingGroups(true);
+    groupApi
+      .list()
+      .then((res) => {
+        if (cancelled) return;
+        const list = Array.isArray(res.data?.data) ? (res.data.data as ReceiptGroupOption[]) : [];
+        applyGroups(list);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setAssignScope('PERSONAL');
+          setAssignGroupId('');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingGroups(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open, propGroups, initialGroupId, currentUserId]);
+
+  // Ensure selected group members are loaded when user selects a group
+  useEffect(() => {
+    if (!open || assignScope !== 'GROUP' || !assignGroupId) {
+      if (currentUserId) {
+        setAssignPaidById(currentUserId);
+        setAssignParticipantIds([currentUserId]);
+      }
+      return;
+    }
+
+    const syncDefaults = (members: ReceiptMemberOption[]) => {
+      const ids = members.map((m) => m.id);
+      if (ids.length === 0) return;
+      setAssignPaidById((prev) =>
+        prev && ids.includes(prev)
+          ? prev
+          : currentUserId && ids.includes(currentUserId)
+            ? currentUserId
+            : ids[0],
+      );
+      setAssignParticipantIds(ids);
+    };
+
+    if (groupMembersCache[assignGroupId]?.length) {
+      syncDefaults(groupMembersCache[assignGroupId]);
+      return;
+    }
+
+    const targetGroup = availableGroups.find((g) => g.id === assignGroupId);
+    const embedded = normalizeMembersFromGroup(targetGroup);
+    if (embedded.length > 0) {
+      setGroupMembersCache((prev) => ({ ...prev, [assignGroupId]: embedded }));
+      syncDefaults(embedded);
+      return;
+    }
+
+    const reqId = ++memberReqRef.current;
+    setLoadingMembers(true);
+    groupApi
+      .get(assignGroupId)
+      .then((res) => {
+        if (memberReqRef.current !== reqId) return;
+        const detail = res.data?.data as ReceiptGroupOption | undefined;
+        const parsed = normalizeMembersFromGroup(detail);
+        const fallback =
+          parsed.length > 0
+            ? parsed
+            : currentUserId
+              ? [{ id: currentUserId, name: currentUserName, avatarUrl: currentUserAvatar }]
+              : [];
+        setGroupMembersCache((prev) => ({ ...prev, [assignGroupId]: fallback }));
+        syncDefaults(fallback);
+      })
+      .catch(() => {
+        if (memberReqRef.current !== reqId) return;
+        if (currentUserId) {
+          const fallback = [{ id: currentUserId, name: currentUserName, avatarUrl: currentUserAvatar }];
+          setGroupMembersCache((prev) => ({ ...prev, [assignGroupId]: fallback }));
+          syncDefaults(fallback);
+        }
+      })
+      .finally(() => {
+        if (memberReqRef.current === reqId) setLoadingMembers(false);
+      });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, assignScope, assignGroupId, availableGroups, currentUserId]);
+
+  const activeGroupMembers: ReceiptMemberOption[] = useMemo(() => {
+    if (assignScope !== 'GROUP' || !assignGroupId) {
+      return currentUserId
+        ? [{ id: currentUserId, name: currentUserName, avatarUrl: currentUserAvatar }]
+        : [];
+    }
+    const cached = groupMembersCache[assignGroupId];
+    if (cached && cached.length > 0) return cached;
+    return currentUserId
+      ? [{ id: currentUserId, name: currentUserName, avatarUrl: currentUserAvatar }]
+      : [];
+  }, [assignScope, assignGroupId, groupMembersCache, currentUserId, currentUserName, currentUserAvatar]);
+
+  const toggleParticipant = (memberId: string) => {
+    setAssignParticipantIds((prev) => {
+      if (prev.includes(memberId)) {
+        return prev.length > 1 ? prev.filter((id) => id !== memberId) : prev;
+      }
+      return [...prev, memberId];
+    });
+  };
+
+  const buildAssignment = (): ScannedReceiptAssignment => {
+    const selectedGroup =
+      assignScope === 'GROUP'
+        ? availableGroups.find((g) => g.id === assignGroupId)
+        : undefined;
+    const validIds = activeGroupMembers.map((m) => m.id);
+    const chosenParticipants =
+      assignScope === 'GROUP'
+        ? assignParticipantIds.filter((id) => validIds.includes(id))
+        : currentUserId
+          ? [currentUserId]
+          : [];
+    return {
+      scope: assignScope === 'GROUP' && selectedGroup ? 'GROUP' : 'PERSONAL',
+      groupId: assignScope === 'GROUP' && selectedGroup ? selectedGroup.id : null,
+      groupName: assignScope === 'GROUP' && selectedGroup ? selectedGroup.name : null,
+      paidById:
+        assignScope === 'GROUP' && assignPaidById
+          ? assignPaidById
+          : currentUserId || null,
+      participantIds:
+        chosenParticipants.length > 0
+          ? chosenParticipants
+          : currentUserId
+            ? [currentUserId]
+            : [],
+    };
+  };
+
+  const handleConfirmApply = (receipt: ScannedReceiptData) => {
+    triggerHaptic('success');
+    onApply(receipt, buildAssignment());
+    onClose();
+  };
+
+  const handleConfirmSaveNow = async (receipt: ScannedReceiptData) => {
+    if (!onSaveNow || savingNow) return;
+    setSavingNow(true);
+    try {
+      await onSaveNow(receipt, buildAssignment());
+      triggerHaptic('success');
+      onClose();
+    } catch {
+      triggerHaptic('error');
+    } finally {
+      setSavingNow(false);
+    }
+  };
+
+  const renderAssignSplitCard = (totalAmount: number, currency: string) => {
+    const splitCount = Math.max(
+      1,
+      assignScope === 'GROUP' ? assignParticipantIds.length : 1,
+    );
+    const perPerson = totalAmount > 0 ? round2(totalAmount / splitCount) : 0;
+    const formatAmt = (val: number) =>
+      (currency || 'INR').toUpperCase() === 'INR'
+        ? formatINR(val)
+        : `${(currency || 'INR').toUpperCase()} ${val.toFixed(2)}`;
+
+    return (
+      <div className="rounded-xl bg-[var(--surface-1,#0D0D10)] border border-[var(--line,rgba(255,255,255,0.09))] p-3.5 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            <Users className="h-3.5 w-3.5 text-[var(--brand-primary,#10B981)]" />
+            <span className="text-xs font-semibold text-[var(--text-1,#F5F5F7)]">
+              Assign &amp; Split
+            </span>
+          </div>
+          {assignScope === 'GROUP' && totalAmount > 0 ? (
+            <span className="text-[11px] font-semibold text-[var(--brand-primary,#10B981)] tabular-nums">
+              {formatAmt(perPerson)} / person
+            </span>
+          ) : (
+            <span className="text-[11px] text-[var(--text-2,#A1A1AA)]">
+              Personal ledger
+            </span>
+          )}
+        </div>
+
+        {/* Destination toggle */}
+        <div className="grid grid-cols-2 gap-1.5 p-1 rounded-lg bg-[var(--surface-2,#141418)] border border-[var(--line,rgba(255,255,255,0.08))]">
+          <button
+            type="button"
+            onClick={() => {
+              setAssignScope('PERSONAL');
+              if (currentUserId) {
+                setAssignPaidById(currentUserId);
+                setAssignParticipantIds([currentUserId]);
+              }
+            }}
+            className={cn(
+              'min-h-[40px] rounded-md text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer',
+              assignScope === 'PERSONAL'
+                ? 'bg-[var(--brand-primary,#10B981)] text-[#04110B]'
+                : 'text-[var(--text-2,#A1A1AA)] hover:text-[var(--text-1,#F5F5F7)]',
+            )}
+          >
+            <User className="h-3.5 w-3.5" />
+            <span>Personal (just me)</span>
+          </button>
+          <button
+            type="button"
+            disabled={availableGroups.length === 0 && !loadingGroups}
+            onClick={() => {
+              setAssignScope('GROUP');
+              if (!assignGroupId && availableGroups[0]?.id) {
+                setAssignGroupId(availableGroups[0].id);
+              }
+            }}
+            className={cn(
+              'min-h-[40px] rounded-md text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed',
+              assignScope === 'GROUP'
+                ? 'bg-[var(--brand-primary,#10B981)] text-[#04110B]'
+                : 'text-[var(--text-2,#A1A1AA)] hover:text-[var(--text-1,#F5F5F7)]',
+            )}
+          >
+            <Users className="h-3.5 w-3.5" />
+            <span>Group</span>
+          </button>
+        </div>
+
+        {assignScope === 'GROUP' ? (
+          <div className="space-y-3">
+            {/* Group dropdown */}
+            <div className="space-y-1">
+              <label
+                htmlFor="receipt-assign-group"
+                className="block text-[11px] font-medium text-[var(--text-2,#A1A1AA)]"
+              >
+                Group
+              </label>
+              <select
+                id="receipt-assign-group"
+                value={assignGroupId}
+                onChange={(e) => setAssignGroupId(e.target.value)}
+                disabled={loadingGroups || availableGroups.length === 0}
+                className="min-h-[44px] w-full rounded-lg bg-[var(--surface-2,#141418)] border border-[var(--line,rgba(255,255,255,0.10))] px-3 text-sm text-[var(--text-1,#F5F5F7)] focus:outline-none focus:border-[var(--brand-primary,#10B981)]"
+              >
+                {loadingGroups ? (
+                  <option value="">Loading groups...</option>
+                ) : availableGroups.length === 0 ? (
+                  <option value="">No groups available</option>
+                ) : (
+                  availableGroups.map((g) => (
+                    <option key={g.id} value={g.id} className="bg-[#141418] text-[#F5F5F7]">
+                      {g.name}
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
+
+            {/* Paid by selector */}
+            <div className="space-y-1.5">
+              <span className="block text-[11px] font-medium text-[var(--text-2,#A1A1AA)]">
+                Paid by
+              </span>
+              {loadingMembers ? (
+                <div className="flex items-center gap-2 text-xs text-[var(--text-2,#A1A1AA)] py-1">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <span>Loading group members...</span>
+                </div>
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {activeGroupMembers.map((m) => {
+                    const isMe = m.id === currentUserId;
+                    const selected = assignPaidById === m.id;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setAssignPaidById(m.id)}
+                        className={cn(
+                          'min-h-[38px] inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer',
+                          selected
+                            ? 'bg-[var(--accent-soft,rgba(16,185,129,0.14))] border-[var(--brand-primary,#10B981)]/50 text-[var(--text-1,#F5F5F7)]'
+                            : 'bg-[var(--surface-2,#141418)] border-[var(--line,rgba(255,255,255,0.08))] text-[var(--text-2,#A1A1AA)] hover:text-[var(--text-1,#F5F5F7)]',
+                        )}
+                      >
+                        <UserAvatar
+                          name={isMe ? currentUserName : m.name}
+                          avatarUrl={isMe ? (currentUserAvatar ?? m.avatarUrl) : m.avatarUrl}
+                          size="xs"
+                          className="h-5 w-5 text-[9px]"
+                        />
+                        <span className="truncate max-w-[140px]">
+                          {isMe ? 'You' : m.name}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Split with toggles */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="font-medium text-[var(--text-2,#A1A1AA)]">
+                  Split equally with ({assignParticipantIds.length}/{activeGroupMembers.length})
+                </span>
+                {activeGroupMembers.length > 1 ? (
+                  <button
+                    type="button"
+                    onClick={() => setAssignParticipantIds(activeGroupMembers.map((m) => m.id))}
+                    className="font-semibold text-[var(--brand-primary,#10B981)] cursor-pointer hover:underline"
+                  >
+                    Everyone
+                  </button>
+                ) : null}
+              </div>
+              <div className="space-y-1.5 max-h-40 overflow-y-auto pr-0.5">
+                {activeGroupMembers.map((m) => {
+                  const isMe = m.id === currentUserId;
+                  const checked = assignParticipantIds.includes(m.id);
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => toggleParticipant(m.id)}
+                      className={cn(
+                        'w-full min-h-[44px] flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left transition-colors cursor-pointer',
+                        checked
+                          ? 'bg-[var(--accent-soft,rgba(16,185,129,0.12))] border-[var(--brand-primary,#10B981)]/40 text-[var(--text-1,#F5F5F7)]'
+                          : 'bg-[var(--surface-2,#141418)] border-[var(--line,rgba(255,255,255,0.08))] text-[var(--text-2,#A1A1AA)] hover:text-[var(--text-1,#F5F5F7)]',
+                      )}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <UserAvatar
+                          name={isMe ? currentUserName : m.name}
+                          avatarUrl={isMe ? (currentUserAvatar ?? m.avatarUrl) : m.avatarUrl}
+                          size="xs"
+                          tone={checked ? 'emerald' : 'default'}
+                        />
+                        <span className="text-xs font-medium truncate">
+                          {isMe ? `${m.name} (You)` : m.name}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {checked && totalAmount > 0 ? (
+                          <span className="text-xs font-semibold text-[var(--brand-primary,#10B981)] tabular-nums">
+                            {formatAmt(perPerson)}
+                          </span>
+                        ) : null}
+                        <span
+                          className={cn(
+                            'flex h-4 w-4 items-center justify-center rounded border',
+                            checked
+                              ? 'bg-[var(--brand-primary,#10B981)] border-[var(--brand-primary,#10B981)] text-[#04110B]'
+                              : 'border-white/[0.22]',
+                          )}
+                        >
+                          {checked ? <Check className="h-3 w-3 stroke-[2.75]" /> : null}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        ) : null}
+      </div>
+    );
+  };
 
   const dispatchScanFeedback = (rating: 'up' | 'down') => {
     setFeedback(rating);
@@ -635,9 +1122,11 @@ export default function ReceiptScanSheet({
       verifiedAt: new Date().toISOString(),
     };
 
-    triggerHaptic('success');
-    onApply(confirmed);
-    onClose();
+    if (onSaveNow) {
+      void handleConfirmSaveNow(confirmed);
+      return;
+    }
+    handleConfirmApply(confirmed);
   };
 
   const updateLineItem = (
@@ -978,31 +1467,47 @@ export default function ReceiptScanSheet({
             <ReceiptEdge position="bottom" />
           </motion.div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Button
-              type="button"
-              variant="secondary"
-              size="md"
-              onClick={reset}
-              className="flex-1 min-h-[44px]"
-            >
-              <RotateCcw className="h-4 w-4" />
-              <span>Retake Photo</span>
-            </Button>
-            <Button
-              type="button"
-              variant="primary"
-              size="md"
-              onClick={() => {
-                triggerHaptic('success');
-                onApply(state.data);
-                onClose();
-              }}
-              className="flex-1 min-h-[44px]"
-            >
-              <CheckCircle2 className="h-4 w-4" />
-              <span>Confirm &amp; Use Values</span>
-            </Button>
+          {renderAssignSplitCard(state.data.grandTotal, state.data.currency)}
+
+          <div className="space-y-2">
+            {onSaveNow ? (
+              <Button
+                type="button"
+                variant="primary"
+                size="md"
+                loading={savingNow}
+                disabled={savingNow || loadingMembers}
+                onClick={() => void handleConfirmSaveNow(state.data)}
+                className="w-full min-h-[44px]"
+              >
+                <CheckCircle2 className="h-4 w-4" />
+                <span>Save Expense Now</span>
+              </Button>
+            ) : null}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                disabled={savingNow}
+                onClick={reset}
+                className="flex-1 min-h-[44px]"
+              >
+                <RotateCcw className="h-4 w-4" />
+                <span>Retake Photo</span>
+              </Button>
+              <Button
+                type="button"
+                variant={onSaveNow ? 'secondary' : 'primary'}
+                size="md"
+                disabled={savingNow || loadingMembers}
+                onClick={() => handleConfirmApply(state.data)}
+                className="flex-1 min-h-[44px]"
+              >
+                <CheckCircle2 className="h-4 w-4" />
+                <span>Apply to Form</span>
+              </Button>
+            </div>
           </div>
         </div>
       ) : null}
@@ -1413,18 +1918,79 @@ export default function ReceiptScanSheet({
             <ReceiptEdge position="bottom" />
           </motion.div>
 
+          {renderAssignSplitCard(reviewCheck.grandTotal ?? 0, reviewForm.currency)}
+
           <div className="space-y-2">
             <Button
               type="button"
               variant="primary"
               size="md"
-              disabled={!reviewCheck.hasValidTotal}
+              loading={savingNow}
+              disabled={!reviewCheck.hasValidTotal || savingNow || loadingMembers}
               onClick={confirmReviewValues}
               className="w-full min-h-[44px]"
             >
               <CheckCircle2 className="h-4 w-4" />
-              <span>Confirm &amp; Use Values</span>
+              <span>{onSaveNow ? 'Save Expense Now' : 'Apply to Form'}</span>
             </Button>
+            {onSaveNow ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                disabled={!reviewCheck.hasValidTotal || savingNow || loadingMembers}
+                onClick={() => {
+                  if (!reviewCheck.hasValidTotal || reviewCheck.grandTotal === null) return;
+                  const subtotal = parseOptionalNumber(reviewForm.subtotal);
+                  const taxTotal = parseOptionalNumber(reviewForm.taxTotal) ?? 0;
+                  const tipOrServiceCharge = parseOptionalNumber(reviewForm.tipOrServiceCharge) ?? 0;
+                  const discount = parseOptionalNumber(reviewForm.discount) ?? 0;
+                  const grandTotal = reviewCheck.grandTotal;
+                  const lineItems: ScannedReceiptLineItem[] = reviewForm.lineItems
+                    .map((it): ScannedReceiptLineItem | null => {
+                      const qty = Number(it.quantity);
+                      const totalPrice = Number(it.totalPrice);
+                      if (!it.name.trim() || !Number.isFinite(totalPrice) || totalPrice <= 0) return null;
+                      const safeQty = Number.isFinite(qty) && qty > 0 ? qty : 1;
+                      return {
+                        name: it.name.trim(),
+                        quantity: safeQty,
+                        unitPrice: round2(totalPrice / safeQty),
+                        totalPrice: round2(totalPrice),
+                        confidence: 'HIGH',
+                      };
+                    })
+                    .filter((x): x is ScannedReceiptLineItem => x !== null);
+                  const baseForPercent =
+                    subtotal !== null && subtotal > 0
+                      ? subtotal
+                      : lineItems.length > 0
+                        ? round2(lineItems.reduce((acc, it) => acc + it.totalPrice, 0))
+                        : 0;
+                  handleConfirmApply({
+                    isReceipt: true,
+                    overallConfidence: state.overallConfidence,
+                    merchantName: reviewForm.merchantName.trim() || null,
+                    date: /^\d{4}-\d{2}-\d{2}$/.test(reviewForm.date.trim()) ? reviewForm.date.trim() : null,
+                    currency: reviewForm.currency.trim().toUpperCase() || 'INR',
+                    category: reviewForm.category || 'OTHER',
+                    subtotal,
+                    taxTotal,
+                    tipOrServiceCharge,
+                    discount,
+                    grandTotal,
+                    lineItems,
+                    taxPercent: baseForPercent > 0 && taxTotal > 0 ? round2((taxTotal / baseForPercent) * 100) : 0,
+                    tipPercent: baseForPercent > 0 && tipOrServiceCharge > 0 ? round2((tipOrServiceCharge / baseForPercent) * 100) : 0,
+                    mathVerified: reviewCheck.reconciles === true,
+                    verifiedAt: new Date().toISOString(),
+                  });
+                }}
+                className="w-full min-h-[44px]"
+              >
+                Apply to Form
+              </Button>
+            ) : null}
             <div className="flex items-center gap-2.5">
               <Button
                 type="button"

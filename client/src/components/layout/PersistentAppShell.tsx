@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useAuth } from '@/providers/AuthProvider';
 import BrandLoader from '@/components/common/BrandLoader';
 import LiquidBackgroundMesh from '@/components/animation/LiquidBackgroundMesh';
@@ -11,8 +12,11 @@ import OfflineBanner from './OfflineBanner';
 import MobileBottomNav from './MobileBottomNav';
 import { FeatureErrorBoundary } from '@/components/ui/FeatureErrorBoundary';
 import { FirstTimeWelcomeModal } from '@/components/onboarding/FirstTimeWelcomeModal';
+import { useSwipeNavigation } from '@/lib/useSwipeNavigation';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
+
+const MOBILE_SWIPE_ROUTES = [routes.dashboard, routes.groups, routes.spending] as const;
 
 const PersistentShellContext = createContext(false);
 
@@ -64,6 +68,10 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
   const [desktopCollapsed, setDesktopCollapsed] = useState(false);
   const [transitionsEnabled, setTransitionsEnabled] = useState(false);
   const redirectedRef = useRef(false);
+  const { cue: swipeCue } = useSwipeNavigation({
+    routes: MOBILE_SWIPE_ROUTES,
+    enabled: Boolean(user && !loading),
+  });
 
   useEffect(() => {
     try {
@@ -115,7 +123,7 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
 
   return (
     <PersistentShellContext.Provider value={true}>
-      <div className="min-h-screen bg-[#060608] text-[#F5F5F7] relative">
+      <div className="min-h-screen bg-[var(--canvas)] text-[var(--text-1)] relative">
         <LiquidBackgroundMesh />
 
         <Sidebar
@@ -146,6 +154,27 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
             </FeatureErrorBoundary>
           </main>
         </div>
+
+        {/* Mobile swipe directional arrow cue (GPU transform/opacity only, zero layout shift) */}
+        {swipeCue.direction ? (
+          <div
+            aria-hidden="true"
+            className={cn(
+              'md:hidden fixed top-1/2 z-50 pointer-events-none flex h-10 w-10 items-center justify-center rounded-full border border-[rgba(240,244,236,0.18)] bg-[var(--surface-2)]/90 text-[var(--accent-text)] shadow-lg backdrop-blur-md transition-opacity duration-100',
+              swipeCue.direction === 'left' ? 'right-3' : 'left-3',
+            )}
+            style={{
+              opacity: 0.35 + swipeCue.progress * 0.65,
+              transform: `translate3d(${swipeCue.direction === 'left' ? (1 - swipeCue.progress) * 14 : (swipeCue.progress - 1) * 14}px, -50%, 0) scale(${0.86 + swipeCue.progress * 0.14})`,
+            }}
+          >
+            {swipeCue.direction === 'left' ? (
+              <ChevronRight className="h-5 w-5" />
+            ) : (
+              <ChevronLeft className="h-5 w-5" />
+            )}
+          </div>
+        ) : null}
 
         <MobileBottomNav />
         <FirstTimeWelcomeModal />

@@ -82,3 +82,34 @@ export function readUrlDateParam(
   if (raw && /^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
   return fallback;
 }
+
+function getPageFiltersKey(scope: string, userId: string): string {
+  return `owino_filters_${userId}_${scope}`;
+}
+
+export function savePageFilters(
+  scope: string,
+  userId: string | null | undefined,
+  values: Record<string, unknown>,
+): void {
+  if (typeof window === 'undefined' || !userId || !scope) return;
+  try {
+    localStorage.setItem(getPageFiltersKey(scope, userId), JSON.stringify(values));
+  } catch {}
+}
+
+export function loadPageFilters<T extends object>(
+  scope: string,
+  userId: string | null | undefined,
+): Partial<T> | null {
+  if (typeof window === 'undefined' || !userId || !scope) return null;
+  try {
+    const raw = localStorage.getItem(getPageFiltersKey(scope, userId));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    return parsed as Partial<T>;
+  } catch {
+    return null;
+  }
+}

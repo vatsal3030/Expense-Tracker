@@ -22,6 +22,7 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { PageHeaderSkeleton, Skeleton } from '@/components/ui/Skeletons';
 import Sheet from '@/components/ui/Sheet';
 import CategoryIcon from '@/components/common/CategoryIcon';
+import UserAvatar from '@/components/common/UserAvatar';
 import UpiPaymentModal from '@/components/settlement/UpiPaymentModal';
 import {
   formatCategoryName,
@@ -37,7 +38,34 @@ import { haptic } from '@/components/feedback/haptic';
 import { expenseApi } from '@/lib/api';
 import { triggerDataRefresh, useDataRefresh } from '@/lib/events';
 import { routes } from '@/lib/routes';
-import { cn, shortName } from '@/lib/utils';
+import { cn, formatINR } from '@/lib/utils';
+
+function formatSafeDate(raw: unknown, withYear = true): string {
+  if (!raw) return 'Date unavailable';
+  const d = new Date(String(raw));
+  if (Number.isNaN(d.getTime())) return 'Date unavailable';
+  return d.toLocaleDateString(
+    'en-IN',
+    withYear
+      ? { day: 'numeric', month: 'short', year: 'numeric' }
+      : { day: 'numeric', month: 'short' },
+  );
+}
+
+function safeFormatMoney(amount: number | string, currency?: string | null): string {
+  const code = (currency || 'INR').trim().toUpperCase() || 'INR';
+  try {
+    return formatExpenseMoney(amount, code);
+  } catch {
+    return formatINR(amount);
+  }
+}
+
+function isSafeAttachmentUrl(raw: unknown): raw is string {
+  if (typeof raw !== 'string') return false;
+  const trimmed = raw.trim();
+  return /^https?:\/\//i.test(trimmed) || (trimmed.startsWith('/') && !trimmed.startsWith('//'));
+}
 
 function ExpenseDetailSkeleton() {
   return (
@@ -77,8 +105,8 @@ export default function ExpenseDetailPage() {
   const params = useParams();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { user, profile } = useAuth();
-  const expenseId = params?.id as string;
+  const { user, profile, loading: authLoading } = useAuth();
+  const expenseId = Array.isArray(params?.id) ? params.id[0] : ((params?.id as string) || '');
   const userKey = profile?.id || user?.id || null;
 
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
@@ -199,21 +227,35 @@ export default function ExpenseDetailPage() {
   const handleCopyBreakdown = () => {
     if (!expense) return;
     const curr = expense.currency || expense.group?.currency || 'INR';
+    const shares = Array.isArray(expense.shares) ? expense.shares : [];
+    const desc = expense.description || 'Untitled Expense';
     const text =
-      `Expense: ${expense.description} (${formatExpenseMoney(expense.amount, curr)})\n` +
-      `Date: ${new Date(expense.date).toLocaleDateString('en-IN')}\n` +
-      `Paid by: ${shortName(expense.paidBy?.name || 'Someone') || 'Someone'}\n` +
-      (expense.shares || [])
+      `Expense: ${desc} (${safeFormatMoney(expense.amount, curr)})\n` +
+      `Date: ${formatSafeDate(expense.date)}\n` +
+      `Paid by: ${expense.paidBy?.name?.trim() || 'Someone'}\n` +
+      shares
         .map(
           (s: any) =>
-            `• ${shortName(s.user?.name || 'Member') || 'Member'}: ${formatExpenseMoney(s.amount, curr)}`,
+            `• ${s.user?.name?.trim() || 'Member'}: ${safeFormatMoney(s.amount, curr)}`,
         )
         .join('\n');
-    navigator.clipboard?.writeText(text);
-    showToast('Breakdown copied to clipboard', 'success');
+    try {
+      if (navigator.clipboard?.writeText) {
+        void navigator.clipboard.writeText(text);
+        showToast('Breakdown copied to clipboard', 'success');
+      } else {
+        showToast('Clipboard unavailable on this device', 'error');
+      }
+    } catch {
+      showToast('Could not copy breakdown', 'error');
+    }
   };
 
-  if (expenseQuery.isLoading && !expense) {
+  if (
+    authLoading ||
+    (Boolean(user) && !profile?.id) ||
+    (expenseQuery.isLoading && !expense)
+  ) {
     return (
       <AppLayout>
         <ExpenseDetailSkeleton />
@@ -270,6 +312,8 @@ export default function ExpenseDetailPage() {
   const myId = profile?.id;
   const mySupaId = user?.id;
   const myEmail = profile?.email || user?.email || undefined;
+  const sharesList = Array.isArray(expense.shares) ? expense.shares : [];
+  const description = expense.description || 'Untitled Expense';
 
   const isPayer = isSelfUser(
     expense.paidBy ?? expense.paidById,
@@ -277,7 +321,7 @@ export default function ExpenseDetailPage() {
     mySupaId,
     myEmail,
   );
-  const userShare = (expense.shares || []).find((s: any) =>
+  const userShare = sharesList.find((s: any) =>
     isSelfUser(s.user ?? s.userId, myId, mySupaId, myEmail),
   );
   const myShareAmt = userShare ? Number(userShare.amount || 0) : 0;
@@ -285,13 +329,13 @@ export default function ExpenseDetailPage() {
   const userOwesAmount = !isPayer && userShare ? myShareAmt : 0;
   const youAreOwedAmount = isPayer ? Math.max(0, totalAmount - myShareAmt) : 0;
 
-  const involvedShares = (expense.shares || []).filter(
-    (s: any) => Number(s.amount) > 0,
+  const involvedShares = sharesList.filter(
+    (s: any) => Number(s?.amount) > 0,
   );
 
   const payerName = isPayer
     ? 'You'
-    : shortName(expense.paidBy?.name || 'Someone') || 'Someone';
+    : expense.paidBy?.name?.trim() || 'Someone';
 
   const backHref = expense.groupId
     ? routes.groupDetail(expense.groupId)
@@ -302,12 +346,8 @@ export default function ExpenseDetailPage() {
     <AppLayout>
       <div className="space-y-5">
         <PageHeader
-          title={expense.description}
-          subtitle={`${new Date(expense.date).toLocaleDateString('en-IN', {
-            day: 'numeric',
-            month: 'short',
-            year: 'numeric',
-          })} · ${(expense.splitType || 'EQUAL').toLowerCase()} split · Paid by ${payerName}`}
+          title={description}
+          subtitle={`${formatSafeDate(expense.date)} · ${(expense.splitType || 'EQUAL').toLowerCase()} split · Paid by ${payerName}`}
           backHref={backHref}
           backLabel={backLabel}
           badge={
@@ -370,12 +410,12 @@ export default function ExpenseDetailPage() {
               Total Bill
             </span>
             <span className="mt-0.5 text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-[#F5F5F7] tabular-nums">
-              {formatExpenseMoney(totalAmount, currency)}
+              {safeFormatMoney(totalAmount, currency)}
             </span>
             {isPayer ? (
               youAreOwedAmount > 0.01 ? (
                 <span className="mt-1 text-xs font-semibold text-[#34D399] tabular-nums">
-                  You lent {formatExpenseMoney(youAreOwedAmount, currency)}
+                  You lent {safeFormatMoney(youAreOwedAmount, currency)}
                 </span>
               ) : (
                 <span className="mt-1 text-xs font-medium text-[#A1A1AA]">
@@ -384,7 +424,7 @@ export default function ExpenseDetailPage() {
               )
             ) : userOwesAmount > 0.01 ? (
               <span className="mt-1 text-xs font-semibold text-[#FB7185] tabular-nums">
-                You owe {formatExpenseMoney(userOwesAmount, currency)}
+                You owe {safeFormatMoney(userOwesAmount, currency)}
               </span>
             ) : (
               <span className="mt-1 text-xs font-medium text-[#71717A]">
@@ -408,34 +448,33 @@ export default function ExpenseDetailPage() {
               </div>
 
               <div className="divide-y divide-white/[0.07]">
-                {involvedShares.map((share: any) => {
-                  const isSharePayer = share.userId === expense.paidById;
+                {involvedShares.map((share: any, idx: number) => {
+                  const shareUid = share.userId || share.user?.id;
+                  const isSharePayer = Boolean(
+                    (shareUid && expense.paidById && shareUid === expense.paidById) ||
+                      (shareUid && expense.paidBy?.id && shareUid === expense.paidBy.id),
+                  );
                   const isMe = isSelfUser(
                     share.user ?? share.userId,
                     myId,
                     mySupaId,
                     myEmail,
                   );
-                  const display = isMe
-                    ? 'You'
-                    : shortName(share.user?.name || 'Member') || 'Member';
+                  const rawName = share.user?.name?.trim() || (isMe ? (profile?.name || 'You') : 'Member');
+                  const display = isMe ? 'You' : rawName;
 
                   return (
                     <div
-                      key={share.id || share.userId}
+                      key={share.id || shareUid || idx}
                       className="px-4 py-3 sm:px-5 flex items-center justify-between gap-3"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <span
-                          className={cn(
-                            'flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold border shrink-0',
-                            isMe
-                              ? 'bg-[#10B981]/14 border-[#10B981]/35 text-[#34D399]'
-                              : 'bg-white/[0.06] border-white/[0.12] text-[#F5F5F7]',
-                          )}
-                        >
-                          {display.charAt(0).toUpperCase()}
-                        </span>
+                        <UserAvatar
+                          name={isMe ? (profile?.name || rawName) : rawName}
+                          avatarUrl={isMe ? (profile?.avatarUrl ?? share.user?.avatarUrl) : share.user?.avatarUrl}
+                          size="sm"
+                          tone={isMe ? 'emerald' : 'default'}
+                        />
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
                             <span className="text-sm font-medium text-[#F5F5F7] truncate">
@@ -449,22 +488,27 @@ export default function ExpenseDetailPage() {
                           <p className="text-xs text-[#71717A] tabular-nums">
                             {isSharePayer
                               ? 'Paid the bill'
-                              : `Owes ${formatExpenseMoney(share.amount, currency)}`}
+                              : `Owes ${safeFormatMoney(share.amount, currency)}`}
                           </p>
                         </div>
                       </div>
 
                       <div className="flex items-center gap-2.5 shrink-0">
                         <span className="text-sm font-semibold text-[#F5F5F7] tabular-nums">
-                          {formatExpenseMoney(share.amount, currency)}
+                          {safeFormatMoney(share.amount, currency)}
                         </span>
-                        {!isSharePayer && isMe ? (
+                        {!isSharePayer && isMe && userOwesAmount > 0.01 && (expense.paidBy?.id || expense.paidById) ? (
                           <Button
                             type="button"
                             variant="emerald-outline"
                             size="xs"
                             onClick={() => {
-                              setSelectedPayee(expense.paidBy);
+                              setSelectedPayee(
+                                expense.paidBy || {
+                                  id: expense.paidById,
+                                  name: 'Member',
+                                },
+                              );
                               setPayModalOpen(true);
                             }}
                           >
@@ -479,7 +523,7 @@ export default function ExpenseDetailPage() {
               </div>
             </Card>
 
-            {(expense.notes || expense.receiptUrl) ? (
+            {(expense.notes || isSafeAttachmentUrl(expense.receiptUrl)) ? (
               <Card className="p-4 sm:p-5 space-y-3">
                 <div className="flex items-center gap-2 text-sm font-semibold text-[#F5F5F7]">
                   <FileText className="h-4 w-4 text-[#34D399]" />
@@ -490,7 +534,7 @@ export default function ExpenseDetailPage() {
                     {expense.notes}
                   </p>
                 ) : null}
-                {expense.receiptUrl ? (
+                {isSafeAttachmentUrl(expense.receiptUrl) ? (
                   <div>
                     <a
                       href={expense.receiptUrl}
@@ -515,16 +559,9 @@ export default function ExpenseDetailPage() {
                 <div className="divide-y divide-white/[0.07]">
                   {history.map((h: any, idx: number) => {
                     const actorName =
-                      shortName(h.actor?.name || h.user?.name || 'Someone') ||
-                      'Someone';
+                      h.actor?.name?.trim() || h.user?.name?.trim() || 'Someone';
                     const rawDate = h.timestamp || h.createdAt;
-                    const dateStr = rawDate
-                      ? new Date(rawDate).toLocaleDateString('en-IN', {
-                          day: 'numeric',
-                          month: 'short',
-                          year: 'numeric',
-                        })
-                      : '';
+                    const dateStr = rawDate ? formatSafeDate(rawDate) : '';
                     return (
                       <div
                         key={h.id || idx}
@@ -568,11 +605,11 @@ export default function ExpenseDetailPage() {
                   >
                     {isPayer
                       ? youAreOwedAmount > 0.01
-                        ? `+${formatExpenseMoney(youAreOwedAmount, currency)}`
-                        : formatExpenseMoney(0, currency)
+                        ? `+${safeFormatMoney(youAreOwedAmount, currency)}`
+                        : safeFormatMoney(0, currency)
                       : userOwesAmount > 0.01
-                        ? `−${formatExpenseMoney(userOwesAmount, currency)}`
-                        : formatExpenseMoney(0, currency)}
+                        ? `−${safeFormatMoney(userOwesAmount, currency)}`
+                        : safeFormatMoney(0, currency)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
@@ -653,11 +690,11 @@ export default function ExpenseDetailPage() {
         <p className="text-sm text-[#A1A1AA] leading-relaxed">
           Are you sure you want to delete{' '}
           <strong className="text-[#F5F5F7]">
-            &ldquo;{expense.description}&rdquo;
+            &ldquo;{description}&rdquo;
           </strong>{' '}
           (
           <span className="font-semibold text-[#F5F5F7] tabular-nums">
-            {formatExpenseMoney(totalAmount, currency)}
+            {safeFormatMoney(totalAmount, currency)}
           </span>
           )? This cannot be undone.
         </p>
@@ -673,7 +710,7 @@ export default function ExpenseDetailPage() {
           amount={userOwesAmount}
           currency={currency}
           payeeId={selectedPayee.id || expense.paidById}
-          payeeName={shortName(selectedPayee.name) || 'Member'}
+          payeeName={selectedPayee.name?.trim() || 'Member'}
           payeeUpiId={selectedPayee.upiId}
           groupId={expense.groupId ?? undefined}
           groupName={expense.group?.name ?? undefined}

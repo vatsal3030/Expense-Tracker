@@ -973,7 +973,7 @@ groupRouter.post(
             type: 'GROUP_INVITE',
             title: 'Group Join Request',
             message: `${requester?.name || 'A user'} requested to join "${group.name}".`,
-            data: { groupId: id, requesterId: userId },
+            data: { groupId: id, requesterId: userId, url: `/groups/${id}?tab=members` },
           },
         });
       }
@@ -1126,7 +1126,7 @@ groupRouter.post(
           type: 'GROUP_JOINED',
           title: 'Added to Group',
           message: `You were added to group "${groupRecord?.name || 'Group'}" by ${req.user!.email}.`,
-          data: { groupId: id },
+          data: { groupId: id, url: `/groups/${id}` },
         },
       }).catch(() => {});
 

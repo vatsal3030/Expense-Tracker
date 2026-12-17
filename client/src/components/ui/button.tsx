@@ -24,19 +24,19 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
   default:
-    'bg-[var(--brand-primary)] text-[var(--brand-primary-fg)] font-semibold hover:brightness-110 border border-[var(--brand-primary)] shadow-[0_0_20px_-4px_var(--accent-soft)]',
+    'bg-[var(--brand-primary)] text-[var(--brand-primary-fg)] font-semibold hover:bg-[var(--brand-primary-hover,var(--brand-primary))] hover:brightness-105 border border-[rgba(243,247,242,0.16)] shadow-[0_4px_14px_-4px_rgba(15,79,57,0.55),inset_0_1px_0_rgba(243,247,242,0.18)]',
   primary:
-    'bg-[var(--brand-primary)] text-[var(--brand-primary-fg)] font-semibold hover:brightness-110 border border-[var(--brand-primary)] shadow-[0_0_20px_-4px_var(--accent-soft)]',
+    'bg-[var(--brand-primary)] text-[var(--brand-primary-fg)] font-semibold hover:bg-[var(--brand-primary-hover,var(--brand-primary))] hover:brightness-105 border border-[rgba(243,247,242,0.16)] shadow-[0_4px_14px_-4px_rgba(15,79,57,0.55),inset_0_1px_0_rgba(243,247,242,0.18)]',
   secondary:
-    'bg-[#141418] text-[#F5F5F7] font-medium border border-white/[0.12] hover:bg-[#1B1B21] hover:border-white/[0.20]',
+    'bg-[var(--surface-2)] text-[var(--text-1)] font-medium border border-[var(--line)] hover:bg-[var(--surface-3)] hover:border-[var(--line-hover)]',
   outline:
-    'bg-transparent text-[#E4E4E7] font-medium border border-white/[0.14] hover:bg-white/[0.05] hover:border-white/[0.24]',
+    'bg-transparent text-[var(--text-1)] font-medium border border-[var(--line)] hover:bg-white/[0.05] hover:border-[var(--line-hover)]',
   'emerald-outline':
-    'bg-[#10B981]/[0.10] text-[#34D399] font-medium border border-[#10B981]/35 hover:bg-[#10B981]/[0.18] hover:border-[#10B981]/55',
+    'bg-[var(--accent-soft)] text-[var(--accent-text)] font-medium border border-[var(--accent-border)] hover:brightness-110',
   ghost:
-    'bg-transparent text-[#A1A1AA] font-medium border border-transparent hover:bg-white/[0.06] hover:text-[#F5F5F7]',
+    'bg-transparent text-[var(--text-2)] font-medium border border-transparent hover:bg-white/[0.06] hover:text-[var(--text-1)]',
   subtle:
-    'bg-white/[0.06] text-[#F5F5F7] font-medium border border-white/[0.08] hover:bg-white/[0.11]',
+    'bg-white/[0.06] text-[var(--text-1)] font-medium border border-[var(--line-subtle)] hover:bg-white/[0.11]',
   destructive:
     'bg-[#FB7185]/12 text-[#FB7185] font-semibold border border-[#FB7185]/35 hover:bg-[#FB7185]/22 hover:border-[#FB7185]/55',
 };
@@ -62,7 +62,7 @@ export function buttonVariants({
   return cn(
     'inline-flex items-center justify-center whitespace-nowrap transition-all duration-150 cursor-pointer select-none',
     'active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45',
-    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]/60 focus-visible:ring-offset-1 focus-visible:ring-offset-[#060608]',
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-text)]/60 focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--canvas)]',
     BUTTON_VARIANTS[variant],
     BUTTON_SIZES[size],
     className,

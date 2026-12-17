@@ -5,7 +5,11 @@ import { User, Session } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { clearApiEtagCache, getApiBaseUrl, setApiActiveUserId } from '@/lib/api';
 import { clearAllUserCaches } from '@/lib/normalizers';
-import { getQueryClient, hydrateQueryCacheForUser } from '@/providers/QueryProvider';
+import {
+  allowQueryCachePersistence,
+  clearAllClientSessionState,
+  hydrateQueryCacheForUser,
+} from '@/providers/QueryProvider';
 
 interface UserProfile {
   id: string;
@@ -95,16 +99,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
       if (res.ok) {
         const data = await res.json();
-        if (data.success) {
+        if (data.success && data.data) {
+          const nextUid = data.data?.id ? String(data.data.id) : null;
+          try {
+            const prevStoredUid = localStorage.getItem('owino_active_uid');
+            if (prevStoredUid && nextUid && prevStoredUid !== nextUid) {
+              clearAllClientSessionState();
+            }
+          } catch {}
+          allowQueryCachePersistence();
           setProfile(data.data);
-          if (data.data?.id) {
-            setApiActiveUserId(String(data.data.id));
+          if (nextUid) {
+            setApiActiveUserId(nextUid);
           }
           try {
             localStorage.setItem('fairshare_user_profile', JSON.stringify(data.data));
-            if (data.data?.id) {
-              localStorage.setItem('owino_active_uid', String(data.data.id));
-              hydrateQueryCacheForUser(String(data.data.id));
+            if (nextUid) {
+              localStorage.setItem('owino_active_uid', nextUid);
+              hydrateQueryCacheForUser(nextUid);
             }
           } catch {}
         }
@@ -140,7 +152,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         // Fetch fresh profile in the background without blocking UI initialization
         if (currentSession?.access_token) {
+          allowQueryCachePersistence();
           fetchProfile(currentSession.access_token);
+        } else {
+          // No active session — purge any stale cached profile/query snapshots
+          clearAllClientSessionState();
+          setProfile(null);
         }
       } catch (error) {
         console.error('Auth init error:', error);
@@ -161,20 +178,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (event === 'SIGNED_OUT' || !nextUserId) {
           syncAuthCookie(null);
           clearAllUserCaches();
-          clearApiEtagCache();
-          setApiActiveUserId(null);
-          getQueryClient()?.clear();
+          clearAllClientSessionState();
           userRef.current = null;
           sessionRef.current = null;
           setUser(null);
           setProfile(null);
           setSession(null);
-          try {
-            localStorage.removeItem('fairshare_user_profile');
-            localStorage.removeItem('owino_active_uid');
-          } catch {}
           return;
         }
+
+        // Account switch: immediately wipe previous user's cache, filters, drafts & SW caches
+        if (prevUserId && nextUserId && prevUserId !== nextUserId) {
+          clearAllUserCaches();
+          clearAllClientSessionState();
+          setProfile(null);
+        }
+
+        allowQueryCachePersistence();
 
         // Keep current session token fresh in state & ref
         sessionRef.current = newSession;
@@ -366,18 +386,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOut = async () => {
     syncAuthCookie(null);
     clearAllUserCaches();
-    clearAllUserCaches();
-    clearApiEtagCache();
-    setApiActiveUserId(null);
+    clearAllClientSessionState();
+
+    if (typeof window !== 'undefined') {
+      try {
+        window.dispatchEvent(new Event('owino:logout'));
+      } catch {}
+    }
+
     try {
-      localStorage.removeItem('fairshare_user_profile');
-      localStorage.removeItem('owino_active_uid');
-    } catch {}
-    getQueryClient()?.clear();
-    await supabase.auth.signOut();
-    setUser(null);
-    setProfile(null);
-    setSession(null);
+      await Promise.race([
+        supabase.auth.signOut({ scope: 'local' }),
+        new Promise<void>((resolve) => setTimeout(resolve, 2500)),
+      ]);
+    } catch {
+      // Never block logout on offline/flaky mobile network
+    } finally {
+      userRef.current = null;
+      sessionRef.current = null;
+      setUser(null);
+      setProfile(null);
+      setSession(null);
+      if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/auth')) {
+        window.location.replace('/auth/login');
+      }
+    }
   };
 
   const refreshProfile = async () => {

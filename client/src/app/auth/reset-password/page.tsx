@@ -14,7 +14,12 @@ import {
 import { useAuth } from '@/providers/AuthProvider';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { AuthCenteredShell } from '@/app/auth/_components/AuthShell';
+import {
+  AUTH_INPUT_CONTAINER_CLS,
+  AUTH_INPUT_TEXT_CLS,
+  AUTH_PRIMARY_BTN_CLS,
+  AuthCenteredShell,
+} from '@/app/auth/_components/AuthShell';
 
 export default function ResetPasswordPage() {
   const router = useRouter();
@@ -57,12 +62,12 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <AuthCenteredShell badgeText="Security Update">
+    <AuthCenteredShell badgeText="Security update">
       <div className="mb-5">
-        <h1 className="text-xl font-extrabold tracking-tight text-[#F5F5F7]">
+        <h1 className="text-[22px] font-bold tracking-[-0.02em] text-[#F3F6F1]">
           Set new password
         </h1>
-        <p className="mt-1 text-xs text-[#A1A1AA]">
+        <p className="mt-1 text-[13.5px] text-[#C8DBD3]">
           Choose a strong password of at least 8 characters.
         </p>
       </div>
@@ -70,9 +75,9 @@ export default function ResetPasswordPage() {
       {success ? (
         <div
           role="status"
-          className="flex items-start gap-2.5 rounded-xl bg-[#10B981]/12 border border-[#10B981]/30 px-4 py-3.5 text-xs text-[#34D399]"
+          className="flex items-start gap-2.5 rounded-xl bg-[#0F201B] border border-[#3AE0A5]/35 px-4 py-3.5 text-[13px] text-[#3AE0A5]"
         >
-          <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
+          <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
           <span>Password updated successfully. Redirecting you to sign in...</span>
         </div>
       ) : (
@@ -80,15 +85,15 @@ export default function ResetPasswordPage() {
           {error && (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-xl bg-[#FB7185]/12 border border-[#FB7185]/35 px-3.5 py-2.5 text-xs text-[#FDA4AF]"
+              className="flex items-start gap-2 rounded-xl bg-[#FF7A6B]/12 border border-[#FF7A6B]/40 px-3.5 py-2.5 text-[12.5px] text-[#FFB4AB]"
             >
-              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-[#FB7185]" />
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-[#FF7A6B]" aria-hidden="true" />
               <span>{error}</span>
             </div>
           )}
 
           <div className="space-y-1.5">
-            <label htmlFor="new-password" className="block text-xs font-semibold text-[#B4B4BC]">
+            <label htmlFor="new-password" className="block text-[12.5px] font-medium text-[#C8DBD3]">
               New password
             </label>
             <Input
@@ -101,15 +106,21 @@ export default function ResetPasswordPage() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              leadingIcon={<Lock className="h-4 w-4" />}
+              leadingIcon={<Lock className="h-4 w-4 text-[#93AFA3]" aria-hidden="true" />}
+              containerClassName={AUTH_INPUT_CONTAINER_CLS}
+              className={AUTH_INPUT_TEXT_CLS}
               trailingElement={
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg text-[#8A8A94] hover:text-[#F5F5F7] hover:bg-white/[0.06] transition-colors cursor-pointer"
+                  className="flex h-10 w-10 items-center justify-center rounded-lg text-[#93AFA3] hover:text-[#F3F6F1] hover:bg-white/[0.06] transition-colors cursor-pointer"
                 >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  )}
                 </button>
               }
             />
@@ -118,7 +129,7 @@ export default function ResetPasswordPage() {
           <div className="space-y-1.5">
             <label
               htmlFor="confirm-new-password"
-              className="block text-xs font-semibold text-[#B4B4BC]"
+              className="block text-[12.5px] font-medium text-[#C8DBD3]"
             >
               Confirm new password
             </label>
@@ -132,10 +143,12 @@ export default function ResetPasswordPage() {
               error={passwordsMismatch}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              leadingIcon={<Lock className="h-4 w-4" />}
+              leadingIcon={<Lock className="h-4 w-4 text-[#93AFA3]" aria-hidden="true" />}
+              containerClassName={AUTH_INPUT_CONTAINER_CLS}
+              className={AUTH_INPUT_TEXT_CLS}
             />
             {passwordsMismatch && (
-              <p className="text-[11px] font-medium text-[#FB7185]">
+              <p className="text-[12px] font-medium text-[#FF9B90]">
                 Passwords do not match.
               </p>
             )}
@@ -147,17 +160,17 @@ export default function ResetPasswordPage() {
             size="lg"
             loading={loading}
             disabled={loading || !password || !confirmPassword || passwordsMismatch}
-            className="w-full h-10 sm:h-11 rounded-lg text-sm font-bold"
+            className={`w-full h-11 rounded-lg text-sm font-semibold ${AUTH_PRIMARY_BTN_CLS}`}
           >
-            {!loading && <KeyRound className="h-4 w-4" />}
-            <span>Update Password</span>
+            {!loading && <KeyRound className="h-4 w-4" aria-hidden="true" />}
+            <span>Update password</span>
           </Button>
 
           <Link
             href="/auth/login"
-            className="flex min-h-[40px] w-full items-center justify-center rounded-lg text-xs font-semibold text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.04] transition-colors"
+            className="flex min-h-[44px] w-full items-center justify-center rounded-lg text-[13px] font-medium text-[#C8DBD3] hover:text-[#F3F6F1] hover:bg-white/[0.04] transition-colors"
           >
-            Cancel and return to Sign In
+            Cancel and return to Sign in
           </Link>
         </form>
       )}

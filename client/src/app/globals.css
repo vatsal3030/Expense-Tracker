@@ -13,7 +13,7 @@
   --surface: var(--surface-1);
   --text: var(--text-1);
 
-  /* Neutral shadcn/Tailwind variable compatibility — Pure Obsidian, Zero Blue */
+  /* Forest-Ink shadcn/Tailwind variable compatibility — Warm Deep Green, Zero Pure Black */
   --background: var(--canvas);
   --foreground: var(--text-1);
   --card: var(--surface-1);
@@ -25,14 +25,14 @@
   --muted: var(--surface-2);
   --muted-foreground: var(--text-3);
   --destructive: var(--negative-500);
-  --destructive-foreground: #050505;
+  --destructive-foreground: #0D1B17;
   --warning: var(--warning-500);
   --border: var(--line);
   --input: var(--surface-2);
   --ring: var(--brand-primary);
 
-  --credit: #2FD39A;
-  --credit-soft: rgba(47, 211, 154, 0.14);
+  --credit: #3AE0A5;
+  --credit-soft: rgba(58, 224, 165, 0.14);
   --debt: #FF7A6B;
   --debt-soft: rgba(255, 122, 107, 0.12);
   --pending: #FFC247;
@@ -55,6 +55,12 @@ html {
   background-color: var(--canvas);
   color: var(--text-1);
   overflow-x: clip;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 * {
@@ -85,10 +91,10 @@ input[type='number'] {
 body {
   min-height: 100dvh;
   overflow-x: clip;
-  background:
-    radial-gradient(1100px 520px at 10% -8%, rgba(47, 211, 154, 0.10), transparent 60%),
-    radial-gradient(800px 420px at 100% 0%, rgba(129, 140, 248, 0.05), transparent 55%),
-    var(--canvas);
+  background-color: var(--canvas);
+  background-image:
+    radial-gradient(960px 440px at 8% -10%, rgba(25, 120, 87, 0.18), transparent 62%),
+    radial-gradient(720px 360px at 96% -4%, rgba(20, 99, 72, 0.12), transparent 58%);
   background-attachment: fixed;
   color: var(--text-1);
   font-family: var(--font-figtree), 'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -115,29 +121,30 @@ body::before {
   background-size: 256px 256px;
 }
 
-/* Ink & Ledger gradient-border card utility (02 §2) */
+/* Forest-Ink gradient-border card utility */
 .card {
   background:
     linear-gradient(var(--surface-1), var(--surface-1)) padding-box,
-    linear-gradient(180deg, rgba(232, 245, 238, 0.16), rgba(232, 245, 238, 0.04)) border-box;
+    linear-gradient(180deg, rgba(240, 244, 236, 0.16), rgba(240, 244, 236, 0.05)) border-box;
   border: 1px solid transparent;
   border-radius: var(--radius-slab, 12px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 24px -12px rgba(0, 0, 0, 0.6);
+  box-shadow: inset 0 1px 0 rgba(243, 247, 242, 0.05), var(--shadow-md);
 }
 
 .card-hero {
   background:
-    radial-gradient(600px 220px at 0% 0%, rgba(47, 211, 154, 0.14), transparent 70%),
+    radial-gradient(600px 220px at 0% 0%, rgba(25, 120, 87, 0.22), transparent 70%),
     var(--surface-1);
   border-radius: var(--radius-hero, 14px);
 }
 
-/* Glass strictly for floating layers: header, bottom nav, sheets, modals (02 §2) */
+/* Calibrated Liquid Glass strictly for floating layers: header, bottom nav, sheets, modals */
 .glass {
-  background: rgba(11, 17, 14, 0.72);
-  backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
-  border-bottom: 1px solid var(--line-subtle);
+  background: var(--glass-sheen), var(--surface-overlay);
+  backdrop-filter: blur(18px) saturate(165%) brightness(1.06);
+  -webkit-backdrop-filter: blur(18px) saturate(165%) brightness(1.06);
+  border-bottom: 1px solid rgba(240, 244, 236, 0.14);
+  box-shadow: var(--glass-rim-top), var(--glass-rim-bottom), 0 8px 24px -12px rgba(0, 0, 0, 0.42);
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -195,14 +202,14 @@ button, a, [role="button"], input, select, textarea {
 /* Standardized Accessible Focus Ring (layered so utility focus-visible:outline-none can override on compound inputs) */
 @layer base {
   :focus-visible {
-    outline: 2px solid var(--brand-primary, #10B981);
+    outline: 2px solid var(--accent-text, #4CE4AE);
     outline-offset: 2px;
   }
 }
 
 ::selection {
-  background: rgba(16, 185, 129, 0.25);
-  color: #FFFFFF;
+  background: rgba(20, 99, 72, 0.55);
+  color: #F3F6F1;
 }
 
 /* Subtle Root & Vertical Scrollbar Chrome (never forces horizontal bars) */
@@ -227,18 +234,18 @@ html,
   background: rgba(255, 255, 255, 0.28);
 }
 
-/* Unified Pure Obsidian Surface Compatibility Classes (No Blue Tint, Uniform 4-Side Borders) */
+/* Unified Forest-Ink Surface Compatibility Classes (Warm Hairlines, Uniform 4-Side Borders) */
 .glass-primary,
 .glass-secondary,
 .glass-slab,
 .macos-glass,
 .macos-glass-card {
   position: relative;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.032) 0%, rgba(255, 255, 255, 0.008) 100%), var(--surface-1);
+  background: linear-gradient(180deg, rgba(243, 247, 242, 0.032) 0%, rgba(243, 247, 242, 0.008) 100%), var(--surface-1);
   border: 1px solid var(--line);
-  border-top-color: rgba(255, 255, 255, 0.19);
+  border-top-color: rgba(240, 244, 236, 0.19);
   border-radius: var(--radius-slab, 12px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), var(--shadow-md);
+  box-shadow: inset 0 1px 0 rgba(243, 247, 242, 0.07), var(--shadow-md);
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
@@ -246,14 +253,15 @@ html,
 .glass-slab:hover,
 .macos-glass-card:hover {
   border-color: var(--line-hover);
-  border-top-color: rgba(255, 255, 255, 0.26);
+  border-top-color: rgba(240, 244, 236, 0.28);
 }
 
 .glass-nav-island {
-  background: rgba(11, 17, 14, 0.72);
-  backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
-  border-bottom: 1px solid var(--line-subtle);
+  background: var(--glass-sheen), var(--surface-overlay);
+  backdrop-filter: blur(18px) saturate(165%) brightness(1.06);
+  -webkit-backdrop-filter: blur(18px) saturate(165%) brightness(1.06);
+  border-bottom: 1px solid rgba(240, 244, 236, 0.14);
+  box-shadow: var(--glass-rim-top), var(--glass-rim-bottom), 0 8px 24px -12px rgba(0, 0, 0, 0.42);
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -284,13 +292,12 @@ html,
 }
 
 .glass-deep {
-  background: var(--surface-overlay);
-  backdrop-filter: blur(22px) saturate(150%);
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
-  border: 1px solid var(--line-hover);
-  border-top-color: rgba(255, 255, 255, 0.24);
+  background: var(--glass-sheen), var(--surface-overlay);
+  backdrop-filter: blur(18px) saturate(165%) brightness(1.06);
+  -webkit-backdrop-filter: blur(18px) saturate(165%) brightness(1.06);
+  border: 1px solid rgba(240, 244, 236, 0.14);
   border-radius: var(--radius-dialog, 12px);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--glass-shadow);
 }
 
 .glass-specular-top::before,
@@ -340,13 +347,14 @@ html,
   background-color: var(--brand-primary);
   color: var(--brand-primary-fg);
   font-weight: 700;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: 0 4px 14px -4px rgba(16, 185, 129, 0.45);
-  transition: filter 0.15s ease, transform 0.08s ease;
+  border: 1px solid rgba(243, 247, 242, 0.16);
+  box-shadow: 0 4px 14px -4px rgba(15, 79, 57, 0.55), inset 0 1px 0 rgba(243, 247, 242, 0.18);
+  transition: background-color 0.15s ease, filter 0.15s ease, transform 0.08s ease;
   cursor: pointer;
 }
 .coconut-btn-primary:hover {
-  filter: brightness(1.07);
+  background-color: var(--brand-primary-hover, var(--brand-primary));
+  filter: brightness(1.06);
 }
 .coconut-btn-primary:active {
   transform: scale(0.98);
@@ -361,8 +369,8 @@ html,
 }
 .glassy-input:focus,
 .glassy-input:focus-within {
-  border-color: var(--brand-primary) !important;
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18) !important;
+  border-color: var(--accent-text, #4CE4AE) !important;
+  box-shadow: 0 0 0 3px rgba(58, 224, 165, 0.16) !important;
 }
 
 /* Fluid Background Ambient Animations */
@@ -411,18 +419,20 @@ html,
   border-color: var(--line-hover);
 }
 
-/* Fix Chrome Autofill Blue Background — Pure Obsidian */
+/* Fix Chrome Autofill Blue Background — Forest Ink */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
 input:-webkit-autofill:active {
-  -webkit-box-shadow: 0 0 0 1000px #141418 inset !important;
-  -webkit-text-fill-color: #F5F5F7 !important;
-  caret-color: #10B981 !important;
+  -webkit-box-shadow: 0 0 0 1000px #19312A inset !important;
+  -webkit-text-fill-color: #F3F6F1 !important;
+  caret-color: #4CE4AE !important;
   transition: background-color 5000s ease-in-out 0s;
 }
 
 .perf-lite .glass,
+.perf-lite .liquid-glass,
+.perf-lite .glass-nav-island,
 .perf-lite .glass-secondary,
 .perf-lite .glass-deep,
 .perf-lite .glass-t2,

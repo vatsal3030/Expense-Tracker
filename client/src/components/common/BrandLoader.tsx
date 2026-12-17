@@ -75,7 +75,7 @@ export default function BrandLoader({
 
   const content = (
     <div
-      className="fixed inset-0 flex items-center justify-center bg-[#060608]/95 backdrop-blur-md"
+      className="fixed inset-0 flex items-center justify-center bg-[var(--canvas)]/95 backdrop-blur-md"
       style={{ zIndex: 9999 }}
     >
       <OwinoInteractiveLoader
@@ -91,7 +91,7 @@ export default function BrandLoader({
 
   if (!mounted || typeof document === 'undefined') {
     return (
-      <div className="min-h-screen w-full flex items-center justify-center bg-[#060608]">
+      <div className="min-h-screen w-full flex items-center justify-center bg-[var(--canvas)]">
         <OwinoInteractiveLoader
           variant="fullscreen"
           statusText={statusText || PHASE_COPY[phase]}

@@ -18,6 +18,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import ResultMark from '@/components/feedback/ResultMark';
 import {
+  AUTH_INPUT_CONTAINER_CLS,
+  AUTH_INPUT_TEXT_CLS,
+  AUTH_PRIMARY_BTN_CLS,
+  AUTH_SECONDARY_BTN_CLS,
   AuthLoadingFallback,
   AuthSplitShell,
   GoogleGlyph,
@@ -70,8 +74,13 @@ function SignupForm() {
     e.preventDefault();
     setError('');
 
-    if (password !== confirmPassword) {
-      setError('Passwords do not match.');
+    if (!name.trim()) {
+      setError('Enter your full name.');
+      return;
+    }
+
+    if (!email.trim() || !email.includes('@')) {
+      setError('Enter a valid email address.');
       return;
     }
 
@@ -80,8 +89,13 @@ function SignupForm() {
       return;
     }
 
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+
     if (!agreedToTerms) {
-      setError('You must read and agree to the Terms of Service and Privacy Policy to create an account.');
+      setError('Please accept the Terms of Service and Privacy Policy to create an account.');
       return;
     }
 
@@ -148,17 +162,17 @@ function SignupForm() {
 
   return (
     <AuthSplitShell
-      badgeText="No Card Required"
-      footerNote="Secured by Supabase Auth · DPDP 2023 Compliant"
+      badgeText="Free account"
+      footerNote="Secured by Supabase Auth · Encrypted over HTTPS"
     >
       <div className="mb-5">
-        <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#F5F5F7]">
+        <h1 className="text-[24px] font-bold tracking-[-0.02em] text-[#F3F6F1]">
           {success ? 'Check your email' : 'Create your account'}
         </h1>
-        <p className="mt-1 text-xs sm:text-[13px] text-[#A1A1AA]">
+        <p className="mt-1 text-[13.5px] text-[#C8DBD3]">
           {success
             ? `We sent an activation link to ${email}`
-            : 'Split group expenses with zero math and zero ads.'}
+            : 'Split group expenses and track your real spend with no ads.'}
         </p>
       </div>
 
@@ -168,8 +182,8 @@ function SignupForm() {
             <ResultMark status="success" size={76} />
           </div>
 
-          <p className="text-xs sm:text-[13px] text-[#B4B4BC] leading-relaxed">
-            Click the confirmation link sent to <strong className="text-[#F5F5F7]">{email}</strong> to activate your workspace.
+          <p className="text-[13.5px] text-[#C8DBD3] leading-relaxed">
+            Click the confirmation link sent to <strong className="text-[#F3F6F1]">{email}</strong> to activate your account.
           </p>
 
           <div className="space-y-2.5">
@@ -178,17 +192,17 @@ function SignupForm() {
               variant="primary"
               size="lg"
               onClick={() => router.push('/auth/login')}
-              className="w-full h-11 rounded-xl text-sm font-bold"
+              className={`w-full h-11 rounded-lg text-sm font-semibold ${AUTH_PRIMARY_BTN_CLS}`}
             >
-              <span>Go to Sign In</span>
-              <ArrowRight className="h-4 w-4" />
+              <span>Go to Sign in</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Button>
             <Button
               type="button"
               variant="ghost"
               size="md"
               onClick={() => setSuccess(false)}
-              className="w-full min-h-[44px] text-xs"
+              className="w-full min-h-[44px] text-[13px] text-[#C8DBD3] hover:text-[#F3F6F1]"
             >
               Try another email address
             </Button>
@@ -199,17 +213,17 @@ function SignupForm() {
           {error && (
             <div
               role="alert"
-              className="mb-4 flex items-start justify-between gap-2.5 rounded-xl bg-[#FB7185]/12 border border-[#FB7185]/35 px-3.5 py-2.5 text-xs text-[#FDA4AF]"
+              className="mb-4 flex items-start justify-between gap-2 rounded-xl bg-[#FF7A6B]/12 border border-[#FF7A6B]/40 px-3.5 py-2 text-[12.5px] text-[#FFB4AB]"
             >
-              <div className="flex items-start gap-2">
-                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-[#FB7185]" />
+              <div className="flex items-start gap-2 pt-1">
+                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-[#FF7A6B]" aria-hidden="true" />
                 <span className="leading-relaxed">{error}</span>
               </div>
               <button
                 type="button"
                 onClick={() => setError('')}
                 aria-label="Dismiss error"
-                className="text-[11px] font-semibold text-[#FDA4AF] hover:text-white shrink-0 px-1 cursor-pointer"
+                className="min-h-[44px] px-2 text-[12px] font-semibold text-[#FFB4AB] hover:text-[#F3F6F1] shrink-0 cursor-pointer"
               >
                 Dismiss
               </button>
@@ -218,16 +232,13 @@ function SignupForm() {
 
           {/* Explicit DPDP Act 2023 Statutory Consent Card */}
           <div
-            className={`mb-3.5 rounded-lg border p-3 transition-colors ${
+            className={`mb-4 rounded-xl border p-3.5 transition-colors ${
               !agreedToTerms && error.includes('Terms')
-                ? 'bg-[#FB7185]/[0.06] border-[#FB7185]/50'
-                : 'bg-[#141418] border-white/[0.09] hover:border-white/[0.16]'
+                ? 'bg-[#FF7A6B]/[0.08] border-[#FF7A6B]/50'
+                : 'bg-[#0F201B] border-[rgba(243,246,241,0.12)] hover:border-[rgba(243,246,241,0.2)]'
             }`}
           >
-            <label
-              htmlFor="terms-consent"
-              className="flex items-start gap-2.5 cursor-pointer"
-            >
+            <label htmlFor="terms-consent" className="flex items-start gap-3 cursor-pointer">
               <div className="relative mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center">
                 <input
                   id="terms-consent"
@@ -239,18 +250,18 @@ function SignupForm() {
                   }}
                   className="peer sr-only"
                 />
-                <div className="flex h-4.5 w-4.5 items-center justify-center rounded border border-white/[0.25] bg-[#0D0D10] peer-checked:border-[#10B981] peer-checked:bg-[#10B981] peer-focus-visible:ring-2 peer-focus-visible:ring-[#10B981]/50 transition-colors">
-                  {agreedToTerms && <Check className="h-3 w-3 text-[#04110B] stroke-[3]" />}
+                <div className="flex h-4.5 w-4.5 items-center justify-center rounded border border-[rgba(243,246,241,0.3)] bg-[#091511] peer-checked:border-[#3AE0A5] peer-checked:bg-[#146348] peer-focus-visible:ring-2 peer-focus-visible:ring-[#3AE0A5]/50 transition-colors">
+                  {agreedToTerms && <Check className="h-3 w-3 text-[#F3F6F1] stroke-[3]" aria-hidden="true" />}
                 </div>
               </div>
-              <span className="text-[11.5px] leading-relaxed text-[#B4B4BC]">
-                Under the <strong className="text-[#F5F5F7]">DPDP Act 2023</strong>, I consent to ledger processing and accept the{' '}
+              <span className="text-[12px] leading-relaxed text-[#C8DBD3]">
+                Under the <strong className="text-[#F3F6F1]">DPDP Act 2023</strong>, I consent to ledger processing and accept the{' '}
                 <Link
                   href="/terms"
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
-                  className="font-semibold text-[#34D399] underline underline-offset-2 hover:text-[#10B981]"
+                  className="font-semibold text-[#3AE0A5] underline underline-offset-2 hover:text-[#6EE7B7]"
                 >
                   Terms
                 </Link>{' '}
@@ -260,7 +271,7 @@ function SignupForm() {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
-                  className="font-semibold text-[#34D399] underline underline-offset-2 hover:text-[#10B981]"
+                  className="font-semibold text-[#3AE0A5] underline underline-offset-2 hover:text-[#6EE7B7]"
                 >
                   Privacy Policy
                 </Link>
@@ -268,34 +279,34 @@ function SignupForm() {
               </span>
             </label>
 
-            <div className="mt-2 pt-2 border-t border-white/[0.06] flex items-center justify-between text-[10.5px]">
+            <div className="mt-2 pt-2 border-t border-[rgba(243,246,241,0.08)] flex items-center justify-between text-[11px]">
               <button
                 type="button"
                 onClick={() => setShowDpdpDetails((p) => !p)}
-                className="text-[#8A8A94] hover:text-[#D4D4D8] font-medium cursor-pointer"
+                className="min-h-[32px] text-[#93AFA3] hover:text-[#F3F6F1] font-medium cursor-pointer"
               >
-                {showDpdpDetails ? 'Hide data Notice ▲' : 'View DPDP data notice ▼'}
+                {showDpdpDetails ? 'Hide data notice' : 'View data notice'}
               </button>
-              <span className="text-[#34D399] font-mono">Zero ads · Non-custodial</span>
+              <span className="text-[#93AFA3]">No ads · Non-custodial</span>
             </div>
 
             {showDpdpDetails && (
-              <div className="mt-2 pt-2 border-t border-white/[0.06] space-y-1.5 text-[11px] text-[#A1A1AA]">
+              <div className="mt-2 pt-2 border-t border-[rgba(243,246,241,0.08)] space-y-2 text-[11.5px] text-[#C8DBD3]">
                 <div className="flex items-center justify-between">
-                  <span>Essential Shared Ledger &amp; Audit Trail</span>
-                  <span className="text-[#34D399] font-semibold">Required</span>
+                  <span>Essential shared ledger &amp; audit trail</span>
+                  <span className="text-[#3AE0A5] font-medium">Required</span>
                 </div>
                 <label className="flex items-center justify-between gap-2 cursor-pointer">
-                  <span>Spending Pulse &amp; Leak Insights</span>
+                  <span>Personal spending summaries &amp; insights</span>
                   <input
                     type="checkbox"
                     checked={consentInsights}
                     onChange={(e) => setConsentInsights(e.target.checked)}
-                    className="accent-[#10B981] h-3.5 w-3.5 cursor-pointer"
+                    className="accent-[#146348] h-4 w-4 cursor-pointer"
                   />
                 </label>
-                <p className="text-[10px] text-[#71717A] leading-snug">
-                  You may export or permanently erase all records anytime under Settings → Delete Account.
+                <p className="text-[11px] text-[#93AFA3] leading-snug">
+                  Export anytime as CSV, JSON, or PDF, or delete your account under Settings.
                 </p>
               </div>
             )}
@@ -308,7 +319,7 @@ function SignupForm() {
             size="lg"
             loading={googleLoading}
             onClick={handleGoogleSignup}
-            className="w-full h-10 sm:h-11 justify-center rounded-lg bg-[#141418] border-white/[0.12] hover:bg-[#1B1B21] hover:border-white/[0.22] text-sm font-semibold"
+            className={`w-full h-11 justify-center rounded-lg text-sm font-semibold ${AUTH_SECONDARY_BTN_CLS}`}
           >
             {!googleLoading && <GoogleGlyph />}
             <span>Sign up with Google</span>
@@ -316,31 +327,31 @@ function SignupForm() {
 
           {/* Divider */}
           <div className="my-4 flex items-center gap-3">
-            <div className="h-px flex-1 bg-white/[0.08]" />
-            <span className="text-[12px] font-medium text-[#8A8A94]">
-              Or with email
-            </span>
-            <div className="h-px flex-1 bg-white/[0.08]" />
+            <div className="h-px flex-1 bg-[rgba(243,246,241,0.1)]" />
+            <span className="text-[12px] font-medium text-[#93AFA3]">Or with email</span>
+            <div className="h-px flex-1 bg-[rgba(243,246,241,0.1)]" />
           </div>
 
           <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
-            <div className="space-y-1">
-              <label htmlFor="name" className="block text-xs font-semibold text-[#B4B4BC]">
+            <div className="space-y-1.5">
+              <label htmlFor="name" className="block text-[12.5px] font-medium text-[#C8DBD3]">
                 Full name
               </label>
               <Input
                 id="name"
                 name="name"
-                placeholder="Alex Chen"
+                placeholder="Aarav Mehta"
                 autoFocus
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                leadingIcon={<User className="h-4 w-4" />}
+                leadingIcon={<User className="h-4 w-4 text-[#93AFA3]" aria-hidden="true" />}
+                containerClassName={AUTH_INPUT_CONTAINER_CLS}
+                className={AUTH_INPUT_TEXT_CLS}
               />
             </div>
 
-            <div className="space-y-1">
-              <label htmlFor="email" className="block text-xs font-semibold text-[#B4B4BC]">
+            <div className="space-y-1.5">
+              <label htmlFor="email" className="block text-[12.5px] font-medium text-[#C8DBD3]">
                 Email address
               </label>
               <Input
@@ -351,13 +362,15 @@ function SignupForm() {
                 placeholder="name@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                leadingIcon={<Mail className="h-4 w-4" />}
+                leadingIcon={<Mail className="h-4 w-4 text-[#93AFA3]" aria-hidden="true" />}
+                containerClassName={AUTH_INPUT_CONTAINER_CLS}
+                className={AUTH_INPUT_TEXT_CLS}
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label htmlFor="password" className="block text-xs font-semibold text-[#B4B4BC]">
+              <div className="space-y-1.5">
+                <label htmlFor="password" className="block text-[12.5px] font-medium text-[#C8DBD3]">
                   Password
                 </label>
                 <Input
@@ -368,15 +381,17 @@ function SignupForm() {
                   placeholder="Min. 8 chars"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  leadingIcon={<Lock className="h-4 w-4" />}
+                  leadingIcon={<Lock className="h-4 w-4 text-[#93AFA3]" aria-hidden="true" />}
+                  containerClassName={AUTH_INPUT_CONTAINER_CLS}
+                  className={AUTH_INPUT_TEXT_CLS}
                 />
               </div>
 
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
                   <label
                     htmlFor="confirmPassword"
-                    className="block text-xs font-semibold text-[#B4B4BC]"
+                    className="block text-[12.5px] font-medium text-[#C8DBD3]"
                   >
                     Confirm
                   </label>
@@ -384,9 +399,13 @@ function SignupForm() {
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? 'Hide passwords' : 'Show passwords'}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#8A8A94] hover:text-[#F5F5F7] cursor-pointer"
+                    className="inline-flex min-h-[24px] items-center gap-1 text-[11.5px] font-medium text-[#93AFA3] hover:text-[#F3F6F1] cursor-pointer"
                   >
-                    {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                    {showPassword ? (
+                      <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
                     <span>{showPassword ? 'Hide' : 'Show'}</span>
                   </button>
                 </div>
@@ -399,7 +418,9 @@ function SignupForm() {
                   error={confirmPassword.length > 0 && password !== confirmPassword}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  leadingIcon={<Lock className="h-4 w-4" />}
+                  leadingIcon={<Lock className="h-4 w-4 text-[#93AFA3]" aria-hidden="true" />}
+                  containerClassName={AUTH_INPUT_CONTAINER_CLS}
+                  className={AUTH_INPUT_TEXT_CLS}
                 />
               </div>
             </div>
@@ -417,15 +438,15 @@ function SignupForm() {
                 !confirmPassword ||
                 !agreedToTerms
               }
-              className="w-full h-10 sm:h-11 rounded-lg text-sm font-bold mt-1"
+              className={`w-full h-11 rounded-lg text-sm font-semibold mt-1 ${AUTH_PRIMARY_BTN_CLS}`}
             >
-              <span>Create Account</span>
-              {!loading && <ArrowRight className="h-4 w-4" />}
+              <span>Create account</span>
+              {!loading && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
             </Button>
           </form>
 
-          <div className="mt-5 text-center">
-            <p className="text-xs text-[#A1A1AA]">
+          <div className="mt-4 text-center">
+            <p className="text-[13px] text-[#C8DBD3]">
               Already have an account?{' '}
               <Link
                 href={`/auth/login${
@@ -433,7 +454,7 @@ function SignupForm() {
                     ? `?redirect=${encodeURIComponent(redirectTarget)}`
                     : ''
                 }`}
-                className="font-bold text-[#34D399] hover:text-[#10B981] hover:underline"
+                className="inline-flex min-h-[44px] items-center font-semibold text-[#3AE0A5] hover:underline"
               >
                 Sign in
               </Link>

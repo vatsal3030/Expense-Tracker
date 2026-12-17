@@ -4,13 +4,14 @@ import React from 'react';
 import { Check } from 'lucide-react';
 import Sheet from '@/components/ui/Sheet';
 import { Button } from '@/components/ui/button';
+import UserAvatar from '@/components/common/UserAvatar';
 import { cn } from '@/lib/utils';
 import { cleanEditorName } from './expenseEditorTypes';
 
 export interface SplitBillMemberOption {
   id: string;
   name: string;
-  avatarUrl?: string;
+  avatarUrl?: string | null;
 }
 
 export interface SplitBillMemberAssignSheetProps {
@@ -95,17 +96,14 @@ export function SplitBillMemberAssignSheet({
                 )}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <span
-                    className={cn(
-                      'flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold border shrink-0',
-                      checked
-                        ? 'bg-[#10B981]/20 border-[#10B981]/40 text-[#34D399]'
-                        : 'bg-white/[0.06] border-white/[0.12] text-[#F5F5F7]',
-                    )}
-                  >
-                    {display.charAt(0).toUpperCase()}
-                  </span>
-                  <span className="text-sm font-medium truncate">{display}</span>
+                  <UserAvatar
+                    name={m.name || display}
+                    avatarUrl={m.avatarUrl}
+                    size="xs"
+                    tone={checked ? 'emerald' : 'default'}
+                    className="h-7 w-7 text-[11px]"
+                  />
+                  <span className="text-sm font-medium truncate">{m.name?.trim() || display}</span>
                 </div>
 
                 <div className="flex items-center gap-2.5 shrink-0">

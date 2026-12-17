@@ -135,7 +135,7 @@ export default function NotFound() {
 
       {/* Footer */}
       <footer className="relative z-10 w-full px-4 sm:px-6 py-4 border-t border-white/[0.07] text-xs text-[#8A8A94] flex flex-col sm:flex-row items-center justify-between gap-2">
-        <span className="font-mono text-[11px]">Owino Ledger Engine • Zero-Sum Invariant Conserved</span>
+        <span className="font-mono text-[11px]">Owino · Clear shared expenses, simple UPI settlements</span>
         <div className="flex items-center gap-4">
           <Link href="/faq" className="hover:text-[#F5F5F7] transition-colors">
             Help Center

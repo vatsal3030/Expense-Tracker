@@ -3,13 +3,13 @@ import dynamic from 'next/dynamic';
 import '@/components/landing/landing.css';
 import LandingHeader from '@/components/landing/LandingHeader';
 import HeroSection from '@/components/landing/HeroSection';
+import StoryRail from '@/components/landing/StoryRail';
 import OAuthHashRedirect from '@/components/landing/OAuthHashRedirect';
 
 // Below-the-fold sections are split cleanly into lazy client/interactive bundles
 const StickyMobileCta = dynamic(() => import('@/components/landing/StickyMobileCta'));
-const AppPreviewSection = dynamic(() => import('@/components/landing/AppPreviewSection'));
 const OneLineAddSection = dynamic(() => import('@/components/landing/OneLineAddSection'));
-const UntangleSection = dynamic(() => import('@/components/landing/UntangleSection'));
+const AppPreviewSection = dynamic(() => import('@/components/landing/AppPreviewSection'));
 const RealSpendSection = dynamic(() => import('@/components/landing/RealSpendSection'));
 const SettleSection = dynamic(() => import('@/components/landing/SettleSection'));
 const SplitCalculatorSection = dynamic(
@@ -27,11 +27,13 @@ export default function LandingPage() {
       <LandingHeader />
       <main>
         <HeroSection />
-        <AppPreviewSection />
-        <OneLineAddSection />
-        <UntangleSection />
-        <RealSpendSection />
-        <SettleSection />
+        <StoryRail />
+        <div className="owino-chapter-connector">
+          <OneLineAddSection />
+          <AppPreviewSection />
+          <RealSpendSection />
+          <SettleSection />
+        </div>
         <SplitCalculatorSection />
         <SwitchingSection />
         <TrustSection />

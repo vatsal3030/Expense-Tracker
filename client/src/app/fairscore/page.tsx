@@ -38,6 +38,7 @@ import {
 } from '@/components/ui/card';
 import { Badge, type BadgeVariant } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import UserAvatar from '@/components/common/UserAvatar';
 import { showToast } from '@/components/feedback/Toast';
 import { useAuth } from '@/providers/AuthProvider';
 import api from '@/lib/api';
@@ -645,8 +646,6 @@ export default function FairScorePage() {
                             const rowScore = row.isCurrentUser ? fairScore : row.score;
                             const rowTier = row.isCurrentUser ? tier : row.tier;
                             const rowStreak = row.isCurrentUser ? streakDays : row.streak;
-                            const initial =
-                              (row.name || 'M').trim().charAt(0).toUpperCase() || 'M';
 
                             return (
                               <tr
@@ -666,9 +665,16 @@ export default function FairScorePage() {
                                 </td>
                                 <td className="py-3 px-4">
                                   <div className="flex items-center gap-2.5">
-                                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#141418] border border-white/[0.12] text-xs font-semibold text-[#F5F5F7]">
-                                      {initial}
-                                    </span>
+                                    <UserAvatar
+                                      name={row.name || 'Member'}
+                                      avatarUrl={
+                                        row.isCurrentUser
+                                          ? (profile?.avatarUrl ?? row.avatarUrl)
+                                          : row.avatarUrl
+                                      }
+                                      size="sm"
+                                      tone={row.isCurrentUser ? 'emerald' : 'default'}
+                                    />
                                     <span className="font-medium text-[#F5F5F7]">
                                       {row.name}
                                       {row.isCurrentUser ? (

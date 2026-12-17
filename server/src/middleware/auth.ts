@@ -172,6 +172,7 @@ export async function verifyAndResolveUser(token: string): Promise<{ id: string;
               agreedToTerms: true,
               termsVersion: userMeta.terms_version || '2026.1',
               acceptedAt: userMeta.terms_accepted_at || new Date().toISOString(),
+              url: '/onboarding',
             },
           },
         }).catch(() => {});

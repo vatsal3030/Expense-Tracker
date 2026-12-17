@@ -53,7 +53,7 @@ export default function TermsOfServicePage() {
           <li>You are at least eighteen (18) years of age and legally competent to enter into a binding contract under the <em>Indian Contract Act, 1872</em>.</li>
           <li>All information supplied during signup and profile management is truthful, accurate, and current.</li>
           <li>You are solely responsible for maintaining the confidentiality of your authentication credentials, session tokens, and any actions performed under your account.</li>
-          <li>You will notify us immediately at <a href="mailto:support@owino.app" className="text-[#34D399] underline underline-offset-4 hover:text-[#10B981] print:text-[#065F46]">support@owino.app</a> if you detect any unauthorized access or security breach involving your account.</li>
+          <li>You will notify us immediately at <a href="mailto:vatsalvadgama06@gmail.com" className="text-[#34D399] underline underline-offset-4 hover:text-[#10B981] print:text-[#065F46]">vatsalvadgama06@gmail.com</a> if you detect any unauthorized access or security breach involving your account.</li>
         </ul>
       </DocumentSection>
 
@@ -138,7 +138,7 @@ export default function TermsOfServicePage() {
       {/* 9. Intellectual Property Ownership */}
       <DocumentSection id="ip-rights" title="9. Intellectual Property Ownership">
         <p>
-          All software code, user interface designs, mathematical reduction implementations, trademarks, logos, and graphics associated with Owino and FairShare are the exclusive intellectual property of Owino FairShare Technologies Private Limited or its open-source contributors. No right, title, or interest is transferred to you except for the limited license to use the service for its intended personal and group accounting purposes.
+          All software code, user interface designs, mathematical reduction implementations, trademarks, logos, and graphics associated with Owino and FairShare are the exclusive intellectual property of Owino FairShare Technologies Private Limited. No right, title, or interest is transferred to you except for the limited license to use the service for its intended personal and group accounting purposes.
         </p>
       </DocumentSection>
 
@@ -189,7 +189,7 @@ export default function TermsOfServicePage() {
           <div className="space-y-1 font-mono text-xs">
             <p><strong>Legal Department:</strong> Owino FairShare Technologies Private Limited</p>
             <p><strong>Registered Office:</strong> FinTech Innovation Hub, 4th Block Koramangala, Bengaluru, Karnataka 560034, India</p>
-            <p><strong>Email:</strong> <a href="mailto:support@owino.app" className="text-[#34D399] underline print:text-[#065F46]">support@owino.app</a></p>
+            <p><strong>Email:</strong> <a href="mailto:vatsalvadgama06@gmail.com" className="text-[#34D399] underline print:text-[#065F46]">vatsalvadgama06@gmail.com</a></p>
             <p><strong>Corporate Identity:</strong> U72900KA2026PTC001892</p>
           </div>
         </DocumentCallout>
