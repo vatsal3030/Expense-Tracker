@@ -35,12 +35,12 @@ export default function MobileBottomNav() {
       <nav
         aria-label="Mobile navigation"
         data-tour="mobile-nav"
-        className="mobile-bottom-nav md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--line)] bg-[#12100E]/90 liquid-glass !border-x-0 !border-b-0 !rounded-none pb-[env(safe-area-inset-bottom)] print:hidden"
+        className="mobile-bottom-nav md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--line)] bg-[#202427]/92 liquid-glass !border-x-0 !border-b-0 !rounded-none pb-[env(safe-area-inset-bottom)] print:hidden"
       >
         {/* Clean warm dark brown-charcoal backdrop under Android 3-button safe-area inset */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[env(safe-area-inset-bottom)] bg-[#12100E]"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[env(safe-area-inset-bottom)] bg-[#171A1C]"
         />
         <div className="relative z-10 flex items-center justify-around h-14 px-2 max-w-[460px] mx-auto">
           <Link
@@ -87,7 +87,7 @@ export default function MobileBottomNav() {
                 setAddSheetOpen(true);
               }}
               aria-label="Add expense"
-              className="-mt-4 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--brand-primary)] text-[var(--brand-primary-fg)] hover:bg-[var(--brand-primary-hover)] shadow-[0_8px_22px_-4px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(243,247,242,0.22)] border-4 border-[var(--canvas)] active:scale-95 transition-all cursor-pointer"
+              className="-mt-4 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--brand-primary)] text-[var(--brand-primary-fg)] hover:bg-[var(--brand-primary-hover)] shadow-[0_6px_18px_rgba(0,0,0,0.45)] border-4 border-[var(--canvas)] active:scale-95 transition-all cursor-pointer"
             >
               <Plus className="h-5 w-5 stroke-[2.75]" />
             </button>

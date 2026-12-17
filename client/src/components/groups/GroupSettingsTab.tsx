@@ -297,23 +297,23 @@ export function GroupSettingsTab({
         <Card>
           <CardContent className="pt-4 sm:pt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] border border-white/[0.10] text-[#F5F5F7]">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] border border-[#394145] text-[#F3F4F6]">
                 {isGroupAdmin ? (
                   <ShieldCheck className="h-5 w-5 text-[#34D399]" />
                 ) : (
-                  <Shield className="h-5 w-5 text-[#A1A1AA]" />
+                  <Shield className="h-5 w-5 text-[#A1A9AD]" />
                 )}
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm font-semibold text-[#F5F5F7]">
+                  <span className="text-sm font-semibold text-[#F3F4F6]">
                     {isGroupAdmin ? 'Group Admin Controls' : 'Member View'}
                   </span>
                   <Badge variant={isGroupAdmin ? 'emerald' : 'secondary'}>
                     {isGroupAdmin ? 'ADMIN' : 'READ-ONLY'}
                   </Badge>
                 </div>
-                <p className="text-xs text-[#71717A] mt-0.5">
+                <p className="text-xs text-[#778187] mt-0.5">
                   {isGroupAdmin
                     ? 'Update group name, category, currency, and access controls.'
                     : 'Only group admins can update group settings.'}
@@ -352,7 +352,7 @@ export function GroupSettingsTab({
               <div className="space-y-1.5">
                 <label
                   htmlFor="settings-group-name"
-                  className="block text-xs font-medium text-[#A1A1AA]"
+                  className="block text-xs font-medium text-[#A1A9AD]"
                 >
                   Group name
                 </label>
@@ -368,7 +368,7 @@ export function GroupSettingsTab({
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-[#A1A1AA]">
+                <label className="block text-xs font-medium text-[#A1A9AD]">
                   Category
                 </label>
                 <div className="grid grid-cols-4 gap-1.5">
@@ -391,7 +391,7 @@ export function GroupSettingsTab({
                             : 'cursor-pointer',
                           active
                             ? 'bg-[#10B981]/16 border-[#10B981]/45 text-[#34D399]'
-                            : 'bg-[#141418] border-white/[0.08] text-[#A1A1AA] hover:text-[#F5F5F7]',
+                            : 'bg-[#2D3437] border-[#394145]/80 text-[#A1A9AD] hover:text-[#F3F4F6]',
                         )}
                       >
                         <Icon className="h-3.5 w-3.5" />
@@ -405,7 +405,7 @@ export function GroupSettingsTab({
               <div className="space-y-1.5">
                 <label
                   htmlFor="settings-group-currency"
-                  className="block text-xs font-medium text-[#A1A1AA]"
+                  className="block text-xs font-medium text-[#A1A9AD]"
                 >
                   Base currency
                 </label>
@@ -416,10 +416,10 @@ export function GroupSettingsTab({
                   onChange={(e) =>
                     setForm((prev) => ({ ...prev, currency: e.target.value }))
                   }
-                  className="flex h-11 w-full rounded-xl bg-[#141418] px-3.5 text-sm text-[#F5F5F7] border border-white/[0.10] focus:border-[#10B981]/60 focus:outline-none disabled:opacity-50"
+                  className="flex h-11 w-full rounded-xl bg-[#2D3437] px-3.5 text-sm text-[#F3F4F6] border border-[#394145] focus:border-[#10B981]/60 focus:outline-none disabled:opacity-50"
                 >
                   {SUPPORTED_CURRENCIES.map((c) => (
-                    <option key={c} value={c} className="bg-[#141418] text-[#F5F5F7]">
+                    <option key={c} value={c} className="bg-[#2D3437] text-[#F3F4F6]">
                       {c}
                     </option>
                   ))}
@@ -429,7 +429,7 @@ export function GroupSettingsTab({
               <div className="space-y-1.5">
                 <label
                   htmlFor="settings-group-desc"
-                  className="block text-xs font-medium text-[#A1A1AA]"
+                  className="block text-xs font-medium text-[#A1A9AD]"
                 >
                   Notes
                 </label>
@@ -442,7 +442,7 @@ export function GroupSettingsTab({
                   onChange={(e) =>
                     setForm((prev) => ({ ...prev, description: e.target.value }))
                   }
-                  className="w-full rounded-xl bg-[#141418] px-3.5 py-2.5 text-sm text-[#F5F5F7] placeholder:text-[#71717A] border border-white/[0.10] focus:border-[#10B981]/60 focus:outline-none resize-none disabled:opacity-50"
+                  className="w-full rounded-xl bg-[#2D3437] px-3.5 py-2.5 text-sm text-[#F3F4F6] placeholder:text-[#778187] border border-[#394145] focus:border-[#10B981]/60 focus:outline-none resize-none disabled:opacity-50"
                 />
               </div>
             </CardContent>
@@ -459,13 +459,13 @@ export function GroupSettingsTab({
 
             <CardContent className="space-y-3">
               {/* Passcode toggle */}
-              <div className="rounded-xl bg-[#141418] border border-white/[0.08] p-3 space-y-2.5">
+              <div className="rounded-xl bg-[#2D3437] border border-[#394145]/80 p-3 space-y-2.5">
                 <label className="flex items-center justify-between gap-3 cursor-pointer">
                   <div>
-                    <div className="text-xs font-medium text-[#F5F5F7]">
+                    <div className="text-xs font-medium text-[#F3F4F6]">
                       Require passcode to join
                     </div>
-                    <div className="text-[11px] text-[#71717A]">
+                    <div className="text-[11px] text-[#778187]">
                       Invitees must enter this PIN to enter
                     </div>
                   </div>
@@ -500,13 +500,13 @@ export function GroupSettingsTab({
               {policyItems.map((item) => (
                 <label
                   key={item.key}
-                  className="flex items-center justify-between gap-3 rounded-xl bg-[#141418] border border-white/[0.08] p-3 cursor-pointer"
+                  className="flex items-center justify-between gap-3 rounded-xl bg-[#2D3437] border border-[#394145]/80 p-3 cursor-pointer"
                 >
                   <div>
-                    <div className="text-xs font-medium text-[#F5F5F7]">
+                    <div className="text-xs font-medium text-[#F3F4F6]">
                       {item.title}
                     </div>
-                    <div className="text-[11px] text-[#71717A]">
+                    <div className="text-[11px] text-[#778187]">
                       {item.description}
                     </div>
                   </div>
@@ -536,12 +536,12 @@ export function GroupSettingsTab({
                 <Target className="h-5 w-5" />
               </div>
               <div className="min-w-0">
-                <div className="text-sm font-semibold text-[#F5F5F7]">
+                <div className="text-sm font-semibold text-[#F3F4F6]">
                   Budgets &amp; Ledger Exports
                 </div>
-                <p className="text-xs text-[#71717A] mt-0.5">
+                <p className="text-xs text-[#778187] mt-0.5">
                   Group spend so far:{' '}
-                  <span className="text-[#F5F5F7] font-medium tabular-nums">
+                  <span className="text-[#F3F4F6] font-medium tabular-nums">
                     {formatGroupMoney(totalSpent, group.currency || 'INR')}
                   </span>
                   . Export records or tune your monthly category caps.
@@ -552,10 +552,10 @@ export function GroupSettingsTab({
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <Link
                 href={routes.budgets}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#141418] border border-white/[0.12] px-3 text-xs font-medium text-[#F5F5F7] hover:bg-[#1B1B21] transition-colors"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#2D3437] border border-[#394145] px-3 text-xs font-medium text-[#F3F4F6] hover:bg-[#2D3437] transition-colors"
               >
                 <span>Budgets</span>
-                <ArrowRight className="h-3.5 w-3.5 text-[#71717A]" />
+                <ArrowRight className="h-3.5 w-3.5 text-[#778187]" />
               </Link>
               <Button
                 type="button"
@@ -603,10 +603,10 @@ export function GroupSettingsTab({
           <CardContent className="space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl bg-black/25 border border-white/[0.07] p-3.5">
               <div>
-                <div className="text-sm font-medium text-[#F5F5F7]">
+                <div className="text-sm font-medium text-[#F3F4F6]">
                   Leave group
                 </div>
-                <div className="text-xs text-[#71717A]">
+                <div className="text-xs text-[#778187]">
                   Remove yourself from future splits. Past bills remain recorded.
                 </div>
               </div>
@@ -628,7 +628,7 @@ export function GroupSettingsTab({
                   <div className="text-sm font-medium text-[#FB7185]">
                     Delete &amp; archive group
                   </div>
-                  <div className="text-xs text-[#71717A]">
+                  <div className="text-xs text-[#778187]">
                     Closes invite links and removes this group from active lists.
                   </div>
                 </div>
@@ -667,8 +667,8 @@ export function GroupSettingsTab({
               </span>
             </div>
           ) : (
-            <p className="text-sm text-[#A1A1AA] leading-relaxed">
-              Leave <strong className="text-[#F5F5F7]">{group.name}</strong>?
+            <p className="text-sm text-[#A1A9AD] leading-relaxed">
+              Leave <strong className="text-[#F3F4F6]">{group.name}</strong>?
               Existing balances and settlement history will remain preserved.
             </p>
           )}
@@ -707,8 +707,8 @@ export function GroupSettingsTab({
         maxWidth={420}
       >
         <div className="space-y-4 pb-1">
-          <p className="text-sm text-[#A1A1AA] leading-relaxed">
-            Archive <strong className="text-[#F5F5F7]">{group.name}</strong>?
+          <p className="text-sm text-[#A1A9AD] leading-relaxed">
+            Archive <strong className="text-[#F3F4F6]">{group.name}</strong>?
             Invite links will stop working and the group will be removed from
             active dashboards.
           </p>

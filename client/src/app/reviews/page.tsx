@@ -92,13 +92,13 @@ export default function ReviewsPage() {
             <span>Verified Capabilities &amp; Community Feedback</span>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#F5F5F7]">
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#F3F4F6]">
             Built on Measurable Guarantees.
             <br />
-            <span className="text-[#A1A1AA]">Honest Engineering, Zero Hype.</span>
+            <span className="text-[#A1A9AD]">Honest Engineering, Zero Hype.</span>
           </h1>
 
-          <p className="text-sm sm:text-base text-[#A1A1AA] leading-relaxed max-w-2xl mx-auto">
+          <p className="text-sm sm:text-base text-[#A1A9AD] leading-relaxed max-w-2xl mx-auto">
             We do not publish synthetic star ratings or invented user counts. Explore Owino’s core architectural guarantees below or share feedback directly with the team.
           </p>
 
@@ -106,14 +106,14 @@ export default function ReviewsPage() {
             <button
               type="button"
               onClick={() => setModalOpen(true)}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#10B981] hover:bg-[#34D399] text-[#04110B] px-5 text-xs font-bold shadow-[0_0_20px_-4px_rgba(16,185,129,0.45)] transition-colors cursor-pointer"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#087F5B] hover:bg-[#099268] text-[#F3F4F6] px-5 text-xs font-bold  transition-colors cursor-pointer"
             >
               <MessageSquarePlus className="h-4 w-4" />
               <span>Share Product Feedback</span>
             </button>
             <a
               href="mailto:vatsalvadgama06@gmail.com?subject=Owino%20Product%20Feedback"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.12] px-5 text-xs font-semibold text-[#F5F5F7] transition-colors"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#2D3437] hover:bg-[#2D3437] border border-white/[0.12] px-5 text-xs font-semibold text-[#F3F4F6] transition-colors"
             >
               <span>Email vatsalvadgama06@gmail.com</span>
             </a>
@@ -127,18 +127,18 @@ export default function ReviewsPage() {
             return (
               <div
                 key={cap.title}
-                className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-5 space-y-3"
+                className="rounded-xl bg-[#252B2E] border border-white/[0.09] p-5 space-y-3"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#10B981]/12 border border-[#10B981]/30 text-[#34D399]">
                     <Icon className="h-5 w-5" />
                   </div>
-                  <span className="rounded-full bg-[#141418] border border-white/[0.09] px-2.5 py-0.5 text-[10px] font-semibold text-[#B4B4BC]">
+                  <span className="rounded-full bg-[#2D3437] border border-white/[0.09] px-2.5 py-0.5 text-[10px] font-semibold text-[#A1A9AD]">
                     {cap.category}
                   </span>
                 </div>
-                <h2 className="text-base font-bold text-[#F5F5F7]">{cap.title}</h2>
-                <p className="text-xs sm:text-sm text-[#A1A1AA] leading-relaxed">{cap.detail}</p>
+                <h2 className="text-base font-bold text-[#F3F4F6]">{cap.title}</h2>
+                <p className="text-xs sm:text-sm text-[#A1A9AD] leading-relaxed">{cap.detail}</p>
               </div>
             );
           })}
@@ -147,22 +147,22 @@ export default function ReviewsPage() {
         {/* Session Feedback Notes (only shown when user submits one) */}
         {sessionNotes.length > 0 && (
           <div className="space-y-4">
-            <h3 className="text-base font-bold text-[#F5F5F7]">Your Submitted Notes</h3>
+            <h3 className="text-base font-bold text-[#F3F4F6]">Your Submitted Notes</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {sessionNotes.map((note) => (
                 <div
                   key={note.id}
-                  className="rounded-xl bg-[#0D0D10] border border-[#10B981]/30 p-4 sm:p-5 space-y-3"
+                  className="rounded-xl bg-[#252B2E] border border-[#10B981]/30 p-4 sm:p-5 space-y-3"
                 >
                   <p className="text-xs sm:text-sm text-[#D4D4D8] leading-relaxed">
                     &ldquo;{note.comment}&rdquo;
                   </p>
                   <div className="flex items-center justify-between pt-3 border-t border-white/[0.08] text-xs">
                     <div>
-                      <div className="font-bold text-[#F5F5F7]">{note.author}</div>
-                      <div className="text-[11px] text-[#8A8A94]">{note.submittedAt}</div>
+                      <div className="font-bold text-[#F3F4F6]">{note.author}</div>
+                      <div className="text-[11px] text-[#778187]">{note.submittedAt}</div>
                     </div>
-                    <span className="rounded-full bg-[#141418] border border-white/[0.09] px-2.5 py-0.5 text-[10px] font-semibold text-[#34D399]">
+                    <span className="rounded-full bg-[#2D3437] border border-white/[0.09] px-2.5 py-0.5 text-[10px] font-semibold text-[#34D399]">
                       {note.category}
                     </span>
                   </div>
@@ -175,7 +175,7 @@ export default function ReviewsPage() {
         <div className="text-center">
           <Link
             href="/auth/signup"
-            className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#10B981] hover:bg-[#34D399] text-[#04110B] px-6 text-sm font-bold transition-colors"
+            className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#087F5B] hover:bg-[#099268] text-[#F3F4F6] px-6 text-sm font-bold transition-colors"
           >
             <span>Try Owino Free</span>
             <ArrowRight className="h-4 w-4" />
@@ -185,8 +185,8 @@ export default function ReviewsPage() {
         {/* Feedback Modal */}
         {modalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-            <div className="w-full max-w-md rounded-xl p-5 bg-[#0D0D10] border border-white/[0.12] shadow-2xl space-y-4">
-              <h3 className="text-base sm:text-lg font-bold text-[#F5F5F7]">Share Your Owino Feedback</h3>
+            <div className="w-full max-w-md rounded-xl p-5 bg-[#252B2E] border border-white/[0.12] shadow-2xl space-y-4">
+              <h3 className="text-base sm:text-lg font-bold text-[#F3F4F6]">Share Your Owino Feedback</h3>
               {submitted ? (
                 <div className="p-3.5 rounded-lg bg-[#10B981]/12 border border-[#10B981]/30 text-[#34D399] text-xs font-semibold text-center flex items-center justify-center gap-2">
                   <CheckCircle2 className="h-4 w-4" />
@@ -195,7 +195,7 @@ export default function ReviewsPage() {
               ) : (
                 <form onSubmit={handleFeedbackSubmit} className="space-y-3.5 text-xs">
                   <div>
-                    <label htmlFor="fb-name" className="block text-[#B4B4BC] mb-1.5 font-semibold">
+                    <label htmlFor="fb-name" className="block text-[#A1A9AD] mb-1.5 font-semibold">
                       Your Name
                     </label>
                     <input
@@ -205,19 +205,19 @@ export default function ReviewsPage() {
                       value={authorName}
                       onChange={(e) => setAuthorName(e.target.value)}
                       placeholder="e.g. Aarav M."
-                      className="h-10 w-full px-3 rounded-lg bg-[#141418] border border-white/[0.10] text-sm text-[#F5F5F7] placeholder:text-[#71717A] focus:outline-none focus:border-[#10B981]/60 focus:ring-2 focus:ring-[#10B981]/20"
+                      className="h-10 w-full px-3 rounded-lg bg-[#2D3437] border border-white/[0.10] text-sm text-[#F3F4F6] placeholder:text-[#778187] focus:outline-none focus:border-[#10B981]/60 focus:ring-2 focus:ring-[#10B981]/20"
                     />
                   </div>
 
                   <div>
-                    <label htmlFor="fb-cat" className="block text-[#B4B4BC] mb-1.5 font-semibold">
+                    <label htmlFor="fb-cat" className="block text-[#A1A9AD] mb-1.5 font-semibold">
                       Use Case
                     </label>
                     <select
                       id="fb-cat"
                       value={category}
                       onChange={(e) => setCategory(e.target.value)}
-                      className="h-10 w-full px-3 rounded-lg bg-[#141418] border border-white/[0.10] text-sm text-[#F5F5F7] focus:outline-none focus:border-[#10B981]/60"
+                      className="h-10 w-full px-3 rounded-lg bg-[#2D3437] border border-white/[0.10] text-sm text-[#F3F4F6] focus:outline-none focus:border-[#10B981]/60"
                     >
                       <option value="Roommates">Roommates</option>
                       <option value="Trips">Trips</option>
@@ -227,7 +227,7 @@ export default function ReviewsPage() {
                   </div>
 
                   <div>
-                    <label htmlFor="fb-comment" className="block text-[#B4B4BC] mb-1.5 font-semibold">
+                    <label htmlFor="fb-comment" className="block text-[#A1A9AD] mb-1.5 font-semibold">
                       Feedback
                     </label>
                     <textarea
@@ -237,7 +237,7 @@ export default function ReviewsPage() {
                       value={comment}
                       onChange={(e) => setComment(e.target.value)}
                       placeholder="What worked well or what should we improve?"
-                      className="w-full p-3 rounded-lg bg-[#141418] border border-white/[0.10] text-sm text-[#F5F5F7] placeholder:text-[#71717A] focus:outline-none focus:border-[#10B981]/60 focus:ring-2 focus:ring-[#10B981]/20"
+                      className="w-full p-3 rounded-lg bg-[#2D3437] border border-white/[0.10] text-sm text-[#F3F4F6] placeholder:text-[#778187] focus:outline-none focus:border-[#10B981]/60 focus:ring-2 focus:ring-[#10B981]/20"
                     />
                   </div>
 
@@ -245,13 +245,13 @@ export default function ReviewsPage() {
                     <button
                       type="button"
                       onClick={() => setModalOpen(false)}
-                      className="flex-1 min-h-[40px] rounded-lg bg-[#141418] text-[#B4B4BC] font-semibold hover:bg-[#1B1B21] border border-white/[0.10] cursor-pointer"
+                      className="flex-1 min-h-[40px] rounded-lg bg-[#2D3437] text-[#A1A9AD] font-semibold hover:bg-[#2D3437] border border-white/[0.10] cursor-pointer"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
-                      className="flex-1 min-h-[40px] rounded-lg bg-[#10B981] hover:bg-[#34D399] text-[#04110B] font-bold cursor-pointer"
+                      className="flex-1 min-h-[40px] rounded-lg bg-[#087F5B] hover:bg-[#099268] text-[#F3F4F6] font-bold cursor-pointer"
                     >
                       Save Feedback
                     </button>

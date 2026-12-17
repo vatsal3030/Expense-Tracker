@@ -553,15 +553,15 @@ export default function SplitwiseMigrationPage() {
                 <CardTitle>How to export from Splitwise</CardTitle>
               </CardHeader>
               <CardContent>
-                <ol className="list-decimal list-inside space-y-2 text-xs text-[#A1A1AA] leading-relaxed">
+                <ol className="list-decimal list-inside space-y-2 text-xs text-[#A1A9AD] leading-relaxed">
                   <li>Open Splitwise on web or mobile.</li>
                   <li>
                     Select your group, open{' '}
-                    <span className="text-[#F5F5F7] font-medium">
+                    <span className="text-[#F3F4F6] font-medium">
                       Group Settings
                     </span>
                     , and tap{' '}
-                    <span className="text-[#F5F5F7] font-medium">
+                    <span className="text-[#F3F4F6] font-medium">
                       Export as spreadsheet (.csv)
                     </span>
                     .
@@ -598,7 +598,7 @@ export default function SplitwiseMigrationPage() {
                 'rounded-xl border-2 border-dashed p-6 sm:p-8 text-center transition-colors cursor-pointer',
                 dragOver
                   ? 'border-[#10B981] bg-[#10B981]/10'
-                  : 'border-white/[0.14] bg-[#0D0D10] hover:border-white/[0.26] hover:bg-[#141418]',
+                  : 'border-white/[0.14] bg-[#252B2E] hover:border-white/[0.26] hover:bg-[#2D3437]',
               )}
             >
               <input
@@ -615,13 +615,13 @@ export default function SplitwiseMigrationPage() {
               <div className="mx-auto mb-4 flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-xl bg-[#10B981]/14 border border-[#10B981]/30 text-[#34D399]">
                 <UploadCloud className="h-6 w-6" />
               </div>
-              <h2 className="text-sm font-semibold text-[#F5F5F7]">
+              <h2 className="text-sm font-semibold text-[#F3F4F6]">
                 Choose Splitwise CSV or drag &amp; drop
               </h2>
-              <p className="mt-1 text-xs text-[#71717A]">
+              <p className="mt-1 text-xs text-[#778187]">
                 Supports standard Splitwise group CSV exports (*.csv)
               </p>
-              <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#141418] border border-white/[0.12] px-4 py-2 text-xs font-medium text-[#F5F5F7]">
+              <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#2D3437] border border-[#394145] px-4 py-2 text-xs font-medium text-[#F3F4F6]">
                 <FileSpreadsheet className="h-3.5 w-3.5 text-[#34D399]" />
                 <span>Browse Device Files</span>
               </div>
@@ -633,10 +633,10 @@ export default function SplitwiseMigrationPage() {
                   <ShieldCheck className="h-4 w-4" />
                 </span>
                 <div className="min-w-0">
-                  <div className="text-xs font-semibold text-[#F5F5F7]">
+                  <div className="text-xs font-semibold text-[#F3F4F6]">
                     In-Browser Parsing &amp; Zero Lock-In
                   </div>
-                  <p className="text-[11px] text-[#71717A] mt-0.5">
+                  <p className="text-[11px] text-[#778187] mt-0.5">
                     CSV rows are parsed locally first so you can review every member and balance before saving.
                   </p>
                 </div>
@@ -662,8 +662,8 @@ export default function SplitwiseMigrationPage() {
               <CardHeader className="flex-row items-center justify-between gap-3 space-y-0">
                 <div className="min-w-0">
                   <CardTitle>Group Details</CardTitle>
-                  <p className="text-xs text-[#71717A] truncate mt-0.5">
-                    Source: <span className="text-[#A1A1AA]">{fileName}</span>
+                  <p className="text-xs text-[#778187] truncate mt-0.5">
+                    Source: <span className="text-[#A1A9AD]">{fileName}</span>
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5 flex-wrap shrink-0">
@@ -681,7 +681,7 @@ export default function SplitwiseMigrationPage() {
                 <div className="sm:col-span-6 space-y-1.5">
                   <label
                     htmlFor="splitwise-group-name"
-                    className="block text-xs font-medium text-[#A1A1AA]"
+                    className="block text-xs font-medium text-[#A1A9AD]"
                   >
                     Group Name
                   </label>
@@ -697,7 +697,7 @@ export default function SplitwiseMigrationPage() {
                 <div className="sm:col-span-4 space-y-1.5">
                   <label
                     htmlFor="splitwise-group-type"
-                    className="block text-xs font-medium text-[#A1A1AA]"
+                    className="block text-xs font-medium text-[#A1A9AD]"
                   >
                     Group Category
                   </label>
@@ -707,13 +707,13 @@ export default function SplitwiseMigrationPage() {
                     onChange={(e) =>
                       setGroupType(e.target.value as SplitwiseGroupType)
                     }
-                    className="flex h-11 w-full rounded-xl bg-[#141418] px-3.5 text-sm text-[#F5F5F7] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none"
+                    className="flex h-11 w-full rounded-xl bg-[#2D3437] px-3.5 text-sm text-[#F3F4F6] border border-[#394145] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none"
                   >
                     {GROUP_TYPES.map((gt) => (
                       <option
                         key={gt.value}
                         value={gt.value}
-                        className="bg-[#141418]"
+                        className="bg-[#2D3437]"
                       >
                         {gt.label}
                       </option>
@@ -724,7 +724,7 @@ export default function SplitwiseMigrationPage() {
                 <div className="sm:col-span-2 space-y-1.5">
                   <label
                     htmlFor="splitwise-currency"
-                    className="block text-xs font-medium text-[#A1A1AA]"
+                    className="block text-xs font-medium text-[#A1A9AD]"
                   >
                     Currency
                   </label>
@@ -747,7 +747,7 @@ export default function SplitwiseMigrationPage() {
                   <Users className="h-4 w-4 text-[#34D399]" />
                   <span>Map CSV Columns to Members</span>
                 </CardTitle>
-                <p className="text-xs text-[#71717A]">
+                <p className="text-xs text-[#778187]">
                   Mark which column belongs to your account, or optionally link other columns to existing Owino friends.
                 </p>
               </CardHeader>
@@ -760,15 +760,15 @@ export default function SplitwiseMigrationPage() {
                       'rounded-xl border p-3.5 space-y-3 transition-colors',
                       member.isCurrentUser
                         ? 'bg-[#10B981]/10 border-[#10B981]/40'
-                        : 'bg-[#141418] border-white/[0.08]',
+                        : 'bg-[#2D3437] border-[#394145]/80',
                     )}
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="text-sm font-semibold text-[#F5F5F7] truncate">
+                        <div className="text-sm font-semibold text-[#F3F4F6] truncate">
                           {member.columnName}
                         </div>
-                        <div className="text-[11px] text-[#71717A] tabular-nums">
+                        <div className="text-[11px] text-[#778187] tabular-nums">
                           Active in {member.involvedCount} of {parsedRows.length}{' '}
                           entries
                         </div>
@@ -798,7 +798,7 @@ export default function SplitwiseMigrationPage() {
                               existingUserId: e.target.value,
                             })
                           }
-                          className="flex h-10 w-full rounded-xl bg-[#0D0D10] px-3 text-xs text-[#F5F5F7] border border-white/[0.10] focus:border-[#10B981]/60 focus:outline-none"
+                          className="flex h-10 w-full rounded-xl bg-[#252B2E] px-3 text-xs text-[#F3F4F6] border border-[#394145] focus:border-[#10B981]/60 focus:outline-none"
                         >
                           <option value="">
                             Create placeholder member ({member.columnName})
@@ -820,7 +820,7 @@ export default function SplitwiseMigrationPage() {
                             })
                           }
                           placeholder="Optional guest email"
-                          containerClassName="h-10 bg-[#0D0D10]"
+                          containerClassName="h-10 bg-[#252B2E]"
                           className="text-base sm:text-xs"
                         />
                       </div>
@@ -833,7 +833,7 @@ export default function SplitwiseMigrationPage() {
             {/* Preview of Parsed Transactions */}
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-xs uppercase tracking-wider text-[#A1A1AA]">
+                <CardTitle className="flex items-center gap-2 text-xs uppercase tracking-wider text-[#A1A9AD]">
                   <FileSpreadsheet className="h-3.5 w-3.5 text-[#34D399]" />
                   <span>
                     CSV Preview (Showing {Math.min(parsedRows.length, 5)} of{' '}
@@ -842,21 +842,21 @@ export default function SplitwiseMigrationPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="pt-0">
-                <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] divide-y divide-white/[0.06] overflow-hidden">
+                <div className="rounded-xl bg-[#202427] border border-[#394145]/80 divide-y divide-white/[0.06] overflow-hidden">
                   {parsedRows.slice(0, 5).map((row, idx) => (
                     <div
                       key={`${row.description}-${idx}`}
                       className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs"
                     >
                       <div className="min-w-0">
-                        <div className="font-medium text-[#F5F5F7] truncate">
+                        <div className="font-medium text-[#F3F4F6] truncate">
                           {row.description}
                         </div>
-                        <div className="text-[11px] text-[#71717A]">
+                        <div className="text-[11px] text-[#778187]">
                           {row.category} · {row.date}
                         </div>
                       </div>
-                      <span className="font-semibold text-[#F5F5F7] tabular-nums shrink-0">
+                      <span className="font-semibold text-[#F3F4F6] tabular-nums shrink-0">
                         {row.currency} {row.cost.toFixed(2)}
                       </span>
                     </div>
@@ -928,25 +928,25 @@ export default function SplitwiseMigrationPage() {
               </CardHeader>
               <CardContent className="space-y-3 text-xs">
                 <div className="flex items-center justify-between py-2 border-b border-white/[0.07]">
-                  <span className="text-[#A1A1AA]">Target Group</span>
-                  <span className="font-semibold text-[#F5F5F7]">
+                  <span className="text-[#A1A9AD]">Target Group</span>
+                  <span className="font-semibold text-[#F3F4F6]">
                     {groupName.trim()} ({groupType})
                   </span>
                 </div>
                 <div className="flex items-center justify-between py-2 border-b border-white/[0.07]">
-                  <span className="text-[#A1A1AA]">Base Currency</span>
-                  <span className="font-mono font-semibold text-[#F5F5F7]">
+                  <span className="text-[#A1A9AD]">Base Currency</span>
+                  <span className="font-mono font-semibold text-[#F3F4F6]">
                     {currency}
                   </span>
                 </div>
                 <div className="flex items-center justify-between py-2 border-b border-white/[0.07]">
-                  <span className="text-[#A1A1AA]">Account Owner Column</span>
+                  <span className="text-[#A1A9AD]">Account Owner Column</span>
                   <span className="font-semibold text-[#34D399]">
                     {members.find((m) => m.isCurrentUser)?.columnName}
                   </span>
                 </div>
                 <div className="flex items-center justify-between py-2">
-                  <span className="text-[#A1A1AA]">Balance Check</span>
+                  <span className="text-[#A1A9AD]">Balance Check</span>
                   <Badge variant="emerald">Balanced</Badge>
                 </div>
               </CardContent>
@@ -995,11 +995,11 @@ export default function SplitwiseMigrationPage() {
             </div>
 
             <div className="space-y-1">
-              <h2 className="text-xl font-bold text-[#F5F5F7]">
+              <h2 className="text-xl font-bold text-[#F3F4F6]">
                 Migration Completed
               </h2>
-              <p className="text-xs text-[#A1A1AA] max-w-md mx-auto">
-                <strong className="text-[#F5F5F7]">
+              <p className="text-xs text-[#A1A9AD] max-w-md mx-auto">
+                <strong className="text-[#F3F4F6]">
                   {importResult.groupName}
                 </strong>{' '}
                 has been created with simplified balances and full expense history.

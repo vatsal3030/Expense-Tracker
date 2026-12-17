@@ -74,7 +74,7 @@ export default function LeakFinderCard() {
 
   if (isLoading) {
     return (
-      <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-3.5 sm:p-4 flex flex-col gap-3 min-h-[124px]">
+      <div className="rounded-xl bg-[#252B2E] border border-[#394145] p-3.5 sm:p-4 flex flex-col gap-3 min-h-[124px]">
         <div className="flex items-center justify-between">
           <Skeleton className="h-4 w-36 rounded" />
           <Skeleton className="h-4 w-16 rounded" />
@@ -101,16 +101,16 @@ export default function LeakFinderCard() {
 
   if (!hasLeaks) {
     return (
-      <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-3.5 sm:p-4 flex items-center justify-between gap-3 shadow-[0_8px_28px_-8px_rgba(0,0,0,0.65)]">
+      <div className="rounded-xl bg-[#252B2E] border border-[#394145] p-3.5 sm:p-4 flex items-center justify-between gap-3 shadow-[0_8px_28px_-8px_rgba(0,0,0,0.65)]">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-xl bg-[#10B981]/12 border border-[#10B981]/30 flex items-center justify-center text-[#34D399] shrink-0">
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <h4 className="text-xs font-semibold text-[#F5F5F7] tracking-tight">
+            <h4 className="text-xs font-semibold text-[#F3F4F6] tracking-tight">
               Zero Spending Leaks Detected
             </h4>
-            <p className="text-[11px] text-[#A1A1AA] leading-relaxed">
+            <p className="text-[11px] text-[#A1A9AD] leading-relaxed">
               No repetitive micro-transactions or unreviewed recurring drains found.
             </p>
           </div>
@@ -133,7 +133,7 @@ export default function LeakFinderCard() {
   const totalMonthlyDrain = reportedDrain > 0 ? reportedDrain : microTotal + subsTotal;
 
   return (
-    <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-3.5 sm:p-4 flex flex-col gap-3.5 shadow-[0_8px_28px_-8px_rgba(0,0,0,0.65)]">
+    <div className="rounded-xl bg-[#252B2E] border border-[#394145] p-3.5 sm:p-4 flex flex-col gap-3.5 shadow-[0_8px_28px_-8px_rgba(0,0,0,0.65)]">
       {/* Header */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -141,10 +141,10 @@ export default function LeakFinderCard() {
             <Sparkles className="w-4 h-4" />
           </span>
           <div className="min-w-0">
-            <h4 className="text-[12px] font-semibold text-[#F5F5F7]">
+            <h4 className="text-[12px] font-semibold text-[#F3F4F6]">
               Leak Finder
             </h4>
-            <p className="text-[11px] text-[#A1A1AA] tabular-nums truncate">
+            <p className="text-[11px] text-[#A1A9AD] tabular-nums truncate">
               {formatINR(Math.round(totalMonthlyDrain))}/mo in micro-taps &amp; subscriptions
             </p>
           </div>
@@ -164,15 +164,15 @@ export default function LeakFinderCard() {
         {microLeaks.slice(0, 2).map((leak) => (
           <div
             key={leak.merchant}
-            className="p-3 rounded-xl bg-[#141418] border border-white/[0.08] flex items-center justify-between gap-2"
+            className="p-3 rounded-xl bg-[#2D3437] border border-[#394145]/80 flex items-center justify-between gap-2"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="w-7 h-7 rounded-lg bg-[#0D0D10] border border-white/[0.08] text-[#FBBF24] flex items-center justify-center shrink-0">
+              <span className="w-7 h-7 rounded-lg bg-[#252B2E] border border-[#394145]/80 text-[#FBBF24] flex items-center justify-center shrink-0">
                 <Coffee className="w-3.5 h-3.5" />
               </span>
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-[#F5F5F7] truncate">{leak.merchant}</p>
-                <p className="text-[10.5px] text-[#71717A] tabular-nums">
+                <p className="text-xs font-semibold text-[#F3F4F6] truncate">{leak.merchant}</p>
+                <p className="text-[10.5px] text-[#778187] tabular-nums">
                   {leak.count}x this month (~{formatINR(Math.round(safeNumber(leak.averageAmount)))}/ea)
                 </p>
               </div>
@@ -187,15 +187,15 @@ export default function LeakFinderCard() {
         {potentialSubscriptions.slice(0, 2).map((sub) => (
           <div
             key={sub.merchant}
-            className="p-3 rounded-xl bg-[#141418] border border-white/[0.08] flex items-center justify-between gap-2"
+            className="p-3 rounded-xl bg-[#2D3437] border border-[#394145]/80 flex items-center justify-between gap-2"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="w-7 h-7 rounded-lg bg-[#0D0D10] border border-white/[0.08] text-[#818CF8] flex items-center justify-center shrink-0">
+              <span className="w-7 h-7 rounded-lg bg-[#252B2E] border border-[#394145]/80 text-[#818CF8] flex items-center justify-center shrink-0">
                 <Repeat className="w-3.5 h-3.5" />
               </span>
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-[#F5F5F7] truncate">{sub.merchant}</p>
-                <p className="text-[10.5px] text-[#71717A] tabular-nums">
+                <p className="text-xs font-semibold text-[#F3F4F6] truncate">{sub.merchant}</p>
+                <p className="text-[10.5px] text-[#778187] tabular-nums">
                   Recurring · {sub.occurrences}x detected
                 </p>
               </div>

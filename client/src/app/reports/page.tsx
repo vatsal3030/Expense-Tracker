@@ -898,7 +898,7 @@ function ReportsContent() {
                     { mode: 'push', defaults: REPORT_URL_DEFAULTS },
                   );
                 }}
-                className="h-10 w-full rounded-[6px] bg-[var(--surface-2,#111915)] border border-[var(--line,rgba(232,245,238,0.12))] hover:border-white/[0.18] focus:border-[var(--brand,#2FD39A)]/60 focus:ring-2 focus:ring-[var(--brand,#2FD39A)]/20 focus:outline-none px-3 text-base sm:text-[13px] text-[var(--text-1,#F2F7F4)] transition-colors"
+                className="h-10 w-full rounded-[6px] bg-[var(--surface-2,#252B2E)] border border-[var(--line,rgba(232,245,238,0.12))] hover:border-white/[0.18] focus:border-[var(--brand,#2FD39A)]/60 focus:ring-2 focus:ring-[var(--brand,#2FD39A)]/20 focus:outline-none px-3 text-base sm:text-[13px] text-[var(--text-1,#F3F4F6)] transition-colors"
               >
                 <option value="personal">Personal Expenses</option>
                 {groups.map((g) => (
@@ -929,7 +929,7 @@ function ReportsContent() {
                     { mode: 'push', defaults: REPORT_URL_DEFAULTS },
                   );
                 }}
-                className="h-10 w-full rounded-[6px] bg-[var(--surface-2,#111915)] border border-[var(--line,rgba(232,245,238,0.12))] hover:border-white/[0.18] focus:border-[var(--brand,#2FD39A)]/60 focus:ring-2 focus:ring-[var(--brand,#2FD39A)]/20 focus:outline-none px-3 text-base sm:text-[13px] text-[var(--text-1,#F2F7F4)] transition-colors"
+                className="h-10 w-full rounded-[6px] bg-[var(--surface-2,#252B2E)] border border-[var(--line,rgba(232,245,238,0.12))] hover:border-white/[0.18] focus:border-[var(--brand,#2FD39A)]/60 focus:ring-2 focus:ring-[var(--brand,#2FD39A)]/20 focus:outline-none px-3 text-base sm:text-[13px] text-[var(--text-1,#F3F4F6)] transition-colors"
               >
                 {CATEGORY_OPTIONS.map((c) => (
                   <option key={c.value} value={c.value}>
@@ -962,7 +962,7 @@ function ReportsContent() {
                       { mode: 'replace', defaults: REPORT_URL_DEFAULTS },
                     );
                   }}
-                  className="h-10 w-full rounded-[6px] bg-[var(--surface-2,#111915)] border border-[var(--line,rgba(232,245,238,0.12))] hover:border-white/[0.2] focus:border-[var(--brand,#2FD39A)]/70 focus:ring-2 focus:ring-[var(--brand,#2FD39A)]/20 focus:outline-none px-3 text-base sm:text-[13px] text-[var(--text-1,#F2F7F4)] tabular-nums transition-colors [color-scheme:dark]"
+                  className="h-10 w-full rounded-[6px] bg-[var(--surface-2,#252B2E)] border border-[var(--line,rgba(232,245,238,0.12))] hover:border-white/[0.2] focus:border-[var(--brand,#2FD39A)]/70 focus:ring-2 focus:ring-[var(--brand,#2FD39A)]/20 focus:outline-none px-3 text-base sm:text-[13px] text-[var(--text-1,#F3F4F6)] tabular-nums transition-colors [color-scheme:dark]"
                 />
               </div>
             </div>
@@ -990,7 +990,7 @@ function ReportsContent() {
                       { mode: 'replace', defaults: REPORT_URL_DEFAULTS },
                     );
                   }}
-                  className="h-10 w-full rounded-[6px] bg-[var(--surface-2,#111915)] border border-[var(--line,rgba(232,245,238,0.12))] hover:border-white/[0.2] focus:border-[var(--brand,#2FD39A)]/70 focus:ring-2 focus:ring-[var(--brand,#2FD39A)]/20 focus:outline-none px-3 text-base sm:text-[13px] text-[var(--text-1,#F2F7F4)] tabular-nums transition-colors [color-scheme:dark]"
+                  className="h-10 w-full rounded-[6px] bg-[var(--surface-2,#252B2E)] border border-[var(--line,rgba(232,245,238,0.12))] hover:border-white/[0.2] focus:border-[var(--brand,#2FD39A)]/70 focus:ring-2 focus:ring-[var(--brand,#2FD39A)]/20 focus:outline-none px-3 text-base sm:text-[13px] text-[var(--text-1,#F3F4F6)] tabular-nums transition-colors [color-scheme:dark]"
                 />
               </div>
             </div>
@@ -1007,7 +1007,7 @@ function ReportsContent() {
                   <span>Reset</span>
                 </Button>
               ) : (
-                <div className="h-10 w-full rounded-[6px] bg-[var(--surface-2,#111915)] border border-[var(--line-subtle,rgba(232,245,238,0.07))] px-3 flex items-center justify-center gap-1.5 text-xs text-[var(--text-2,#B6C2BB)]">
+                <div className="h-10 w-full rounded-[6px] bg-[var(--surface-2,#252B2E)] border border-[var(--line-subtle,rgba(232,245,238,0.07))] px-3 flex items-center justify-center gap-1.5 text-xs text-[var(--text-2,#B6C2BB)]">
                   <Calendar className="h-3.5 w-3.5 text-[var(--credit,#2FD39A)] shrink-0" />
                   <span className="truncate tabular-nums">
                     {analytics.diffDays}d window
@@ -1133,21 +1133,21 @@ function ReportsContent() {
                       return (
                         <div
                           key={entry.category}
-                          className="rounded-xl bg-[#141418] border border-white/[0.08] p-3.5 space-y-2.5"
+                          className="rounded-xl bg-[#2D3437] border border-[#394145]/80 p-3.5 space-y-2.5"
                         >
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2 min-w-0">
                               <span
-                                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/[0.10] bg-white/[0.04]"
+                                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#394145] bg-white/[0.04]"
                                 style={{ color: entry.color }}
                               >
                                 <CategoryIcon category={entry.category} size={14} />
                               </span>
-                              <span className="text-xs font-semibold text-[#F5F5F7] truncate">
+                              <span className="text-xs font-semibold text-[#F3F4F6] truncate">
                                 {entry.label}
                               </span>
                             </div>
-                            <span className="text-xs font-bold text-[#F5F5F7] tabular-nums shrink-0">
+                            <span className="text-xs font-bold text-[#F3F4F6] tabular-nums shrink-0">
                               {formatINR(entry.amount)}
                             </span>
                           </div>
@@ -1162,7 +1162,7 @@ function ReportsContent() {
                             />
                           </div>
 
-                          <div className="flex items-center justify-between text-[11px] text-[#71717A] tabular-nums">
+                          <div className="flex items-center justify-between text-[11px] text-[#778187] tabular-nums">
                             <span>{entry.pct.toFixed(1)}% of total</span>
                             <span>
                               {(() => {
@@ -1220,7 +1220,7 @@ function ReportsContent() {
                       key={exp.id || idx}
                       href={exp.id ? routes.expenseDetail(exp.id) : undefined}
                       leading={
-                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/[0.05] border border-white/[0.09] text-[#A1A1AA]">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/[0.05] border border-[#394145] text-[#A1A9AD]">
                           <CategoryIcon category={cat} size={16} />
                         </div>
                       }
@@ -1249,7 +1249,7 @@ function ReportsContent() {
               <div className="hidden md:block print:block overflow-x-auto border-t border-white/[0.07]">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-[#141418]/80 border-b border-white/[0.08] text-xs font-semibold text-[#B6C2BB]">
+                    <tr className="bg-[#2D3437]/80 border-b border-[#394145]/80 text-xs font-semibold text-[#B6C2BB]">
                       <th className="py-3 px-4">Date</th>
                       <th className="py-3 px-4">Description</th>
                       <th className="py-3 px-4">Category</th>
@@ -1283,10 +1283,10 @@ function ReportsContent() {
                             exp.id && 'cursor-pointer hover:bg-white/[0.035]',
                           )}
                         >
-                          <td className="py-3 px-4 text-xs text-[#A1A1AA] tabular-nums whitespace-nowrap">
+                          <td className="py-3 px-4 text-xs text-[#A1A9AD] tabular-nums whitespace-nowrap">
                             {formatShortDate(exp.date)}
                           </td>
-                          <td className="py-3 px-4 font-medium text-[#F5F5F7]">
+                          <td className="py-3 px-4 font-medium text-[#F3F4F6]">
                             <div className="flex items-center gap-2">
                               <span className="truncate max-w-[260px]">
                                 {exp.description || 'Expense'}
@@ -1307,12 +1307,12 @@ function ReportsContent() {
                             </div>
                           </td>
                           <td className="py-3 px-4">
-                            <span className="inline-flex items-center gap-1.5 rounded-md bg-[#141418] border border-white/[0.09] px-2 py-0.5 text-[11px] font-medium text-[#E4E4E7] print:bg-slate-100 print:border-slate-300 print:text-slate-900">
-                              <CategoryIcon category={cat} size={12} className="text-[#A1A1AA]" />
+                            <span className="inline-flex items-center gap-1.5 rounded-md bg-[#2D3437] border border-[#394145] px-2 py-0.5 text-[11px] font-medium text-[#E4E4E7] print:bg-slate-100 print:border-slate-300 print:text-slate-900">
+                              <CategoryIcon category={cat} size={12} className="text-[#A1A9AD]" />
                               <span>{formatCategoryLabel(cat)}</span>
                             </span>
                           </td>
-                          <td className="py-3 px-4 text-xs text-[#A1A1AA] whitespace-nowrap">
+                          <td className="py-3 px-4 text-xs text-[#A1A9AD] whitespace-nowrap">
                             {exp.group || 'Personal'}
                           </td>
                           <td className="py-3 px-4 text-xs text-[#E4E4E7] whitespace-nowrap">
@@ -1323,7 +1323,7 @@ function ReportsContent() {
                               −{formatINR(displayAmount)}
                             </div>
                             {isSplitExpense ? (
-                              <div className="text-[11px] text-[#71717A]">
+                              <div className="text-[11px] text-[#778187]">
                                 Total {formatINR(totalBill)}
                               </div>
                             ) : null}
@@ -1336,8 +1336,8 @@ function ReportsContent() {
               </div>
 
               {/* Pagination Bar */}
-              <div className="no-print print:hidden flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-white/[0.08] bg-[#0A0A0D]">
-                <div className="flex items-center gap-2.5 text-xs text-[#A1A1AA]">
+              <div className="no-print print:hidden flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-[#394145]/80 bg-[#202427]">
+                <div className="flex items-center gap-2.5 text-xs text-[#A1A9AD]">
                   <span>Rows:</span>
                   <select
                     aria-label="Rows per page"
@@ -1352,14 +1352,14 @@ function ReportsContent() {
                         { mode: 'replace', defaults: REPORT_URL_DEFAULTS },
                       );
                     }}
-                    className="h-8 rounded-lg bg-[#141418] border border-white/[0.10] px-2 text-xs text-[#F5F5F7] focus:outline-none focus:border-[#10B981]/60"
+                    className="h-8 rounded-lg bg-[#2D3437] border border-[#394145] px-2 text-xs text-[#F3F4F6] focus:outline-none focus:border-[#10B981]/60"
                   >
                     <option value="25">25</option>
                     <option value="50">50</option>
                     <option value="100">100</option>
                     <option value="all">All ({filteredExpensesList.length})</option>
                   </select>
-                  <span className="tabular-nums text-[#71717A]">
+                  <span className="tabular-nums text-[#778187]">
                     {rowsPerPage === 'all'
                       ? `1–${filteredExpensesList.length}`
                       : `${(safePage - 1) * rowsPerPage + 1}–${Math.min(
@@ -1388,7 +1388,7 @@ function ReportsContent() {
                       <ChevronLeft className="h-3.5 w-3.5" />
                       <span>Prev</span>
                     </Button>
-                    <span className="text-xs font-medium text-[#A1A1AA] tabular-nums px-1">
+                    <span className="text-xs font-medium text-[#A1A9AD] tabular-nums px-1">
                       {safePage} / {totalPages}
                     </span>
                     <Button

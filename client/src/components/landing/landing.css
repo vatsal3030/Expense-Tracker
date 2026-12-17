@@ -39,28 +39,26 @@
 }
 
 .owino-landing {
-  --ow-bg: #12100E;
-  --ow-bg-deep: #0E0C0A;
-  --ow-panel: #1A1613;
-  --ow-panel-nested: #231E1A;
-  --ow-border: rgba(245,238,228, 0.12);
-  --ow-border-strong: rgba(245,238,228, 0.22);
-  --ow-paper: #F5F1EB;
-  --ow-paper-ink: #12100E;
-  --ow-paper-sub: #3a544b;
-  --ow-text: #F5F1EB;
-  --ow-text-sub: #C8BEB3;
-  --ow-text-muted: #9A8E82;
-  --ow-cta: #146348;
-  --ow-cta-hover: #197857;
-  --ow-mint: #3ae0a5;
-  --ow-coral: #ff7a6b;
-  --ow-amber: #f6c453;
+  --ow-bg: #171A1C;
+  --ow-bg-deep: #171A1C;
+  --ow-panel: #252B2E;
+  --ow-panel-nested: #2D3437;
+  --ow-border: #394145;
+  --ow-border-strong: rgba(243, 244, 246, 0.18);
+  --ow-paper: #F3F7F2;
+  --ow-paper-ink: #171A1C;
+  --ow-paper-sub: #3B554D;
+  --ow-text: #F3F4F6;
+  --ow-text-sub: #A1A9AD;
+  --ow-text-muted: #778187;
+  --ow-cta: #087F5B;
+  --ow-cta-hover: #099268;
+  --ow-mint: #10B981;
+  --ow-coral: #F87171;
+  --ow-amber: #FBBF24;
 
   background-color: var(--ow-bg);
-  background-image:
-    radial-gradient(900px 520px at 78% -4%, rgba(168, 134, 98, 0.08), transparent 68%),
-    radial-gradient(720px 420px at 10% 18%, rgba(245, 238, 228, 0.03), transparent 72%);
+  background-image: none;
   color: var(--ow-text);
   font-family: 'Figtree Variable', 'Figtree', -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: 16px;
@@ -82,51 +80,49 @@
 
 /* Subtle liquid glass for sticky header, story rail, and mobile CTA bar */
 .owino-header-glass {
-  background-color: rgba(18, 16, 14, 0.80);
-  backdrop-filter: blur(18px) saturate(145%);
-  -webkit-backdrop-filter: blur(18px) saturate(145%);
-  border-bottom: 1px solid rgba(245,238,228, 0.1);
-  box-shadow: inset 0 -1px 0 rgba(245, 238, 228, 0.04);
+  background-color: rgba(32, 36, 39, 0.88);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border-bottom: 1px solid #394145;
+  box-shadow: inset 0 -1px 0 rgba(243, 244, 246, 0.04);
 }
 
 .owino-rail-glass {
-  background-color: rgba(18, 16, 14, 0.84);
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
-  border-bottom: 1px solid rgba(245,238,228, 0.09);
+  background-color: rgba(32, 36, 39, 0.90);
+  backdrop-filter: blur(16px) saturate(135%);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+  border-bottom: 1px solid #394145;
 }
 
 .owino-mobile-cta-glass {
-  background-color: rgba(18, 16, 14, 0.86);
-  backdrop-filter: blur(20px) saturate(145%);
-  -webkit-backdrop-filter: blur(20px) saturate(145%);
-  border-top: 1px solid rgba(245,238,228, 0.12);
-  box-shadow: inset 0 1px 0 rgba(245,238,228, 0.08), 0 -12px 32px -12px rgba(6, 5, 4, 0.65);
+  background-color: rgba(32, 36, 39, 0.92);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border-top: 1px solid #394145;
+  box-shadow: inset 0 1px 0 rgba(243, 244, 246, 0.06), 0 -12px 32px -12px rgba(0, 0, 0, 0.5);
 }
 
 /* Realistic inside-the-app phone frame bezel */
 .owino-phone-frame {
   border-radius: 30px;
-  border: 1px solid rgba(245,238,228, 0.16);
-  background: linear-gradient(180deg, #0a1512 0%, #07100d 100%);
+  border: 1px solid #394145;
+  background: #202427;
   box-shadow:
-    inset 0 1px 0 rgba(245,238,228, 0.14),
-    0 28px 64px -22px rgba(6,5,4, 0.82);
+    inset 0 1px 0 rgba(243, 244, 246, 0.08),
+    0 24px 56px -18px rgba(0, 0, 0, 0.6);
 }
 
 .owino-cta-primary {
   background-color: var(--ow-cta);
-  color: var(--ow-paper);
-  border: 1px solid rgba(58, 224, 165, 0.28);
-  box-shadow:
-    inset 0 1px 0 rgba(245,238,228, 0.14),
-    0 10px 26px -12px rgba(20, 99, 72, 0.9);
+  color: #F3F4F6;
+  border: 1px solid rgba(243, 244, 246, 0.14);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
   transition: transform 160ms ease, background-color 160ms ease, border-color 160ms ease;
 }
 
 .owino-cta-primary:hover {
   background-color: var(--ow-cta-hover);
-  border-color: rgba(58, 224, 165, 0.48);
+  border-color: rgba(52, 211, 153, 0.45);
 }
 
 .owino-cta-primary:active {
@@ -134,7 +130,7 @@
 }
 
 .owino-receipt-shadow {
-  filter: drop-shadow(0 12px 24px rgba(6,5,4, 0.45));
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.4));
 }
 
 /* Uniform pixel-width serrated paper teeth regardless of receipt width */
@@ -144,8 +140,8 @@
   margin-bottom: -1px;
   background-color: transparent;
   background-image:
-    linear-gradient(135deg, transparent 50%, #F5F1EB 50%),
-    linear-gradient(225deg, transparent 50%, #F5F1EB 50%);
+    linear-gradient(135deg, transparent 50%, #F3F7F2 50%),
+    linear-gradient(225deg, transparent 50%, #F3F7F2 50%);
   background-position: top left;
   background-size: 10px 7px;
   background-repeat: repeat-x;
@@ -157,8 +153,8 @@
   margin-top: -1px;
   background-color: transparent;
   background-image:
-    linear-gradient(315deg, transparent 50%, #F5F1EB 50%),
-    linear-gradient(45deg, transparent 50%, #F5F1EB 50%);
+    linear-gradient(315deg, transparent 50%, #F3F7F2 50%),
+    linear-gradient(45deg, transparent 50%, #F3F7F2 50%);
   background-position: top left;
   background-size: 10px 7px;
   background-repeat: repeat-x;

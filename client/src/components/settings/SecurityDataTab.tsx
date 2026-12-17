@@ -202,16 +202,16 @@ export function SecurityDataTab({
             </CardHeader>
 
             <CardContent className="space-y-3">
-              <div className="flex items-center justify-between gap-3 rounded-xl bg-[#141418] border border-white/[0.08] p-3.5">
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-[#2D3437] border border-[#394145]/80 p-3.5">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#10B981]/14 border border-[#10B981]/30 text-[#34D399]">
                     <Phone className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">
-                    <div className="text-xs font-semibold text-[#F5F5F7]">
+                    <div className="text-xs font-semibold text-[#F3F4F6]">
                       Mobile Phone OTP Verification
                     </div>
-                    <div className="text-[11px] text-[#71717A] truncate">
+                    <div className="text-[11px] text-[#778187] truncate">
                       {isPhoneVerified && form.phone
                         ? `Linked to ${form.phone}`
                         : 'Verify your number in Profile settings'}
@@ -223,16 +223,16 @@ export function SecurityDataTab({
                 </Badge>
               </div>
 
-              <div className="flex items-center justify-between gap-3 rounded-xl bg-[#141418] border border-white/[0.08] p-3.5">
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-[#2D3437] border border-[#394145]/80 p-3.5">
                 <div className="flex items-center gap-3 min-w-0">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] border border-white/[0.10] text-[#F5F5F7]">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] border border-[#394145] text-[#F3F4F6]">
                     <Laptop className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">
-                    <div className="text-xs font-semibold text-[#F5F5F7]">
+                    <div className="text-xs font-semibold text-[#F3F4F6]">
                       Active Web Session
                     </div>
-                    <div className="text-[11px] text-[#71717A] truncate">
+                    <div className="text-[11px] text-[#778187] truncate">
                       Supabase JWT cryptographic session · TLS 1.3
                     </div>
                   </div>
@@ -258,7 +258,7 @@ export function SecurityDataTab({
                 <div className="space-y-1.5">
                   <label
                     htmlFor="settings-new-password"
-                    className="block text-xs font-medium text-[#A1A1AA]"
+                    className="block text-xs font-medium text-[#A1A9AD]"
                   >
                     New Password
                   </label>
@@ -275,7 +275,7 @@ export function SecurityDataTab({
                         aria-label={
                           showPassword ? 'Hide password' : 'Show password'
                         }
-                        className="p-1 text-[#71717A] hover:text-[#F5F5F7] cursor-pointer"
+                        className="p-1 text-[#778187] hover:text-[#F3F4F6] cursor-pointer"
                       >
                         {showPassword ? (
                           <EyeOff className="h-4 w-4" />
@@ -290,7 +290,7 @@ export function SecurityDataTab({
                 <div className="space-y-1.5">
                   <label
                     htmlFor="settings-confirm-password"
-                    className="block text-xs font-medium text-[#A1A1AA]"
+                    className="block text-xs font-medium text-[#A1A9AD]"
                   >
                     Confirm New Password
                   </label>
@@ -364,7 +364,7 @@ export function SecurityDataTab({
                   <div className="text-xs font-semibold text-[#FB7185]">
                     Permanent Account Deletion (DPDP Act)
                   </div>
-                  <p className="text-[11px] text-[#A1A1AA] mt-0.5">
+                  <p className="text-[11px] text-[#A1A9AD] mt-0.5">
                     Review erasure audit, download CSV archive, and permanently delete account.
                   </p>
                 </div>
@@ -393,42 +393,42 @@ export function SecurityDataTab({
             <CardContent className="space-y-3">
               <Link
                 href="/settings/migration/splitwise"
-                className="flex items-center justify-between gap-3 rounded-xl bg-[#141418] border border-white/[0.09] p-3.5 hover:border-[#10B981]/45 transition-colors"
+                className="flex items-center justify-between gap-3 rounded-xl bg-[#2D3437] border border-[#394145] p-3.5 hover:border-[#10B981]/45 transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#10B981]/14 border border-[#10B981]/30 text-[#34D399]">
                     <FileSpreadsheet className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">
-                    <div className="text-xs font-semibold text-[#F5F5F7]">
+                    <div className="text-xs font-semibold text-[#F3F4F6]">
                       Splitwise 1-Click Migration
                     </div>
-                    <div className="text-[11px] text-[#71717A]">
+                    <div className="text-[11px] text-[#778187]">
                       Import Splitwise group CSV exports with zero data loss
                     </div>
                   </div>
                 </div>
-                <ArrowRight className="h-4 w-4 text-[#71717A] shrink-0" />
+                <ArrowRight className="h-4 w-4 text-[#778187] shrink-0" />
               </Link>
 
               <Link
                 href="/settings/import"
-                className="flex items-center justify-between gap-3 rounded-xl bg-[#141418] border border-white/[0.09] p-3.5 hover:border-[#10B981]/45 transition-colors"
+                className="flex items-center justify-between gap-3 rounded-xl bg-[#2D3437] border border-[#394145] p-3.5 hover:border-[#10B981]/45 transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#818CF8]/14 border border-[#818CF8]/30 text-[#A5B4FC]">
                     <UploadCloud className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">
-                    <div className="text-xs font-semibold text-[#F5F5F7]">
+                    <div className="text-xs font-semibold text-[#F3F4F6]">
                       Import Bank &amp; UPI Statement
                     </div>
-                    <div className="text-[11px] text-[#71717A]">
+                    <div className="text-[11px] text-[#778187]">
                       Auto-classify PhonePe, GPay, Paytm, and bank CSVs
                     </div>
                   </div>
                 </div>
-                <ArrowRight className="h-4 w-4 text-[#71717A] shrink-0" />
+                <ArrowRight className="h-4 w-4 text-[#778187] shrink-0" />
               </Link>
 
               <Button
@@ -482,50 +482,50 @@ export function SecurityDataTab({
             <CardContent className="space-y-3">
               <Link
                 href="/terms"
-                className="flex items-center justify-between gap-3 rounded-xl bg-[#141418] border border-white/[0.09] p-3 hover:border-[#10B981]/40 transition-colors"
+                className="flex items-center justify-between gap-3 rounded-xl bg-[#2D3437] border border-[#394145] p-3 hover:border-[#10B981]/40 transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#10B981]/14 text-[#34D399]">
                     <Scale className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">
-                    <div className="text-xs font-semibold text-[#F5F5F7]">
+                    <div className="text-xs font-semibold text-[#F3F4F6]">
                       Terms of Service
                     </div>
-                    <div className="text-[11px] text-[#71717A]">
+                    <div className="text-[11px] text-[#778187]">
                       P2P ledger, UPI disclaimers &amp; jurisdiction
                     </div>
                   </div>
                 </div>
-                <ExternalLink className="h-3.5 w-3.5 text-[#71717A] shrink-0" />
+                <ExternalLink className="h-3.5 w-3.5 text-[#778187] shrink-0" />
               </Link>
 
               <Link
                 href="/privacy"
-                className="flex items-center justify-between gap-3 rounded-xl bg-[#141418] border border-white/[0.09] p-3 hover:border-[#10B981]/40 transition-colors"
+                className="flex items-center justify-between gap-3 rounded-xl bg-[#2D3437] border border-[#394145] p-3 hover:border-[#10B981]/40 transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#818CF8]/14 text-[#A5B4FC]">
                     <Shield className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">
-                    <div className="text-xs font-semibold text-[#F5F5F7]">
+                    <div className="text-xs font-semibold text-[#F3F4F6]">
                       Privacy &amp; DPDP Notice
                     </div>
-                    <div className="text-[11px] text-[#71717A]">
+                    <div className="text-[11px] text-[#778187]">
                       Data Principal rights (Sec 11–14) &amp; zero-ad pledge
                     </div>
                   </div>
                 </div>
-                <ExternalLink className="h-3.5 w-3.5 text-[#71717A] shrink-0" />
+                <ExternalLink className="h-3.5 w-3.5 text-[#778187] shrink-0" />
               </Link>
 
-              <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] p-3 space-y-1">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#F5F5F7]">
+              <div className="rounded-xl bg-[#202427] border border-[#394145]/80 p-3 space-y-1">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#F3F4F6]">
                   <Mail className="h-3.5 w-3.5 text-[#34D399]" />
                   <span>Data Protection &amp; Grievance Officer</span>
                 </div>
-                <p className="text-[11px] text-[#A1A1AA]">
+                <p className="text-[11px] text-[#A1A9AD]">
                   Maintainer: Vatsal Vadgama ·{' '}
                   <a
                     href="mailto:vatsalvadgama04@gmail.com"
@@ -534,7 +534,7 @@ export function SecurityDataTab({
                     vatsalvadgama04@gmail.com
                   </a>
                 </p>
-                <p className="text-[10px] text-[#71717A]">
+                <p className="text-[10px] text-[#778187]">
                   Statutory SLA: 30-day response under DPDP Rules. Escalation: Data Protection Board of India.
                 </p>
               </div>
@@ -543,11 +543,11 @@ export function SecurityDataTab({
 
           <Card variant="inset">
             <CardContent className="pt-4 space-y-1.5">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#F5F5F7]">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#F3F4F6]">
                 <Shield className="h-4 w-4 text-[#34D399]" />
                 <span>Security Architecture</span>
               </div>
-              <p className="text-[11px] text-[#71717A] leading-relaxed">
+              <p className="text-[11px] text-[#778187] leading-relaxed">
                 Protected by Supabase JWT session verification, TLS 1.3 transport encryption, and balanced group totals across every ledger.
               </p>
             </CardContent>

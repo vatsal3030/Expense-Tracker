@@ -67,9 +67,18 @@ function FriendsContent() {
   const { user, profile, loading: authLoading } = useAuth();
 
   const initialTab = searchParams.get('tab');
+  const highlightId = searchParams.get('highlight');
+  const [activeHighlightId, setActiveHighlightId] = useState<string | null>(highlightId);
   const [activeTab, setActiveTab] = useState<FriendsTab>(
     initialTab === 'incoming' || initialTab === 'sent' ? initialTab : 'friends',
   );
+
+  useEffect(() => {
+    if (!highlightId) return;
+    setActiveHighlightId(highlightId);
+    const t = setTimeout(() => setActiveHighlightId(null), 4500);
+    return () => clearTimeout(t);
+  }, [highlightId]);
   const [addOpen, setAddOpen] = useState(false);
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [selectedFriend, setSelectedFriend] = useState<FriendListItem | null>(null);
@@ -549,6 +558,7 @@ function FriendsContent() {
               <FriendsListTab
                 friends={friends}
                 balanceMap={balanceMap}
+                highlightId={activeHighlightId}
                 onSelectFriend={setSelectedFriend}
                 onSettleFriend={handleSettleFriend}
                 onRemindFriend={handleRemindFriend}
@@ -560,6 +570,7 @@ function FriendsContent() {
                 mode="incoming"
                 requests={pending}
                 busyId={requestBusyId}
+                highlightId={activeHighlightId}
                 onAccept={(id) => void handleAcceptRequest(id)}
                 onDeclineOrCancel={(id, isSent) =>
                   void handleDeclineOrCancel(id, isSent)
@@ -571,6 +582,7 @@ function FriendsContent() {
                 mode="sent"
                 requests={sentRequests}
                 busyId={requestBusyId}
+                highlightId={activeHighlightId}
                 onAccept={(id) => void handleAcceptRequest(id)}
                 onDeclineOrCancel={(id, isSent) =>
                   void handleDeclineOrCancel(id, isSent)
@@ -624,9 +636,9 @@ function FriendsContent() {
         <div className="space-y-4 pb-1">
           <div className="flex items-start gap-3 rounded-xl bg-[#FB7185]/[0.08] border border-[#FB7185]/25 p-3.5">
             <AlertTriangle className="h-4 w-4 text-[#FB7185] shrink-0 mt-0.5" />
-            <p className="text-xs sm:text-[13px] text-[#A1A1AA] leading-relaxed">
+            <p className="text-xs sm:text-[13px] text-[#A1A9AD] leading-relaxed">
               Removing{' '}
-              <strong className="text-[#F5F5F7]">
+              <strong className="text-[#F3F4F6]">
                 {formatFriendName(removeTarget?.name)}
               </strong>{' '}
               removes them from your direct friends list. Shared group expenses
@@ -674,10 +686,10 @@ function FriendsContent() {
               size="lg"
             />
             <div className="space-y-1">
-              <h3 className="text-base font-bold text-[#F5F5F7]">
+              <h3 className="text-base font-bold text-[#F3F4F6]">
                 {inviteTarget.name}
               </h3>
-              <p className="text-xs text-[#A1A1AA] max-w-xs leading-relaxed">
+              <p className="text-xs text-[#A1A9AD] max-w-xs leading-relaxed">
                 {inviteTarget.friendshipStatus === 'FRIENDS'
                   ? 'You are already connected as mutual friends.'
                   : inviteTarget.friendshipStatus === 'REQUEST_SENT'

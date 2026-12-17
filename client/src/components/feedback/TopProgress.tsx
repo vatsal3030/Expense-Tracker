@@ -157,7 +157,7 @@ export default function TopProgress() {
       }}
     >
       <div
-        className="h-full w-full origin-left bg-gradient-to-r from-[#2FD39A]/65 via-[#2FD39A] to-[#6EE7B7] shadow-[0_0_8px_rgba(47,211,154,0.55)] transition-transform duration-200 ease-out"
+        className="h-full w-full origin-left bg-gradient-to-r from-[#2FD39A]/65 via-[#2FD39A] to-[#6EE7B7] transition-transform duration-200 ease-out"
         style={{
           transform: `scaleX(${Math.max(0.05, Math.min(1, progress / 100))})`,
         }}

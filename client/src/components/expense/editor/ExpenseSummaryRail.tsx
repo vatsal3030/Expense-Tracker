@@ -89,14 +89,14 @@ export function ExpenseSummaryRail({
       ? 'text-[#34D399]'
       : myNetStanding < -0.005
         ? 'text-[#FB7185]'
-        : 'text-[#F5F5F7]';
+        : 'text-[#F3F4F6]';
 
   const netBoxClass =
     myNetStanding > 0.005
       ? 'bg-[#10B981]/10 border-[#10B981]/30'
       : myNetStanding < -0.005
         ? 'bg-[#FB7185]/10 border-[#FB7185]/30'
-        : 'bg-[#0A0A0D] border-white/[0.08]';
+        : 'bg-[#202427] border-[#394145]/80';
 
   return (
     <>
@@ -107,12 +107,12 @@ export function ExpenseSummaryRail({
             'p-5 space-y-4',
             !splitMetrics.isValid && numericTotal > 0
               ? 'border-[#FB7185]/40'
-              : 'border-white/[0.09]',
+              : 'border-[#394145]',
           )}
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-[#10B981] shadow-[0_0_8px_#10B981]" />
+              <span className="h-2 w-2 rounded-full bg-[#10B981]" />
               <span className="text-xs font-semibold text-[#B6C2BB]">
                 Live split summary
               </span>
@@ -122,9 +122,9 @@ export function ExpenseSummaryRail({
 
           {/* Total Bill Hero */}
           <div>
-            <span className="text-xs text-[#71717A]">Total Bill Amount</span>
+            <span className="text-xs text-[#778187]">Total Bill Amount</span>
             <div className="mt-1 flex items-center justify-between gap-2">
-              <span className="text-3xl font-bold tracking-[-0.025em] text-[#F5F5F7] tabular-nums">
+              <span className="text-3xl font-bold tracking-[-0.025em] text-[#F3F4F6] tabular-nums">
                 {currencySymbol}
                 {numericTotal.toFixed(2)}
               </span>
@@ -133,8 +133,8 @@ export function ExpenseSummaryRail({
                 <span>{formatCategoryName(category)}</span>
               </Badge>
             </div>
-            <p className="mt-1 text-xs text-[#A1A1AA]">
-              Paid by <strong className="text-[#F5F5F7]">{payerDisplayName}</strong>
+            <p className="mt-1 text-xs text-[#A1A9AD]">
+              Paid by <strong className="text-[#F3F4F6]">{payerDisplayName}</strong>
             </p>
           </div>
 
@@ -146,7 +146,7 @@ export function ExpenseSummaryRail({
             <p className={cn('text-xl font-bold tabular-nums', netToneClass)}>
               {netLabel}
             </p>
-            <p className="text-[11px] text-[#A1A1AA]">
+            <p className="text-[11px] text-[#A1A9AD]">
               {myNetStanding > 0.005
                 ? 'Others owe you this amount.'
                 : myNetStanding < -0.005
@@ -194,7 +194,7 @@ export function ExpenseSummaryRail({
           </div>
 
           {/* Participant Allocations List */}
-          <div className="border-t border-white/[0.08] pt-3.5 space-y-2.5">
+          <div className="border-t border-[#394145]/80 pt-3.5 space-y-2.5">
             <span className="block text-xs font-semibold text-[#8A978F]">
               Participant shares ({activeMembers.length})
             </span>
@@ -232,7 +232,7 @@ export function ExpenseSummaryRail({
                       <span
                         className={cn(
                           'truncate',
-                          isYou ? 'font-semibold text-[#F5F5F7]' : 'text-[#A1A1AA]',
+                          isYou ? 'font-semibold text-[#F3F4F6]' : 'text-[#A1A9AD]',
                         )}
                       >
                         {display}
@@ -243,13 +243,13 @@ export function ExpenseSummaryRail({
                       <span
                         className={cn(
                           'font-semibold',
-                          isYou ? 'text-[#34D399]' : 'text-[#F5F5F7]',
+                          isYou ? 'text-[#34D399]' : 'text-[#F3F4F6]',
                         )}
                       >
                         {currencySymbol}
                         {shareAmt.toFixed(2)}
                       </span>
-                      <span className="ml-1.5 text-[10px] text-[#71717A]">
+                      <span className="ml-1.5 text-[10px] text-[#778187]">
                         {pct}%
                       </span>
                     </div>
@@ -270,7 +270,7 @@ export function ExpenseSummaryRail({
               className={cn(
                 'w-full rounded-full font-semibold transition-all',
                 canSubmit && !submitting
-                  ? 'bg-[#2FD39A] text-[#04130D] hover:bg-[#4BE0AC] opacity-100 shadow-[0_0_20px_-6px_rgba(47,211,154,0.6)]'
+                  ? 'bg-[#087F5B] text-[#F3F4F6] hover:bg-[#099268] opacity-100'
                   : 'opacity-50 cursor-not-allowed',
               )}
             >
@@ -299,7 +299,7 @@ export function ExpenseSummaryRail({
               <button
                 type="button"
                 onClick={onCancel}
-                className="text-xs font-medium text-[#A1A1AA] hover:text-[#F5F5F7] transition-colors cursor-pointer"
+                className="text-xs font-medium text-[#A1A9AD] hover:text-[#F3F4F6] transition-colors cursor-pointer"
               >
                 Cancel
               </button>
@@ -322,11 +322,11 @@ export function ExpenseSummaryRail({
                 <Users className="h-4 w-4" />
               </span>
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-[#F5F5F7]">
+                <p className="text-xs font-semibold text-[#F3F4F6]">
                   Participant Shares · {activeMembers.length}{' '}
                   {activeMembers.length === 1 ? 'person' : 'people'}
                 </p>
-                <p className="text-[11px] text-[#A1A1AA] truncate">
+                <p className="text-[11px] text-[#A1A9AD] truncate">
                   Paid by {payerDisplayName} · {SPLIT_BADGE_LABELS[splitType]}
                 </p>
               </div>
@@ -338,7 +338,7 @@ export function ExpenseSummaryRail({
               </span>
               <ChevronDown
                 className={cn(
-                  'h-4 w-4 text-[#71717A] transition-transform',
+                  'h-4 w-4 text-[#778187] transition-transform',
                   mobileDrawerOpen && 'rotate-180',
                 )}
               />
@@ -346,9 +346,9 @@ export function ExpenseSummaryRail({
           </button>
 
           {mobileDrawerOpen ? (
-            <div className="px-4 pb-4 pt-2 border-t border-white/[0.08] space-y-3">
+            <div className="px-4 pb-4 pt-2 border-t border-[#394145]/80 space-y-3">
               <div className={cn('rounded-xl border p-3 flex items-center justify-between', netBoxClass)}>
-                <span className="text-xs text-[#A1A1AA]">Your net impact</span>
+                <span className="text-xs text-[#A1A9AD]">Your net impact</span>
                 <span className={cn('text-sm font-bold tabular-nums', netToneClass)}>
                   {netLabel}
                 </span>
@@ -377,13 +377,13 @@ export function ExpenseSummaryRail({
                       key={m.userId}
                       className="flex items-center justify-between text-xs py-1"
                     >
-                      <span className={isYou ? 'font-semibold text-[#F5F5F7]' : 'text-[#A1A1AA]'}>
+                      <span className={isYou ? 'font-semibold text-[#F3F4F6]' : 'text-[#A1A9AD]'}>
                         {display}
                       </span>
-                      <span className="font-semibold text-[#F5F5F7] tabular-nums">
+                      <span className="font-semibold text-[#F3F4F6] tabular-nums">
                         {currencySymbol}
                         {shareAmt.toFixed(2)}{' '}
-                        <span className="text-[10px] text-[#71717A] font-normal">
+                        <span className="text-[10px] text-[#778187] font-normal">
                           ({pct}%)
                         </span>
                       </span>
@@ -405,7 +405,7 @@ export function ExpenseSummaryRail({
             className={cn(
               'w-full rounded-full font-semibold transition-all',
               canSubmit && !submitting
-                ? 'bg-[#2FD39A] text-[#04130D] hover:bg-[#4BE0AC] opacity-100 shadow-[0_0_20px_-6px_rgba(47,211,154,0.6)]'
+                ? 'bg-[#087F5B] text-[#F3F4F6] hover:bg-[#099268] opacity-100'
                 : 'opacity-50 cursor-not-allowed',
             )}
           >

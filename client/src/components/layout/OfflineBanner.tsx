@@ -33,7 +33,7 @@ export default function OfflineBanner() {
     <div
       role="alert"
       aria-live="polite"
-      className="sticky top-16 z-30 w-full border-b border-[#FFC247]/30 bg-[#231B09]/95 backdrop-blur-md px-3.5 sm:px-6 py-2 text-[#FFC247]"
+      className="sticky top-16 z-30 w-full border-b border-[#FBBF24]/30 bg-[#252B2E]/95 backdrop-blur-md px-3.5 sm:px-6 py-2 text-[#FBBF24]"
     >
       <div className="max-w-[1220px] mx-auto flex items-center justify-center gap-2 text-xs sm:text-[13px] font-medium">
         <WifiOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

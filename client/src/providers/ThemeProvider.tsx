@@ -13,6 +13,7 @@ export interface AccentColorConfig {
   hex: string;
   strongHex: string;
   hoverHex: string;
+  accentHex?: string;
   textHex: string;
   softRgba: string;
   borderRgba: string;
@@ -23,17 +24,18 @@ export interface AccentColorConfig {
 export const ACCENT_PRESETS: Record<AccentPreset, AccentColorConfig> = {
   emerald: {
     id: 'emerald',
-    name: 'Forest Green',
-    h: 159,
-    s: 66,
-    l: 23,
-    hex: '#146348',
-    strongHex: '#0F4F39',
-    hoverHex: '#197857',
-    textHex: '#4CE4AE',
-    softRgba: 'rgba(58, 224, 165, 0.14)',
-    borderRgba: 'rgba(58, 224, 165, 0.34)',
-    fg: '#F5F1EB',
+    name: 'Deep Emerald',
+    h: 162,
+    s: 88,
+    l: 26,
+    hex: '#087F5B',
+    strongHex: '#066C4D',
+    hoverHex: '#099268',
+    accentHex: '#10B981',
+    textHex: '#34D399',
+    softRgba: 'rgba(16, 185, 129, 0.14)',
+    borderRgba: 'rgba(16, 185, 129, 0.28)',
+    fg: '#F3F4F6',
     badge: 'Recommended',
   },
   violet: {
@@ -47,8 +49,8 @@ export const ACCENT_PRESETS: Record<AccentPreset, AccentColorConfig> = {
     hoverHex: '#9D9EFF',
     textHex: '#A5A6FF',
     softRgba: 'rgba(139, 140, 255, 0.14)',
-    borderRgba: 'rgba(139, 140, 255, 0.34)',
-    fg: '#12100E',
+    borderRgba: 'rgba(139, 140, 255, 0.30)',
+    fg: '#171A1C',
     badge: 'Modern SaaS',
   },
   teal: {
@@ -62,8 +64,8 @@ export const ACCENT_PRESETS: Record<AccentPreset, AccentColorConfig> = {
     hoverHex: '#5EEAD4',
     textHex: '#5EEAD4',
     softRgba: 'rgba(45, 212, 191, 0.14)',
-    borderRgba: 'rgba(45, 212, 191, 0.34)',
-    fg: '#12100E',
+    borderRgba: 'rgba(45, 212, 191, 0.30)',
+    fg: '#171A1C',
     badge: 'High Contrast',
   },
   amber: {
@@ -77,9 +79,9 @@ export const ACCENT_PRESETS: Record<AccentPreset, AccentColorConfig> = {
     hoverHex: '#FBBF24',
     textHex: '#FBBF24',
     softRgba: 'rgba(245, 158, 11, 0.14)',
-    borderRgba: 'rgba(245, 158, 11, 0.34)',
-    fg: '#12100E',
-    badge: 'Warm Glow',
+    borderRgba: 'rgba(245, 158, 11, 0.30)',
+    fg: '#171A1C',
+    badge: 'Warm Highlight',
   },
   rose: {
     id: 'rose',
@@ -92,23 +94,23 @@ export const ACCENT_PRESETS: Record<AccentPreset, AccentColorConfig> = {
     hoverHex: '#FDA4AF',
     textHex: '#FDA4AF',
     softRgba: 'rgba(251, 113, 133, 0.14)',
-    borderRgba: 'rgba(251, 113, 133, 0.34)',
-    fg: '#FFFFFF',
+    borderRgba: 'rgba(251, 113, 133, 0.30)',
+    fg: '#171A1C',
     badge: 'Vibrant',
   },
   mono: {
     id: 'mono',
-    name: 'Titanium Mono',
-    h: 0,
-    s: 0,
+    name: 'Graphite Mono',
+    h: 220,
+    s: 13,
     l: 96,
-    hex: '#F5F1EB',
-    strongHex: '#D9E0D7',
+    hex: '#F3F4F6',
+    strongHex: '#D1D5DB',
     hoverHex: '#FFFFFF',
-    textHex: '#F5F1EB',
-    softRgba: 'rgba(245,238,228, 0.14)',
-    borderRgba: 'rgba(245,238,228, 0.30)',
-    fg: '#12100E',
+    textHex: '#F3F4F6',
+    softRgba: 'rgba(243, 244, 246, 0.14)',
+    borderRgba: 'rgba(243, 244, 246, 0.28)',
+    fg: '#171A1C',
     badge: 'Minimalist',
   },
 };
@@ -124,11 +126,12 @@ export function applyAccentPreset(presetKey: AccentPreset) {
   root.style.setProperty('--brand-primary-strong', p.strongHex);
   root.style.setProperty('--brand-primary-hover', p.hoverHex);
   root.style.setProperty('--brand-primary-fg', p.fg);
+  root.style.setProperty('--brand', p.hex);
   root.style.setProperty('--primary', p.hex);
   root.style.setProperty('--primary-foreground', p.fg);
   root.style.setProperty('--on-primary', p.fg);
-  root.style.setProperty('--ring', p.textHex);
-  root.style.setProperty('--accent', p.hex);
+  root.style.setProperty('--ring', p.accentHex || p.textHex);
+  root.style.setProperty('--accent', p.accentHex || p.hex);
   root.style.setProperty('--accent-strong', p.strongHex);
   root.style.setProperty('--accent-text', p.textHex);
   root.style.setProperty('--accent-soft', p.softRgba);

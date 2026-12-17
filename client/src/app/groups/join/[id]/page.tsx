@@ -54,11 +54,11 @@ interface PublicGroupInfo {
 
 function JoinGroupSkeleton() {
   return (
-    <div className="min-h-screen bg-[#060608] flex flex-col items-center justify-center p-4 sm:p-6">
+    <div className="min-h-screen bg-[#171A1C] flex flex-col items-center justify-center p-4 sm:p-6">
       <div className="mb-6">
         <Skeleton className="h-9 w-32 rounded-xl" />
       </div>
-      <div className="w-full max-w-md rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-6 space-y-5">
+      <div className="w-full max-w-md rounded-2xl bg-[#252B2E] border border-[#394145] p-6 space-y-5">
         <div className="flex flex-col items-center gap-3">
           <Skeleton className="h-16 w-16 rounded-2xl" />
           <Skeleton className="h-3.5 w-28" />
@@ -166,13 +166,7 @@ export default function JoinGroupPage() {
   const previewMembers = groupInfo?.members ?? [];
 
   return (
-    <div className="min-h-screen bg-[#060608] text-[#F5F5F7] relative overflow-hidden flex flex-col items-center justify-center p-4 sm:p-6">
-      {/* Subtle Pure Obsidian Emerald Vignette */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-16 h-[420px] w-[420px] rounded-full bg-[#10B981]/10 blur-[110px]"
-      />
-
+    <div className="min-h-screen bg-[#171A1C] text-[#F3F4F6] relative overflow-hidden flex flex-col items-center justify-center p-4 sm:p-6">
       <div className="relative z-10 mb-6">
         <BrandLogo size="md" />
       </div>
@@ -187,7 +181,7 @@ export default function JoinGroupPage() {
             action={
               <Link
                 href={routes.dashboard}
-                className="inline-flex h-9 items-center rounded-xl bg-[#141418] border border-white/[0.12] px-3 text-xs font-medium text-[#F5F5F7] hover:bg-[#1B1B21] transition-colors"
+                className="inline-flex h-9 items-center rounded-xl bg-[#2D3437] border border-[#394145] px-3 text-xs font-medium text-[#F3F4F6] hover:bg-[#2D3437] transition-colors"
               >
                 Dashboard
               </Link>
@@ -211,13 +205,13 @@ export default function JoinGroupPage() {
                   Owino Group Invite
                 </span>
 
-                <h1 className="mt-1 text-xl sm:text-2xl font-bold tracking-[-0.02em] text-[#F5F5F7]">
+                <h1 className="mt-1 text-xl sm:text-2xl font-bold tracking-[-0.02em] text-[#F3F4F6]">
                   {groupInfo.name}
                 </h1>
 
-                <p className="mt-1 text-xs text-[#A1A1AA]">
+                <p className="mt-1 text-xs text-[#A1A9AD]">
                   Created by{' '}
-                  <strong className="text-[#F5F5F7] font-medium">
+                  <strong className="text-[#F3F4F6] font-medium">
                     {cleanMemberName(
                       groupInfo.admin?.name || groupInfo.adminName || 'Admin',
                     )}
@@ -258,41 +252,41 @@ export default function JoinGroupPage() {
                     {mutualFriends.slice(0, 3).map((friend) => (
                       <span
                         key={friend.id}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#1B1B21] border border-[#0D0D10] ring-1 ring-[#10B981]/35 text-[11px] font-semibold text-[#F5F5F7]"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#2D3437] border border-[#252B2E] ring-1 ring-[#10B981]/35 text-[11px] font-semibold text-[#F3F4F6]"
                       >
                         {getMemberInitials(friend.name)}
                       </span>
                     ))}
                   </div>
                   <div className="min-w-0">
-                    <div className="text-xs font-semibold text-[#F5F5F7]">
+                    <div className="text-xs font-semibold text-[#F3F4F6]">
                       {mutualFriends.length === 1
                         ? `${cleanMemberName(mutualFriends[0].name)} is in this group`
                         : `${cleanMemberName(mutualFriends[0].name)} and ${mutualFriends.length - 1} more friend${mutualFriends.length > 2 ? 's' : ''} are here`}
                     </div>
-                    <div className="text-[11px] text-[#A1A1AA]">
+                    <div className="text-[11px] text-[#A1A9AD]">
                       Friends from your network
                     </div>
                   </div>
                 </div>
               ) : previewMembers.length > 0 ? (
-                <div className="flex items-center gap-3 rounded-xl bg-[#0D0D10] border border-white/[0.08] p-3 text-left">
+                <div className="flex items-center gap-3 rounded-xl bg-[#252B2E] border border-[#394145]/80 p-3 text-left">
                   <div className="flex items-center -space-x-1.5 shrink-0">
                     {previewMembers.slice(0, 4).map((m) => (
                       <span
                         key={m.id}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#1B1B21] border border-[#0D0D10] ring-1 ring-white/[0.12] text-[10px] font-semibold text-[#F5F5F7]"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#2D3437] border border-[#252B2E] ring-1 ring-white/[0.12] text-[10px] font-semibold text-[#F3F4F6]"
                       >
                         {getMemberInitials(m.name)}
                       </span>
                     ))}
                   </div>
                   <div className="min-w-0">
-                    <div className="text-xs font-medium text-[#F5F5F7] tabular-nums">
+                    <div className="text-xs font-medium text-[#F3F4F6] tabular-nums">
                       {groupInfo.memberCount}{' '}
                       {groupInfo.memberCount === 1 ? 'member' : 'members'}
                     </div>
-                    <div className="text-[11px] text-[#71717A]">
+                    <div className="text-[11px] text-[#778187]">
                       Active shared ledger
                     </div>
                   </div>
@@ -301,40 +295,40 @@ export default function JoinGroupPage() {
 
               {/* Snapshot Metrics */}
               <div className="grid grid-cols-3 gap-2">
-                <div className="rounded-xl bg-[#0D0D10] border border-white/[0.08] p-2.5">
+                <div className="rounded-xl bg-[#252B2E] border border-[#394145]/80 p-2.5">
                   <div className="text-[12px] font-medium text-[#8A8A94] flex items-center justify-center gap-1">
                     <Users className="h-3 w-3" />
                     <span>Members</span>
                   </div>
-                  <div className="mt-1 text-base font-bold text-[#F5F5F7] tabular-nums">
+                  <div className="mt-1 text-base font-bold text-[#F3F4F6] tabular-nums">
                     {groupInfo.memberCount || 1}
                   </div>
                 </div>
-                <div className="rounded-xl bg-[#0D0D10] border border-white/[0.08] p-2.5">
+                <div className="rounded-xl bg-[#252B2E] border border-[#394145]/80 p-2.5">
                   <div className="text-[12px] font-medium text-[#8A8A94] flex items-center justify-center gap-1">
                     <Receipt className="h-3 w-3" />
                     <span>Bills</span>
                   </div>
-                  <div className="mt-1 text-base font-bold text-[#F5F5F7] tabular-nums">
+                  <div className="mt-1 text-base font-bold text-[#F3F4F6] tabular-nums">
                     {groupInfo.expenseCount || 0}
                   </div>
                 </div>
-                <div className="rounded-xl bg-[#0D0D10] border border-white/[0.08] p-2.5">
+                <div className="rounded-xl bg-[#252B2E] border border-[#394145]/80 p-2.5">
                   <div className="text-[12px] font-medium text-[#8A8A94]">
                     Currency
                   </div>
-                  <div className="mt-1 text-base font-bold text-[#F5F5F7]">
+                  <div className="mt-1 text-base font-bold text-[#F3F4F6]">
                     {groupInfo.currency || 'INR'}
                   </div>
                 </div>
               </div>
 
               {/* Group Guidelines Collapsible */}
-              <div className="rounded-xl bg-[#0D0D10] border border-white/[0.08] overflow-hidden text-left">
+              <div className="rounded-xl bg-[#252B2E] border border-[#394145]/80 overflow-hidden text-left">
                 <button
                   type="button"
                   onClick={() => setGuidelinesOpen((prev) => !prev)}
-                  className="w-full flex items-center justify-between px-3.5 py-2.5 text-xs font-medium text-[#F5F5F7] hover:bg-white/[0.03] transition-colors cursor-pointer"
+                  className="w-full flex items-center justify-between px-3.5 py-2.5 text-xs font-medium text-[#F3F4F6] hover:bg-white/[0.03] transition-colors cursor-pointer"
                 >
                   <span className="flex items-center gap-2">
                     <ShieldCheck className="h-3.5 w-3.5 text-[#34D399]" />
@@ -342,7 +336,7 @@ export default function JoinGroupPage() {
                   </span>
                   <ChevronDown
                     className={cn(
-                      'h-4 w-4 text-[#71717A] transition-transform duration-150',
+                      'h-4 w-4 text-[#778187] transition-transform duration-150',
                       guidelinesOpen && 'rotate-180',
                     )}
                   />
@@ -351,7 +345,7 @@ export default function JoinGroupPage() {
                 {guidelinesOpen ? (
                   <div className="px-3.5 pb-3 pt-1 space-y-2 border-t border-white/[0.06]">
                     {groupInfo.description ? (
-                      <p className="text-xs text-[#A1A1AA] leading-relaxed">
+                      <p className="text-xs text-[#A1A9AD] leading-relaxed">
                         {groupInfo.description}
                       </p>
                     ) : null}
@@ -361,7 +355,7 @@ export default function JoinGroupPage() {
                       ]).map((rule, idx) => (
                         <li
                           key={idx}
-                          className="flex items-start gap-2 text-[11px] text-[#71717A] leading-relaxed"
+                          className="flex items-start gap-2 text-[11px] text-[#778187] leading-relaxed"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5 text-[#34D399] shrink-0 mt-0.5" />
                           <span>{rule}</span>
@@ -387,7 +381,7 @@ export default function JoinGroupPage() {
                     'rounded-xl border px-3.5 py-2.5 text-xs text-left flex items-start gap-2',
                     statusMessage.type === 'success'
                       ? 'bg-[#10B981]/12 border-[#10B981]/30 text-[#34D399]'
-                      : 'bg-white/[0.05] border-white/[0.12] text-[#F5F5F7]',
+                      : 'bg-white/[0.05] border-[#394145] text-[#F3F4F6]',
                   )}
                 >
                   <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
@@ -449,7 +443,7 @@ export default function JoinGroupPage() {
                 </Button>
               )}
 
-              <p className="text-[11px] text-[#71717A] pt-1">
+              <p className="text-[11px] text-[#778187] pt-1">
                 Balances and expenses are visible only to group members.
               </p>
             </CardContent>

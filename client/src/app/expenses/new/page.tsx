@@ -12,7 +12,10 @@ import { Button } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/ErrorState';
 import OwinoInteractiveLoader from '@/components/common/OwinoInteractiveLoader';
 import ItemizedBillSplitModal from '@/components/expense/ItemizedBillSplitModal';
-import ReceiptScanSheet, { type ScannedReceiptData } from '@/components/expense/ReceiptScanSheet';
+import ReceiptScanSheet, {
+  type ScannedReceiptAssignment,
+  type ScannedReceiptData,
+} from '@/components/expense/ReceiptScanSheet';
 import { ExpenseDetailsCard } from '@/components/expense/editor/ExpenseDetailsCard';
 import { ExpenseParticipantsCard } from '@/components/expense/editor/ExpenseParticipantsCard';
 import { ExpenseSplitMethodCard } from '@/components/expense/editor/ExpenseSplitMethodCard';
@@ -1006,7 +1009,10 @@ function NewExpenseContent() {
 
   const backHref = groupId ? routes.groupDetail(groupId) : routes.expenses;
 
-  const handleReceiptApplied = (receipt: ScannedReceiptData) => {
+  const handleReceiptApplied = async (
+    receipt: ScannedReceiptData,
+    assignment?: ScannedReceiptAssignment,
+  ) => {
     isFormDirtyRef.current = true;
     setAmount(String(receipt.grandTotal));
     if (receipt.merchantName) setDescription(receipt.merchantName);
@@ -1018,6 +1024,39 @@ function NewExpenseContent() {
     if ((receipt.tipOrServiceCharge ?? 0) > 0) metaParts.push(`Tip/Svc: ${(receipt.tipOrServiceCharge ?? 0).toFixed(2)}`);
     if ((receipt.discount ?? 0) > 0) metaParts.push(`Discount: -${(receipt.discount ?? 0).toFixed(2)}`);
     setNotes(metaParts.join(' · ').slice(0, 500));
+
+    if (assignment) {
+      if (assignment.scope === 'GROUP' && assignment.groupId) {
+        setGroupId(assignment.groupId);
+        await applyGroupScope(
+          assignment.groupId,
+          assignment.participantIds,
+          assignment.paidById || undefined,
+        );
+      } else if (assignment.scope === 'FRIEND') {
+        setGroupId('');
+        applyPersonalScope(
+          friends,
+          assignment.participantIds,
+          assignment.paidById || undefined,
+        );
+      } else {
+        setGroupId('');
+        applyPersonalScope(friends);
+      }
+
+      if (assignment.splitType === 'EXACT' && assignment.exactSplits?.length) {
+        setSplitType('EXACT');
+        const exactMap: Record<string, string> = {};
+        for (const s of assignment.exactSplits) {
+          exactMap[s.userId] = s.amount.toFixed(2);
+        }
+        setExactAmounts(exactMap);
+      } else {
+        setSplitType('EQUAL');
+      }
+    }
+
     setErrorMsg('');
     showToast('Verified receipt values applied — review and save.', 'success');
   };
@@ -1093,7 +1132,7 @@ function NewExpenseContent() {
             <Card className="p-3.5 sm:p-4 border-[#10B981]/30 bg-[#10B981]/[0.06] flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
                 <Sparkles className="h-4 w-4 text-[#34D399] shrink-0" />
-                <p className="text-xs sm:text-sm text-[#F5F5F7] truncate">
+                <p className="text-xs sm:text-sm text-[#F3F4F6] truncate">
                   Unsaved draft:{' '}
                   <strong>&ldquo;{availableDraft.description || 'Expense'}&rdquo;</strong>
                   {availableDraft.amount ? ` · ₹${availableDraft.amount}` : ''}
@@ -1125,7 +1164,7 @@ function NewExpenseContent() {
           {isCloneMode ? (
             <Card className="p-3.5 border-[#818CF8]/30 bg-[#818CF8]/[0.08] flex items-center gap-2.5">
               <Copy className="h-4 w-4 text-[#818CF8] shrink-0" />
-              <p className="text-xs sm:text-sm text-[#F5F5F7]">
+              <p className="text-xs sm:text-sm text-[#F3F4F6]">
                 Cloned expense — participants and splits are prefilled with today&apos;s date.
               </p>
             </Card>
@@ -1295,7 +1334,9 @@ function NewExpenseContent() {
       <ReceiptScanSheet
         open={scanSheetOpen}
         onClose={() => setScanSheetOpen(false)}
-        onApply={handleReceiptApplied}
+        groups={groups}
+        initialGroupId={groupId || null}
+        onApply={(receipt, assignment) => void handleReceiptApplied(receipt, assignment)}
       />
     </AppLayout>
   );

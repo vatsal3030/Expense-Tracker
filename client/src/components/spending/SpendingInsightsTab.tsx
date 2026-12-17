@@ -122,10 +122,10 @@ export function SpendingInsightsTab({
         <Card className="p-4 sm:p-5 space-y-3.5">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-semibold text-[#F5F5F7]">
+              <h3 className="text-sm font-semibold text-[#F3F4F6]">
                 Category Share Breakdown · {monthName}
               </h3>
-              <p className="text-xs text-[#A1A1AA]">
+              <p className="text-xs text-[#A1A9AD]">
                 Personal share across {transactions.length} recorded expense
                 {transactions.length === 1 ? '' : 's'}
               </p>
@@ -137,14 +137,14 @@ export function SpendingInsightsTab({
             {categoryBreakdown.slice(0, 5).map((cat) => (
               <div key={cat.category} className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="flex items-center gap-2 font-medium text-[#F5F5F7]">
-                    <CategoryIcon category={cat.category} size={13} className="text-[#A1A1AA]" />
+                  <span className="flex items-center gap-2 font-medium text-[#F3F4F6]">
+                    <CategoryIcon category={cat.category} size={13} className="text-[#A1A9AD]" />
                     <span>{formatCategoryLabel(cat.category)}</span>
-                    <span className="text-[11px] text-[#71717A]">({cat.count})</span>
+                    <span className="text-[11px] text-[#778187]">({cat.count})</span>
                   </span>
-                  <span className="tabular-nums font-semibold text-[#F5F5F7]">
+                  <span className="tabular-nums font-semibold text-[#F3F4F6]">
                     {formatINR(cat.amount)}{' '}
-                    <span className="text-[#71717A] font-normal">({cat.percentage}%)</span>
+                    <span className="text-[#778187] font-normal">({cat.percentage}%)</span>
                   </span>
                 </div>
                 <div className="w-full h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
@@ -162,8 +162,8 @@ export function SpendingInsightsTab({
       <Card className="p-4 sm:p-5 space-y-3.5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm font-semibold text-[#F5F5F7]">Automated Leak Intelligence</h3>
-            <p className="text-xs text-[#A1A1AA] mt-0.5">
+            <h3 className="text-sm font-semibold text-[#F3F4F6]">Automated Leak Intelligence</h3>
+            <p className="text-xs text-[#A1A9AD] mt-0.5">
               Detects repeat autopay charges and high-frequency small taps over the last 30 days
             </p>
           </div>
@@ -176,10 +176,10 @@ export function SpendingInsightsTab({
           </Link>
         </div>
 
-        <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] p-3.5 text-xs text-[#A1A1AA] leading-relaxed">
+        <div className="rounded-xl bg-[#202427] border border-[#394145]/80 p-3.5 text-xs text-[#A1A9AD] leading-relaxed">
           {topSub || topMicro ? (
             <>
-              <strong className="text-[#F5F5F7]">Live Finding:</strong>{' '}
+              <strong className="text-[#F3F4F6]">Live Finding:</strong>{' '}
               {topSub
                 ? `${topSub.merchant} appeared ${topSub.occurrences} times at ${formatINR(Number(topSub.amount))} each.`
                 : null}{' '}

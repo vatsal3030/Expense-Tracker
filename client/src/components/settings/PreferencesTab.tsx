@@ -93,7 +93,7 @@ function PrefToggle({
     >
       <span
         className={cn(
-          'block w-5 h-5 rounded-full bg-[#060608] transition-transform',
+          'block w-5 h-5 rounded-full bg-[#171A1C] transition-transform',
           checked ? 'translate-x-[22px]' : 'translate-x-0.5',
         )}
       />
@@ -169,10 +169,10 @@ export function PreferencesTab({
           <CardContent className="space-y-5">
             <div className="flex items-center justify-between gap-4">
               <div className="min-w-0">
-                <div className="text-sm font-medium text-[#F5F5F7]">
+                <div className="text-sm font-medium text-[#F3F4F6]">
                   Targeted In-App Alerts
                 </div>
-                <p className="text-xs text-[#71717A] mt-0.5">
+                <p className="text-xs text-[#778187] mt-0.5">
                   Only notify when you are directly included in a split or owed money.
                 </p>
               </div>
@@ -185,14 +185,14 @@ export function PreferencesTab({
               />
             </div>
 
-            <div className="border-t border-white/[0.08] pt-4 flex items-center justify-between gap-4">
+            <div className="border-t border-[#394145]/80 pt-4 flex items-center justify-between gap-4">
               <div className="flex items-start gap-2.5 min-w-0">
                 <Volume2 className="h-4 w-4 text-[#34D399] mt-0.5 shrink-0" />
                 <div className="min-w-0">
-                  <div className="text-sm font-medium text-[#F5F5F7]">
+                  <div className="text-sm font-medium text-[#F3F4F6]">
                     Audio Feedback Chimes
                   </div>
-                  <p className="text-xs text-[#71717A] mt-0.5">
+                  <p className="text-xs text-[#778187] mt-0.5">
                     Play subtle confirmation cues when recording expenses or settlements.
                   </p>
                 </div>
@@ -204,11 +204,11 @@ export function PreferencesTab({
               />
             </div>
 
-            <div className="border-t border-white/[0.08] pt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="border-t border-[#394145]/80 pt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label
                   htmlFor="settings-budget-threshold"
-                  className="block text-xs font-medium text-[#A1A1AA]"
+                  className="block text-xs font-medium text-[#A1A9AD]"
                 >
                   Budget Alert Threshold
                 </label>
@@ -221,21 +221,21 @@ export function PreferencesTab({
                         .value as BudgetAlertThreshold,
                     })
                   }
-                  className="flex h-11 w-full rounded-xl bg-[#141418] px-3.5 text-sm text-[#F5F5F7] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none"
+                  className="flex h-11 w-full rounded-xl bg-[#2D3437] px-3.5 text-sm text-[#F3F4F6] border border-[#394145] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none"
                 >
-                  <option value="50" className="bg-[#141418]">
+                  <option value="50" className="bg-[#2D3437]">
                     At 50% of budget limit
                   </option>
-                  <option value="75" className="bg-[#141418]">
+                  <option value="75" className="bg-[#2D3437]">
                     At 75% of budget limit
                   </option>
-                  <option value="80" className="bg-[#141418]">
+                  <option value="80" className="bg-[#2D3437]">
                     At 80% (Recommended)
                   </option>
-                  <option value="90" className="bg-[#141418]">
+                  <option value="90" className="bg-[#2D3437]">
                     At 90% of budget limit
                   </option>
-                  <option value="100" className="bg-[#141418]">
+                  <option value="100" className="bg-[#2D3437]">
                     At 100% of budget limit
                   </option>
                 </select>
@@ -244,7 +244,7 @@ export function PreferencesTab({
               <div className="space-y-1.5">
                 <label
                   htmlFor="settings-email-frequency"
-                  className="block text-xs font-medium text-[#A1A1AA]"
+                  className="block text-xs font-medium text-[#A1A9AD]"
                 >
                   Email Digest Frequency
                 </label>
@@ -256,18 +256,18 @@ export function PreferencesTab({
                       emailFrequency: e.target.value as EmailFrequency,
                     })
                   }
-                  className="flex h-11 w-full rounded-xl bg-[#141418] px-3.5 text-sm text-[#F5F5F7] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none"
+                  className="flex h-11 w-full rounded-xl bg-[#2D3437] px-3.5 text-sm text-[#F3F4F6] border border-[#394145] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none"
                 >
-                  <option value="instant" className="bg-[#141418]">
+                  <option value="instant" className="bg-[#2D3437]">
                     Instant Real-time Alerts
                   </option>
-                  <option value="daily" className="bg-[#141418]">
+                  <option value="daily" className="bg-[#2D3437]">
                     Daily Morning Digest (9:00 AM)
                   </option>
-                  <option value="weekly" className="bg-[#141418]">
+                  <option value="weekly" className="bg-[#2D3437]">
                     Weekly Friday Summary
                   </option>
-                  <option value="never" className="bg-[#141418]">
+                  <option value="never" className="bg-[#2D3437]">
                     Do not send email digests
                   </option>
                 </select>
@@ -289,10 +289,10 @@ export function PreferencesTab({
               <div className="flex items-start gap-2.5 min-w-0">
                 <EyeOff className="h-4 w-4 text-[#34D399] mt-0.5 shrink-0" />
                 <div className="min-w-0">
-                  <div className="text-sm font-medium text-[#F5F5F7]">
+                  <div className="text-sm font-medium text-[#F3F4F6]">
                     Privacy Screen Mode (Blur Balances)
                   </div>
-                  <p className="text-xs text-[#71717A] mt-0.5">
+                  <p className="text-xs text-[#778187] mt-0.5">
                     Masks sensitive rupee totals when viewing your ledger in public spaces.
                   </p>
                 </div>
@@ -304,14 +304,14 @@ export function PreferencesTab({
               />
             </div>
 
-            <div className="border-t border-white/[0.08] pt-4 flex items-center justify-between gap-4">
+            <div className="border-t border-[#394145]/80 pt-4 flex items-center justify-between gap-4">
               <div className="flex items-start gap-2.5 min-w-0">
                 <Gauge className="h-4 w-4 text-[#34D399] mt-0.5 shrink-0" />
                 <div className="min-w-0">
-                  <div className="text-sm font-medium text-[#F5F5F7]">
+                  <div className="text-sm font-medium text-[#F3F4F6]">
                     Compact Table Row Density
                   </div>
-                  <p className="text-xs text-[#71717A] mt-0.5">
+                  <p className="text-xs text-[#778187] mt-0.5">
                     Reduces vertical list padding so power users see more entries per viewport.
                   </p>
                 </div>
@@ -352,15 +352,15 @@ export function PreferencesTab({
               </Button>
               <Link
                 href={routes.onboarding}
-                className="inline-flex h-9 flex-1 items-center justify-center rounded-lg border border-white/[0.12] bg-[#141418] px-3.5 text-xs font-medium text-[#F2F7F4] hover:bg-[#1B221F] transition-colors"
+                className="inline-flex h-9 flex-1 items-center justify-center rounded-lg border border-[#394145] bg-[#2D3437] px-3.5 text-xs font-medium text-[#F3F4F6] hover:bg-[#1B221F] transition-colors"
               >
                 Re-run Onboarding Steps
               </Link>
             </div>
 
-            <div className="border-t border-white/[0.08] pt-3.5 flex items-center justify-between gap-4">
+            <div className="border-t border-[#394145]/80 pt-3.5 flex items-center justify-between gap-4">
               <div className="min-w-0">
-                <div className="text-sm font-medium text-[#F5F5F7]">
+                <div className="text-sm font-medium text-[#F3F4F6]">
                   Show Setup Wizard in sidebar
                 </div>
                 <p className="text-xs text-[#8A978F] mt-0.5">
@@ -404,8 +404,8 @@ export function PreferencesTab({
                   className={cn(
                     'rounded-xl border p-3 text-left transition-colors cursor-pointer',
                     selected
-                      ? 'bg-[#141418]'
-                      : 'bg-[#141418]/60 border-white/[0.09] hover:border-white/[0.18]',
+                      ? 'bg-[#2D3437]'
+                      : 'bg-[#2D3437]/60 border-[#394145] hover:border-white/[0.18]',
                   )}
                   style={selected ? { borderColor: preset.hex } : undefined}
                 >
@@ -421,14 +421,14 @@ export function PreferencesTab({
                         />
                       ) : null}
                     </span>
-                    <span className="text-[10px] font-medium text-[#71717A]">
+                    <span className="text-[10px] font-medium text-[#778187]">
                       {preset.badge}
                     </span>
                   </div>
-                  <div className="text-xs font-semibold text-[#F5F5F7]">
+                  <div className="text-xs font-semibold text-[#F3F4F6]">
                     {preset.name}
                   </div>
-                  <div className="text-[10px] font-mono text-[#71717A] mt-0.5">
+                  <div className="text-[10px] font-mono text-[#778187] mt-0.5">
                     {preset.hex.toUpperCase()}
                   </div>
                 </button>
@@ -460,14 +460,14 @@ export function PreferencesTab({
                     'w-full rounded-xl border p-3 text-left transition-colors cursor-pointer',
                     selected
                       ? 'bg-[var(--accent-soft)] border-[var(--brand-primary)]/50'
-                      : 'bg-[#141418] border-white/[0.09] hover:border-white/[0.18]',
+                      : 'bg-[#2D3437] border-[#394145] hover:border-white/[0.18]',
                   )}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span
                       className={cn(
                         'text-xs font-semibold',
-                        selected ? 'text-[var(--brand-primary)]' : 'text-[#F5F5F7]',
+                        selected ? 'text-[var(--brand-primary)]' : 'text-[#F3F4F6]',
                       )}
                     >
                       {eff.label}
@@ -476,22 +476,22 @@ export function PreferencesTab({
                       {eff.badge}
                     </Badge>
                   </div>
-                  <p className="text-[11px] text-[#71717A] mt-1 leading-snug">
+                  <p className="text-[11px] text-[#778187] mt-1 leading-snug">
                     {eff.desc}
                   </p>
                 </button>
               );
             })}
 
-            <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] p-3 flex items-center gap-3 mt-2">
+            <div className="rounded-xl bg-[#202427] border border-[#394145]/80 p-3 flex items-center gap-3 mt-2">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#10B981]/14 border border-[#10B981]/30 text-[#34D399]">
                 <Moon className="h-4 w-4" />
               </span>
               <div className="min-w-0">
-                <div className="text-xs font-semibold text-[#F5F5F7]">
+                <div className="text-xs font-semibold text-[#F3F4F6]">
                   Pure Obsidian Dark v3
                 </div>
-                <div className="text-[11px] text-[#71717A]">
+                <div className="text-[11px] text-[#778187]">
                   Zero-glare dark surfaces tuned for WCAG AA contrast.
                 </div>
               </div>

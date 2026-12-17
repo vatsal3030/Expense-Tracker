@@ -30,7 +30,7 @@ import UserAvatar from '@/components/common/UserAvatar';
 import { useAuth } from '@/providers/AuthProvider';
 import { MOTION_DURATION, triggerHaptic, useMotionOk } from '@/lib/motion';
 import { prepareReceiptImage } from '@/lib/receiptImage';
-import { groupApi, receiptApi } from '@/lib/api';
+import { friendApi, groupApi, receiptApi } from '@/lib/api';
 import { formatINR, sortGroups, cn } from '@/lib/utils';
 
 export interface ScannedReceiptLineItem {
@@ -145,11 +145,15 @@ export interface ReceiptGroupOption {
 }
 
 export interface ScannedReceiptAssignment {
-  scope: 'PERSONAL' | 'GROUP';
+  scope: 'PERSONAL' | 'GROUP' | 'FRIEND';
   groupId: string | null;
   groupName?: string | null;
+  friendId?: string | null;
+  friendName?: string | null;
   paidById?: string | null;
   participantIds: string[];
+  splitType?: 'EQUAL' | 'EXACT';
+  exactSplits?: Array<{ userId: string; amount: number }>;
 }
 
 interface ReceiptScanSheetProps {
@@ -251,10 +255,10 @@ function isLineItemUncertain(
 
 function paperInputClass(uncertain: boolean): string {
   return cn(
-    'w-full min-h-[44px] rounded-lg px-3 py-2 text-base sm:text-sm text-[#12100E] placeholder:text-[#3B554D]/65 focus:outline-none transition-colors',
+    'w-full min-h-[44px] rounded-lg px-3 py-2 text-base sm:text-sm text-[#171A1C] placeholder:text-[#3B554D]/65 focus:outline-none transition-colors',
     uncertain
       ? 'border-2 border-[#FFC247] bg-[#FFC247]/15 focus:border-[#D99B16]'
-      : 'border border-[#12100E]/20 bg-white/85 focus:border-[#065F46]',
+      : 'border border-[#171A1C]/20 bg-white/85 focus:border-[#065F46]',
   );
 }
 
@@ -272,7 +276,7 @@ function ReceiptThumbnailBar({
   label,
 }: ReceiptThumbnailBarProps) {
   return (
-    <div className="sticky top-0 z-10 -mx-5 px-5 py-2.5 bg-[var(--surface-1,#0B110E)]/95 backdrop-blur-md border-b border-[var(--line)]">
+    <div className="sticky top-0 z-10 -mx-5 px-5 py-2.5 bg-[var(--surface-1,#171A1C)]/95 backdrop-blur-md border-b border-[var(--line)]">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
@@ -336,7 +340,7 @@ interface ScanFeedbackRowProps {
 
 function ScanFeedbackRow({ feedback, onRate }: ScanFeedbackRowProps) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 pt-3 mt-3 border-t border-dashed border-[#12100E]/20">
+    <div className="flex flex-wrap items-center justify-between gap-2 pt-3 mt-3 border-t border-dashed border-[#171A1C]/20">
       <span className="text-xs font-medium text-[#3B554D]">
         {feedback
           ? 'Thanks — feedback noted for this session.'
@@ -352,7 +356,7 @@ function ScanFeedbackRow({ feedback, onRate }: ScanFeedbackRowProps) {
             'inline-flex h-11 w-11 items-center justify-center rounded-lg border transition-colors cursor-pointer',
             feedback === 'up'
               ? 'border-[#065F46] bg-[#065F46]/15 text-[#065F46]'
-              : 'border-[#12100E]/18 bg-white/60 text-[#3B554D] hover:text-[#12100E]',
+              : 'border-[#171A1C]/18 bg-white/60 text-[#3B554D] hover:text-[#171A1C]',
           )}
         >
           <ThumbsUp className="h-4 w-4" />
@@ -366,7 +370,7 @@ function ScanFeedbackRow({ feedback, onRate }: ScanFeedbackRowProps) {
             'inline-flex h-11 w-11 items-center justify-center rounded-lg border transition-colors cursor-pointer',
             feedback === 'down'
               ? 'border-[#C43728] bg-[#C43728]/12 text-[#C43728]'
-              : 'border-[#12100E]/18 bg-white/60 text-[#3B554D] hover:text-[#12100E]',
+              : 'border-[#171A1C]/18 bg-white/60 text-[#3B554D] hover:text-[#171A1C]',
           )}
         >
           <ThumbsDown className="h-4 w-4" />
@@ -411,12 +415,17 @@ export default function ReceiptScanSheet({
   // Inline Assign & Split state
   const [availableGroups, setAvailableGroups] = useState<ReceiptGroupOption[]>([]);
   const [loadingGroups, setLoadingGroups] = useState(false);
-  const [assignScope, setAssignScope] = useState<'PERSONAL' | 'GROUP'>('GROUP');
+  const [availableFriends, setAvailableFriends] = useState<ReceiptMemberOption[]>([]);
+  const [loadingFriends, setLoadingFriends] = useState(false);
+  const [assignScope, setAssignScope] = useState<'PERSONAL' | 'GROUP' | 'FRIEND'>('GROUP');
   const [assignGroupId, setAssignGroupId] = useState<string>('');
+  const [assignFriendId, setAssignFriendId] = useState<string>('');
   const [groupMembersCache, setGroupMembersCache] = useState<Record<string, ReceiptMemberOption[]>>({});
   const [loadingMembers, setLoadingMembers] = useState(false);
   const [assignPaidById, setAssignPaidById] = useState<string>('');
   const [assignParticipantIds, setAssignParticipantIds] = useState<string[]>([]);
+  const [assignSplitMode, setAssignSplitMode] = useState<'EQUAL' | 'EXACT'>('EQUAL');
+  const [exactAmounts, setExactAmounts] = useState<Record<string, string>>({});
 
   const nextItemIdRef = useRef(1);
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
@@ -448,8 +457,41 @@ export default function ReceiptScanSheet({
       setPreviewExpanded(false);
       setFeedback(null);
       setSavingNow(false);
+      setAssignSplitMode('EQUAL');
+      setExactAmounts({});
       return;
     }
+
+    let cancelled = false;
+
+    setLoadingFriends(true);
+    friendApi
+      .list()
+      .then((res) => {
+        if (cancelled) return;
+        const raw = Array.isArray(res.data?.data) ? res.data.data : [];
+        const seen = new Set<string>();
+        const parsed: ReceiptMemberOption[] = [];
+        for (const item of raw) {
+          const fUser = item?.friend ?? item;
+          const id = String(fUser?.id ?? item?.id ?? '');
+          if (!id || id === currentUserId || seen.has(id)) continue;
+          seen.add(id);
+          parsed.push({
+            id,
+            name: String(fUser?.name || item?.name || fUser?.email?.split('@')[0] || 'Friend'),
+            avatarUrl: (fUser?.avatarUrl ?? item?.avatarUrl ?? null) as string | null,
+          });
+        }
+        setAvailableFriends(parsed);
+        setAssignFriendId((prev) => (prev && parsed.some((f) => f.id === prev) ? prev : parsed[0]?.id || ''));
+      })
+      .catch(() => {
+        if (!cancelled) setAvailableFriends([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingFriends(false);
+      });
 
     const applyGroups = (list: ReceiptGroupOption[]) => {
       const sorted = sortGroups(
@@ -474,10 +516,11 @@ export default function ReceiptScanSheet({
 
     if (propGroups && propGroups.length > 0) {
       applyGroups(propGroups);
-      return;
+      return () => {
+        cancelled = true;
+      };
     }
 
-    let cancelled = false;
     setLoadingGroups(true);
     groupApi
       .list()
@@ -568,18 +611,41 @@ export default function ReceiptScanSheet({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, assignScope, assignGroupId, availableGroups, currentUserId]);
 
+  // Keep paidBy & participants synced when switching to FRIEND mode or changing friend
+  useEffect(() => {
+    if (!open || assignScope !== 'FRIEND') return;
+    const friend = availableFriends.find((f) => f.id === assignFriendId) || availableFriends[0];
+    const ids = [currentUserId, friend?.id].filter(Boolean) as string[];
+    if (ids.length > 0) {
+      setAssignParticipantIds(ids);
+      setAssignPaidById((prev) => (prev && ids.includes(prev) ? prev : currentUserId || ids[0]));
+    }
+  }, [open, assignScope, assignFriendId, availableFriends, currentUserId]);
+
   const activeGroupMembers: ReceiptMemberOption[] = useMemo(() => {
+    const me = currentUserId
+      ? [{ id: currentUserId, name: currentUserName, avatarUrl: currentUserAvatar }]
+      : [];
+    if (assignScope === 'FRIEND') {
+      const friend = availableFriends.find((f) => f.id === assignFriendId) || availableFriends[0];
+      return friend ? [...me, friend] : me;
+    }
     if (assignScope !== 'GROUP' || !assignGroupId) {
-      return currentUserId
-        ? [{ id: currentUserId, name: currentUserName, avatarUrl: currentUserAvatar }]
-        : [];
+      return me;
     }
     const cached = groupMembersCache[assignGroupId];
     if (cached && cached.length > 0) return cached;
-    return currentUserId
-      ? [{ id: currentUserId, name: currentUserName, avatarUrl: currentUserAvatar }]
-      : [];
-  }, [assignScope, assignGroupId, groupMembersCache, currentUserId, currentUserName, currentUserAvatar]);
+    return me;
+  }, [
+    assignScope,
+    assignGroupId,
+    assignFriendId,
+    availableFriends,
+    groupMembersCache,
+    currentUserId,
+    currentUserName,
+    currentUserAvatar,
+  ]);
 
   const toggleParticipant = (memberId: string) => {
     setAssignParticipantIds((prev) => {
@@ -590,46 +656,111 @@ export default function ReceiptScanSheet({
     });
   };
 
-  const buildAssignment = (): ScannedReceiptAssignment => {
+  const distributeEqualExact = (totalAmount: number, participantIds: string[]) => {
+    if (participantIds.length === 0 || totalAmount <= 0) return;
+    const totalPaise = Math.round(totalAmount * 100);
+    const base = Math.floor(totalPaise / participantIds.length);
+    const rem = totalPaise - base * participantIds.length;
+    const next: Record<string, string> = {};
+    participantIds.forEach((id, idx) => {
+      next[id] = ((base + (idx === 0 ? rem : 0)) / 100).toFixed(2);
+    });
+    setExactAmounts(next);
+  };
+
+  const getExactValidation = (totalAmount: number) => {
+    if (assignScope === 'PERSONAL' || assignSplitMode === 'EQUAL' || totalAmount <= 0) {
+      return { valid: true, sum: totalAmount, diff: 0 };
+    }
+    const validIds = activeGroupMembers.map((m) => m.id);
+    const checkedIds = assignParticipantIds.filter((id) => validIds.includes(id));
+    if (checkedIds.length === 0) {
+      return { valid: false, sum: 0, diff: -totalAmount };
+    }
+    let sum = 0;
+    for (const id of checkedIds) {
+      const val = Number(exactAmounts[id]);
+      if (!Number.isFinite(val) || val < 0) {
+        return { valid: false, sum: 0, diff: -totalAmount };
+      }
+      sum += val;
+    }
+    sum = round2(sum);
+    const diff = round2(sum - totalAmount);
+    return { valid: Math.abs(diff) <= 0.05, sum, diff };
+  };
+
+  const buildAssignment = (totalAmount?: number): ScannedReceiptAssignment => {
     const selectedGroup =
       assignScope === 'GROUP'
         ? availableGroups.find((g) => g.id === assignGroupId)
         : undefined;
+    const selectedFriend =
+      assignScope === 'FRIEND'
+        ? availableFriends.find((f) => f.id === assignFriendId) || availableFriends[0]
+        : undefined;
     const validIds = activeGroupMembers.map((m) => m.id);
     const chosenParticipants =
-      assignScope === 'GROUP'
+      assignScope === 'GROUP' || (assignScope === 'FRIEND' && selectedFriend)
         ? assignParticipantIds.filter((id) => validIds.includes(id))
         : currentUserId
           ? [currentUserId]
           : [];
+    const finalParticipants =
+      chosenParticipants.length > 0
+        ? chosenParticipants
+        : currentUserId
+          ? [currentUserId]
+          : [];
+    const effectiveScope: 'PERSONAL' | 'GROUP' | 'FRIEND' =
+      assignScope === 'GROUP' && selectedGroup
+        ? 'GROUP'
+        : assignScope === 'FRIEND' && selectedFriend
+          ? 'FRIEND'
+          : 'PERSONAL';
+    const useExact =
+      effectiveScope !== 'PERSONAL' &&
+      assignSplitMode === 'EXACT' &&
+      typeof totalAmount === 'number' &&
+      totalAmount > 0;
+    const exactSplits = useExact
+      ? finalParticipants.map((uid) => ({
+          userId: uid,
+          amount: round2(Math.max(0, Number(exactAmounts[uid] || 0))),
+        }))
+      : undefined;
+
     return {
-      scope: assignScope === 'GROUP' && selectedGroup ? 'GROUP' : 'PERSONAL',
-      groupId: assignScope === 'GROUP' && selectedGroup ? selectedGroup.id : null,
-      groupName: assignScope === 'GROUP' && selectedGroup ? selectedGroup.name : null,
+      scope: effectiveScope,
+      groupId: effectiveScope === 'GROUP' && selectedGroup ? selectedGroup.id : null,
+      groupName: effectiveScope === 'GROUP' && selectedGroup ? selectedGroup.name : null,
+      friendId: effectiveScope === 'FRIEND' && selectedFriend ? selectedFriend.id : null,
+      friendName: effectiveScope === 'FRIEND' && selectedFriend ? selectedFriend.name : null,
       paidById:
-        assignScope === 'GROUP' && assignPaidById
+        effectiveScope !== 'PERSONAL' && assignPaidById
           ? assignPaidById
           : currentUserId || null,
-      participantIds:
-        chosenParticipants.length > 0
-          ? chosenParticipants
-          : currentUserId
-            ? [currentUserId]
-            : [],
+      participantIds: finalParticipants,
+      splitType: useExact ? 'EXACT' : 'EQUAL',
+      ...(exactSplits ? { exactSplits } : {}),
     };
   };
 
   const handleConfirmApply = (receipt: ScannedReceiptData) => {
+    if (!getExactValidation(receipt.grandTotal).valid) {
+      triggerHaptic('error');
+      return;
+    }
     triggerHaptic('success');
-    onApply(receipt, buildAssignment());
+    onApply(receipt, buildAssignment(receipt.grandTotal));
     onClose();
   };
 
   const handleConfirmSaveNow = async (receipt: ScannedReceiptData) => {
-    if (!onSaveNow || savingNow) return;
+    if (!onSaveNow || savingNow || !getExactValidation(receipt.grandTotal).valid) return;
     setSavingNow(true);
     try {
-      await onSaveNow(receipt, buildAssignment());
+      await onSaveNow(receipt, buildAssignment(receipt.grandTotal));
       triggerHaptic('success');
       onClose();
     } catch {
@@ -640,56 +771,62 @@ export default function ReceiptScanSheet({
   };
 
   const renderAssignSplitCard = (totalAmount: number, currency: string) => {
+    const validIds = activeGroupMembers.map((m) => m.id);
+    const checkedIds = assignParticipantIds.filter((id) => validIds.includes(id));
     const splitCount = Math.max(
       1,
-      assignScope === 'GROUP' ? assignParticipantIds.length : 1,
+      assignScope !== 'PERSONAL' ? checkedIds.length : 1,
     );
     const perPerson = totalAmount > 0 ? round2(totalAmount / splitCount) : 0;
+    const exactCheck = getExactValidation(totalAmount);
     const formatAmt = (val: number) =>
       (currency || 'INR').toUpperCase() === 'INR'
         ? formatINR(val)
         : `${(currency || 'INR').toUpperCase()} ${val.toFixed(2)}`;
 
     return (
-      <div className="rounded-xl bg-[var(--surface-1,#0D0D10)] border border-[var(--line,rgba(255,255,255,0.09))] p-3.5 space-y-3">
+      <div className="rounded-xl bg-[var(--surface-1,#252B2E)] border border-[#394145] p-3.5 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
-            <Users className="h-3.5 w-3.5 text-[var(--brand-primary,#10B981)]" />
-            <span className="text-xs font-semibold text-[var(--text-1,#F5F5F7)]">
+            <Users className="h-3.5 w-3.5 text-[var(--accent-text,#34D399)]" />
+            <span className="text-xs font-semibold text-[#F3F4F6]">
               Assign &amp; Split
             </span>
           </div>
-          {assignScope === 'GROUP' && totalAmount > 0 ? (
-            <span className="text-[11px] font-semibold text-[var(--brand-primary,#10B981)] tabular-nums">
-              {formatAmt(perPerson)} / person
+          {assignScope !== 'PERSONAL' && totalAmount > 0 ? (
+            <span className="text-[11px] font-semibold text-[#34D399] tabular-nums">
+              {assignSplitMode === 'EXACT'
+                ? `${formatAmt(exactCheck.sum)} / ${formatAmt(totalAmount)}`
+                : `${formatAmt(perPerson)} / person`}
             </span>
           ) : (
-            <span className="text-[11px] text-[var(--text-2,#A1A1AA)]">
+            <span className="text-[11px] text-[#A1A9AD]">
               Personal ledger
             </span>
           )}
         </div>
 
-        {/* Destination toggle */}
-        <div className="grid grid-cols-2 gap-1.5 p-1 rounded-lg bg-[var(--surface-2,#141418)] border border-[var(--line,rgba(255,255,255,0.08))]">
+        {/* Destination toggle: Personal / Group / Friend */}
+        <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-[#2D3437] border border-[#394145]">
           <button
             type="button"
             onClick={() => {
               setAssignScope('PERSONAL');
+              setAssignSplitMode('EQUAL');
               if (currentUserId) {
                 setAssignPaidById(currentUserId);
                 setAssignParticipantIds([currentUserId]);
               }
             }}
             className={cn(
-              'min-h-[40px] rounded-md text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer',
+              'min-h-[40px] rounded-md text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer px-1.5',
               assignScope === 'PERSONAL'
-                ? 'bg-[var(--brand-primary,#10B981)] text-[#04110B]'
-                : 'text-[var(--text-2,#A1A1AA)] hover:text-[var(--text-1,#F5F5F7)]',
+                ? 'bg-[#087F5B] text-[#F3F4F6]'
+                : 'text-[#A1A9AD] hover:text-[#F3F4F6]',
             )}
           >
-            <User className="h-3.5 w-3.5" />
-            <span>Personal (just me)</span>
+            <User className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">Personal</span>
           </button>
           <button
             type="button"
@@ -701,55 +838,118 @@ export default function ReceiptScanSheet({
               }
             }}
             className={cn(
-              'min-h-[40px] rounded-md text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed',
+              'min-h-[40px] rounded-md text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer px-1.5 disabled:opacity-45 disabled:cursor-not-allowed',
               assignScope === 'GROUP'
-                ? 'bg-[var(--brand-primary,#10B981)] text-[#04110B]'
-                : 'text-[var(--text-2,#A1A1AA)] hover:text-[var(--text-1,#F5F5F7)]',
+                ? 'bg-[#087F5B] text-[#F3F4F6]'
+                : 'text-[#A1A9AD] hover:text-[#F3F4F6]',
             )}
           >
-            <Users className="h-3.5 w-3.5" />
-            <span>Group</span>
+            <Users className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">Group</span>
+          </button>
+          <button
+            type="button"
+            disabled={availableFriends.length === 0 && !loadingFriends}
+            onClick={() => {
+              setAssignScope('FRIEND');
+              const firstFriend = assignFriendId || availableFriends[0]?.id || '';
+              if (firstFriend) {
+                setAssignFriendId(firstFriend);
+                const ids = [currentUserId, firstFriend].filter(Boolean) as string[];
+                setAssignParticipantIds(ids);
+                if (assignSplitMode === 'EXACT') {
+                  distributeEqualExact(totalAmount, ids);
+                }
+              }
+            }}
+            className={cn(
+              'min-h-[40px] rounded-md text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer px-1.5 disabled:opacity-45 disabled:cursor-not-allowed',
+              assignScope === 'FRIEND'
+                ? 'bg-[#087F5B] text-[#F3F4F6]'
+                : 'text-[#A1A9AD] hover:text-[#F3F4F6]',
+            )}
+          >
+            <User className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">Friend</span>
           </button>
         </div>
 
-        {assignScope === 'GROUP' ? (
+        {assignScope !== 'PERSONAL' ? (
           <div className="space-y-3">
-            {/* Group dropdown */}
-            <div className="space-y-1">
-              <label
-                htmlFor="receipt-assign-group"
-                className="block text-[11px] font-medium text-[var(--text-2,#A1A1AA)]"
-              >
-                Group
-              </label>
-              <select
-                id="receipt-assign-group"
-                value={assignGroupId}
-                onChange={(e) => setAssignGroupId(e.target.value)}
-                disabled={loadingGroups || availableGroups.length === 0}
-                className="min-h-[44px] w-full rounded-lg bg-[var(--surface-2,#141418)] border border-[var(--line,rgba(255,255,255,0.10))] px-3 text-sm text-[var(--text-1,#F5F5F7)] focus:outline-none focus:border-[var(--brand-primary,#10B981)]"
-              >
-                {loadingGroups ? (
-                  <option value="">Loading groups...</option>
-                ) : availableGroups.length === 0 ? (
-                  <option value="">No groups available</option>
-                ) : (
-                  availableGroups.map((g) => (
-                    <option key={g.id} value={g.id} className="bg-[#141418] text-[#F5F5F7]">
-                      {g.name}
-                    </option>
-                  ))
-                )}
-              </select>
-            </div>
+            {/* Group or Friend dropdown */}
+            {assignScope === 'GROUP' ? (
+              <div className="space-y-1">
+                <label
+                  htmlFor="receipt-assign-group"
+                  className="block text-[11px] font-medium text-[#A1A9AD]"
+                >
+                  Group
+                </label>
+                <select
+                  id="receipt-assign-group"
+                  value={assignGroupId}
+                  onChange={(e) => setAssignGroupId(e.target.value)}
+                  disabled={loadingGroups || availableGroups.length === 0}
+                  className="min-h-[44px] w-full rounded-lg bg-[#2D3437] border border-[#394145] px-3 text-sm text-[#F3F4F6] focus:outline-none focus:border-[#10B981]"
+                >
+                  {loadingGroups ? (
+                    <option value="">Loading groups...</option>
+                  ) : availableGroups.length === 0 ? (
+                    <option value="">No groups available</option>
+                  ) : (
+                    availableGroups.map((g) => (
+                      <option key={g.id} value={g.id} className="bg-[#2D3437] text-[#F3F4F6]">
+                        {g.name}
+                      </option>
+                    ))
+                  )}
+                </select>
+              </div>
+            ) : (
+              <div className="space-y-1">
+                <label
+                  htmlFor="receipt-assign-friend"
+                  className="block text-[11px] font-medium text-[#A1A9AD]"
+                >
+                  Split with friend
+                </label>
+                <select
+                  id="receipt-assign-friend"
+                  value={assignFriendId}
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    setAssignFriendId(nextId);
+                    const ids = [currentUserId, nextId].filter(Boolean) as string[];
+                    setAssignParticipantIds(ids);
+                    if (assignSplitMode === 'EXACT') {
+                      distributeEqualExact(totalAmount, ids);
+                    }
+                  }}
+                  disabled={loadingFriends || availableFriends.length === 0}
+                  className="min-h-[44px] w-full rounded-lg bg-[#2D3437] border border-[#394145] px-3 text-sm text-[#F3F4F6] focus:outline-none focus:border-[#10B981]"
+                >
+                  {loadingFriends ? (
+                    <option value="">Loading friends...</option>
+                  ) : availableFriends.length === 0 ? (
+                    <option value="">No friends added yet</option>
+                  ) : (
+                    availableFriends.map((f) => (
+                      <option key={f.id} value={f.id} className="bg-[#2D3437] text-[#F3F4F6]">
+                        {f.name}
+                      </option>
+                    ))
+                  )}
+                </select>
+              </div>
+            )}
 
             {/* Paid by selector */}
             <div className="space-y-1.5">
-              <span className="block text-[11px] font-medium text-[var(--text-2,#A1A1AA)]">
+              <span className="block text-[11px] font-medium text-[#A1A9AD]">
                 Paid by
               </span>
-              {loadingMembers ? (
-                <div className="flex items-center gap-2 text-xs text-[var(--text-2,#A1A1AA)] py-1">
+              {loadingMembers && assignScope === 'GROUP' ? (
+                <div className="flex items-center gap-2 text-xs text-[#A1A9AD] py-1">
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   <span>Loading group members...</span>
                 </div>
@@ -766,8 +966,8 @@ export default function ReceiptScanSheet({
                         className={cn(
                           'min-h-[38px] inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer',
                           selected
-                            ? 'bg-[var(--accent-soft,rgba(16,185,129,0.14))] border-[var(--brand-primary,#10B981)]/50 text-[var(--text-1,#F5F5F7)]'
-                            : 'bg-[var(--surface-2,#141418)] border-[var(--line,rgba(255,255,255,0.08))] text-[var(--text-2,#A1A1AA)] hover:text-[var(--text-1,#F5F5F7)]',
+                            ? 'bg-[#10B981]/14 border-[#10B981]/50 text-[#F3F4F6]'
+                            : 'bg-[#2D3437] border-[#394145] text-[#A1A9AD] hover:text-[#F3F4F6]',
                         )}
                       >
                         <UserAvatar
@@ -776,7 +976,7 @@ export default function ReceiptScanSheet({
                           size="xs"
                           className="h-5 w-5 text-[9px]"
                         />
-                        <span className="truncate max-w-[140px]">
+                        <span className="truncate max-w-[160px]">
                           {isMe ? 'You' : m.name}
                         </span>
                       </button>
@@ -786,39 +986,82 @@ export default function ReceiptScanSheet({
               )}
             </div>
 
-            {/* Split with toggles */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-[11px]">
-                <span className="font-medium text-[var(--text-2,#A1A1AA)]">
-                  Split equally with ({assignParticipantIds.length}/{activeGroupMembers.length})
+            {/* Split mode + participants */}
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <span className="font-medium text-[#A1A9AD]">
+                  Participants ({checkedIds.length}/{activeGroupMembers.length})
                 </span>
-                {activeGroupMembers.length > 1 ? (
+                <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setAssignParticipantIds(activeGroupMembers.map((m) => m.id))}
-                    className="font-semibold text-[var(--brand-primary,#10B981)] cursor-pointer hover:underline"
+                    onClick={() => setAssignSplitMode('EQUAL')}
+                    className={cn(
+                      'rounded-md px-2 py-1 text-[11px] font-semibold border cursor-pointer transition-colors',
+                      assignSplitMode === 'EQUAL'
+                        ? 'bg-[#087F5B] border-[#10B981]/50 text-[#F3F4F6]'
+                        : 'bg-[#2D3437] border-[#394145] text-[#A1A9AD] hover:text-[#F3F4F6]',
+                    )}
                   >
-                    Everyone
+                    Equal
                   </button>
-                ) : null}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAssignSplitMode('EXACT');
+                      distributeEqualExact(totalAmount, checkedIds);
+                    }}
+                    className={cn(
+                      'rounded-md px-2 py-1 text-[11px] font-semibold border cursor-pointer transition-colors',
+                      assignSplitMode === 'EXACT'
+                        ? 'bg-[#087F5B] border-[#10B981]/50 text-[#F3F4F6]'
+                        : 'bg-[#2D3437] border-[#394145] text-[#A1A9AD] hover:text-[#F3F4F6]',
+                    )}
+                  >
+                    Exact ₹
+                  </button>
+                  {assignScope === 'GROUP' && activeGroupMembers.length > 1 ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const allIds = activeGroupMembers.map((m) => m.id);
+                        setAssignParticipantIds(allIds);
+                        if (assignSplitMode === 'EXACT') {
+                          distributeEqualExact(totalAmount, allIds);
+                        }
+                      }}
+                      className="font-semibold text-[#34D399] cursor-pointer hover:underline ml-1"
+                    >
+                      All
+                    </button>
+                  ) : null}
+                </div>
               </div>
-              <div className="space-y-1.5 max-h-40 overflow-y-auto pr-0.5">
+
+              <div className="space-y-1.5 max-h-48 overflow-y-auto pr-0.5">
                 {activeGroupMembers.map((m) => {
                   const isMe = m.id === currentUserId;
                   const checked = assignParticipantIds.includes(m.id);
                   return (
-                    <button
+                    <div
                       key={m.id}
-                      type="button"
                       onClick={() => toggleParticipant(m.id)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          toggleParticipant(m.id);
+                        }
+                      }}
                       className={cn(
                         'w-full min-h-[44px] flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left transition-colors cursor-pointer',
                         checked
-                          ? 'bg-[var(--accent-soft,rgba(16,185,129,0.12))] border-[var(--brand-primary,#10B981)]/40 text-[var(--text-1,#F5F5F7)]'
-                          : 'bg-[var(--surface-2,#141418)] border-[var(--line,rgba(255,255,255,0.08))] text-[var(--text-2,#A1A1AA)] hover:text-[var(--text-1,#F5F5F7)]',
+                          ? 'bg-[#10B981]/12 border-[#10B981]/40 text-[#F3F4F6]'
+                          : 'bg-[#2D3437] border-[#394145] text-[#A1A9AD] hover:text-[#F3F4F6]',
                       )}
                     >
-                      <div className="flex items-center gap-2 min-w-0">
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
                         <UserAvatar
                           name={isMe ? currentUserName : m.name}
                           avatarUrl={isMe ? (currentUserAvatar ?? m.avatarUrl) : m.avatarUrl}
@@ -831,25 +1074,59 @@ export default function ReceiptScanSheet({
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         {checked && totalAmount > 0 ? (
-                          <span className="text-xs font-semibold text-[var(--brand-primary,#10B981)] tabular-nums">
-                            {formatAmt(perPerson)}
-                          </span>
+                          assignSplitMode === 'EXACT' ? (
+                            <input
+                              type="number"
+                              inputMode="decimal"
+                              step="0.01"
+                              min="0"
+                              aria-label={`Exact share for ${isMe ? 'You' : m.name}`}
+                              value={exactAmounts[m.id] ?? ''}
+                              onClick={(e) => e.stopPropagation()}
+                              onChange={(e) =>
+                                setExactAmounts((prev) => ({
+                                  ...prev,
+                                  [m.id]: e.target.value,
+                                }))
+                              }
+                              className="w-22 h-8 rounded-md bg-[#171A1C] border border-[#394145] px-2 text-xs text-right text-[#F3F4F6] tabular-nums focus:outline-none focus:border-[#10B981]"
+                            />
+                          ) : (
+                            <span className="text-xs font-semibold text-[#34D399] tabular-nums">
+                              {formatAmt(perPerson)}
+                            </span>
+                          )
                         ) : null}
                         <span
                           className={cn(
                             'flex h-4 w-4 items-center justify-center rounded border',
                             checked
-                              ? 'bg-[var(--brand-primary,#10B981)] border-[var(--brand-primary,#10B981)] text-[#04110B]'
-                              : 'border-white/[0.22]',
+                              ? 'bg-[#087F5B] border-[#10B981] text-[#F3F4F6]'
+                              : 'border-[#394145]',
                           )}
                         >
                           {checked ? <Check className="h-3 w-3 stroke-[2.75]" /> : null}
                         </span>
                       </div>
-                    </button>
+                    </div>
                   );
                 })}
               </div>
+
+              {assignSplitMode === 'EXACT' && !exactCheck.valid ? (
+                <div className="flex items-center justify-between gap-2 rounded-lg bg-[#F87171]/10 border border-[#F87171]/30 px-2.5 py-1.5 text-[11px] text-[#F87171]">
+                  <span>
+                    Exact shares total {formatAmt(exactCheck.sum)} (need {formatAmt(totalAmount)})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => distributeEqualExact(totalAmount, checkedIds)}
+                    className="font-semibold underline underline-offset-2 shrink-0 cursor-pointer"
+                  >
+                    Auto-balance
+                  </button>
+                </div>
+              ) : null}
             </div>
           </div>
         ) : null}
@@ -1270,7 +1547,7 @@ export default function ReceiptScanSheet({
               alt="Receipt being scanned"
               className="mx-auto max-h-64 w-auto object-contain opacity-80"
             />
-            <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-[var(--brand-primary)] shadow-[0_0_18px_var(--brand-primary)] animate-pulse" />
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-[var(--brand-primary)] animate-pulse" />
           </div>
           <div>
             <p className="text-sm font-semibold text-[var(--text-1)]">
@@ -1374,8 +1651,8 @@ export default function ReceiptScanSheet({
             className="drop-shadow-[0_12px_28px_rgba(0,0,0,0.45)]"
           >
             <ReceiptEdge position="top" />
-            <div className="bg-[#F3F7F2] text-[#12100E] px-4 py-4 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-dashed border-[#12100E]/20">
+            <div className="bg-[#F3F7F2] text-[#171A1C] px-4 py-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-dashed border-[#171A1C]/20">
                 <div className="flex items-center gap-2 text-xs font-semibold text-[#065F46]">
                   <CheckCircle2 className="h-4 w-4 shrink-0" />
                   <span>Confirm values against your photo</span>
@@ -1387,24 +1664,24 @@ export default function ReceiptScanSheet({
 
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-base font-bold text-[#12100E] truncate">
+                  <p className="text-base font-bold text-[#171A1C] truncate">
                     {state.data.merchantName || 'Scanned Receipt'}
                   </p>
                   <p className="text-[13px] text-[#3B554D] mt-0.5">
                     {state.data.date || 'Date not printed'} · {state.data.category}
                   </p>
                 </div>
-                <p className="text-xl font-extrabold text-[#12100E] tabular-nums shrink-0">
+                <p className="text-xl font-extrabold text-[#171A1C] tabular-nums shrink-0">
                   {state.data.currency === 'INR'
                     ? formatINR(state.data.grandTotal)
                     : `${state.data.currency} ${state.data.grandTotal.toFixed(2)}`}
                 </p>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 pt-2.5 border-t border-dashed border-[#12100E]/20 text-[13px] tabular-nums">
+              <div className="grid grid-cols-3 gap-2 pt-2.5 border-t border-dashed border-[#171A1C]/20 text-[13px] tabular-nums">
                 <div>
                   <span className="text-[12px] text-[#3B554D] block">Subtotal</span>
-                  <span className="text-[#12100E] font-semibold">
+                  <span className="text-[#171A1C] font-semibold">
                     {state.data.subtotal !== null ? state.data.subtotal.toFixed(2) : '—'}
                   </span>
                 </div>
@@ -1412,13 +1689,13 @@ export default function ReceiptScanSheet({
                   <span className="text-[12px] text-[#3B554D] block">
                     Tax {state.data.taxPercent > 0 ? `(${state.data.taxPercent}%)` : ''}
                   </span>
-                  <span className="text-[#12100E] font-semibold">
+                  <span className="text-[#171A1C] font-semibold">
                     {(state.data.taxTotal ?? 0).toFixed(2)}
                   </span>
                 </div>
                 <div>
                   <span className="text-[12px] text-[#3B554D] block">Tip / Disc</span>
-                  <span className="text-[#12100E] font-semibold">
+                  <span className="text-[#171A1C] font-semibold">
                     {(state.data.tipOrServiceCharge ?? 0) > 0
                       ? `+${(state.data.tipOrServiceCharge ?? 0).toFixed(2)}`
                       : (state.data.discount ?? 0) > 0
@@ -1429,7 +1706,7 @@ export default function ReceiptScanSheet({
               </div>
 
               {state.data.lineItems.length > 0 ? (
-                <div className="pt-2.5 border-t border-dashed border-[#12100E]/20 space-y-1.5 max-h-40 overflow-y-auto">
+                <div className="pt-2.5 border-t border-dashed border-[#171A1C]/20 space-y-1.5 max-h-40 overflow-y-auto">
                   <p className="text-[12px] font-semibold text-[#3B554D]">
                     {state.data.lineItems.length} line item
                     {state.data.lineItems.length === 1 ? '' : 's'}
@@ -1439,7 +1716,7 @@ export default function ReceiptScanSheet({
                       key={idx}
                       className="flex items-center justify-between gap-2 text-[13px]"
                     >
-                      <span className="text-[#12100E] truncate">
+                      <span className="text-[#171A1C] truncate">
                         {it.quantity !== 1 ? `${it.quantity}× ` : ''}
                         {it.name}
                       </span>
@@ -1476,7 +1753,7 @@ export default function ReceiptScanSheet({
                 variant="primary"
                 size="md"
                 loading={savingNow}
-                disabled={savingNow || loadingMembers}
+                disabled={savingNow || loadingMembers || !getExactValidation(state.data.grandTotal).valid}
                 onClick={() => void handleConfirmSaveNow(state.data)}
                 className="w-full min-h-[44px]"
               >
@@ -1500,7 +1777,7 @@ export default function ReceiptScanSheet({
                 type="button"
                 variant={onSaveNow ? 'secondary' : 'primary'}
                 size="md"
-                disabled={savingNow || loadingMembers}
+                disabled={savingNow || loadingMembers || !getExactValidation(state.data.grandTotal).valid}
                 onClick={() => handleConfirmApply(state.data)}
                 className="flex-1 min-h-[44px]"
               >
@@ -1526,7 +1803,7 @@ export default function ReceiptScanSheet({
             className="drop-shadow-[0_12px_28px_rgba(0,0,0,0.45)]"
           >
             <ReceiptEdge position="top" />
-            <div className="bg-[#F3F7F2] text-[#12100E] px-4 py-4 space-y-3.5">
+            <div className="bg-[#F3F7F2] text-[#171A1C] px-4 py-4 space-y-3.5">
               <div className="rounded-lg border border-[#FFC247] bg-[#FFC247]/18 px-3 py-2.5 space-y-1">
                 <div className="flex items-center gap-2 text-xs font-bold text-[#664200]">
                   <AlertTriangle className="h-4 w-4 shrink-0" />
@@ -1768,7 +2045,7 @@ export default function ReceiptScanSheet({
                 <div>
                   <label
                     htmlFor="scan-grand-total"
-                    className="mb-1 flex items-center text-[12px] font-bold text-[#12100E]"
+                    className="mb-1 flex items-center text-[12px] font-bold text-[#171A1C]"
                   >
                     <span>Grand total ({reviewForm.currency})</span>
                     {isFieldUncertain(state.uncertainFields, 'grandTotal') ||
@@ -1814,7 +2091,7 @@ export default function ReceiptScanSheet({
                   ) : null}
                 </div>
 
-                <div className="pt-2.5 border-t border-dashed border-[#12100E]/20 space-y-2">
+                <div className="pt-2.5 border-t border-dashed border-[#171A1C]/20 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[12px] font-semibold text-[#3B554D]">
                       Line items ({reviewForm.lineItems.length})
@@ -1822,7 +2099,7 @@ export default function ReceiptScanSheet({
                     <button
                       type="button"
                       onClick={addLineItem}
-                      className="inline-flex min-h-[36px] items-center gap-1 rounded-md border border-[#12100E]/20 bg-white/75 px-2.5 text-xs font-semibold text-[#12100E] hover:bg-white cursor-pointer"
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-md border border-[#171A1C]/20 bg-white/75 px-2.5 text-xs font-semibold text-[#171A1C] hover:bg-white cursor-pointer"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       <span>Add item</span>
@@ -1844,7 +2121,7 @@ export default function ReceiptScanSheet({
                               'rounded-lg p-2 space-y-2 border',
                               flagged
                                 ? 'border-[#FFC247] bg-[#FFC247]/15'
-                                : 'border-[#12100E]/12 bg-white/60',
+                                : 'border-[#171A1C]/12 bg-white/60',
                             )}
                           >
                             <div className="flex items-center gap-2">
@@ -1858,13 +2135,13 @@ export default function ReceiptScanSheet({
                                   })
                                 }
                                 placeholder="Item name"
-                                className="flex-1 min-h-[44px] rounded-lg border border-[#12100E]/20 bg-white px-2.5 text-base sm:text-sm text-[#12100E] placeholder:text-[#3B554D]/60 focus:border-[#065F46] focus:outline-none"
+                                className="flex-1 min-h-[44px] rounded-lg border border-[#171A1C]/20 bg-white px-2.5 text-base sm:text-sm text-[#171A1C] placeholder:text-[#3B554D]/60 focus:border-[#065F46] focus:outline-none"
                               />
                               <button
                                 type="button"
                                 onClick={() => removeLineItem(item._id)}
                                 aria-label={`Remove item ${idx + 1}`}
-                                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[#12100E]/15 bg-white/80 text-[#C43728] hover:bg-[#C43728]/10 cursor-pointer"
+                                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[#171A1C]/15 bg-white/80 text-[#C43728] hover:bg-[#C43728]/10 cursor-pointer"
                               >
                                 <Trash2 className="h-4 w-4" />
                               </button>
@@ -1883,7 +2160,7 @@ export default function ReceiptScanSheet({
                                   })
                                 }
                                 placeholder="Qty"
-                                className="min-h-[44px] rounded-lg border border-[#12100E]/20 bg-white px-2.5 text-base sm:text-sm text-[#12100E] tabular-nums focus:border-[#065F46] focus:outline-none"
+                                className="min-h-[44px] rounded-lg border border-[#171A1C]/20 bg-white px-2.5 text-base sm:text-sm text-[#171A1C] tabular-nums focus:border-[#065F46] focus:outline-none"
                               />
                               <input
                                 type="number"
@@ -1898,7 +2175,7 @@ export default function ReceiptScanSheet({
                                   })
                                 }
                                 placeholder="Total"
-                                className="min-h-[44px] rounded-lg border border-[#12100E]/20 bg-white px-2.5 text-base sm:text-sm text-[#12100E] tabular-nums focus:border-[#065F46] focus:outline-none"
+                                className="min-h-[44px] rounded-lg border border-[#171A1C]/20 bg-white px-2.5 text-base sm:text-sm text-[#171A1C] tabular-nums focus:border-[#065F46] focus:outline-none"
                               />
                             </div>
                           </div>
@@ -1926,7 +2203,7 @@ export default function ReceiptScanSheet({
               variant="primary"
               size="md"
               loading={savingNow}
-              disabled={!reviewCheck.hasValidTotal || savingNow || loadingMembers}
+              disabled={!reviewCheck.hasValidTotal || savingNow || loadingMembers || !getExactValidation(reviewCheck.grandTotal ?? 0).valid}
               onClick={confirmReviewValues}
               className="w-full min-h-[44px]"
             >
@@ -1938,7 +2215,7 @@ export default function ReceiptScanSheet({
                 type="button"
                 variant="secondary"
                 size="md"
-                disabled={!reviewCheck.hasValidTotal || savingNow || loadingMembers}
+                disabled={!reviewCheck.hasValidTotal || savingNow || loadingMembers || !getExactValidation(reviewCheck.grandTotal ?? 0).valid}
                 onClick={() => {
                   if (!reviewCheck.hasValidTotal || reviewCheck.grandTotal === null) return;
                   const subtotal = parseOptionalNumber(reviewForm.subtotal);

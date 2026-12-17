@@ -28,7 +28,7 @@ export function ErrorState({
     <div
       role="alert"
       className={cn(
-        'rounded-xl bg-[#110D0F] border border-[#FB7185]/30',
+        'rounded-xl bg-[#252B2E] border border-[#F87171]/35',
         compact
           ? 'px-4 py-3 flex items-center justify-between gap-3'
           : 'px-6 py-10 flex flex-col items-center justify-center text-center',
@@ -36,12 +36,12 @@ export function ErrorState({
       )}
     >
       <div className={cn('flex items-center gap-3', !compact && 'flex-col')}>
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FB7185]/14 border border-[#FB7185]/30 text-[#FB7185]">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F87171]/14 border border-[#F87171]/30 text-[#F87171]">
           <AlertTriangle className="h-4.5 w-4.5" />
         </div>
         <div className={cn(compact ? 'text-left' : 'max-w-md')}>
-          <h3 className="text-sm font-semibold text-[#F5F5F7]">{title}</h3>
-          <p className="mt-0.5 text-xs text-[#A1A1AA] leading-relaxed">{message}</p>
+          <h3 className="text-sm font-semibold text-[#F3F4F6]">{title}</h3>
+          <p className="mt-0.5 text-xs text-[#A1A9AD] leading-relaxed">{message}</p>
         </div>
       </div>
 

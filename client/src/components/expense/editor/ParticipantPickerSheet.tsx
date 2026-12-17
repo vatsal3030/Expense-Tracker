@@ -72,7 +72,7 @@ export function ParticipantPickerSheet({
                 type="button"
                 onClick={() => setSearch('')}
                 aria-label="Clear participant search"
-                className="p-1 text-[#71717A] hover:text-[#F5F5F7] cursor-pointer"
+                className="p-1 text-[#778187] hover:text-[#F3F4F6] cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -91,7 +91,7 @@ export function ParticipantPickerSheet({
           <button
             type="button"
             onClick={onResetToSelf}
-            className="font-medium text-[#A1A1AA] hover:text-[#F5F5F7] transition-colors cursor-pointer"
+            className="font-medium text-[#A1A9AD] hover:text-[#F3F4F6] transition-colors cursor-pointer"
           >
             Only Me
           </button>
@@ -99,7 +99,7 @@ export function ParticipantPickerSheet({
 
         <div className="space-y-1.5 max-h-[45vh] overflow-y-auto pr-0.5">
           {filteredMembers.length === 0 ? (
-            <p className="py-6 text-center text-xs text-[#71717A]">
+            <p className="py-6 text-center text-xs text-[#778187]">
               No matching members found.
             </p>
           ) : (
@@ -116,8 +116,8 @@ export function ParticipantPickerSheet({
                   className={cn(
                     'w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl border transition-colors text-left cursor-pointer',
                     selected
-                      ? 'bg-[#10B981]/12 border-[#10B981]/35 text-[#F5F5F7]'
-                      : 'bg-[#141418] border-white/[0.08] text-[#A1A1AA] hover:text-[#F5F5F7] hover:border-white/[0.16]',
+                      ? 'bg-[#10B981]/12 border-[#10B981]/35 text-[#F3F4F6]'
+                      : 'bg-[#2D3437] border-[#394145]/80 text-[#A1A9AD] hover:text-[#F3F4F6] hover:border-white/[0.16]',
                   )}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
@@ -132,7 +132,7 @@ export function ParticipantPickerSheet({
                         {display} {isYou ? '(You)' : ''}
                       </p>
                       {m.user?.username ? (
-                        <p className="text-[11px] text-[#71717A] truncate">
+                        <p className="text-[11px] text-[#778187] truncate">
                           @{m.user.username}
                         </p>
                       ) : null}
@@ -143,7 +143,7 @@ export function ParticipantPickerSheet({
                     className={cn(
                       'flex h-5 w-5 items-center justify-center rounded-md border shrink-0 transition-colors',
                       selected
-                        ? 'bg-[#10B981] border-[#10B981] text-[#04110B]'
+                        ? 'bg-[#087F5B] border-[#10B981] text-[#F3F4F6]'
                         : 'border-white/[0.20] bg-transparent',
                     )}
                   >

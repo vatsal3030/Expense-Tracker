@@ -104,7 +104,7 @@ export default function NightlyVerdictModal({
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-md rounded-xl p-5 sm:p-6 bg-[#0D0D10] border border-white/[0.12] shadow-[0_24px_60px_-15px_rgba(0,0,0,0.88)] flex flex-col gap-4 relative select-none"
+          className="w-full max-w-md rounded-xl p-5 sm:p-6 bg-[#252B2E] border border-[#394145] shadow-[0_24px_60px_-15px_rgba(0,0,0,0.88)] flex flex-col gap-4 relative select-none"
         >
           {/* Header */}
           <div className="flex items-center justify-between">
@@ -113,12 +113,12 @@ export default function NightlyVerdictModal({
                 <Flame className="w-4 h-4" />
               </span>
               <div>
-                <h3 className="text-sm font-semibold text-[#F5F5F7] tracking-tight">
+                <h3 className="text-sm font-semibold text-[#F3F4F6] tracking-tight">
                   Nightly Pulse Check-in
                 </h3>
-                <p className="text-[11px] text-[#A1A1AA]">
+                <p className="text-[11px] text-[#A1A9AD]">
                   Tone:{' '}
-                  <span className="font-semibold text-[#F5F5F7] capitalize">
+                  <span className="font-semibold text-[#F3F4F6] capitalize">
                     {verdict.effectiveTone.toLowerCase()}
                   </span>
                 </p>
@@ -129,16 +129,16 @@ export default function NightlyVerdictModal({
               type="button"
               onClick={onClose}
               aria-label="Close verdict dialog"
-              className="w-8 h-8 rounded-full text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.06] flex items-center justify-center transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-full text-[#A1A9AD] hover:text-[#F3F4F6] hover:bg-white/[0.06] flex items-center justify-center transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
           {/* Verdict Box */}
-          <div className="p-4 rounded-xl bg-[#141418] border border-white/[0.08] flex flex-col gap-2">
+          <div className="p-4 rounded-xl bg-[#2D3437] border border-[#394145]/80 flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[12px] font-semibold text-[#F5F5F7]">
+              <span className="text-[12px] font-semibold text-[#F3F4F6]">
                 {verdict.headline}
               </span>
               <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#10B981]/14 text-[#34D399] border border-[#10B981]/30 tabular-nums">
@@ -152,15 +152,15 @@ export default function NightlyVerdictModal({
           </div>
 
           {/* Money Breakdown Numbers */}
-          <div className="grid grid-cols-3 gap-2.5 p-3 rounded-xl bg-[#141418] border border-white/[0.07] text-xs">
+          <div className="grid grid-cols-3 gap-2.5 p-3 rounded-xl bg-[#2D3437] border border-white/[0.07] text-xs">
             <div>
-              <p className="text-[10px] text-[#71717A]">Target Allowance</p>
-              <p className="font-semibold text-[#F5F5F7] tabular-nums mt-0.5">
+              <p className="text-[10px] text-[#778187]">Target Allowance</p>
+              <p className="font-semibold text-[#F3F4F6] tabular-nums mt-0.5">
                 {formatINR(allowanceNum)}
               </p>
             </div>
             <div>
-              <p className="text-[10px] text-[#71717A]">Spent Today</p>
+              <p className="text-[10px] text-[#778187]">Spent Today</p>
               <p
                 className={`font-semibold tabular-nums mt-0.5 ${
                   spentNum > allowanceNum ? 'text-[#FB7185]' : 'text-[#34D399]'
@@ -170,7 +170,7 @@ export default function NightlyVerdictModal({
               </p>
             </div>
             <div>
-              <p className="text-[10px] text-[#71717A]">Rolled / Delta</p>
+              <p className="text-[10px] text-[#778187]">Rolled / Delta</p>
               <p
                 className={`font-semibold tabular-nums mt-0.5 ${
                   remainingNum > 0 ? 'text-[#34D399]' : 'text-[#FBBF24]'

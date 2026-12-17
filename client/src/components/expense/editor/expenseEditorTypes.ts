@@ -58,8 +58,8 @@ export const CATEGORY_ICON_STYLES: Record<string, string> = {
   SUBSCRIPTIONS: 'bg-[#818CF8]/12 border-[#818CF8]/25 text-[#818CF8]',
   INSURANCE: 'bg-[#818CF8]/12 border-[#818CF8]/25 text-[#818CF8]',
   GIFTS: 'bg-[#F472B6]/12 border-[#F472B6]/25 text-[#F472B6]',
-  GENERAL: 'bg-white/[0.06] border-white/[0.12] text-[#A1A1AA]',
-  OTHER: 'bg-white/[0.06] border-white/[0.12] text-[#A1A1AA]',
+  GENERAL: 'bg-white/[0.06] border-[#394145] text-[#A1A9AD]',
+  OTHER: 'bg-white/[0.06] border-[#394145] text-[#A1A9AD]',
 };
 
 export function getCategoryIconStyle(category?: string | null): string {

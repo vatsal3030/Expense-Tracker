@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import AppLayout from '@/components/layout/AppLayout';
 import { PageHeader, HeaderActionButton } from '@/components/ui/PageHeader';
+import { StatStrip } from '@/components/ui/StatStrip';
 import { SegmentedControl, type SegmentedOption } from '@/components/ui/SegmentedControl';
 import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -33,8 +34,13 @@ import { invalidateAppQueries } from '@/providers/QueryProvider';
 import { groupApi } from '@/lib/api';
 import { useDataRefresh } from '@/lib/events';
 import { routes } from '@/lib/routes';
-import { readUrlEnumParam, updateUrlParams } from '@/lib/useUrlState';
-import { sortGroups } from '@/lib/utils';
+import {
+  loadPageFilters,
+  readUrlEnumParam,
+  savePageFilters,
+  updateUrlParams,
+} from '@/lib/useUrlState';
+import { formatINR, sortGroups } from '@/lib/utils';
 
 const FILTER_TYPES = [
   'ALL',
@@ -76,6 +82,8 @@ function GroupsContent() {
   const [createOpen, setCreateOpen] = useState(false);
   const [splitwiseModalOpen, setSplitwiseModalOpen] = useState(false);
   const lastSyncedSearchRef = useRef(searchParams.toString());
+  const restoredSavedRef = useRef(false);
+  const filterUserId = profile?.id || user?.id;
 
   const applyUrlState = useCallback((params: { get: (key: string) => string | null }) => {
     setSearchQuery(params.get('q') || '');
@@ -91,6 +99,30 @@ function GroupsContent() {
     },
     [],
   );
+
+  // Restore last-used filters on return visit when URL carries no explicit filter
+  useEffect(() => {
+    if (!filterUserId || restoredSavedRef.current) return;
+    restoredSavedRef.current = true;
+    if (searchParams.has('q') || searchParams.has('type')) return;
+    const saved = loadPageFilters<{ q?: string; type?: string }>('groups', filterUserId);
+    if (!saved) return;
+    const restoredType =
+      saved.type && (FILTER_TYPES as readonly string[]).includes(saved.type)
+        ? saved.type
+        : 'ALL';
+    const restoredQ = typeof saved.q === 'string' ? saved.q : '';
+    if (restoredType !== 'ALL' || restoredQ.trim()) {
+      setSelectedType(restoredType);
+      setSearchQuery(restoredQ);
+      syncUrl({ type: restoredType, q: restoredQ.trim() ? restoredQ : null }, 'replace');
+    }
+  }, [filterUserId, searchParams, syncUrl]);
+
+  useEffect(() => {
+    if (!filterUserId || !restoredSavedRef.current) return;
+    savePageFilters('groups', filterUserId, { q: searchQuery, type: selectedType });
+  }, [filterUserId, searchQuery, selectedType]);
 
   useEffect(() => {
     const nextStr = searchParams.toString();
@@ -162,6 +194,27 @@ function GroupsContent() {
     });
   }, [groups, searchQuery, selectedType]);
 
+  const summaryStats = useMemo(() => {
+    let totalOwed = 0;
+    let totalOwing = 0;
+    let settledCount = 0;
+    let totalBills = 0;
+    for (const g of groups) {
+      const net = Number(g.userNetBalance || 0);
+      if (net > 0.01) totalOwing += net;
+      else if (net < -0.01) totalOwed += Math.abs(net);
+      else settledCount += 1;
+      totalBills += Number(g._count?.expenses ?? g.expensesCount ?? 0);
+    }
+    return {
+      totalGroups: groups.length,
+      totalOwing: Math.round(totalOwing * 100) / 100,
+      totalOwed: Math.round(totalOwed * 100) / 100,
+      settledCount,
+      totalBills,
+    };
+  }, [groups]);
+
   const currentUserName =
     profile?.name ||
     (typeof user?.user_metadata?.full_name === 'string'
@@ -176,6 +229,13 @@ function GroupsContent() {
           subtitle="Split living costs, trips, and shared bills"
           actions={
             <>
+              <HeaderActionButton
+                icon={Receipt}
+                label="Personal Bills"
+                variant="secondary"
+                hideLabelOnMobile
+                href={`${routes.expenses}?groupId=personal`}
+              />
               <HeaderActionButton
                 icon={UploadCloud}
                 label="Import Splitwise"
@@ -193,6 +253,39 @@ function GroupsContent() {
             </>
           }
         />
+
+        {groups.length > 0 && !isLoading && !isError ? (
+          <StatStrip
+            columns={4}
+            items={[
+              {
+                label: 'Active Groups',
+                value: summaryStats.totalGroups,
+                tone: 'default',
+                hint: `${summaryStats.totalBills} total bills`,
+              },
+              {
+                label: 'Owed To You',
+                value: formatINR(summaryStats.totalOwing),
+                tone: summaryStats.totalOwing > 0.01 ? 'emerald' : 'muted',
+                highlight: summaryStats.totalOwing > 0.01,
+                hint: summaryStats.totalOwing > 0.01 ? 'Incoming group credit' : 'No pending dues',
+              },
+              {
+                label: 'You Owe',
+                value: formatINR(summaryStats.totalOwed),
+                tone: summaryStats.totalOwed > 0.01 ? 'rose' : 'muted',
+                hint: summaryStats.totalOwed > 0.01 ? 'Outgoing group balance' : 'Nothing owed',
+              },
+              {
+                label: 'Settled Groups',
+                value: summaryStats.settledCount,
+                tone: 'default',
+                hint: `of ${summaryStats.totalGroups} total`,
+              },
+            ]}
+          />
+        ) : null}
 
         {/* Search & Category Filter Row */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
@@ -216,7 +309,7 @@ function GroupsContent() {
                       syncUrl({ q: null }, 'replace');
                     }}
                     aria-label="Clear search"
-                    className="p-1 text-[#71717A] hover:text-[#F5F5F7] transition-colors cursor-pointer"
+                    className="p-1 text-[#778187] hover:text-[#F3F4F6] transition-colors cursor-pointer"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -281,25 +374,18 @@ function GroupsContent() {
             </div>
 
             {!searchQuery.trim() && selectedType === 'ALL' ? (
-              <Link
-                href={`${routes.expenses}?groupId=personal`}
-                className="group/link flex items-center justify-between gap-3 rounded-xl bg-[#0D0D10] border border-white/[0.08] px-4 py-3 hover:bg-[#141418] hover:border-white/[0.16] active:scale-[0.995] transition-all"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] border border-white/[0.10] text-[#A1A1AA]">
-                    <Receipt className="h-4 w-4" />
-                  </span>
-                  <div className="min-w-0">
-                    <div className="text-sm font-medium text-[#F5F5F7] truncate">
-                      Non-group &amp; personal bills
-                    </div>
-                    <div className="text-xs text-[#71717A] truncate">
-                      Individual splits and personal spending ledger
-                    </div>
-                  </div>
-                </div>
-                <ArrowRight className="h-4 w-4 text-[#71717A] group-hover/link:text-[#F5F5F7] group-hover/link:translate-x-0.5 transition-all shrink-0" />
-              </Link>
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-[#252B2E] border border-[#394145] px-4 py-2.5 text-xs text-[#A1A9AD]">
+                <span className="truncate">
+                  Looking for 1-to-1 friend splits or individual spend?
+                </span>
+                <Link
+                  href={`${routes.expenses}?groupId=personal`}
+                  className="inline-flex items-center gap-1.5 font-semibold text-[#34D399] hover:text-[#6EE7B7] shrink-0 transition-colors"
+                >
+                  <span>Open personal bills</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
             ) : null}
           </div>
         )}

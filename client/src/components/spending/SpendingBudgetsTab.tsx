@@ -26,8 +26,8 @@ export function SpendingBudgetsTab({ budgets, monthName }: SpendingBudgetsTabPro
     <div className="space-y-4">
       <Card className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-[#F5F5F7]">Monthly Category Caps</h2>
-          <p className="text-xs text-[#A1A1AA] mt-0.5">
+          <h2 className="text-base font-semibold text-[#F3F4F6]">Monthly Category Caps</h2>
+          <p className="text-xs text-[#A1A9AD] mt-0.5">
             Active budget consumption and alert thresholds for {monthName}
           </p>
         </div>
@@ -76,10 +76,10 @@ export function SpendingBudgetsTab({ budgets, monthName }: SpendingBudgetsTabPro
                       <CategoryIcon category={budget.category} size={16} />
                     </div>
                     <div className="min-w-0">
-                      <h3 className="text-sm font-semibold text-[#F5F5F7] truncate">
+                      <h3 className="text-sm font-semibold text-[#F3F4F6] truncate">
                         {formatCategoryLabel(budget.category)}
                       </h3>
-                      <p className="text-[11px] text-[#71717A] capitalize">
+                      <p className="text-[11px] text-[#778187] capitalize">
                         {budget.period.toLowerCase()} · Alert at {budget.alertAt}%
                       </p>
                     </div>
@@ -113,12 +113,12 @@ export function SpendingBudgetsTab({ budgets, monthName }: SpendingBudgetsTabPro
                   />
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#A1A1AA] pt-0.5 tabular-nums">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#A1A9AD] pt-0.5 tabular-nums">
                   <span>
-                    Spent: <strong className="text-[#F5F5F7]">{formatINR(spent)}</strong>
+                    Spent: <strong className="text-[#F3F4F6]">{formatINR(spent)}</strong>
                   </span>
                   <span>
-                    Cap: <strong className="text-[#F5F5F7]">{formatINR(cap)}</strong>
+                    Cap: <strong className="text-[#F3F4F6]">{formatINR(cap)}</strong>
                   </span>
                   <span
                     className={cn(

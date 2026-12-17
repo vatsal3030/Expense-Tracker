@@ -32,15 +32,15 @@ export default function GlobalError({
   return (
     <html lang="en" className="dark">
       <head>
-        <title>Recovery Mode | Owino FairShare</title>
+        <title>Recovery Mode | Owino</title>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </head>
       <body
         style={{
           margin: 0,
           padding: '20px',
-          backgroundColor: '#060608',
-          color: '#F5F5F7',
+          backgroundColor: '#171A1C',
+          color: '#F3F4F6',
           fontFamily:
             '"Plus Jakarta Sans", Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
           display: 'flex',
@@ -48,9 +48,7 @@ export default function GlobalError({
           justifyContent: 'center',
           minHeight: '100dvh',
           boxSizing: 'border-box',
-          backgroundImage:
-            'radial-gradient(circle at 50% 15%, rgba(251, 113, 133, 0.08), transparent 45%), radial-gradient(circle at 50% 85%, rgba(16, 185, 129, 0.06), transparent 45%)',
-        }}
+                  }}
       >
         <div
           style={{
@@ -58,7 +56,7 @@ export default function GlobalError({
             maxWidth: '500px',
             padding: '32px 26px',
             borderRadius: '18px',
-            backgroundColor: '#0D0D10',
+            backgroundColor: '#252B2E',
             border: '1px solid rgba(255, 255, 255, 0.09)',
             boxShadow: '0 24px 64px -14px rgba(0, 0, 0, 0.88)',
             textAlign: 'center',
@@ -81,7 +79,7 @@ export default function GlobalError({
                 width="42"
                 height="42"
                 rx="12"
-                fill="#141418"
+                fill="#2D3437"
                 stroke="rgba(255,255,255,0.14)"
                 strokeWidth="1.5"
               />
@@ -99,7 +97,7 @@ export default function GlobalError({
               />
               <line x1="18" y1="24" x2="30" y2="24" stroke="#10B981" strokeWidth="2.5" strokeLinecap="round" />
             </svg>
-            <span style={{ fontSize: '18px', fontWeight: 800, letterSpacing: '-0.02em', color: '#F5F5F7' }}>
+            <span style={{ fontSize: '18px', fontWeight: 800, letterSpacing: '-0.02em', color: '#F3F4F6' }}>
               Owino
             </span>
           </div>
@@ -140,7 +138,7 @@ export default function GlobalError({
               fontWeight: 800,
               letterSpacing: '-0.02em',
               margin: '0 0 10px',
-              color: '#F5F5F7',
+              color: '#F3F4F6',
             }}
           >
             Application Shell Interrupted
@@ -150,7 +148,7 @@ export default function GlobalError({
             style={{
               fontSize: '13.5px',
               lineHeight: 1.6,
-              color: '#A1A1AA',
+              color: '#A1A9AD',
               margin: '0 0 24px',
             }}
           >
@@ -166,9 +164,7 @@ export default function GlobalError({
                 minHeight: '44px',
                 padding: '11px 20px',
                 borderRadius: '12px',
-                backgroundColor: '#10B981',
-                color: '#04110B',
-                border: '1px solid #10B981',
+                backgroundColor: '#087F5B', color: '#F3F4F6', border: '1px solid #087F5B',
                 fontSize: '14px',
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -188,8 +184,8 @@ export default function GlobalError({
                   minHeight: '44px',
                   padding: '0 14px',
                   borderRadius: '12px',
-                  backgroundColor: '#141418',
-                  color: '#F5F5F7',
+                  backgroundColor: '#2D3437',
+                  color: '#F3F4F6',
                   border: '1px solid rgba(255, 255, 255, 0.12)',
                   fontSize: '13px',
                   fontWeight: 600,
@@ -208,8 +204,8 @@ export default function GlobalError({
                   minHeight: '44px',
                   padding: '0 14px',
                   borderRadius: '12px',
-                  backgroundColor: '#141418',
-                  color: '#B4B4BC',
+                  backgroundColor: '#2D3437',
+                  color: '#A1A9AD',
                   border: '1px solid rgba(255, 255, 255, 0.09)',
                   fontSize: '13px',
                   fontWeight: 600,
@@ -246,9 +242,9 @@ export default function GlobalError({
                   justifyContent: 'center',
                   minHeight: '40px',
                   borderRadius: '10px',
-                  backgroundColor: '#141418',
+                  backgroundColor: '#2D3437',
                   border: '1px solid rgba(255, 255, 255, 0.08)',
-                  color: '#B4B4BC',
+                  color: '#A1A9AD',
                   fontSize: '12px',
                   fontWeight: 600,
                   cursor: 'pointer',
@@ -265,7 +261,7 @@ export default function GlobalError({
                 marginTop: '18px',
                 padding: '10px 12px',
                 borderRadius: '10px',
-                backgroundColor: '#0A0A0D',
+                backgroundColor: '#202427',
                 border: '1px solid rgba(255, 255, 255, 0.08)',
                 display: 'flex',
                 alignItems: 'center',
@@ -273,7 +269,7 @@ export default function GlobalError({
                 gap: '8px',
                 fontSize: '11px',
                 fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-                color: '#8A8A94',
+                color: '#778187',
               }}
             >
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -285,9 +281,9 @@ export default function GlobalError({
                 style={{
                   padding: '4px 10px',
                   borderRadius: '6px',
-                  backgroundColor: '#141418',
+                  backgroundColor: '#2D3437',
                   border: '1px solid rgba(255, 255, 255, 0.12)',
-                  color: copied ? '#34D399' : '#F5F5F7',
+                  color: copied ? '#34D399' : '#F3F4F6',
                   fontSize: '11px',
                   fontWeight: 600,
                   cursor: 'pointer',

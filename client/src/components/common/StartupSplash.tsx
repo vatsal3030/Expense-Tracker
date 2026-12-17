@@ -5,8 +5,8 @@ import { usePathname } from 'next/navigation';
 import { isAppShellRoute } from '@/components/layout/PersistentAppShell';
 
 const SPLASH_SESSION_KEY = 'owino_splash_shown';
-const FADE_START_MS = 860;
-const UNMOUNT_MS = 1100;
+const FADE_START_MS = 640;
+const UNMOUNT_MS = 840;
 
 type SplashPhase = 'hidden' | 'playing' | 'fading';
 
@@ -112,20 +112,11 @@ export default function StartupSplash() {
       aria-hidden="true"
       onPointerDown={dismissNow}
       className={[
-        'fixed inset-0 z-[9998] flex flex-col items-center justify-center bg-[#12100E] select-none',
-        'transition-opacity duration-[240ms] ease-out',
+        'fixed inset-0 z-[9998] flex flex-col items-center justify-center bg-[#171A1C] select-none',
+        'transition-opacity duration-[200ms] ease-out',
         phase === 'fading' ? 'opacity-0 pointer-events-none' : 'opacity-100 cursor-pointer',
       ].join(' ')}
     >
-      {/* Subtle deep forest ambient depth */}
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(420px 320px at 50% 48%, rgba(25, 120, 87, 0.22) 0%, rgba(13, 27, 23, 0) 70%)',
-        }}
-      />
-
       <div className="relative flex flex-col items-center gap-4">
         <div className="relative h-20 w-20">
           <svg
@@ -134,25 +125,25 @@ export default function StartupSplash() {
             viewBox="0 0 48 48"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
-            className="h-full w-full overflow-visible drop-shadow-[0_14px_34px_rgba(0,0,0,0.5)]"
+            className="h-full w-full overflow-visible drop-shadow-[0_12px_28px_rgba(0,0,0,0.45)]"
           >
             <defs>
               <linearGradient id={bgId} x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
-                <stop stopColor="#193A2E" />
-                <stop offset="1" stopColor="#12100E" />
+                <stop stopColor="#252B2E" />
+                <stop offset="1" stopColor="#171A1C" />
               </linearGradient>
               <linearGradient id={arcAId} x1="11" y1="11" x2="31" y2="27" gradientUnits="userSpaceOnUse">
-                <stop stopColor="#4CE4AE" />
-                <stop offset="1" stopColor="#197857" />
+                <stop stopColor="#34D399" />
+                <stop offset="1" stopColor="#087F5B" />
               </linearGradient>
               <linearGradient id={arcBId} x1="17" y1="36" x2="36" y2="18" gradientUnits="userSpaceOnUse">
-                <stop stopColor="#F5F1EB" />
-                <stop offset="1" stopColor="#7CECC3" />
+                <stop stopColor="#F3F4F6" />
+                <stop offset="1" stopColor="#A7F3D0" />
               </linearGradient>
               <linearGradient id={slashId} x1="16" y1="32" x2="32" y2="16" gradientUnits="userSpaceOnUse">
-                <stop stopColor="#3AE0A5" />
-                <stop offset="0.52" stopColor="#F5F1EB" />
-                <stop offset="1" stopColor="#4CE4AE" />
+                <stop stopColor="#10B981" />
+                <stop offset="0.52" stopColor="#F3F4F6" />
+                <stop offset="1" stopColor="#34D399" />
               </linearGradient>
               <clipPath id={clipId}>
                 <rect x="3" y="3" width="42" height="42" rx="12" />
@@ -167,7 +158,7 @@ export default function StartupSplash() {
               height="42"
               rx="12"
               fill={`url(#${bgId})`}
-              stroke="rgba(245,238,228, 0.16)"
+              stroke="rgba(243,244,246, 0.14)"
               strokeWidth="1.25"
             />
 
@@ -252,20 +243,20 @@ export default function StartupSplash() {
               cx="19"
               cy="19"
               r="2.35"
-              fill="#4CE4AE"
+              fill="#34D399"
               style={{
                 transformOrigin: '19px 19px',
-                animation: 'splash-node-pop 260ms cubic-bezier(0.34, 1.56, 0.64, 1) 420ms both',
+                animation: 'splash-node-pop 220ms cubic-bezier(0.34, 1.56, 0.64, 1) 340ms both',
               }}
             />
             <circle
               cx="29"
               cy="29"
               r="2.35"
-              fill="#F5F1EB"
+              fill="#F3F4F6"
               style={{
                 transformOrigin: '29px 29px',
-                animation: 'splash-node-pop 260ms cubic-bezier(0.34, 1.56, 0.64, 1) 470ms both',
+                animation: 'splash-node-pop 220ms cubic-bezier(0.34, 1.56, 0.64, 1) 380ms both',
               }}
             />
 
@@ -276,9 +267,9 @@ export default function StartupSplash() {
                 y="-8"
                 width="14"
                 height="64"
-                fill="rgba(245,238,228, 0.24)"
+                fill="rgba(243,244,246, 0.18)"
                 style={{
-                  animation: 'splash-glint 520ms cubic-bezier(0.22, 1, 0.36, 1) 380ms both',
+                  animation: 'splash-glint 440ms cubic-bezier(0.22, 1, 0.36, 1) 320ms both',
                 }}
               />
             </g>
@@ -286,9 +277,9 @@ export default function StartupSplash() {
         </div>
 
         <span
-          className="font-heading text-[26px] font-extrabold leading-none text-[#F5F1EB]"
+          className="font-heading text-[26px] font-extrabold leading-none text-[#F3F4F6]"
           style={{
-            animation: 'splash-wordmark-rise 400ms cubic-bezier(0.22, 1, 0.36, 1) 320ms both',
+            animation: 'splash-wordmark-rise 320ms cubic-bezier(0.22, 1, 0.36, 1) 260ms both',
           }}
         >
           Owino

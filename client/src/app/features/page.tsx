@@ -48,10 +48,10 @@ export default function FeaturesHubPage() {
             <Sparkles className="h-3.5 w-3.5" />
             <span>Platform Capabilities</span>
           </div>
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#F5F5F7]">
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#F3F4F6]">
             Built for Shared Financial Clarity.
           </h1>
-          <p className="text-sm sm:text-base text-[#A1A1AA] max-w-2xl mx-auto">
+          <p className="text-sm sm:text-base text-[#A1A9AD] max-w-2xl mx-auto">
             Explore Owino’s core modules for group expense splitting, debt simplification, direct UPI settlements, and personal True Spend tracking.
           </p>
         </div>
@@ -63,16 +63,16 @@ export default function FeaturesHubPage() {
               <Link
                 key={mod.href}
                 href={mod.href}
-                className="group rounded-xl bg-[#0D0D10] border border-white/[0.09] hover:border-[#10B981]/40 p-5 flex flex-col justify-between gap-3.5 transition-colors"
+                className="group rounded-xl bg-[#252B2E] border border-white/[0.09] hover:border-[#10B981]/40 p-5 flex flex-col justify-between gap-3.5 transition-colors"
               >
                 <div className="space-y-3">
                   <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#10B981]/12 border border-[#10B981]/30 text-[#34D399]">
                     <Icon className="h-5 w-5" />
                   </div>
-                  <h2 className="text-lg font-bold text-[#F5F5F7] group-hover:text-[#34D399] transition-colors">
+                  <h2 className="text-lg font-bold text-[#F3F4F6] group-hover:text-[#34D399] transition-colors">
                     {mod.title}
                   </h2>
-                  <p className="text-xs sm:text-sm text-[#A1A1AA] leading-relaxed">{mod.desc}</p>
+                  <p className="text-xs sm:text-sm text-[#A1A9AD] leading-relaxed">{mod.desc}</p>
                 </div>
                 <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#34D399]">
                   <span>Explore module</span>

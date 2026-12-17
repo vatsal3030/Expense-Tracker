@@ -21,12 +21,12 @@ export interface StatStripProps {
 }
 
 const VALUE_TONES: Record<StatTone, string> = {
-  default: 'text-[#F5F5F7]',
+  default: 'text-[#F3F4F6]',
   emerald: 'text-[#34D399]',
-  rose: 'text-[#FB7185]',
+  rose: 'text-[#F87171]',
   amber: 'text-[#FBBF24]',
-  indigo: 'text-[#818CF8]',
-  muted: 'text-[#A1A1AA]',
+  indigo: 'text-[#60A5FA]',
+  muted: 'text-[#A1A9AD]',
 };
 
 const GRID_COLS: Record<2 | 3 | 4, string> = {
@@ -42,8 +42,8 @@ export function StatStrip({ items, className, columns }: StatStripProps) {
   return (
     <div
       className={cn(
-        'rounded-xl bg-[#0D0D10] border border-white/[0.09] overflow-hidden',
-        'grid divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08]',
+        'rounded-xl bg-[#252B2E] border border-[#394145] overflow-hidden',
+        'grid divide-y sm:divide-y-0 sm:divide-x divide-[#394145]',
         GRID_COLS[cols],
         className,
       )}
@@ -53,14 +53,14 @@ export function StatStrip({ items, className, columns }: StatStripProps) {
           key={item.label}
           className={cn(
             'px-3.5 py-2.5 sm:px-4 sm:py-3.5 flex flex-col justify-between gap-1',
-            item.highlight && 'bg-gradient-to-br from-[#10B981]/[0.10] to-transparent',
+            item.highlight && 'bg-[#1D2B27]',
           )}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[12px] font-medium text-[#B6C2BB]">
+            <span className="text-[12px] font-medium text-[#A1A9AD]">
               {item.label}
             </span>
-            {item.icon ? <span className="text-[#71717A]">{item.icon}</span> : null}
+            {item.icon ? <span className="text-[#778187]">{item.icon}</span> : null}
           </div>
           <div
             className={cn(
@@ -71,7 +71,7 @@ export function StatStrip({ items, className, columns }: StatStripProps) {
             {item.value}
           </div>
           {item.hint ? (
-            <div className="text-[11px] text-[#A1A1AA] truncate">{item.hint}</div>
+            <div className="text-[11px] text-[#A1A9AD] truncate">{item.hint}</div>
           ) : null}
         </div>
       ))}

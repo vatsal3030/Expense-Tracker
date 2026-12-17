@@ -28,7 +28,7 @@ export const GOA_MEMBERS: readonly GoaMember[] = [
     id: 'aarav',
     name: 'Aarav',
     initial: 'A',
-    chipClass: 'bg-[#3AE0A5]/18 text-[#3AE0A5] border-[#3AE0A5]/35',
+    chipClass: 'bg-[#34D399]/18 text-[#34D399] border-[#10B981]/35',
     paid: 12000,
     realSpend: 4500,
     deltaAmount: 7500,
@@ -39,7 +39,7 @@ export const GOA_MEMBERS: readonly GoaMember[] = [
     id: 'diya',
     name: 'Diya',
     initial: 'D',
-    chipClass: 'bg-[#F6C453]/16 text-[#F6C453] border-[#F6C453]/30',
+    chipClass: 'bg-[#FBBF24]/16 text-[#FBBF24] border-[#FBBF24]/30',
     paid: 2400,
     realSpend: 4500,
     deltaAmount: -2100,
@@ -50,7 +50,7 @@ export const GOA_MEMBERS: readonly GoaMember[] = [
     id: 'kabir',
     name: 'Kabir',
     initial: 'K',
-    chipClass: 'bg-[#93AFA3]/18 text-[#D8E7E0] border-[#93AFA3]/35',
+    chipClass: 'bg-[#778187]/18 text-[#E5E7EB] border-[#778187]/35',
     paid: 3600,
     realSpend: 4500,
     deltaAmount: -900,
@@ -61,7 +61,7 @@ export const GOA_MEMBERS: readonly GoaMember[] = [
     id: 'neha',
     name: 'Neha',
     initial: 'N',
-    chipClass: 'bg-[#FF7A6B]/16 text-[#FF9B90] border-[#FF7A6B]/30',
+    chipClass: 'bg-[#F87171]/16 text-[#FCA5A5] border-[#F87171]/30',
     paid: 0,
     realSpend: 4500,
     deltaAmount: -4500,
@@ -101,9 +101,9 @@ export const GOA_BILLS: readonly GoaBill[] = [
 ];
 
 export const GOA_PAYOUTS = [
-  { from: 'Neha', initial: 'N', chipClass: 'bg-[#FF7A6B]/16 text-[#FF9B90] border-[#FF7A6B]/30', amount: '₹4,500' },
-  { from: 'Diya', initial: 'D', chipClass: 'bg-[#F6C453]/16 text-[#F6C453] border-[#F6C453]/30', amount: '₹2,100' },
-  { from: 'Kabir', initial: 'K', chipClass: 'bg-[#93AFA3]/18 text-[#D8E7E0] border-[#93AFA3]/35', amount: '₹900' },
+  { from: 'Neha', initial: 'N', chipClass: 'bg-[#F87171]/16 text-[#FCA5A5] border-[#F87171]/30', amount: '₹4,500' },
+  { from: 'Diya', initial: 'D', chipClass: 'bg-[#FBBF24]/16 text-[#FBBF24] border-[#FBBF24]/30', amount: '₹2,100' },
+  { from: 'Kabir', initial: 'K', chipClass: 'bg-[#778187]/18 text-[#E5E7EB] border-[#778187]/35', amount: '₹900' },
 ] as const;
 
 export function formatINR(amount: number): string {

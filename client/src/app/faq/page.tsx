@@ -98,13 +98,13 @@ export default function FaqPage() {
             <span>Knowledge Base &amp; Direct Answers</span>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#F5F5F7]">
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#F3F4F6]">
             Frequently Asked Questions.
             <br />
-            <span className="text-[#A1A1AA]">Everything You Need to Know.</span>
+            <span className="text-[#A1A9AD]">Everything You Need to Know.</span>
           </h1>
 
-          <p className="text-sm sm:text-base text-[#A1A1AA] leading-relaxed max-w-2xl mx-auto">
+          <p className="text-sm sm:text-base text-[#A1A9AD] leading-relaxed max-w-2xl mx-auto">
             Straight answers on fewer-transfer settlements, direct UPI QR codes, Splitwise migration, and privacy controls.
           </p>
         </div>
@@ -121,8 +121,8 @@ export default function FaqPage() {
               }}
               className={`min-h-[34px] px-3 rounded-lg border transition-colors cursor-pointer ${
                 filterCat === cat
-                  ? 'bg-[#10B981] text-[#04110B] border-[#10B981] font-bold'
-                  : 'bg-[#0D0D10] border-white/[0.09] text-[#A1A1AA] hover:text-[#F5F5F7]'
+                  ? 'bg-[#087F5B] text-[#F3F4F6] border-[#10B981] font-bold'
+                  : 'bg-[#252B2E] border-white/[0.09] text-[#A1A9AD] hover:text-[#F3F4F6]'
               }`}
             >
               {cat}
@@ -137,28 +137,28 @@ export default function FaqPage() {
             return (
               <div
                 key={faq.q}
-                className={`rounded-xl border bg-[#0D0D10] transition-colors overflow-hidden ${
+                className={`rounded-xl border bg-[#252B2E] transition-colors overflow-hidden ${
                   isOpen ? 'border-[#10B981]/35' : 'border-white/[0.09] hover:border-white/[0.16]'
                 }`}
               >
                 <button
                   type="button"
                   onClick={() => setOpenIdx(isOpen ? null : idx)}
-                  className="w-full min-h-[52px] p-4 text-left flex items-center justify-between gap-3 font-bold text-sm text-[#F5F5F7] cursor-pointer"
+                  className="w-full min-h-[52px] p-4 text-left flex items-center justify-between gap-3 font-bold text-sm text-[#F3F4F6] cursor-pointer"
                 >
                   <span>{faq.q}</span>
                   <ChevronDown
                     className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
-                      isOpen ? 'rotate-180 text-[#34D399]' : 'text-[#8A8A94]'
+                      isOpen ? 'rotate-180 text-[#34D399]' : 'text-[#778187]'
                     }`}
                   />
                 </button>
 
                 {isOpen && (
-                  <div className="px-4 pb-4 text-xs sm:text-sm text-[#B4B4BC] leading-relaxed border-t border-white/[0.08] pt-3">
+                  <div className="px-4 pb-4 text-xs sm:text-sm text-[#A1A9AD] leading-relaxed border-t border-white/[0.08] pt-3">
                     <p>{faq.a}</p>
                     <div className="mt-2.5">
-                      <span className="inline-flex rounded-md px-2 py-0.5 text-[10px] font-semibold bg-[#141418] text-[#B4B4BC] border border-white/[0.09]">
+                      <span className="inline-flex rounded-md px-2 py-0.5 text-[10px] font-semibold bg-[#2D3437] text-[#A1A9AD] border border-white/[0.09]">
                         {faq.category}
                       </span>
                     </div>
@@ -170,21 +170,21 @@ export default function FaqPage() {
         </div>
 
         {/* CTA */}
-        <div className="rounded-xl p-5 sm:p-6 bg-[#0D0D10] border border-white/[0.09] text-center space-y-3">
-          <h3 className="text-base sm:text-lg font-bold text-[#F5F5F7]">Still have questions?</h3>
-          <p className="text-xs text-[#A1A1AA] max-w-xl mx-auto">
+        <div className="rounded-xl p-5 sm:p-6 bg-[#252B2E] border border-white/[0.09] text-center space-y-3">
+          <h3 className="text-base sm:text-lg font-bold text-[#F3F4F6]">Still have questions?</h3>
+          <p className="text-xs text-[#A1A9AD] max-w-xl mx-auto">
             Reach out for migration assistance or privacy inquiries anytime.
           </p>
           <div className="flex flex-wrap justify-center gap-2.5 pt-1">
             <a
               href="mailto:vatsalvadgama06@gmail.com"
-              className="inline-flex min-h-[40px] items-center px-4 rounded-lg text-xs font-semibold bg-[#141418] border border-white/[0.12] text-[#F5F5F7] hover:bg-[#1B1B21] transition-colors"
+              className="inline-flex min-h-[40px] items-center px-4 rounded-lg text-xs font-semibold bg-[#2D3437] border border-white/[0.12] text-[#F3F4F6] hover:bg-[#2D3437] transition-colors"
             >
               Email vatsalvadgama06@gmail.com
             </a>
             <Link
               href="/auth/signup"
-              className="inline-flex min-h-[40px] items-center px-5 rounded-lg text-xs font-bold bg-[#10B981] hover:bg-[#34D399] text-[#04110B] transition-colors"
+              className="inline-flex min-h-[40px] items-center px-5 rounded-lg text-xs font-bold bg-[#087F5B] hover:bg-[#099268] text-[#F3F4F6] transition-colors"
             >
               Get Started Free →
             </Link>

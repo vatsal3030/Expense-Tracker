@@ -67,6 +67,9 @@ export default function AddExpenseSheet({
   const [scanSheetOpen, setScanSheetOpen] = useState(false);
   const [scannedPaidById, setScannedPaidById] = useState<string | null>(null);
   const [scannedParticipantIds, setScannedParticipantIds] = useState<string[] | null>(null);
+  const [scannedSplitType, setScannedSplitType] = useState<'EQUAL' | 'EXACT'>('EQUAL');
+  const [scannedExactSplits, setScannedExactSplits] = useState<Array<{ userId: string; amount: number }> | null>(null);
+  const [scannedFriendName, setScannedFriendName] = useState<string | null>(null);
 
   const idempotencyKeyRef = useRef<string>('');
   const wasOpenRef = useRef(false);
@@ -97,6 +100,9 @@ export default function AddExpenseSheet({
       setSelectedGroupId(initialGroupId || '');
       setScannedPaidById(null);
       setScannedParticipantIds(null);
+      setScannedSplitType('EQUAL');
+      setScannedExactSplits(null);
+      setScannedFriendName(null);
     }
 
     let cancelled = false;
@@ -201,15 +207,22 @@ export default function AddExpenseSheet({
         amount: numAmount,
         category,
         date: new Date().toISOString(),
-        splitType: 'EQUAL',
+        splitType: scannedSplitType,
         ...(effectivePaidById ? { paidById: effectivePaidById } : {}),
       };
 
       if (scope === 'GROUP' && selectedGroupId) {
         payload.groupId = selectedGroupId;
-        if (scannedParticipantIds && scannedParticipantIds.length > 0) {
-          payload.splits = scannedParticipantIds.map((uid) => ({ userId: uid }));
-        }
+      }
+
+      if (scannedSplitType === 'EXACT' && scannedExactSplits && scannedExactSplits.length > 0) {
+        payload.splits = scannedExactSplits;
+        payload.isShared = scope === 'GROUP' || scannedExactSplits.length > 1;
+      } else if (scannedParticipantIds && scannedParticipantIds.length > 0) {
+        payload.splits = scannedParticipantIds.map((uid) => ({ userId: uid }));
+        payload.isShared = scope === 'GROUP' || scannedParticipantIds.length > 1;
+      } else if (scope === 'PERSONAL') {
+        payload.isShared = false;
       }
 
       await expenseApi.create(payload, {
@@ -254,16 +267,32 @@ export default function AddExpenseSheet({
       setCategory(receipt.category);
     }
     if (assignment) {
-      setScope(assignment.scope);
       if (assignment.scope === 'GROUP' && assignment.groupId) {
+        setScope('GROUP');
         setSelectedGroupId(assignment.groupId);
         setScannedPaidById(assignment.paidById || null);
         setScannedParticipantIds(
           assignment.participantIds.length > 0 ? assignment.participantIds : null,
         );
+        setScannedSplitType(assignment.splitType === 'EXACT' ? 'EXACT' : 'EQUAL');
+        setScannedExactSplits(assignment.exactSplits ?? null);
+        setScannedFriendName(null);
+      } else if (assignment.scope === 'FRIEND') {
+        setScope('PERSONAL');
+        setScannedPaidById(assignment.paidById || null);
+        setScannedParticipantIds(
+          assignment.participantIds.length > 0 ? assignment.participantIds : null,
+        );
+        setScannedSplitType(assignment.splitType === 'EXACT' ? 'EXACT' : 'EQUAL');
+        setScannedExactSplits(assignment.exactSplits ?? null);
+        setScannedFriendName(assignment.friendName || 'Friend');
       } else {
+        setScope('PERSONAL');
         setScannedPaidById(null);
         setScannedParticipantIds(null);
+        setScannedSplitType('EQUAL');
+        setScannedExactSplits(null);
+        setScannedFriendName(null);
       }
     }
     setErrorMsg('');
@@ -283,21 +312,31 @@ export default function AddExpenseSheet({
       parsedReceiptDate && !Number.isNaN(parsedReceiptDate.getTime())
         ? parsedReceiptDate.toISOString()
         : new Date().toISOString();
+    const splitType =
+      assignment.splitType === 'EXACT' &&
+      assignment.exactSplits &&
+      assignment.exactSplits.length > 0
+        ? 'EXACT'
+        : 'EQUAL';
+    const splitsPayload =
+      splitType === 'EXACT' && assignment.exactSplits
+        ? assignment.exactSplits
+        : assignment.participantIds.map((uid) => ({ userId: uid }));
+
     const payload: Record<string, unknown> = {
       description: trimmedTitle,
+      merchant: receipt.merchantName || undefined,
       amount: receipt.grandTotal,
       currency: receipt.currency || profile?.defaultCurrency || 'INR',
       category: CATEGORIES.includes(receipt.category as (typeof CATEGORIES)[number])
         ? receipt.category
         : 'GENERAL',
       date: safeDateIso,
-      splitType: 'EQUAL',
+      splitType,
       ...(effectivePaidById ? { paidById: effectivePaidById } : {}),
       ...(isGroup ? { groupId: assignment.groupId } : {}),
-      ...(assignment.participantIds.length > 0
-        ? { splits: assignment.participantIds.map((uid) => ({ userId: uid })) }
-        : {}),
-      isShared: isGroup || assignment.participantIds.length > 1,
+      ...(splitsPayload.length > 0 ? { splits: splitsPayload } : {}),
+      isShared: isGroup || assignment.scope === 'FRIEND' || assignment.participantIds.length > 1,
     };
 
     try {
@@ -310,7 +349,11 @@ export default function AddExpenseSheet({
       void invalidateAppQueries();
       showToast(
         `Saved ${formatINR(receipt.grandTotal)} • ${trimmedTitle}${
-          assignment.groupName ? ` (${assignment.groupName})` : ''
+          assignment.groupName
+            ? ` (${assignment.groupName})`
+            : assignment.friendName
+              ? ` (with ${assignment.friendName})`
+              : ''
         }`,
         'success',
       );
@@ -340,7 +383,7 @@ export default function AddExpenseSheet({
           {/* Header & Scope Pill */}
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="text-base font-semibold tracking-[-0.01em] text-[#F5F5F7]">
+              <span className="text-base font-semibold tracking-[-0.01em] text-[#F3F4F6]">
                 Add Expense
               </span>
               <button
@@ -351,24 +394,27 @@ export default function AddExpenseSheet({
                 }}
                 aria-label="Scan receipt"
                 title="Scan receipt"
-                className="inline-flex h-7 items-center gap-1 rounded-lg bg-[var(--accent-soft)] border border-[var(--brand-primary)]/35 px-2 text-[11px] font-semibold text-[var(--brand-primary)] hover:brightness-110 transition-all cursor-pointer"
+                className="inline-flex h-7 items-center gap-1 rounded-lg bg-[#10B981]/14 border border-[#10B981]/35 px-2 text-[11px] font-semibold text-[#34D399] hover:bg-[#10B981]/22 transition-colors cursor-pointer"
               >
                 <ScanLine className="h-3.5 w-3.5" />
                 <span>Scan</span>
               </button>
             </div>
-            <div className="inline-flex items-center p-1 rounded-full bg-[#141418] border border-white/[0.10] text-xs">
+            <div className="inline-flex items-center p-1 rounded-full bg-[#2D3437] border border-[#394145] text-xs">
               <button
                 type="button"
                 onClick={() => {
                   haptic('tick');
                   setScope('PERSONAL');
+                  setScannedFriendName(null);
+                  setScannedExactSplits(null);
+                  setScannedSplitType('EQUAL');
                 }}
                 className={cn(
                   'inline-flex items-center gap-1 px-3 py-1 rounded-full transition-colors cursor-pointer',
                   scope === 'PERSONAL'
-                    ? 'bg-[#10B981] text-[#04110B] font-semibold'
-                    : 'text-[#A1A1AA] hover:text-[#F5F5F7]',
+                    ? 'bg-[#087F5B] text-[#F3F4F6] font-semibold'
+                    : 'text-[#A1A9AD] hover:text-[#F3F4F6]',
                 )}
               >
                 <User className="h-3 w-3" />
@@ -383,8 +429,8 @@ export default function AddExpenseSheet({
                 className={cn(
                   'inline-flex items-center gap-1 px-3 py-1 rounded-full transition-colors cursor-pointer',
                   scope === 'GROUP'
-                    ? 'bg-[#10B981] text-[#04110B] font-semibold'
-                    : 'text-[#A1A1AA] hover:text-[#F5F5F7]',
+                    ? 'bg-[#087F5B] text-[#F3F4F6] font-semibold'
+                    : 'text-[#A1A9AD] hover:text-[#F3F4F6]',
                 )}
               >
                 <Users className="h-3 w-3" />
@@ -397,10 +443,10 @@ export default function AddExpenseSheet({
           <button
             type="button"
             onClick={() => setShowKeypad(true)}
-            className="flex items-baseline justify-center py-2.5 rounded-xl bg-[#141418] border border-white/[0.08] cursor-pointer hover:border-white/[0.14] transition-colors"
+            className="flex items-baseline justify-center py-2.5 rounded-xl bg-[#2D3437] border border-[#394145]/80 cursor-pointer hover:border-white/[0.14] transition-colors"
           >
             <span className="text-xl font-semibold text-[#34D399] mr-1">₹</span>
-            <span className="text-4xl font-bold font-mono tracking-tight text-[#F5F5F7] tabular-nums">
+            <span className="text-4xl font-bold font-mono tracking-tight text-[#F3F4F6] tabular-nums">
               {amountStr}
             </span>
           </button>
@@ -415,7 +461,7 @@ export default function AddExpenseSheet({
               setTitle(e.target.value);
               setErrorMsg('');
             }}
-            className="h-11 w-full px-3.5 rounded-lg bg-[#141418] border border-white/[0.10] text-base sm:text-sm text-[#F5F5F7] placeholder:text-[#71717A] focus:outline-none focus:border-[#10B981]/60 focus:ring-2 focus:ring-[#10B981]/20"
+            className="h-11 w-full px-3.5 rounded-lg bg-[#2D3437] border border-[#394145] text-base sm:text-sm text-[#F3F4F6] placeholder:text-[#778187] focus:outline-none focus:border-[#10B981]/60 focus:ring-2 focus:ring-[#10B981]/20"
           />
 
           {/* Category Snap Chips */}
@@ -434,7 +480,7 @@ export default function AddExpenseSheet({
                     'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium shrink-0 transition-colors cursor-pointer border',
                     active
                       ? 'bg-[#10B981]/16 border-[#10B981]/45 text-[#34D399] font-semibold'
-                      : 'bg-[#141418] border-white/[0.08] text-[#A1A1AA] hover:text-[#F5F5F7]',
+                      : 'bg-[#2D3437] border-[#394145]/80 text-[#A1A9AD] hover:text-[#F3F4F6]',
                   )}
                 >
                   <CategoryIcon category={cat} size={13} />
@@ -450,23 +496,42 @@ export default function AddExpenseSheet({
               <button
                 type="button"
                 onClick={() => setGroupSheetOpen(true)}
-                className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.10] text-xs font-medium text-[#F5F5F7] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[#2D3437] hover:bg-[#2D3437] border border-[#394145] text-xs font-medium text-[#F3F4F6] transition-colors cursor-pointer"
               >
                 <Users className="h-3.5 w-3.5 text-[#34D399]" />
                 <span>{selectedGroup?.name || 'Select group'}</span>
-                <ChevronDown className="h-3.5 w-3.5 text-[#71717A]" />
+                <ChevronDown className="h-3.5 w-3.5 text-[#778187]" />
               </button>
 
               {user ? (
-                <span className="text-[11px] text-[#71717A]">
-                  Split equally
+                <span className="text-[11px] text-[#778187]">
+                  {scannedSplitType === 'EXACT' ? 'Exact split' : 'Split equally'}
                 </span>
               ) : null}
+            </div>
+          ) : scannedFriendName ? (
+            <div className="flex items-center justify-between gap-2 rounded-lg bg-[#10B981]/10 border border-[#10B981]/30 px-3 py-1.5 text-xs text-[#34D399]">
+              <span className="truncate">
+                Splitting with <strong className="text-[#F3F4F6]">{scannedFriendName}</strong> (
+                {scannedSplitType === 'EXACT' ? 'Exact ₹' : 'Equal'})
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setScannedFriendName(null);
+                  setScannedParticipantIds(null);
+                  setScannedExactSplits(null);
+                  setScannedSplitType('EQUAL');
+                }}
+                className="text-[11px] font-semibold hover:underline shrink-0 cursor-pointer"
+              >
+                Reset
+              </button>
             </div>
           ) : null}
 
           {errorMsg ? (
-            <p className="text-xs font-medium text-[#FB7185]" role="alert">
+            <p className="text-xs font-medium text-[#F87171]" role="alert">
               {errorMsg}
             </p>
           ) : null}
@@ -481,9 +546,9 @@ export default function AddExpenseSheet({
                     type="button"
                     onClick={() => handleKeypadPress(key)}
                     aria-label={key === 'DEL' ? 'Delete digit' : `Digit ${key}`}
-                    className="h-11 rounded-xl bg-[#141418] hover:bg-[#1B1B21] active:scale-[0.97] border border-white/[0.08] text-base font-semibold font-mono text-[#F5F5F7] flex items-center justify-center transition-all cursor-pointer tabular-nums"
+                    className="h-11 rounded-xl bg-[#2D3437] hover:bg-[#2D3437] active:scale-[0.97] border border-[#394145]/80 text-base font-semibold font-mono text-[#F3F4F6] flex items-center justify-center transition-all cursor-pointer tabular-nums"
                   >
-                    {key === 'DEL' ? <Delete className="h-4 w-4 text-[#A1A1AA]" /> : key}
+                    {key === 'DEL' ? <Delete className="h-4 w-4 text-[#A1A9AD]" /> : key}
                   </button>
                 ),
               )}
@@ -517,7 +582,7 @@ export default function AddExpenseSheet({
                     className={cn(
                       'w-full rounded-full font-semibold transition-all',
                       isValid && !saving
-                        ? 'bg-[#2FD39A] text-[#04130D] hover:bg-[#4BE0AC] opacity-100 shadow-[0_0_20px_-6px_rgba(47,211,154,0.6)]'
+                        ? 'bg-[#087F5B] text-[#F3F4F6] hover:bg-[#099268] opacity-100'
                         : 'opacity-50 cursor-not-allowed',
                     )}
                   >
@@ -544,7 +609,7 @@ export default function AddExpenseSheet({
       >
         <div className="flex flex-col gap-2 max-h-[58vh] overflow-y-auto pb-2">
           {groups.length === 0 ? (
-            <div className="py-6 text-center text-xs text-[#71717A]">
+            <div className="py-6 text-center text-xs text-[#778187]">
               No groups found yet. Switch to Personal or create a group first.
             </div>
           ) : (
@@ -567,15 +632,15 @@ export default function AddExpenseSheet({
                   className={cn(
                     'p-3 rounded-xl border flex items-center justify-between transition-colors cursor-pointer text-left',
                     isSelected
-                      ? 'bg-[#10B981]/14 border-[#10B981]/40 text-[#F5F5F7]'
-                      : 'bg-[#141418] border-white/[0.08] text-[#A1A1AA] hover:text-[#F5F5F7]',
+                      ? 'bg-[#10B981]/14 border-[#10B981]/40 text-[#F3F4F6]'
+                      : 'bg-[#2D3437] border-[#394145]/80 text-[#A1A9AD] hover:text-[#F3F4F6]',
                   )}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <Users
                       className={cn(
                         'h-4 w-4 shrink-0',
-                        isSelected ? 'text-[#34D399]' : 'text-[#71717A]',
+                        isSelected ? 'text-[#34D399]' : 'text-[#778187]',
                       )}
                     />
                     <span className="font-medium text-sm truncate">{g.name}</span>

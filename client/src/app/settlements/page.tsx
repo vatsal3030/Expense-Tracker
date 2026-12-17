@@ -213,8 +213,26 @@ function SettlementsContent() {
   const queryClient = useQueryClient();
   const { user, profile, loading: authLoading } = useAuth();
 
+  const highlightId = searchParams.get('highlight');
+  const [activeHighlightId, setActiveHighlightId] = useState<string | null>(highlightId);
   const initialUrl = readSettlementsUrlState(searchParams);
   const [debtFilter, setDebtFilter] = useState<DebtFilter>(initialUrl.filter);
+
+  useEffect(() => {
+    if (!highlightId) return;
+    setActiveHighlightId(highlightId);
+    const t1 = setTimeout(() => {
+      document.getElementById(`settlement-${highlightId}`)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+    }, 180);
+    const t2 = setTimeout(() => setActiveHighlightId(null), 4500);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, [highlightId]);
   const [statusTab, setStatusTab] = useState<StatusTab>(initialUrl.status);
   const [page, setPage] = useState(initialUrl.page);
   const [exportingPdf, setExportingPdf] = useState(false);
@@ -1151,7 +1169,7 @@ function SettlementsContent() {
                 <ListRowsSkeleton rows={4} />
               </div>
               <div className="lg:col-span-4 space-y-4">
-                <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-5 space-y-3">
+                <div className="rounded-xl bg-[#252B2E] border border-[#394145] p-4 sm:p-5 space-y-3">
                   <Skeleton className="h-4 w-32" />
                   <Skeleton className="h-16 w-full" />
                   <Skeleton className="h-9 w-full rounded-xl" />
@@ -1404,7 +1422,7 @@ function SettlementsContent() {
                                 <span className="inline-flex items-center gap-1.5 min-w-0 max-w-full">
                                   <span className="truncate">{fromLabel}</span>
                                   <ArrowRight
-                                    className="h-3.5 w-3.5 text-[#71717A] shrink-0"
+                                    className="h-3.5 w-3.5 text-[#778187] shrink-0"
                                     aria-hidden="true"
                                   />
                                   <span className="truncate">{toLabel}</span>
@@ -1489,7 +1507,7 @@ function SettlementsContent() {
                             {debtError ? (
                               <div
                                 role="alert"
-                                className="px-4 pb-2.5 -mt-1 flex items-center justify-between gap-2 text-xs text-[#FF7A6B]"
+                                className="px-4 pb-2.5 -mt-1 flex items-center justify-between gap-2 text-xs text-[#F87171]"
                               >
                                 <span>{debtError.message}</span>
                                 <button
@@ -1508,7 +1526,7 @@ function SettlementsContent() {
                           <button
                             type="button"
                             onClick={() => setShowDust((prev) => !prev)}
-                            className="w-full px-4 py-2.5 text-left text-xs font-medium text-[#8A978F] hover:text-[#F2F7F4] hover:bg-white/[0.03] transition-colors flex items-center justify-between cursor-pointer"
+                            className="w-full px-4 py-2.5 text-left text-xs font-medium text-[#8A978F] hover:text-[#F3F4F6] hover:bg-white/[0.03] transition-colors flex items-center justify-between cursor-pointer"
                           >
                             <span>
                               Tiny balances (&lt; ₹1):{' '}
@@ -1640,7 +1658,12 @@ function SettlementsContent() {
 
                             return (
                               <motion.div
+                                id={`settlement-${s.id}`}
                                 key={`${s.id}-${historyShaking ? shakeNonce : 0}`}
+                                className={cn(
+                                  activeHighlightId === s.id &&
+                                    'bg-[#10B981]/10 ring-1 ring-inset ring-[#10B981]/50',
+                                )}
                                 animate={
                                   historyShaking && !shouldReduceMotion
                                     ? { x: [0, -4, 4, -4, 4, 0] }
@@ -1680,7 +1703,7 @@ function SettlementsContent() {
                                   <span className="inline-flex items-center gap-1.5 min-w-0 max-w-full">
                                     <span className="truncate">{payerLabel}</span>
                                     <ArrowRight
-                                      className="h-3.5 w-3.5 text-[#71717A] shrink-0"
+                                      className="h-3.5 w-3.5 text-[#778187] shrink-0"
                                       aria-hidden="true"
                                     />
                                     <span className="truncate">{payeeLabel}</span>
@@ -1746,7 +1769,7 @@ function SettlementsContent() {
                                             }
                                             aria-label="Cancel pending settlement"
                                             title="Cancel pending settlement"
-                                            className="h-8 w-8 px-0 rounded-lg text-[#A1A1AA] hover:text-[#FB7185] hover:border-[#FB7185]/40 shrink-0"
+                                            className="h-8 w-8 px-0 rounded-lg text-[#A1A9AD] hover:text-[#FB7185] hover:border-[#FB7185]/40 shrink-0"
                                           >
                                             {!inFlightKeys.has(`cancel:${s.id}`) ? (
                                               <X className="h-3.5 w-3.5" />
@@ -1812,7 +1835,7 @@ function SettlementsContent() {
                                       )}
                                     </div>
                                   ) : isPending && s.id.startsWith('temp-') ? (
-                                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#A1A1AA] shrink-0">
+                                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#A1A9AD] shrink-0">
                                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
                                       <span className="hidden sm:inline">Saving…</span>
                                     </span>
@@ -1839,7 +1862,7 @@ function SettlementsContent() {
                               {historyError ? (
                                 <div
                                   role="alert"
-                                  className="px-4 pb-2.5 -mt-1 flex items-center justify-between gap-2 text-xs text-[#FF7A6B]"
+                                  className="px-4 pb-2.5 -mt-1 flex items-center justify-between gap-2 text-xs text-[#F87171]"
                                 >
                                   <span>{historyError.message}</span>
                                   <button
@@ -1858,7 +1881,7 @@ function SettlementsContent() {
 
                         {totalPages > 1 && (
                           <div className="flex items-center justify-between px-4 py-3 border-t border-white/[0.07]">
-                            <span className="text-xs text-[#71717A] tabular-nums">
+                            <span className="text-xs text-[#778187] tabular-nums">
                               Page {page} of {totalPages}
                             </span>
                             <div className="flex items-center gap-2">
@@ -1924,31 +1947,31 @@ function SettlementsContent() {
                   </CardHeader>
 
                   <CardContent className="space-y-3">
-                    <div className="rounded-xl bg-[#141418] border border-white/[0.08] divide-y divide-white/[0.07]">
+                    <div className="rounded-xl bg-[#2D3437] border border-[#394145]/80 divide-y divide-white/[0.07]">
                       <div className="flex items-center justify-between px-3.5 py-2.5 text-xs">
-                        <span className="text-[#A1A1AA]">Outgoing due</span>
+                        <span className="text-[#A1A9AD]">Outgoing due</span>
                         <span
                           className={cn(
                             'font-semibold tabular-nums',
-                            youOwe > 0 ? 'text-[#FB7185]' : 'text-[#71717A]',
+                            youOwe > 0 ? 'text-[#FB7185]' : 'text-[#778187]',
                           )}
                         >
                           {formatINR(youOwe)}
                         </span>
                       </div>
                       <div className="flex items-center justify-between px-3.5 py-2.5 text-xs">
-                        <span className="text-[#A1A1AA]">Incoming due</span>
+                        <span className="text-[#A1A9AD]">Incoming due</span>
                         <span
                           className={cn(
                             'font-semibold tabular-nums',
-                            owedToYou > 0 ? 'text-[#34D399]' : 'text-[#71717A]',
+                            owedToYou > 0 ? 'text-[#34D399]' : 'text-[#778187]',
                           )}
                         >
                           {formatINR(owedToYou)}
                         </span>
                       </div>
                       <div className="flex items-center justify-between px-3.5 py-2.5 text-xs">
-                        <span className="text-[#A1A1AA]">Awaiting your confirm</span>
+                        <span className="text-[#A1A9AD]">Awaiting your confirm</span>
                         <span className="font-semibold text-[#FBBF24] tabular-nums">
                           {pendingMetrics.incomingCount > 0
                             ? `${pendingMetrics.incomingCount} · ${formatINR(
@@ -1958,8 +1981,8 @@ function SettlementsContent() {
                         </span>
                       </div>
                       <div className="flex items-center justify-between px-3.5 py-2.5 text-xs">
-                        <span className="text-[#A1A1AA]">Sent &amp; awaiting payee</span>
-                        <span className="font-semibold text-[#F5F5F7] tabular-nums">
+                        <span className="text-[#A1A9AD]">Sent &amp; awaiting payee</span>
+                        <span className="font-semibold text-[#F3F4F6] tabular-nums">
                           {pendingMetrics.outgoingCount > 0
                             ? `${pendingMetrics.outgoingCount} · ${formatINR(
                                 pendingMetrics.outgoingTotal,
@@ -2008,36 +2031,36 @@ function SettlementsContent() {
                     </CardDescription>
                   </CardHeader>
 
-                  <CardContent className="space-y-3 text-xs text-[#A1A1AA] leading-relaxed">
+                  <CardContent className="space-y-3 text-xs text-[#A1A9AD] leading-relaxed">
                     <div className="space-y-2.5">
                       <div className="flex items-start gap-2.5">
-                        <span className="h-5 w-5 rounded-full bg-white/[0.06] border border-white/[0.10] text-[11px] font-semibold text-[#F5F5F7] flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
+                        <span className="h-5 w-5 rounded-full bg-white/[0.06] border border-[#394145] text-[11px] font-semibold text-[#F3F4F6] flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
                           1
                         </span>
                         <p>
-                          <strong className="text-[#F5F5F7] font-medium">
+                          <strong className="text-[#F3F4F6] font-medium">
                             Net ledger first:
                           </strong>{' '}
                           Every expense and confirmed settlement is folded into one net balance per participant.
                         </p>
                       </div>
                       <div className="flex items-start gap-2.5">
-                        <span className="h-5 w-5 rounded-full bg-white/[0.06] border border-white/[0.10] text-[11px] font-semibold text-[#F5F5F7] flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
+                        <span className="h-5 w-5 rounded-full bg-white/[0.06] border border-[#394145] text-[11px] font-semibold text-[#F3F4F6] flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
                           2
                         </span>
                         <p>
-                          <strong className="text-[#F5F5F7] font-medium">
+                          <strong className="text-[#F3F4F6] font-medium">
                             Fewer transfers:
                           </strong>{' '}
                           Largest debtors settle directly with largest creditors, cutting circular transfers.
                         </p>
                       </div>
                       <div className="flex items-start gap-2.5">
-                        <span className="h-5 w-5 rounded-full bg-white/[0.06] border border-white/[0.10] text-[11px] font-semibold text-[#F5F5F7] flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
+                        <span className="h-5 w-5 rounded-full bg-white/[0.06] border border-[#394145] text-[11px] font-semibold text-[#F3F4F6] flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
                           3
                         </span>
                         <p>
-                          <strong className="text-[#F5F5F7] font-medium">
+                          <strong className="text-[#F3F4F6] font-medium">
                             Balanced totals:
                           </strong>{' '}
                           Total owed always equals total due across your simplified balances.
@@ -2045,7 +2068,7 @@ function SettlementsContent() {
                       </div>
                     </div>
 
-                    <div className="pt-2.5 border-t border-white/[0.07] flex items-center gap-2 text-[11px] text-[#71717A]">
+                    <div className="pt-2.5 border-t border-white/[0.07] flex items-center gap-2 text-[11px] text-[#778187]">
                       <ShieldCheck className="h-3.5 w-3.5 text-[#34D399] shrink-0" />
                       <span>Direct peer-to-peer UPI · Zero custody or platform fees</span>
                     </div>
@@ -2075,30 +2098,30 @@ function SettlementsContent() {
             const writeOffLockKey = `writeoff:${writeOffDebt.from.id}:${writeOffDebt.to.id}:${writeOffDebt.groupId || 'none'}:${round2(Number(writeOffDebt.amount))}`;
             return (
               <div className="space-y-4">
-                <div className="p-3.5 rounded-xl bg-[#1A1613] border border-white/[0.09] space-y-1.5 text-xs">
-                  <div className="flex items-center justify-between text-[#C8BEB3]">
+                <div className="p-3.5 rounded-xl bg-[#202427] border border-[#394145] space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between text-[#A1A9AD]">
                     <span>{isRecv ? 'From' : 'To'}</span>
-                    <span className="font-medium text-[#F5F1EB]">
+                    <span className="font-medium text-[#F3F4F6]">
                       {counterparty.name || 'Member'}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between text-[#C8BEB3]">
+                  <div className="flex items-center justify-between text-[#A1A9AD]">
                     <span>Amount</span>
-                    <span className="font-semibold text-[#F5F1EB] tabular-nums">
+                    <span className="font-semibold text-[#F3F4F6] tabular-nums">
                       {formatINR(Number(writeOffDebt.amount) || 0)}
                     </span>
                   </div>
                   {writeOffDebt.groupName ? (
-                    <div className="flex items-center justify-between text-[#C8BEB3]">
+                    <div className="flex items-center justify-between text-[#A1A9AD]">
                       <span>Group</span>
-                      <span className="font-medium text-[#F5F1EB] truncate max-w-[60%]">
+                      <span className="font-medium text-[#F3F4F6] truncate max-w-[60%]">
                         {writeOffDebt.groupName}
                       </span>
                     </div>
                   ) : null}
                 </div>
-                <p className="text-xs text-[#C8BEB3] leading-relaxed">
-                  Records a settlement note <span className="text-[#F5F1EB]">&ldquo;Tiny balance write-off (&lt; ₹1)&rdquo;</span> so your balance clears cleanly.
+                <p className="text-xs text-[#A1A9AD] leading-relaxed">
+                  Records a settlement note <span className="text-[#F3F4F6]">&ldquo;Tiny balance write-off (&lt; ₹1)&rdquo;</span> so your balance clears cleanly.
                 </p>
                 <div className="flex items-center justify-end gap-2 pt-1">
                   <Button
@@ -2145,34 +2168,34 @@ function SettlementsContent() {
         >
           {confirmAction ? (
             <div className="space-y-4">
-              <div className="p-3.5 rounded-xl bg-[#141418] border border-white/[0.09] space-y-1.5">
-                <div className="flex items-center justify-between text-xs text-[#A1A1AA]">
+              <div className="p-3.5 rounded-xl bg-[#2D3437] border border-[#394145] space-y-1.5">
+                <div className="flex items-center justify-between text-xs text-[#A1A9AD]">
                   <span>
                     {confirmAction.kind === 'reject' ? 'From' : 'To'}
                   </span>
-                  <span className="font-medium text-[#F5F5F7]">
+                  <span className="font-medium text-[#F3F4F6]">
                     {confirmAction.kind === 'reject'
                       ? shortName(confirmAction.settlement.payer?.name) || 'Member'
                       : shortName(confirmAction.settlement.payee?.name) || 'Member'}
                   </span>
                 </div>
-                <div className="flex items-center justify-between text-xs text-[#A1A1AA]">
+                <div className="flex items-center justify-between text-xs text-[#A1A9AD]">
                   <span>Amount</span>
-                  <span className="font-semibold text-[#F5F5F7] tabular-nums">
+                  <span className="font-semibold text-[#F3F4F6] tabular-nums">
                     {formatINR(Number(confirmAction.settlement.amount) || 0)}
                   </span>
                 </div>
                 {confirmAction.settlement.group?.name && (
-                  <div className="flex items-center justify-between text-xs text-[#A1A1AA]">
+                  <div className="flex items-center justify-between text-xs text-[#A1A9AD]">
                     <span>Group</span>
-                    <span className="font-medium text-[#F5F5F7] truncate max-w-[60%]">
+                    <span className="font-medium text-[#F3F4F6] truncate max-w-[60%]">
                       {confirmAction.settlement.group.name}
                     </span>
                   </div>
                 )}
               </div>
 
-              <p className="text-xs text-[#A1A1AA] leading-relaxed">
+              <p className="text-xs text-[#A1A9AD] leading-relaxed">
                 {confirmAction.kind === 'reject'
                   ? 'Only reject if you did not receive this payment. The sender will be able to initiate a new settlement.'
                   : 'Are you sure you want to withdraw this pending settlement request?'}
@@ -2237,7 +2260,7 @@ function SettlementsContent() {
           maxWidth={460}
         >
           <form onSubmit={handleSubmitRecordSheet} className="space-y-4">
-            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#141418] border border-white/[0.08]">
+            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#2D3437] border border-[#394145]/80">
               <button
                 type="button"
                 onClick={() => {
@@ -2254,7 +2277,7 @@ function SettlementsContent() {
                   'h-9 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
                   recordDirection === 'received'
                     ? 'bg-[var(--brand-primary)] text-[var(--brand-primary-fg)]'
-                    : 'text-[#A1A1AA] hover:text-[#F5F5F7]',
+                    : 'text-[#A1A9AD] hover:text-[#F3F4F6]',
                 )}
               >
                 I Received
@@ -2275,7 +2298,7 @@ function SettlementsContent() {
                   'h-9 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
                   recordDirection === 'paid'
                     ? 'bg-[var(--brand-primary)] text-[var(--brand-primary-fg)]'
-                    : 'text-[#A1A1AA] hover:text-[#F5F5F7]',
+                    : 'text-[#A1A9AD] hover:text-[#F3F4F6]',
                 )}
               >
                 I Paid
@@ -2283,7 +2306,7 @@ function SettlementsContent() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[#A1A1AA]">
+              <label className="block text-xs font-medium text-[#A1A9AD]">
                 {recordDirection === 'received' ? 'Received from' : 'Paid to'}
               </label>
               {(recordDirection === 'received' ? incomingDebts : outgoingDebts).length > 0 ? (
@@ -2304,15 +2327,15 @@ function SettlementsContent() {
                         className={cn(
                           'w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg border text-left transition-colors cursor-pointer',
                           active
-                            ? 'bg-[var(--accent-soft)] border-[var(--brand-primary)]/50 text-[#F5F5F7]'
-                            : 'bg-[#141418] border-white/[0.08] text-[#A1A1AA] hover:text-[#F5F5F7]',
+                            ? 'bg-[var(--accent-soft)] border-[var(--brand-primary)]/50 text-[#F3F4F6]'
+                            : 'bg-[#2D3437] border-[#394145]/80 text-[#A1A9AD] hover:text-[#F3F4F6]',
                         )}
                       >
                         <span className="text-xs font-medium truncate">
                           {shortName(party.name) || party.name}
                           {d.groupName ? ` · ${d.groupName}` : ''}
                         </span>
-                        <span className="text-xs font-semibold tabular-nums text-[#F5F5F7] shrink-0">
+                        <span className="text-xs font-semibold tabular-nums text-[#F3F4F6] shrink-0">
                           {formatINR(d.amount)}
                         </span>
                       </button>
@@ -2320,7 +2343,7 @@ function SettlementsContent() {
                   })}
                 </div>
               ) : (
-                <p className="rounded-lg bg-[#141418] border border-white/[0.08] px-3 py-2.5 text-xs text-[#71717A]">
+                <p className="rounded-lg bg-[#2D3437] border border-[#394145]/80 px-3 py-2.5 text-xs text-[#778187]">
                   {recordDirection === 'received'
                     ? 'No pending incoming balances to select right now.'
                     : 'No pending outgoing balances to select right now.'}
@@ -2329,7 +2352,7 @@ function SettlementsContent() {
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="record-settlement-amount" className="block text-xs font-medium text-[#A1A1AA]">
+              <label htmlFor="record-settlement-amount" className="block text-xs font-medium text-[#A1A9AD]">
                 Amount (INR)
               </label>
               <Input
@@ -2346,7 +2369,7 @@ function SettlementsContent() {
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="record-settlement-notes" className="block text-xs font-medium text-[#A1A1AA]">
+              <label htmlFor="record-settlement-notes" className="block text-xs font-medium text-[#A1A9AD]">
                 Note (Optional)
               </label>
               <Input

@@ -28,7 +28,7 @@ export function StatStripSkeleton({ columns = 3 }: { columns?: 2 | 3 | 4 }) {
   return (
     <div
       className={cn(
-        'rounded-xl bg-[#0D0D10] border border-white/[0.09] grid divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08]',
+        'rounded-xl bg-[#252B2E] border border-[#394145] grid divide-y sm:divide-y-0 sm:divide-x divide-[#394145]',
         columns === 2
           ? 'grid-cols-1 sm:grid-cols-2'
           : columns === 3
@@ -49,7 +49,7 @@ export function StatStripSkeleton({ columns = 3 }: { columns?: 2 | 3 | 4 }) {
 
 export function ListRowsSkeleton({ rows = 5 }: { rows?: number }) {
   return (
-    <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] divide-y divide-white/[0.07] overflow-hidden">
+    <div className="rounded-xl bg-[#252B2E] border border-[#394145] divide-y divide-[#394145]/70 overflow-hidden">
       {Array.from({ length: rows }).map((_, idx) => (
         <div key={idx} className="flex items-center justify-between gap-3 px-4 py-3.5">
           <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -75,7 +75,7 @@ export function CardGridSkeleton({ cards = 4 }: { cards?: number }) {
       {Array.from({ length: cards }).map((_, idx) => (
         <div
           key={idx}
-          className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-3.5 sm:p-4 space-y-3"
+          className="rounded-xl bg-[#252B2E] border border-[#394145] p-3.5 sm:p-4 space-y-3"
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -96,7 +96,7 @@ export function CardGridSkeleton({ cards = 4 }: { cards?: number }) {
 
 export function ChartPanelSkeleton({ heightClass = 'h-64' }: { heightClass?: string }) {
   return (
-    <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-3.5 sm:p-4 space-y-3.5">
+    <div className="rounded-xl bg-[#252B2E] border border-[#394145] p-3.5 sm:p-4 space-y-3.5">
       <div className="flex items-center justify-between">
         <div className="space-y-1.5">
           <Skeleton className="h-4 w-36 rounded" />

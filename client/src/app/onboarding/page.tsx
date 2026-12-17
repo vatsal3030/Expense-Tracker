@@ -213,7 +213,7 @@ export default function OnboardingPage() {
     QRCode.toDataURL(upiUrl, {
       width: 220,
       margin: 2,
-      color: { dark: '#060608', light: '#FFFFFF' },
+      color: { dark: '#171A1C', light: '#FFFFFF' },
     })
       .then(setUpiQrCode)
       .catch(() => setUpiQrCode(''));
@@ -400,7 +400,7 @@ export default function OnboardingPage() {
           badge={<Badge variant="emerald">Initial Setup</Badge>}
           actions={
             <div className="text-right">
-              <div className="text-[11px] font-medium text-[#71717A]">
+              <div className="text-[11px] font-medium text-[#778187]">
                 Step {currentStep + 1} of {STEPS.length}
               </div>
               <div className="text-xs font-semibold text-[#34D399]">
@@ -424,10 +424,10 @@ export default function OnboardingPage() {
                 className={cn(
                   'inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border text-xs whitespace-nowrap transition-colors cursor-pointer shrink-0',
                   active
-                    ? 'bg-[#10B981] border-[#10B981] text-[#04110B] font-semibold'
+                    ? 'bg-[#087F5B] border-[#10B981] text-[#F3F4F6] font-semibold'
                     : passed
                       ? 'bg-[#10B981]/12 border-[#10B981]/35 text-[#34D399] font-medium'
-                      : 'bg-[#0D0D10] border-white/[0.09] text-[#A1A1AA] hover:text-[#F5F5F7]',
+                      : 'bg-[#252B2E] border-[#394145] text-[#A1A9AD] hover:text-[#F3F4F6]',
                 )}
               >
                 {passed ? (
@@ -453,10 +453,10 @@ export default function OnboardingPage() {
               {currentStep === 0 && (
                 <div className="space-y-5">
                   <div>
-                    <h2 className="text-lg font-bold text-[#F5F5F7]">
+                    <h2 className="text-lg font-bold text-[#F3F4F6]">
                       Choose Avatar &amp; Handle
                     </h2>
-                    <p className="text-xs text-[#A1A1AA] mt-0.5">
+                    <p className="text-xs text-[#A1A9AD] mt-0.5">
                       Friends and group members recognize you across ledgers and settlements by this name and monogram.
                     </p>
                   </div>
@@ -466,7 +466,7 @@ export default function OnboardingPage() {
                       <div className="space-y-1.5">
                         <label
                           htmlFor="onb-name"
-                          className="block text-xs font-medium text-[#A1A1AA]"
+                          className="block text-xs font-medium text-[#A1A9AD]"
                         >
                           Full Display Name
                         </label>
@@ -486,12 +486,12 @@ export default function OnboardingPage() {
                         <div className="flex items-center justify-between gap-2">
                           <label
                             htmlFor="onb-username"
-                            className="block text-xs font-medium text-[#A1A1AA]"
+                            className="block text-xs font-medium text-[#A1A9AD]"
                           >
                             Username / Handle
                           </label>
                           {usernameStatus === 'checking' ? (
-                            <span className="inline-flex items-center gap-1 text-[11px] text-[#A1A1AA]">
+                            <span className="inline-flex items-center gap-1 text-[11px] text-[#A1A9AD]">
                               <Loader2 className="h-3 w-3 animate-spin" />
                               Checking
                             </span>
@@ -516,7 +516,7 @@ export default function OnboardingPage() {
                           leadingIcon={<AtSign className="h-4 w-4" />}
                           error={usernameStatus === 'taken'}
                         />
-                        <p className="text-[11px] text-[#71717A]">
+                        <p className="text-[11px] text-[#778187]">
                           Alphanumeric characters and underscores only.
                         </p>
                       </div>
@@ -543,10 +543,10 @@ export default function OnboardingPage() {
               {currentStep === 1 && (
                 <div className="space-y-5">
                   <div>
-                    <h2 className="text-lg font-bold text-[#F5F5F7]">
+                    <h2 className="text-lg font-bold text-[#F3F4F6]">
                       Contact &amp; Primary Currency
                     </h2>
-                    <p className="text-xs text-[#A1A1AA] mt-0.5">
+                    <p className="text-xs text-[#A1A9AD] mt-0.5">
                       Used for bilateral friend invites, settlement alerts, and FX conversions.
                     </p>
                   </div>
@@ -555,7 +555,7 @@ export default function OnboardingPage() {
                     <div className="space-y-1.5">
                       <label
                         htmlFor="onb-email"
-                        className="block text-xs font-medium text-[#A1A1AA]"
+                        className="block text-xs font-medium text-[#A1A9AD]"
                       >
                         Email Address
                       </label>
@@ -565,7 +565,7 @@ export default function OnboardingPage() {
                         disabled
                         leadingIcon={<Mail className="h-4 w-4" />}
                       />
-                      <p className="text-[11px] text-[#71717A]">
+                      <p className="text-[11px] text-[#778187]">
                         Bound to your authenticated session.
                       </p>
                     </div>
@@ -573,7 +573,7 @@ export default function OnboardingPage() {
                     <div className="space-y-1.5">
                       <label
                         htmlFor="onb-phone"
-                        className="block text-xs font-medium text-[#A1A1AA]"
+                        className="block text-xs font-medium text-[#A1A9AD]"
                       >
                         Mobile Phone Number
                       </label>
@@ -587,7 +587,7 @@ export default function OnboardingPage() {
                         }
                         leadingIcon={<Phone className="h-4 w-4" />}
                       />
-                      <p className="text-[11px] text-[#71717A]">
+                      <p className="text-[11px] text-[#778187]">
                         Enables friends to find you by phone number.
                       </p>
                     </div>
@@ -595,7 +595,7 @@ export default function OnboardingPage() {
                     <div className="space-y-1.5 sm:col-span-2">
                       <label
                         htmlFor="onb-currency"
-                        className="block text-xs font-medium text-[#A1A1AA]"
+                        className="block text-xs font-medium text-[#A1A9AD]"
                       >
                         Default Primary Currency
                       </label>
@@ -605,13 +605,13 @@ export default function OnboardingPage() {
                         onChange={(e) =>
                           setFormData({ ...formData, currency: e.target.value })
                         }
-                        className="flex h-11 w-full rounded-xl bg-[#141418] px-3.5 text-sm text-[#F5F5F7] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none"
+                        className="flex h-11 w-full rounded-xl bg-[#2D3437] px-3.5 text-sm text-[#F3F4F6] border border-[#394145] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none"
                       >
                         {CURRENCIES.map((c) => (
                           <option
                             key={c.code}
                             value={c.code}
-                            className="bg-[#141418]"
+                            className="bg-[#2D3437]"
                           >
                             {c.label}
                           </option>
@@ -626,10 +626,10 @@ export default function OnboardingPage() {
               {currentStep === 2 && (
                 <div className="space-y-5">
                   <div>
-                    <h2 className="text-lg font-bold text-[#F5F5F7]">
+                    <h2 className="text-lg font-bold text-[#F3F4F6]">
                       UPI Payment Rails &amp; Split Strategy
                     </h2>
-                    <p className="text-xs text-[#A1A1AA] mt-0.5">
+                    <p className="text-xs text-[#A1A9AD] mt-0.5">
                       Provide your UPI VPA so friends can settle debts instantly by scanning your QR code.
                     </p>
                   </div>
@@ -639,7 +639,7 @@ export default function OnboardingPage() {
                       <div className="space-y-1.5">
                         <label
                           htmlFor="onb-upi"
-                          className="block text-xs font-medium text-[#A1A1AA]"
+                          className="block text-xs font-medium text-[#A1A9AD]"
                         >
                           UPI VPA / ID
                         </label>
@@ -656,7 +656,7 @@ export default function OnboardingPage() {
                       </div>
 
                       <div className="space-y-2">
-                        <span className="block text-xs font-medium text-[#A1A1AA]">
+                        <span className="block text-xs font-medium text-[#A1A9AD]">
                           Default Split Strategy
                         </span>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -676,18 +676,18 @@ export default function OnboardingPage() {
                                   'rounded-xl border p-3 text-left transition-colors cursor-pointer',
                                   selected
                                     ? 'bg-[#10B981]/12 border-[#10B981]/45'
-                                    : 'bg-[#141418] border-white/[0.09] hover:border-white/[0.18]',
+                                    : 'bg-[#2D3437] border-[#394145] hover:border-white/[0.18]',
                                 )}
                               >
                                 <div className="flex items-center justify-between gap-2">
-                                  <span className="text-xs font-semibold text-[#F5F5F7]">
+                                  <span className="text-xs font-semibold text-[#F3F4F6]">
                                     {strat.label}
                                   </span>
                                   {selected ? (
                                     <Check className="h-3.5 w-3.5 text-[#34D399]" />
                                   ) : null}
                                 </div>
-                                <p className="text-[11px] text-[#71717A] mt-0.5 leading-snug">
+                                <p className="text-[11px] text-[#778187] mt-0.5 leading-snug">
                                   {strat.desc}
                                 </p>
                               </button>
@@ -696,12 +696,12 @@ export default function OnboardingPage() {
                         </div>
                       </div>
 
-                      <div className="rounded-xl bg-[#141418] border border-white/[0.09] p-3.5 flex items-center justify-between gap-3">
+                      <div className="rounded-xl bg-[#2D3437] border border-[#394145] p-3.5 flex items-center justify-between gap-3">
                         <div className="min-w-0">
-                          <div className="text-xs font-semibold text-[#F5F5F7]">
+                          <div className="text-xs font-semibold text-[#F3F4F6]">
                             Simplify Group Transfers
                           </div>
-                          <p className="text-[11px] text-[#71717A] mt-0.5">
+                          <p className="text-[11px] text-[#778187] mt-0.5">
                             Combines overlapping balances into fewer direct payments while keeping totals balanced.
                           </p>
                         </div>
@@ -725,7 +725,7 @@ export default function OnboardingPage() {
                         >
                           <span
                             className={cn(
-                              'block w-5 h-5 rounded-full bg-[#060608] transition-transform',
+                              'block w-5 h-5 rounded-full bg-[#171A1C] transition-transform',
                               formData.enableGreedyDAG
                                 ? 'translate-x-[22px]'
                                 : 'translate-x-0.5',
@@ -735,8 +735,8 @@ export default function OnboardingPage() {
                       </div>
                     </div>
 
-                    <div className="lg:col-span-5 rounded-2xl bg-[#0A0A0D] border border-white/[0.08] p-5 flex flex-col items-center justify-center text-center min-h-[240px]">
-                      <div className="text-xs font-semibold text-[#F5F5F7] mb-3">
+                    <div className="lg:col-span-5 rounded-2xl bg-[#202427] border border-[#394145]/80 p-5 flex flex-col items-center justify-center text-center min-h-[240px]">
+                      <div className="text-xs font-semibold text-[#F3F4F6] mb-3">
                         Dynamic UPI QR Preview
                       </div>
                       {upiQrCode ? (
@@ -749,12 +749,12 @@ export default function OnboardingPage() {
                           />
                         </div>
                       ) : (
-                        <div className="h-36 w-36 rounded-xl border border-dashed border-white/[0.16] flex flex-col items-center justify-center text-[#71717A] mb-2.5">
+                        <div className="h-36 w-36 rounded-xl border border-dashed border-white/[0.16] flex flex-col items-center justify-center text-[#778187] mb-2.5">
                           <QrCode className="h-8 w-8 mb-1 opacity-60" />
                           <span className="text-[11px]">Enter UPI ID</span>
                         </div>
                       )}
-                      <span className="text-xs font-mono text-[#A1A1AA]">
+                      <span className="text-xs font-mono text-[#A1A9AD]">
                         {formData.upiId.trim() ||
                           'Instant QR preview appears here'}
                       </span>
@@ -767,10 +767,10 @@ export default function OnboardingPage() {
               {currentStep === 3 && (
                 <div className="space-y-5">
                   <div>
-                    <h2 className="text-lg font-bold text-[#F5F5F7]">
+                    <h2 className="text-lg font-bold text-[#F3F4F6]">
                       Spending Guardrails &amp; Monthly Caps
                     </h2>
-                    <p className="text-xs text-[#A1A1AA] mt-0.5">
+                    <p className="text-xs text-[#A1A9AD] mt-0.5">
                       Define target spending limits to unlock Safe-to-Spend allowances and velocity tracking.
                     </p>
                   </div>
@@ -779,7 +779,7 @@ export default function OnboardingPage() {
                     <div className="space-y-1.5">
                       <label
                         htmlFor="onb-income"
-                        className="block text-xs font-medium text-[#A1A1AA]"
+                        className="block text-xs font-medium text-[#A1A9AD]"
                       >
                         Monthly Take-Home Income (₹)
                       </label>
@@ -800,7 +800,7 @@ export default function OnboardingPage() {
                     <div className="space-y-1.5">
                       <label
                         htmlFor="onb-cap"
-                        className="block text-xs font-medium text-[#A1A1AA]"
+                        className="block text-xs font-medium text-[#A1A9AD]"
                       >
                         Overall Monthly Spending Cap (₹)
                       </label>
@@ -820,7 +820,7 @@ export default function OnboardingPage() {
                   </div>
 
                   <div className="space-y-2">
-                    <span className="block text-xs font-semibold text-[#F5F5F7]">
+                    <span className="block text-xs font-semibold text-[#F3F4F6]">
                       Recommended Category Targets (₹)
                     </span>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -833,7 +833,7 @@ export default function OnboardingPage() {
                         ] as const
                       ).map(([key, label]) => (
                         <div key={key} className="space-y-1.5">
-                          <label className="block text-[11px] font-medium text-[#A1A1AA]">
+                          <label className="block text-[11px] font-medium text-[#A1A9AD]">
                             {label}
                           </label>
                           <Input
@@ -859,7 +859,7 @@ export default function OnboardingPage() {
                     <div className="space-y-1.5">
                       <label
                         htmlFor="onb-tone"
-                        className="block text-xs font-medium text-[#A1A1AA]"
+                        className="block text-xs font-medium text-[#A1A9AD]"
                       >
                         Daily Pulse Coach Tone
                       </label>
@@ -875,15 +875,15 @@ export default function OnboardingPage() {
                               | 'ROAST',
                           })
                         }
-                        className="flex h-11 w-full rounded-xl bg-[#141418] px-3.5 text-sm text-[#F5F5F7] border border-white/[0.10] focus:border-[#10B981]/60 focus:outline-none"
+                        className="flex h-11 w-full rounded-xl bg-[#2D3437] px-3.5 text-sm text-[#F3F4F6] border border-[#394145] focus:border-[#10B981]/60 focus:outline-none"
                       >
-                        <option value="GENTLE" className="bg-[#141418]">
+                        <option value="GENTLE" className="bg-[#2D3437]">
                           Gentle &amp; Encouraging
                         </option>
-                        <option value="STRAIGHT" className="bg-[#141418]">
+                        <option value="STRAIGHT" className="bg-[#2D3437]">
                           Straight &amp; Analytical (Default)
                         </option>
-                        <option value="ROAST" className="bg-[#141418]">
+                        <option value="ROAST" className="bg-[#2D3437]">
                           Roast &amp; Playful
                         </option>
                       </select>
@@ -892,7 +892,7 @@ export default function OnboardingPage() {
                     <div className="space-y-1.5">
                       <label
                         htmlFor="onb-threshold"
-                        className="block text-xs font-medium text-[#A1A1AA]"
+                        className="block text-xs font-medium text-[#A1A9AD]"
                       >
                         Alert Threshold (%)
                       </label>
@@ -919,16 +919,16 @@ export default function OnboardingPage() {
               {currentStep === 4 && (
                 <div className="space-y-5">
                   <div>
-                    <h2 className="text-lg font-bold text-[#F5F5F7]">
+                    <h2 className="text-lg font-bold text-[#F3F4F6]">
                       Review Setup &amp; Launch
                     </h2>
-                    <p className="text-xs text-[#A1A1AA] mt-0.5">
+                    <p className="text-xs text-[#A1A9AD] mt-0.5">
                       Confirm your identity and financial preferences before entering your dashboard.
                     </p>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="rounded-xl bg-[#141418] border border-white/[0.09] p-4 flex items-center gap-3.5">
+                    <div className="rounded-xl bg-[#2D3437] border border-[#394145] p-4 flex items-center gap-3.5">
                       <AvatarMonogramBadge
                         name={formData.name}
                         avatarUrl={formData.avatarUrl}
@@ -936,40 +936,40 @@ export default function OnboardingPage() {
                         size="lg"
                       />
                       <div className="min-w-0">
-                        <div className="text-sm font-bold text-[#F5F5F7] truncate">
+                        <div className="text-sm font-bold text-[#F3F4F6] truncate">
                           {formData.name || 'Owino User'}
                         </div>
                         <div className="text-xs font-mono text-[#34D399]">
                           @{formData.username || 'username'}
                         </div>
-                        <div className="text-[11px] text-[#71717A] truncate mt-0.5">
+                        <div className="text-[11px] text-[#778187] truncate mt-0.5">
                           {formData.email}
                           {formData.phone ? ` · ${formData.phone}` : ''}
                         </div>
                       </div>
                     </div>
 
-                    <div className="rounded-xl bg-[#141418] border border-white/[0.09] p-4 space-y-2 text-xs">
+                    <div className="rounded-xl bg-[#2D3437] border border-[#394145] p-4 space-y-2 text-xs">
                       <div className="flex items-center justify-between">
-                        <span className="text-[#71717A]">Default Currency</span>
-                        <span className="font-semibold text-[#F5F5F7]">
+                        <span className="text-[#778187]">Default Currency</span>
+                        <span className="font-semibold text-[#F3F4F6]">
                           {formData.currency}
                         </span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-[#71717A]">UPI Rail</span>
-                        <span className="font-mono font-semibold text-[#F5F5F7]">
+                        <span className="text-[#778187]">UPI Rail</span>
+                        <span className="font-mono font-semibold text-[#F3F4F6]">
                           {formData.upiId.trim() || 'Not configured'}
                         </span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-[#71717A]">Split Default</span>
-                        <span className="font-semibold text-[#F5F5F7]">
+                        <span className="text-[#778187]">Split Default</span>
+                        <span className="font-semibold text-[#F3F4F6]">
                           {formData.defaultSplit}
                         </span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-[#71717A]">
+                        <span className="text-[#778187]">
                           Monthly Budget Cap
                         </span>
                         <span className="font-semibold text-[#34D399] tabular-nums">
@@ -989,7 +989,7 @@ export default function OnboardingPage() {
               )}
 
               {/* Footer Actions */}
-              <div className="pt-4 border-t border-white/[0.08] flex items-center justify-between gap-3 flex-wrap">
+              <div className="pt-4 border-t border-[#394145]/80 flex items-center justify-between gap-3 flex-wrap">
                 <Button
                   type="button"
                   variant="secondary"
@@ -1006,7 +1006,7 @@ export default function OnboardingPage() {
                     variant="ghost"
                     disabled={saving}
                     onClick={() => void handleSkipInitialOnboarding()}
-                    className="text-[#A1A1AA]"
+                    className="text-[#A1A9AD]"
                   >
                     Skip Initial Setup
                   </Button>

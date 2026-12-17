@@ -141,8 +141,8 @@ const CATEGORY_BADGE_STYLES: Record<string, { bg: string; border: string; text: 
 
 const DEFAULT_BADGE_STYLE = {
   bg: 'bg-white/[0.06]',
-  border: 'border-white/[0.10]',
-  text: 'text-[#A1A1AA]',
+  border: 'border-[#394145]',
+  text: 'text-[#A1A9AD]',
 };
 
 export function formatCategoryLabel(category?: string | null): string {

@@ -41,9 +41,13 @@ describe('Track 1 — Settlement Idempotency, Race Safety & Regression Tests', (
   let prevJwtSecret: string | undefined;
 
   let settlementRows: any[] = [];
+  let expenseRows: any[] = [];
+  let defaultExpenseFindMany: any;
   let notificationRows: any[] = [];
   let activityRows: any[] = [];
   let createCalls = 0;
+  let transactionCalls = 0;
+  let simulateP2034Once = false;
   let seq = 0;
   let groupRequireConfirm = false;
 
@@ -59,6 +63,7 @@ describe('Track 1 — Settlement Idempotency, Race Safety & Regression Tests', (
     activityCreate: prisma.activity.create,
     expenseFindMany: prisma.expense.findMany,
     expenseFindFirst: prisma.expense.findFirst,
+    transaction: (prisma as any).$transaction,
     cacheGetSync: appCache.getSync.bind(appCache),
     cacheGet: appCache.get.bind(appCache),
     cacheSet: appCache.set.bind(appCache),
@@ -111,7 +116,37 @@ describe('Track 1 — Settlement Idempotency, Race Safety & Regression Tests', (
       return settlementRows.find((r) => r.id === where.id) || null;
     };
 
-    (prisma.settlement as any).findMany = async () => [];
+    (prisma.settlement as any).findMany = async ({ where }: any = {}) => {
+      if (!where) return [...settlementRows];
+      return settlementRows.filter((row) => {
+        if ('groupId' in where && where.groupId !== undefined && row.groupId !== where.groupId) return false;
+        if (where.status?.in && !where.status.in.includes(row.status)) return false;
+        if (where.status && typeof where.status === 'string' && row.status !== where.status) return false;
+        if (where.OR && Array.isArray(where.OR)) {
+          const matchesOr = where.OR.some((clause: any) => {
+            if (clause.payerId?.in) return clause.payerId.in.includes(row.payerId);
+            if (clause.payeeId?.in) return clause.payeeId.in.includes(row.payeeId);
+            if (clause.payerId) return row.payerId === clause.payerId;
+            if (clause.payeeId) return row.payeeId === clause.payeeId;
+            return false;
+          });
+          if (!matchesOr) return false;
+        }
+        return true;
+      });
+    };
+
+    (prisma as any).$transaction = async (fn: any, opts: any) => {
+      assert.equal(opts?.isolationLevel, Prisma.TransactionIsolationLevel.Serializable);
+      transactionCalls += 1;
+      if (simulateP2034Once) {
+        simulateP2034Once = false;
+        const err: any = new Error('could not serialize access due to concurrent update');
+        err.code = 'P2034';
+        throw err;
+      }
+      return fn(prisma);
+    };
 
     (prisma.settlement as any).create = async ({ data }: any) => {
       createCalls += 1;
@@ -170,7 +205,30 @@ describe('Track 1 — Settlement Idempotency, Race Safety & Regression Tests', (
       return a;
     };
 
-    (prisma.expense as any).findMany = async () => [];
+    defaultExpenseFindMany = async ({ where }: any = {}) => {
+      if (!where) return [...expenseRows];
+      return expenseRows.filter((row) => {
+        if (where.isDeleted === false && row.isDeleted) return false;
+        if ('groupId' in where && where.groupId !== undefined && row.groupId !== where.groupId) return false;
+        if (where.OR && Array.isArray(where.OR)) {
+          const matchesOr = where.OR.some((clause: any) => {
+            if (clause.paidById?.in) return clause.paidById.in.includes(row.paidById);
+            if (clause.paidById) return row.paidById === clause.paidById;
+            if (clause.shares?.some?.userId?.in) {
+              return (row.shares || []).some((s: any) => clause.shares.some.userId.in.includes(s.userId));
+            }
+            if (clause.shares?.some?.userId) {
+              return (row.shares || []).some((s: any) => s.userId === clause.shares.some.userId);
+            }
+            return false;
+          });
+          if (!matchesOr) return false;
+        }
+        return true;
+      });
+    };
+
+    (prisma.expense as any).findMany = defaultExpenseFindMany;
     (prisma.expense as any).findFirst = async () => null;
 
     const app = express();
@@ -192,9 +250,27 @@ describe('Track 1 — Settlement Idempotency, Race Safety & Regression Tests', (
 
   beforeEach(() => {
     settlementRows = [];
+    // Seed Bob paying ₹3,000 shared 50/50 with Alice in GROUP_1 => Alice legitimately owes Bob ₹1,500
+    expenseRows = [
+      {
+        id: EXPENSE_1,
+        groupId: GROUP_1,
+        paidById: USER_B,
+        paidBy: userRecords[USER_B],
+        isDeleted: false,
+        amount: new Prisma.Decimal(3000),
+        shares: [
+          { userId: USER_A, amount: new Prisma.Decimal(1500), user: userRecords[USER_A] },
+          { userId: USER_B, amount: new Prisma.Decimal(1500), user: userRecords[USER_B] },
+        ],
+      },
+    ];
+    (prisma.expense as any).findMany = defaultExpenseFindMany;
     notificationRows = [];
     activityRows = [];
     createCalls = 0;
+    transactionCalls = 0;
+    simulateP2034Once = false;
     seq = 0;
     groupRequireConfirm = false;
     disableL1ReadForIdem = false;
@@ -217,6 +293,7 @@ describe('Track 1 — Settlement Idempotency, Race Safety & Regression Tests', (
     (prisma.activity as any).create = originals.activityCreate;
     (prisma.expense as any).findMany = originals.expenseFindMany;
     (prisma.expense as any).findFirst = originals.expenseFindFirst;
+    (prisma as any).$transaction = originals.transaction;
     (appCache as any).getSync = originals.cacheGetSync;
     (appCache as any).get = originals.cacheGet;
     (appCache as any).set = originals.cacheSet;
@@ -316,7 +393,7 @@ describe('Track 1 — Settlement Idempotency, Race Safety & Regression Tests', (
     assert.equal(createCalls, 1);
   });
 
-  it('allows different amounts and reverse direction within 15s', async () => {
+  it('allows partial settlements within balance and blocks reverse, over-limit, and settled replays', async () => {
     const first = await fetch(`${baseUrl}/api/settlements`, {
       method: 'POST',
       headers: {
@@ -339,6 +416,7 @@ describe('Track 1 — Settlement Idempotency, Race Safety & Regression Tests', (
     });
     assert.equal(diffAmount.status, 201);
 
+    // Reverse direction when Bob owes Alice ₹0 must return 409 Conflict (never create reverse debt!)
     const reverseDir = await fetch(`${baseUrl}/api/settlements`, {
       method: 'POST',
       headers: {
@@ -348,9 +426,98 @@ describe('Track 1 — Settlement Idempotency, Race Safety & Regression Tests', (
       },
       body: JSON.stringify({ payeeId: USER_A, amount: 500, currency: 'INR' }),
     });
-    assert.equal(reverseDir.status, 201);
+    assert.equal(reverseDir.status, 409);
 
+    // Exceeding remaining owed (1500 - 1100 = 400 remaining, trying distinct 550) must return 400 Bad Request
+    const overLimit = await fetch(`${baseUrl}/api/settlements`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${tokenA}`,
+        'Idempotency-Key': 'amt-over',
+      },
+      body: JSON.stringify({ payeeId: USER_B, amount: 550, currency: 'INR' }),
+    });
+    assert.equal(overLimit.status, 400);
+
+    // Settle remaining 400 cleanly
+    const finalPart = await fetch(`${baseUrl}/api/settlements`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${tokenA}`,
+        'Idempotency-Key': 'amt-400',
+      },
+      body: JSON.stringify({ payeeId: USER_B, amount: 400, currency: 'INR' }),
+    });
+    assert.equal(finalPart.status, 201);
     assert.equal(createCalls, 3);
+
+    // Even AFTER the 15s dedup window expires, another attempt when remaining=0 must be blocked with 409
+    for (const row of settlementRows) {
+      row.createdAt = new Date(Date.now() - 60_000);
+    }
+    const postWindowReplay = await fetch(`${baseUrl}/api/settlements`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${tokenA}`,
+        'Idempotency-Key': 'amt-after-60s',
+      },
+      body: JSON.stringify({ payeeId: USER_B, amount: 400, currency: 'INR' }),
+    });
+    assert.equal(postWindowReplay.status, 409);
+    assert.equal(createCalls, 3);
+  });
+
+  it('blocks duplicate settlements covered by PENDING transfers and retries Serializable P2034 conflicts', async () => {
+    groupRequireConfirm = true;
+    simulateP2034Once = true;
+
+    const first = await fetch(`${baseUrl}/api/settlements`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${tokenA}`,
+        'Idempotency-Key': 'pending-full-1',
+      },
+      body: JSON.stringify({ groupId: GROUP_1, payeeId: USER_B, amount: 1500, currency: 'INR' }),
+    });
+    assert.equal(first.status, 201);
+    assert.equal(transactionCalls, 2); // 1 P2034 retry + 1 committed attempt
+    const firstJson = (await first.json()) as any;
+    assert.equal(firstJson.data.status, 'PENDING');
+
+    // Backdate createdAt past 15s window and submit a DIFFERENT amount -> still blocked by PENDING coverage
+    settlementRows[0].createdAt = new Date(Date.now() - 30_000);
+    const secondBlocked = await fetch(`${baseUrl}/api/settlements`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${tokenA}`,
+        'Idempotency-Key': 'pending-full-2',
+      },
+      body: JSON.stringify({ groupId: GROUP_1, payeeId: USER_B, amount: 100, currency: 'INR' }),
+    });
+    assert.equal(secondBlocked.status, 409);
+
+    // After payee rejects the PENDING transfer, full ₹1,500 becomes settleable again
+    const rejectRes = await fetch(`${baseUrl}/api/settlements/${firstJson.data.id}/reject`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${tokenB}` },
+    });
+    assert.equal(rejectRes.status, 200);
+
+    const retrySettle = await fetch(`${baseUrl}/api/settlements`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${tokenA}`,
+        'Idempotency-Key': 'pending-after-reject',
+      },
+      body: JSON.stringify({ groupId: GROUP_1, payeeId: USER_B, amount: 1500, currency: 'INR' }),
+    });
+    assert.equal(retrySettle.status, 201);
   });
 
   it('handles race-safe confirm and populates actionable notification deep-link URLs', async () => {

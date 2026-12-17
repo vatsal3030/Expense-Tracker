@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { ListRow } from '@/components/ui/ListRow';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { formatINR } from '@/lib/utils';
+import { cn, formatINR } from '@/lib/utils';
 import { FriendAvatar } from './FriendAvatar';
 import {
   formatFriendName,
@@ -27,6 +27,7 @@ import {
 export interface FriendsListTabProps {
   friends: FriendListItem[];
   balanceMap: Map<string, FriendBalanceInfo>;
+  highlightId?: string | null;
   onSelectFriend: (item: FriendListItem) => void;
   onSettleFriend: (item: FriendListItem, amount: number, balance?: FriendBalanceInfo) => void;
   onRemindFriend: (item: FriendListItem, amount: number) => void;
@@ -37,6 +38,7 @@ export interface FriendsListTabProps {
 export function FriendsListTab({
   friends,
   balanceMap,
+  highlightId,
   onSelectFriend,
   onSettleFriend,
   onRemindFriend,
@@ -95,7 +97,7 @@ export function FriendsListTab({
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label="Clear filter"
-                  className="p-1 text-[#71717A] hover:text-[#F5F5F7] transition-colors cursor-pointer"
+                  className="p-1 text-[#778187] hover:text-[#F3F4F6] transition-colors cursor-pointer"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -104,7 +106,7 @@ export function FriendsListTab({
           />
         </div>
 
-        <span className="text-xs text-[#71717A] tabular-nums px-1">
+        <span className="text-xs text-[#778187] tabular-nums px-1">
           {filteredFriends.length} of {friends.length}{' '}
           {friends.length === 1 ? 'friend' : 'friends'}
         </span>
@@ -132,12 +134,18 @@ export function FriendsListTab({
               const isOwedToMe = net > 0.01;
               const iOwe = net < -0.01;
               const absNet = Math.abs(net);
+              const isHighlighted = Boolean(
+                highlightId && (item.friendshipId === highlightId || friend?.id === highlightId),
+              );
 
               return (
                 <ListRow
                   key={item.friendshipId || friend?.id}
                   accent={isOwedToMe ? 'emerald' : iOwe ? 'rose' : 'default'}
-                  className="hover:bg-white/[0.025] transition-colors"
+                  className={cn(
+                    'hover:bg-white/[0.025] transition-colors',
+                    isHighlighted && 'bg-[#10B981]/10 ring-1 ring-inset ring-[#10B981]/50',
+                  )}
                   leading={
                     <button
                       type="button"
@@ -156,7 +164,7 @@ export function FriendsListTab({
                     <button
                       type="button"
                       onClick={() => onSelectFriend(item)}
-                      className="text-left max-w-full truncate font-medium text-[#F5F5F7] hover:text-[#34D399] transition-colors cursor-pointer focus-visible:outline-none"
+                      className="text-left max-w-full truncate font-medium text-[#F3F4F6] hover:text-[#34D399] transition-colors cursor-pointer focus-visible:outline-none"
                     >
                       {displayName}
                     </button>
@@ -226,7 +234,7 @@ export function FriendsListTab({
                         type="button"
                         onClick={() => onSelectFriend(item)}
                         aria-label={`Inspect ${displayName}`}
-                        className="hidden sm:inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#71717A] hover:text-[#F5F5F7] hover:bg-white/[0.06] transition-colors cursor-pointer"
+                        className="hidden sm:inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#778187] hover:text-[#F3F4F6] hover:bg-white/[0.06] transition-colors cursor-pointer"
                       >
                         <ChevronRight className="h-4 w-4" aria-hidden="true" />
                       </button>

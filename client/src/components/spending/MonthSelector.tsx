@@ -42,11 +42,11 @@ export function MonthSelector({ selectedDate, onChange, className }: MonthSelect
 
   return (
     <div className={cn('relative inline-flex', className)}>
-      <div className="inline-flex items-center gap-0.5 rounded-xl bg-[#0D0D10] border border-white/[0.10] p-0.5">
+      <div className="inline-flex items-center gap-0.5 rounded-xl bg-[#252B2E] border border-[#394145] p-0.5">
         <button
           type="button"
           onClick={handlePrevMonth}
-          className="h-7 w-7 rounded-lg flex items-center justify-center text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.06] active:scale-95 transition-all cursor-pointer"
+          className="h-7 w-7 rounded-lg flex items-center justify-center text-[#A1A9AD] hover:text-[#F3F4F6] hover:bg-white/[0.06] active:scale-95 transition-all cursor-pointer"
           aria-label="Previous month"
           title="Previous month"
         >
@@ -61,7 +61,7 @@ export function MonthSelector({ selectedDate, onChange, className }: MonthSelect
           }}
           aria-expanded={open}
           aria-label={`Select month, currently ${fullMonthLabel}`}
-          className="h-7 px-2 sm:px-2.5 rounded-lg hover:bg-white/[0.06] active:scale-[0.98] transition-all inline-flex items-center gap-1.5 text-xs font-medium text-[#F5F5F7] whitespace-nowrap cursor-pointer"
+          className="h-7 px-2 sm:px-2.5 rounded-lg hover:bg-white/[0.06] active:scale-[0.98] transition-all inline-flex items-center gap-1.5 text-xs font-medium text-[#F3F4F6] whitespace-nowrap cursor-pointer"
         >
           <Calendar className="h-3.5 w-3.5 text-[#34D399] shrink-0" />
           <span className="hidden sm:inline">{fullMonthLabel}</span>
@@ -71,7 +71,7 @@ export function MonthSelector({ selectedDate, onChange, className }: MonthSelect
         <button
           type="button"
           onClick={handleNextMonth}
-          className="h-7 w-7 rounded-lg flex items-center justify-center text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.06] active:scale-95 transition-all cursor-pointer"
+          className="h-7 w-7 rounded-lg flex items-center justify-center text-[#A1A9AD] hover:text-[#F3F4F6] hover:bg-white/[0.06] active:scale-95 transition-all cursor-pointer"
           aria-label="Next month"
           title="Next month"
         >
@@ -86,21 +86,21 @@ export function MonthSelector({ selectedDate, onChange, className }: MonthSelect
             onClick={() => setOpen(false)}
             aria-hidden="true"
           />
-          <div className="absolute left-0 top-full mt-2 z-50 w-64 max-w-[calc(100vw-24px)] p-3 rounded-xl bg-[#0D0D10] border border-white/[0.12] shadow-[0_20px_48px_-12px_rgba(0,0,0,0.85)]">
+          <div className="absolute left-0 top-full mt-2 z-50 w-64 max-w-[calc(100vw-24px)] p-3 rounded-xl bg-[#252B2E] border border-[#394145] shadow-[0_20px_48px_-12px_rgba(0,0,0,0.85)]">
             <div className="flex items-center justify-between mb-3 px-1">
               <button
                 type="button"
                 onClick={() => setPickerYear((y) => y - 1)}
-                className="h-7 w-7 rounded-lg flex items-center justify-center text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.06] transition-colors cursor-pointer"
+                className="h-7 w-7 rounded-lg flex items-center justify-center text-[#A1A9AD] hover:text-[#F3F4F6] hover:bg-white/[0.06] transition-colors cursor-pointer"
                 aria-label="Previous year"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
-              <span className="text-sm font-semibold text-[#F5F5F7] tabular-nums">{pickerYear}</span>
+              <span className="text-sm font-semibold text-[#F3F4F6] tabular-nums">{pickerYear}</span>
               <button
                 type="button"
                 onClick={() => setPickerYear((y) => y + 1)}
-                className="h-7 w-7 rounded-lg flex items-center justify-center text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.06] transition-colors cursor-pointer"
+                className="h-7 w-7 rounded-lg flex items-center justify-center text-[#A1A9AD] hover:text-[#F3F4F6] hover:bg-white/[0.06] transition-colors cursor-pointer"
                 aria-label="Next year"
               >
                 <ChevronRight className="h-4 w-4" />
@@ -122,8 +122,8 @@ export function MonthSelector({ selectedDate, onChange, className }: MonthSelect
                     className={cn(
                       'py-1.5 px-2 rounded-xl text-xs font-medium transition-colors cursor-pointer',
                       isSelected
-                        ? 'bg-[#10B981] text-[#04110B] font-semibold'
-                        : 'text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.06]',
+                        ? 'bg-[#087F5B] text-[#F3F4F6] font-semibold'
+                        : 'text-[#A1A9AD] hover:text-[#F3F4F6] hover:bg-white/[0.06]',
                     )}
                   >
                     {name}
@@ -139,7 +139,7 @@ export function MonthSelector({ selectedDate, onChange, className }: MonthSelect
                 onChange(new Date(now.getFullYear(), now.getMonth(), 1));
                 setOpen(false);
               }}
-              className="w-full mt-1 pt-2 py-1 rounded-lg text-[11px] font-medium text-center text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.04] transition-colors border-t border-white/[0.08] cursor-pointer"
+              className="w-full mt-1 pt-2 py-1 rounded-lg text-[11px] font-medium text-center text-[#A1A9AD] hover:text-[#F3F4F6] hover:bg-white/[0.04] transition-colors border-t border-[#394145]/80 cursor-pointer"
             >
               Reset to Current Month
             </button>

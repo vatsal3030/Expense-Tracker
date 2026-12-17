@@ -81,14 +81,14 @@ export default function ActionButton({
   const isError = state === 'error';
 
   const variantClasses = isSuccess
-    ? 'bg-[#10B981] text-[#04110B] border-[#10B981]'
+    ? 'bg-[#087F5B] text-[#F3F4F6] border-[#10B981]'
     : isError || color === 'error'
-    ? 'bg-[#FB7185] text-[#050505] border-[#FB7185]'
+    ? 'bg-[#F87171] text-[#171A1C] border-[#F87171]'
     : variant === 'outlined'
-    ? 'bg-transparent text-[#F5F5F7] border-white/[0.16] hover:bg-white/[0.06]'
+    ? 'bg-transparent text-[#F3F4F6] border-[#394145] hover:bg-white/[0.06]'
     : variant === 'text'
-    ? 'bg-transparent text-[#A1A1AA] border-transparent hover:text-[#F5F5F7] hover:bg-white/[0.05]'
-    : 'bg-[#10B981] text-[#04110B] border-[#10B981] hover:bg-[#34D399]';
+    ? 'bg-transparent text-[#A1A9AD] border-transparent hover:text-[#F3F4F6] hover:bg-white/[0.05]'
+    : 'bg-[#087F5B] text-[#F3F4F6] border-[#087F5B] hover:bg-[#099268]';
 
   return (
     <button

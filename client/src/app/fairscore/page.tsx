@@ -321,16 +321,15 @@ export default function FairScorePage() {
                         fill="transparent"
                         style={{
                           transition: 'stroke-dashoffset 1s cubic-bezier(0.16, 1, 0.3, 1)',
-                          filter: 'drop-shadow(0 0 10px rgba(16, 185, 129, 0.45))',
                         }}
                       />
                     </svg>
 
                     <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                      <span className="text-3xl font-bold tracking-[-0.03em] text-[#F5F5F7] tabular-nums">
+                      <span className="text-3xl font-bold tracking-[-0.03em] text-[#F3F4F6] tabular-nums">
                         {fairScore}
                       </span>
-                      <span className="text-[11px] font-medium text-[#A1A1AA] mt-0.5">
+                      <span className="text-[11px] font-medium text-[#A1A9AD] mt-0.5">
                         out of 1000
                       </span>
                     </div>
@@ -339,12 +338,12 @@ export default function FairScorePage() {
                   <div className="flex-1 text-center sm:text-left space-y-2.5">
                     <div className="flex items-center justify-center sm:justify-start gap-2">
                       <Badge variant={tierVariant}>{tier} Tier</Badge>
-                      <span className="text-xs text-[#A1A1AA]">Verified Rating</span>
+                      <span className="text-xs text-[#A1A9AD]">Verified Rating</span>
                     </div>
-                    <h2 className="text-lg font-semibold text-[#F5F5F7]">
+                    <h2 className="text-lg font-semibold text-[#F3F4F6]">
                       Reliability Rating
                     </h2>
-                    <p className="text-xs sm:text-[13px] text-[#A1A1AA] leading-relaxed">
+                    <p className="text-xs sm:text-[13px] text-[#A1A9AD] leading-relaxed">
                       Your score reflects prompt settlements, clean itemized splits, and
                       consistent group participation. Keep pending dues minimal to reach
                       Diamond status (850+).
@@ -359,7 +358,7 @@ export default function FairScorePage() {
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <Flame className="h-4 w-4 text-[#FBBF24]" />
-                      <h2 className="text-sm font-semibold text-[#F5F5F7]">
+                      <h2 className="text-sm font-semibold text-[#F3F4F6]">
                         Clarity Streak
                       </h2>
                     </div>
@@ -370,12 +369,12 @@ export default function FairScorePage() {
                     <span className="text-3xl font-bold text-[#FBBF24] tabular-nums">
                       {streakDays}
                     </span>
-                    <span className="text-xs font-medium text-[#A1A1AA]">
+                    <span className="text-xs font-medium text-[#A1A9AD]">
                       consecutive {streakDays === 1 ? 'day' : 'days'}
                     </span>
                   </div>
 
-                  <p className="text-xs text-[#A1A1AA] leading-relaxed">
+                  <p className="text-xs text-[#A1A9AD] leading-relaxed">
                     {streakDays >= 7
                       ? 'Consistent ledger hygiene across an entire week of shared activity.'
                       : streakDays > 0
@@ -385,7 +384,7 @@ export default function FairScorePage() {
                 </div>
 
                 <div className="space-y-2">
-                  <div className="text-[12px] font-medium text-[#A1A1AA]">
+                  <div className="text-[12px] font-medium text-[#A1A9AD]">
                     7-Day Activity Window
                   </div>
                   <div className="grid grid-cols-7 gap-1.5">
@@ -398,7 +397,7 @@ export default function FairScorePage() {
                             'py-2 rounded-xl text-center text-xs font-semibold border transition-colors',
                             active
                               ? 'bg-[#10B981]/16 border-[#10B981]/40 text-[#34D399]'
-                              : 'bg-[#141418] border-white/[0.08] text-[#71717A]',
+                              : 'bg-[#2D3437] border-[#394145]/80 text-[#778187]',
                           )}
                         >
                           {day}
@@ -412,7 +411,7 @@ export default function FairScorePage() {
 
             {/* 4 Score Factors */}
             <div className="space-y-3">
-              <h2 className="text-sm font-semibold text-[#F5F5F7]">
+              <h2 className="text-sm font-semibold text-[#F3F4F6]">
                 Score Factors Breakdown
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
@@ -424,7 +423,7 @@ export default function FairScorePage() {
                   return (
                     <Card key={factor.title} className="p-4 space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-xs font-semibold text-[#F5F5F7] truncate">
+                        <h3 className="text-xs font-semibold text-[#F3F4F6] truncate">
                           {factor.title}
                         </h3>
                         <span
@@ -445,7 +444,7 @@ export default function FairScorePage() {
                         />
                       </div>
 
-                      <p className="text-[11px] text-[#71717A] leading-relaxed">
+                      <p className="text-[11px] text-[#778187] leading-relaxed">
                         {factor.desc}
                       </p>
                     </Card>
@@ -459,10 +458,10 @@ export default function FairScorePage() {
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <h2 className="text-sm font-semibold text-[#F5F5F7]">
+                    <h2 className="text-sm font-semibold text-[#F3F4F6]">
                       Badges &amp; Milestones
                     </h2>
-                    <p className="text-xs text-[#71717A]">
+                    <p className="text-xs text-[#778187]">
                       Unlocked through timely settlements and transparent group splits
                     </p>
                   </div>
@@ -493,7 +492,7 @@ export default function FairScorePage() {
                               'flex h-10 w-10 items-center justify-center rounded-xl border',
                               badge.unlocked
                                 ? 'bg-[#10B981]/12 border-[#10B981]/30 text-[#34D399]'
-                                : 'bg-white/[0.05] border-white/[0.10] text-[#71717A]',
+                                : 'bg-white/[0.05] border-[#394145] text-[#778187]',
                             )}
                           >
                             <IconComp className="h-4 w-4" />
@@ -515,16 +514,16 @@ export default function FairScorePage() {
                         </div>
 
                         <div>
-                          <h3 className="text-sm font-semibold text-[#F5F5F7]">
+                          <h3 className="text-sm font-semibold text-[#F3F4F6]">
                             {badge.name}
                           </h3>
-                          <p className="mt-1 text-xs text-[#A1A1AA] leading-relaxed">
+                          <p className="mt-1 text-xs text-[#A1A9AD] leading-relaxed">
                             {badge.description}
                           </p>
                         </div>
 
                         <div className="space-y-1.5 pt-1">
-                          <div className="flex items-center justify-between text-[11px] text-[#71717A] tabular-nums">
+                          <div className="flex items-center justify-between text-[11px] text-[#778187] tabular-nums">
                             <span>Progress</span>
                             <span>
                               {badge.current !== undefined && badge.max !== undefined
@@ -536,7 +535,7 @@ export default function FairScorePage() {
                             <div
                               className={cn(
                                 'h-full rounded-full transition-all duration-500',
-                                badge.unlocked ? 'bg-[#10B981]' : 'bg-[#71717A]',
+                                badge.unlocked ? 'bg-[#10B981]' : 'bg-[#778187]',
                               )}
                               style={{ width: `${progressPct}%` }}
                             />
@@ -593,7 +592,7 @@ export default function FairScorePage() {
                                   'flex h-8 w-8 items-center justify-center rounded-full border text-xs font-bold tabular-nums',
                                   row.rank === 1
                                     ? 'bg-[#FBBF24]/15 border-[#FBBF24]/35 text-[#FBBF24]'
-                                    : 'bg-[#141418] border-white/[0.12] text-[#A1A1AA]',
+                                    : 'bg-[#2D3437] border-[#394145] text-[#A1A9AD]',
                                 )}
                               >
                                 #{row.rank}
@@ -632,7 +631,7 @@ export default function FairScorePage() {
                     <div className="hidden sm:block overflow-x-auto">
                       <table className="w-full text-left border-collapse">
                         <thead>
-                          <tr className="bg-[#141418]/80 border-b border-white/[0.08] text-[12px] font-medium text-[#A1A1AA]">
+                          <tr className="bg-[#2D3437]/80 border-b border-[#394145]/80 text-[12px] font-medium text-[#A1A9AD]">
                             <th className="py-3 px-4">Rank</th>
                             <th className="py-3 px-4">Member</th>
                             <th className="py-3 px-4">FairScore</th>
@@ -658,7 +657,7 @@ export default function FairScorePage() {
                                 <td
                                   className={cn(
                                     'py-3 px-4 font-bold tabular-nums',
-                                    row.rank === 1 ? 'text-[#FBBF24]' : 'text-[#A1A1AA]',
+                                    row.rank === 1 ? 'text-[#FBBF24]' : 'text-[#A1A9AD]',
                                   )}
                                 >
                                   #{row.rank}
@@ -675,7 +674,7 @@ export default function FairScorePage() {
                                       size="sm"
                                       tone={row.isCurrentUser ? 'emerald' : 'default'}
                                     />
-                                    <span className="font-medium text-[#F5F5F7]">
+                                    <span className="font-medium text-[#F3F4F6]">
                                       {row.name}
                                       {row.isCurrentUser ? (
                                         <span className="ml-1.5 text-xs text-[#34D399]">
@@ -685,7 +684,7 @@ export default function FairScorePage() {
                                     </span>
                                   </div>
                                 </td>
-                                <td className="py-3 px-4 font-semibold text-[#F5F5F7] tabular-nums">
+                                <td className="py-3 px-4 font-semibold text-[#F3F4F6] tabular-nums">
                                   {rowScore}
                                 </td>
                                 <td className="py-3 px-4">
@@ -708,7 +707,7 @@ export default function FairScorePage() {
                                       {cheered[row.name] ? 'Cheered' : 'Cheer'}
                                     </Button>
                                   ) : (
-                                    <span className="text-xs text-[#71717A]">You</span>
+                                    <span className="text-xs text-[#778187]">You</span>
                                   )}
                                 </td>
                               </tr>

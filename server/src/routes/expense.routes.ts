@@ -373,6 +373,7 @@ expenseRouter.get('/', async (req: AuthenticatedRequest, res: Response): Promise
       where.AND.push({
         OR: [
           { description: { contains: search.trim(), mode: 'insensitive' } },
+          { merchant: { contains: search.trim(), mode: 'insensitive' } },
           { notes: { contains: search.trim(), mode: 'insensitive' } },
         ],
       });

@@ -42,7 +42,7 @@ export function GroupCard({ group }: GroupCardProps) {
     >
       <Card
         variant="interactive"
-        className="min-h-[104px] sm:min-h-[128px] p-3 sm:p-4 flex flex-col justify-between gap-2"
+        className="min-h-[98px] sm:min-h-[116px] p-3.5 sm:p-4 flex flex-col justify-between gap-2"
       >
         {/* Top Row: Category Badge + Signed Personal Balance Pill */}
         <div className="flex items-center justify-between gap-2">
@@ -64,7 +64,7 @@ export function GroupCard({ group }: GroupCardProps) {
                     ? 'Passcode protected'
                     : 'Approval required'
                 }
-                className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-white/[0.06] border border-white/[0.10] text-[#A1A1AA] shrink-0"
+                className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-white/[0.06] border border-[#394145] text-[#A1A9AD] shrink-0"
               >
                 <Lock className="h-2.5 w-2.5" />
               </span>
@@ -87,7 +87,7 @@ export function GroupCard({ group }: GroupCardProps) {
         </div>
 
         {/* Middle Row: Concise Group Title */}
-        <h2 className="text-[15px] sm:text-base font-semibold tracking-[-0.015em] text-[#F5F5F7] group-hover:text-white truncate">
+        <h2 className="text-[15px] sm:text-base font-semibold tracking-[-0.015em] text-[#F3F4F6] group-hover:text-white truncate">
           {group.name}
         </h2>
 
@@ -102,7 +102,7 @@ export function GroupCard({ group }: GroupCardProps) {
                     <span
                       key={member.userId || member.user?.id || index}
                       title={cleanMemberName(rawName)}
-                      className="inline-flex rounded-full ring-1 ring-[#0D0D10]"
+                      className="inline-flex rounded-full ring-1 ring-[#252B2E]"
                     >
                       <UserAvatar
                         name={rawName}
@@ -114,19 +114,19 @@ export function GroupCard({ group }: GroupCardProps) {
                   );
                 })}
                 {extraMembers > 0 && (
-                  <span className="inline-flex h-6 px-1.5 items-center justify-center rounded-full bg-[#141418] border border-[#0D0D10] ring-1 ring-white/[0.12] text-[10px] font-medium text-[#A1A1AA] tabular-nums">
+                  <span className="inline-flex h-6 px-1.5 items-center justify-center rounded-full bg-[#2D3437] border border-[#394145] text-[10px] font-medium text-[#A1A9AD] tabular-nums">
                     +{extraMembers}
                   </span>
                 )}
               </div>
             ) : null}
 
-            <span className="text-xs text-[#A1A1AA] tabular-nums truncate">
+            <span className="text-xs text-[#A1A9AD] tabular-nums truncate">
               {memberCount} {memberCount === 1 ? 'member' : 'members'}
             </span>
           </div>
 
-          <span className="text-[11px] font-medium text-[#71717A] tabular-nums shrink-0">
+          <span className="text-[11px] font-medium text-[#778187] tabular-nums shrink-0">
             {group._count?.expenses ?? group.expensesCount ?? 0} bills
           </span>
         </div>

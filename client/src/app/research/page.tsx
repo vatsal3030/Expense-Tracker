@@ -44,18 +44,18 @@ export default function ResearchPage() {
             <span>Owino Technical Architecture Note</span>
           </div>
 
-          <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-[#F5F5F7] leading-tight">
+          <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-[#F3F4F6] leading-tight">
             Net-Balance Matching for Fewer Transfers in Multi-Party Group Ledgers
           </h1>
 
-          <div className="flex flex-wrap items-center gap-4 text-xs text-[#8A8A94] pt-2">
+          <div className="flex flex-wrap items-center gap-4 text-xs text-[#778187] pt-2">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-full bg-[#141418] border border-white/[0.12] text-[#34D399] font-bold flex items-center justify-center">
+              <div className="w-8 h-8 rounded-full bg-[#2D3437] border border-white/[0.12] text-[#34D399] font-bold flex items-center justify-center">
                 VV
               </div>
               <div>
-                <p className="font-bold text-[#F5F5F7]">Vatsal Vadgama</p>
-                <p className="text-[11px] text-[#8A8A94]">Owino Architecture &amp; Systems</p>
+                <p className="font-bold text-[#F3F4F6]">Vatsal Vadgama</p>
+                <p className="text-[11px] text-[#778187]">Owino Architecture &amp; Systems</p>
               </div>
             </div>
             <span className="text-white/20 hidden sm:inline">•</span>
@@ -66,9 +66,9 @@ export default function ResearchPage() {
         </div>
 
         {/* Abstract */}
-        <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-6 space-y-2.5">
+        <div className="rounded-xl bg-[#252B2E] border border-white/[0.09] p-4 sm:p-6 space-y-2.5">
           <h2 className="text-[12px] font-semibold text-[#34D399]">Summary</h2>
-          <p className="text-xs sm:text-sm text-[#B4B4BC] leading-relaxed">
+          <p className="text-xs sm:text-sm text-[#A1A9AD] leading-relaxed">
             In multi-party shared ledgers, pairwise IOUs grow quickly as more people pay for group expenses. Finding the absolute smallest number of transfers is NP-complete via reduction from Subset Sum. Owino uses an{' '}
             <code className="text-[#34D399] font-mono">O(|V| log |V|)</code> net-balance matching method that caps transfers at{' '}
             <code className="text-[#34D399] font-mono">≤ N − 1</code>, producing fewer direct payments while keeping every group’s net totals balanced.
@@ -77,18 +77,18 @@ export default function ResearchPage() {
 
         {/* Section 1 */}
         <div className="space-y-4">
-          <h2 className="text-xl font-bold text-[#F5F5F7] flex items-center gap-2">
+          <h2 className="text-xl font-bold text-[#F3F4F6] flex items-center gap-2">
             <Sigma className="h-5 w-5 text-[#34D399]" />
             <span>1. Net-Balance Formulation &amp; Balanced Totals</span>
           </h2>
-          <div className="text-xs sm:text-sm text-[#B4B4BC] space-y-3 leading-relaxed">
+          <div className="text-xs sm:text-sm text-[#A1A9AD] space-y-3 leading-relaxed">
             <p>
-              Let <code className="text-[#F5F5F7] font-mono">V = &#123;v₁, v₂, ..., vₙ&#125;</code> be the set of active participants in a group. For every expense <code className="text-[#F5F5F7] font-mono">k</code>, one or more payers fund an amount equal to the sum of allocated member shares.
+              Let <code className="text-[#F3F4F6] font-mono">V = &#123;v₁, v₂, ..., vₙ&#125;</code> be the set of active participants in a group. For every expense <code className="text-[#F3F4F6] font-mono">k</code>, one or more payers fund an amount equal to the sum of allocated member shares.
             </p>
             <p>
-              The net balance <code className="text-[#F5F5F7] font-mono">Bᵢ</code> of participant <code className="text-[#F5F5F7] font-mono">i</code> across all active expenses and confirmed settlements is:
+              The net balance <code className="text-[#F3F4F6] font-mono">Bᵢ</code> of participant <code className="text-[#F3F4F6] font-mono">i</code> across all active expenses and confirmed settlements is:
             </p>
-            <div className="p-3.5 rounded-lg bg-[#0D0D10] text-center text-xs sm:text-sm text-[#F5F5F7] border border-white/[0.09] font-mono font-semibold">
+            <div className="p-3.5 rounded-lg bg-[#252B2E] text-center text-xs sm:text-sm text-[#F3F4F6] border border-white/[0.09] font-mono font-semibold">
               B_i = ∑(Paid_k − Share_k,i) + ∑(Sent_s − Received_s)
             </div>
             <p>
@@ -102,14 +102,14 @@ export default function ResearchPage() {
 
         {/* Section 2 */}
         <div className="space-y-4">
-          <h2 className="text-xl font-bold text-[#F5F5F7] flex items-center gap-2">
+          <h2 className="text-xl font-bold text-[#F3F4F6] flex items-center gap-2">
             <Gauge className="h-5 w-5 text-[#818CF8]" />
             <span>2. Complexity Comparison</span>
           </h2>
-          <div className="overflow-x-auto rounded-xl border border-white/[0.09] bg-[#0D0D10]">
+          <div className="overflow-x-auto rounded-xl border border-white/[0.09] bg-[#252B2E]">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="border-b border-white/[0.09] bg-[#141418] text-[#A1A1AA] font-semibold">
+                <tr className="border-b border-white/[0.09] bg-[#2D3437] text-[#A1A9AD] font-semibold">
                   <th className="p-3.5 sm:p-4">Approach</th>
                   <th className="p-3.5 sm:p-4">Time Complexity</th>
                   <th className="p-3.5 sm:p-4">Space Complexity</th>
@@ -117,7 +117,7 @@ export default function ResearchPage() {
                   <th className="p-3.5 sm:p-4">Runtime Suitability</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.06] text-[#B4B4BC]">
+              <tbody className="divide-y divide-white/[0.06] text-[#A1A9AD]">
                 <tr>
                   <td className="p-3.5 sm:p-4 font-bold text-[#FB7185]">Exact Subset-Sum Partition</td>
                   <td className="p-3.5 sm:p-4 font-mono">O(2^N)</td>
@@ -127,8 +127,8 @@ export default function ResearchPage() {
                 </tr>
                 <tr className="bg-[#10B981]/[0.05]">
                   <td className="p-3.5 sm:p-4 font-bold text-[#34D399]">Owino Net-Balance Matching</td>
-                  <td className="p-3.5 sm:p-4 font-mono font-bold text-[#F5F5F7]">O(N log N)</td>
-                  <td className="p-3.5 sm:p-4 font-mono text-[#F5F5F7]">O(N)</td>
+                  <td className="p-3.5 sm:p-4 font-mono font-bold text-[#F3F4F6]">O(N log N)</td>
+                  <td className="p-3.5 sm:p-4 font-mono text-[#F3F4F6]">O(N)</td>
                   <td className="p-3.5 sm:p-4 font-bold text-[#34D399]">≤ N − 1 guaranteed</td>
                   <td className="p-3.5 sm:p-4 text-[#34D399] font-semibold">Predictable interactive latency</td>
                 </tr>
@@ -138,20 +138,20 @@ export default function ResearchPage() {
         </div>
 
         {/* Section 3 */}
-        <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-6 space-y-3">
-          <h2 className="text-lg sm:text-xl font-bold text-[#F5F5F7] flex items-center gap-2">
+        <div className="rounded-xl bg-[#252B2E] border border-white/[0.09] p-4 sm:p-6 space-y-3">
+          <h2 className="text-lg sm:text-xl font-bold text-[#F3F4F6] flex items-center gap-2">
             <GitFork className="h-5 w-5 text-[#34D399]" />
             <span>3. Deterministic Execution in Production</span>
           </h2>
-          <p className="text-xs sm:text-sm text-[#A1A1AA] leading-relaxed">
-            In Owino’s settlement service, all expense shares are stored using exact fixed-point decimals (<code className="text-[#F5F5F7] font-mono">Decimal(12, 2)</code>) in PostgreSQL. Net balances are computed via deterministic aggregation, sorted into creditor and debtor queues, and paired greedily until residual balances converge to zero.
+          <p className="text-xs sm:text-sm text-[#A1A9AD] leading-relaxed">
+            In Owino’s settlement service, all expense shares are stored using exact fixed-point decimals (<code className="text-[#F3F4F6] font-mono">Decimal(12, 2)</code>) in PostgreSQL. Net balances are computed via deterministic aggregation, sorted into creditor and debtor queues, and paired greedily until residual balances converge to zero.
           </p>
         </div>
 
         <div className="text-center pt-1">
           <Link
             href="/auth/signup"
-            className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#10B981] hover:bg-[#34D399] text-[#04110B] px-6 text-sm font-bold shadow-[0_0_24px_-4px_rgba(16,185,129,0.45)] transition-colors"
+            className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#087F5B] hover:bg-[#099268] text-[#F3F4F6] px-6 text-sm font-bold  transition-colors"
           >
             <span>Try the Engine Free</span>
             <ArrowRight className="h-4 w-4" />

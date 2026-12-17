@@ -145,7 +145,7 @@ function CurrencyCodeBadge({
         'inline-flex h-7 min-w-[42px] items-center justify-center rounded-lg border px-1.5 font-mono text-[11px] font-bold tracking-wider shrink-0',
         active
           ? 'bg-[#10B981]/15 border-[#10B981]/35 text-[#34D399]'
-          : 'bg-[#141418] border-white/[0.12] text-[#F5F5F7]',
+          : 'bg-[#2D3437] border-[#394145] text-[#F3F4F6]',
       )}
     >
       {code}
@@ -338,10 +338,10 @@ export default function CurrencyPage() {
                     <Coins className="h-4 w-4" />
                   </div>
                   <div>
-                    <h2 className="text-sm sm:text-base font-semibold text-[#F5F5F7]">
+                    <h2 className="text-sm sm:text-base font-semibold text-[#F3F4F6]">
                       Convert Currency
                     </h2>
-                    <p className="text-xs text-[#71717A]">
+                    <p className="text-xs text-[#778187]">
                       Instant mid-market conversion
                     </p>
                   </div>
@@ -360,7 +360,7 @@ export default function CurrencyPage() {
                           'h-7 px-2.5 rounded-full text-xs font-medium tabular-nums border transition-colors cursor-pointer',
                           active
                             ? 'bg-[#10B981]/15 border-[#10B981]/40 text-[#34D399]'
-                            : 'bg-[#141418] border-white/[0.09] text-[#A1A1AA] hover:text-[#F5F5F7] hover:border-white/[0.18]',
+                            : 'bg-[#2D3437] border-[#394145] text-[#A1A9AD] hover:text-[#F3F4F6] hover:border-white/[0.18]',
                         )}
                       >
                         {symbols[fromCurrency] || ''}
@@ -376,7 +376,7 @@ export default function CurrencyPage() {
                 <div className="md:col-span-4 space-y-1">
                   <label
                     htmlFor="fx-amount"
-                    className="block text-[12px] font-medium text-[#A1A1AA]"
+                    className="block text-[12px] font-medium text-[#A1A9AD]"
                   >
                     Amount
                   </label>
@@ -395,7 +395,7 @@ export default function CurrencyPage() {
                 <div className="md:col-span-3 space-y-1">
                   <label
                     htmlFor="fx-from"
-                    className="block text-[12px] font-medium text-[#A1A1AA]"
+                    className="block text-[12px] font-medium text-[#A1A9AD]"
                   >
                     From
                   </label>
@@ -403,7 +403,7 @@ export default function CurrencyPage() {
                     id="fx-from"
                     value={fromCurrency}
                     onChange={(e) => setFromCurrency(e.target.value)}
-                    className="h-11 w-full rounded-xl bg-[#141418] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3.5 text-sm font-medium text-[#F5F5F7]"
+                    className="h-11 w-full rounded-xl bg-[#2D3437] border border-[#394145] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3.5 text-sm font-medium text-[#F3F4F6]"
                   >
                     {currencies.map((code) => (
                       <option key={code} value={code}>
@@ -430,7 +430,7 @@ export default function CurrencyPage() {
                 <div className="md:col-span-3 space-y-1">
                   <label
                     htmlFor="fx-to"
-                    className="block text-[12px] font-medium text-[#A1A1AA]"
+                    className="block text-[12px] font-medium text-[#A1A9AD]"
                   >
                     To
                   </label>
@@ -438,7 +438,7 @@ export default function CurrencyPage() {
                     id="fx-to"
                     value={toCurrency}
                     onChange={(e) => setToCurrency(e.target.value)}
-                    className="h-11 w-full rounded-xl bg-[#141418] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3.5 text-sm font-medium text-[#F5F5F7]"
+                    className="h-11 w-full rounded-xl bg-[#2D3437] border border-[#394145] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3.5 text-sm font-medium text-[#F3F4F6]"
                   >
                     {currencies.map((code) => (
                       <option key={code} value={code}>
@@ -451,12 +451,12 @@ export default function CurrencyPage() {
 
               {/* Live Conversion Readout */}
               {displayConversion ? (
-                <div className="rounded-xl bg-[#141418] border border-white/[0.09] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="rounded-xl bg-[#2D3437] border border-[#394145] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <div className="text-xs text-[#A1A1AA] tabular-nums">
+                    <div className="text-xs text-[#A1A9AD] tabular-nums">
                       {displayConversion.fromSymbol}
                       {displayConversion.amount.toLocaleString('en-IN')}{' '}
-                      <span className="font-mono font-semibold text-[#F5F5F7]">
+                      <span className="font-mono font-semibold text-[#F3F4F6]">
                         {fromCurrency}
                       </span>{' '}
                       equals
@@ -472,14 +472,14 @@ export default function CurrencyPage() {
                     </div>
                   </div>
 
-                  <div className="text-xs text-[#A1A1AA] space-y-1 sm:text-right tabular-nums">
+                  <div className="text-xs text-[#A1A9AD] space-y-1 sm:text-right tabular-nums">
                     <div>
                       1 {fromCurrency} ={' '}
-                      <span className="font-semibold text-[#F5F5F7]">
+                      <span className="font-semibold text-[#F3F4F6]">
                         {formatRate(displayConversion.rate)} {toCurrency}
                       </span>
                     </div>
-                    <div className="text-[#71717A]">
+                    <div className="text-[#778187]">
                       1 {toCurrency} ={' '}
                       {formatRate(
                         displayConversion.rate > 0 ? 1 / displayConversion.rate : 0,
@@ -494,7 +494,7 @@ export default function CurrencyPage() {
             {/* Popular Cross Rates */}
             {rates?.rates ? (
               <div className="space-y-3">
-                <h2 className="text-sm font-semibold text-[#F5F5F7]">
+                <h2 className="text-sm font-semibold text-[#F3F4F6]">
                   Popular Cross Rates
                 </h2>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -521,10 +521,10 @@ export default function CurrencyPage() {
                       >
                         <div className="flex items-center gap-1.5">
                           <CurrencyCodeBadge code={pair.from} active={active} />
-                          <ArrowRight className="h-3 w-3 text-[#71717A]" />
+                          <ArrowRight className="h-3 w-3 text-[#778187]" />
                           <CurrencyCodeBadge code={pair.to} active={active} />
                         </div>
-                        <div className="text-base font-bold text-[#F5F5F7] tabular-nums">
+                        <div className="text-base font-bold text-[#F3F4F6] tabular-nums">
                           {crossRate ? formatRate(crossRate) : '—'}
                         </div>
                       </Card>
@@ -558,7 +558,7 @@ export default function CurrencyPage() {
                           type="button"
                           onClick={() => setSearchQuery('')}
                           aria-label="Clear search"
-                          className="p-1 text-[#71717A] hover:text-[#F5F5F7] cursor-pointer"
+                          className="p-1 text-[#778187] hover:text-[#F3F4F6] cursor-pointer"
                         >
                           <X className="h-3.5 w-3.5" />
                         </button>
@@ -607,7 +607,7 @@ export default function CurrencyPage() {
                     {/* Desktop Rate Table */}
                     <div className="hidden sm:block max-h-[500px] overflow-y-auto">
                       <table className="w-full text-left border-collapse">
-                        <thead className="sticky top-0 bg-[#141418] border-b border-white/[0.08] text-[12px] font-medium text-[#A1A1AA]">
+                        <thead className="sticky top-0 bg-[#2D3437] border-b border-[#394145]/80 text-[12px] font-medium text-[#A1A9AD]">
                           <tr>
                             <th className="py-3 px-4">Currency</th>
                             <th className="py-3 px-4">Name</th>
@@ -634,13 +634,13 @@ export default function CurrencyPage() {
                                 <td className="py-2.5 px-4">
                                   <CurrencyCodeBadge code={item.code} active={isSelected} />
                                 </td>
-                                <td className="py-2.5 px-4 text-[#A1A1AA]">
+                                <td className="py-2.5 px-4 text-[#A1A9AD]">
                                   {item.name}
                                 </td>
-                                <td className="py-2.5 px-4 text-right font-semibold text-[#F5F5F7] tabular-nums">
+                                <td className="py-2.5 px-4 text-right font-semibold text-[#F3F4F6] tabular-nums">
                                   {formatRate(item.rateAgainstBase)} {item.symbol}
                                 </td>
-                                <td className="py-2.5 px-4 text-right text-xs text-[#71717A] tabular-nums">
+                                <td className="py-2.5 px-4 text-right text-xs text-[#778187] tabular-nums">
                                   {formatRate(item.inverseRate)}{' '}
                                   {symbols[fromCurrency] || fromCurrency}
                                 </td>

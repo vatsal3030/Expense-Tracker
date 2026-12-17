@@ -45,10 +45,10 @@ export default function FaqSection() {
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
         <div className="lg:col-span-4 space-y-2">
-          <h2 className="text-[28px] sm:text-[36px] font-bold leading-[1.12] tracking-[-0.02em] text-[#F3F6F1]">
+          <h2 className="text-[28px] sm:text-[36px] font-bold leading-[1.12] tracking-[-0.02em] text-[#F3F4F6]">
             Questions
           </h2>
-          <p className="text-[16px] text-[#C8DBD3]">
+          <p className="text-[16px] text-[#A1A9AD]">
             Straight answers based on how Owino actually works today.
           </p>
         </div>
@@ -64,21 +64,21 @@ export default function FaqSection() {
                   aria-expanded={isOpen}
                   aria-controls={panelId}
                   onClick={() => setOpenIdx(isOpen ? null : idx)}
-                  className="w-full owino-tap-target py-4 flex items-center justify-between gap-4 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3AE0A5]"
+                  className="w-full owino-tap-target py-4 flex items-center justify-between gap-4 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#10B981]"
                 >
-                  <span className="text-[17px] sm:text-[18px] font-semibold text-[#F3F6F1]">
+                  <span className="text-[17px] sm:text-[18px] font-semibold text-[#F3F4F6]">
                     {item.q}
                   </span>
                   {isOpen ? (
-                    <Minus className="h-5 w-5 text-[#3AE0A5] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                    <Minus className="h-5 w-5 text-[#34D399] shrink-0" strokeWidth={1.75} aria-hidden="true" />
                   ) : (
-                    <Plus className="h-5 w-5 text-[#C8DBD3] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                    <Plus className="h-5 w-5 text-[#A1A9AD] shrink-0" strokeWidth={1.75} aria-hidden="true" />
                   )}
                 </button>
                 {isOpen && (
                   <p
                     id={panelId}
-                    className="pb-4 pr-8 text-[15px] sm:text-[16px] leading-[1.55] text-[#C8DBD3]"
+                    className="pb-4 pr-8 text-[15px] sm:text-[16px] leading-[1.55] text-[#A1A9AD]"
                   >
                     {item.a}
                   </p>

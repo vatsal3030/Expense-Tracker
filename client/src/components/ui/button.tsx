@@ -24,9 +24,9 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
   default:
-    'bg-[var(--brand-primary)] text-[var(--brand-primary-fg)] font-semibold hover:bg-[var(--brand-primary-hover,var(--brand-primary))] hover:brightness-105 border border-[rgba(243,247,242,0.16)] shadow-[0_4px_14px_-4px_rgba(15,79,57,0.55),inset_0_1px_0_rgba(243,247,242,0.18)]',
+    'bg-[var(--brand-primary)] text-[var(--brand-primary-fg)] font-semibold hover:bg-[var(--brand-primary-hover,var(--brand-primary))] border border-[rgba(243,244,246,0.12)] shadow-[0_2px_8px_rgba(0,0,0,0.28)]',
   primary:
-    'bg-[var(--brand-primary)] text-[var(--brand-primary-fg)] font-semibold hover:bg-[var(--brand-primary-hover,var(--brand-primary))] hover:brightness-105 border border-[rgba(243,247,242,0.16)] shadow-[0_4px_14px_-4px_rgba(15,79,57,0.55),inset_0_1px_0_rgba(243,247,242,0.18)]',
+    'bg-[var(--brand-primary)] text-[var(--brand-primary-fg)] font-semibold hover:bg-[var(--brand-primary-hover,var(--brand-primary))] border border-[rgba(243,244,246,0.12)] shadow-[0_2px_8px_rgba(0,0,0,0.28)]',
   secondary:
     'bg-[var(--surface-2)] text-[var(--text-1)] font-medium border border-[var(--line)] hover:bg-[var(--surface-3)] hover:border-[var(--line-hover)]',
   outline:

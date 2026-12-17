@@ -217,7 +217,7 @@ export function AddFriendSheet({
         <form onSubmit={handleDirectInviteOrSearch} className="space-y-2">
           <label
             htmlFor="add-friend-search"
-            className="block text-xs font-medium text-[#A1A1AA]"
+            className="block text-xs font-medium text-[#A1A9AD]"
           >
             Name, Email, or Phone
           </label>
@@ -238,7 +238,7 @@ export function AddFriendSheet({
                     type="button"
                     onClick={() => setQuery('')}
                     aria-label="Clear search"
-                    className="p-1 text-[#71717A] hover:text-[#F5F5F7] cursor-pointer"
+                    className="p-1 text-[#778187] hover:text-[#F3F4F6] cursor-pointer"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -281,10 +281,10 @@ export function AddFriendSheet({
         {/* Search Results */}
         {results.length > 0 ? (
           <div className="space-y-2">
-            <div className="text-[12px] font-medium text-[#A1A1AA]">
+            <div className="text-[12px] font-medium text-[#A1A9AD]">
               Matching Users ({results.length})
             </div>
-            <div className="rounded-xl bg-[#141418] border border-white/[0.08] divide-y divide-white/[0.07] overflow-hidden">
+            <div className="rounded-xl bg-[#2D3437] border border-[#394145]/80 divide-y divide-white/[0.07] overflow-hidden">
               {results.map((u) => {
                 const displayName = formatFriendName(u.name);
                 const isBusy = busyUserId === u.id;
@@ -296,10 +296,10 @@ export function AddFriendSheet({
                     <div className="flex items-center gap-3 min-w-0 flex-1">
                       <FriendAvatar name={u.name} avatarUrl={u.avatarUrl} />
                       <div className="min-w-0 flex-1">
-                        <div className="text-sm font-medium text-[#F5F5F7] truncate">
+                        <div className="text-sm font-medium text-[#F3F4F6] truncate">
                           {displayName}
                         </div>
-                        <div className="text-xs text-[#71717A] truncate">
+                        <div className="text-xs text-[#778187] truncate">
                           {formatFriendSubtitle(u.email, 'Registered user')}
                         </div>
                       </div>
@@ -351,19 +351,19 @@ export function AddFriendSheet({
             </div>
           </div>
         ) : hasSearched && !searching ? (
-          <div className="rounded-xl bg-[#141418] border border-white/[0.08] px-4 py-5 text-center space-y-1">
-            <div className="text-sm font-medium text-[#F5F5F7]">
+          <div className="rounded-xl bg-[#2D3437] border border-[#394145]/80 px-4 py-5 text-center space-y-1">
+            <div className="text-sm font-medium text-[#F3F4F6]">
               No registered user matching &ldquo;{trimmed}&rdquo;
             </div>
-            <p className="text-xs text-[#71717A]">
+            <p className="text-xs text-[#778187]">
               Enter their email address or phone number above and tap Invite to send a direct invitation.
             </p>
           </div>
         ) : null}
 
         {/* Quick Invite Link Section */}
-        <div className="border-t border-white/[0.08] pt-3.5 space-y-2.5">
-          <div className="text-xs font-medium text-[#A1A1AA]">
+        <div className="border-t border-[#394145]/80 pt-3.5 space-y-2.5">
+          <div className="text-xs font-medium text-[#A1A9AD]">
             Or share your personal invite link
           </div>
           <div className="flex items-center gap-2">
@@ -372,7 +372,7 @@ export function AddFriendSheet({
               readOnly
               aria-label="Personal invite link"
               containerClassName="h-10 flex-1"
-              className="font-mono text-xs text-[#A1A1AA]"
+              className="font-mono text-xs text-[#A1A9AD]"
             />
             <Button
               type="button"

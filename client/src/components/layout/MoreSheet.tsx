@@ -49,10 +49,10 @@ interface HubLinkItem {
 }
 
 const ICON_TONES = {
-  default: 'bg-white/[0.06] text-[#A1A1AA] border-white/[0.08]',
+  default: 'bg-[#2D3437] text-[#A1A9AD] border-[#394145]',
   emerald: 'bg-[#10B981]/14 text-[#34D399] border-[#10B981]/30',
-  rose: 'bg-[#FB7185]/14 text-[#FB7185] border-[#FB7185]/30',
-  indigo: 'bg-[#818CF8]/14 text-[#818CF8] border-[#818CF8]/30',
+  rose: 'bg-[#F87171]/14 text-[#F87171] border-[#F87171]/30',
+  indigo: 'bg-[#60A5FA]/14 text-[#60A5FA] border-[#60A5FA]/30',
   amber: 'bg-[#FBBF24]/14 text-[#FBBF24] border-[#FBBF24]/30',
 };
 
@@ -238,7 +238,7 @@ export default function MoreSheet({ open, onClose }: MoreSheetProps) {
           href={routes.settings()}
           onClick={(e) => handleNavigate(e, routes.settings())}
           className={cn(
-            'owino-stagger-enter flex items-center justify-between gap-3 rounded-xl bg-[#111915] border border-[var(--line,rgba(232,245,238,0.12))] p-3.5 hover:border-white/[0.18] active:scale-[0.99] transition-all',
+            'owino-stagger-enter flex items-center justify-between gap-3 rounded-xl bg-[#252B2E] border border-[#394145] p-3.5 hover:border-[#4B555B] active:scale-[0.99] transition-all',
             navigatingHref === routes.settings() && 'opacity-70',
           )}
         >
@@ -251,17 +251,17 @@ export default function MoreSheet({ open, onClose }: MoreSheetProps) {
               className="h-10 w-10"
             />
             <div className="min-w-0">
-              <div className="text-sm font-semibold text-[#F5F5F7] truncate">
+              <div className="text-sm font-semibold text-[#F3F4F6] truncate">
                 {displayName}
               </div>
               {displayEmail ? (
-                <div className="text-xs text-[#71717A] truncate">
+                <div className="text-xs text-[#778187] truncate">
                   {displayEmail}
                 </div>
               ) : null}
             </div>
           </div>
-          <ChevronRight className="h-4 w-4 text-[#52525B] shrink-0" />
+          <ChevronRight className="h-4 w-4 text-[#778187] shrink-0" />
         </Link>
 
         {/* Primary Two-Action Row */}
@@ -270,7 +270,7 @@ export default function MoreSheet({ open, onClose }: MoreSheetProps) {
             href={routes.expenseNew}
             onClick={(e) => handleNavigate(e, routes.expenseNew)}
             className={cn(
-              'flex items-center justify-center gap-2 h-11 rounded-xl bg-[#2FD39A] text-[#04130D] text-xs font-semibold hover:bg-[#4BE0AC] active:scale-[0.98] transition-all',
+              'flex items-center justify-center gap-2 h-11 rounded-xl bg-[#087F5B] text-[#F3F4F6] text-xs font-semibold hover:bg-[#099268] active:scale-[0.98] transition-all',
               navigatingHref === routes.expenseNew && 'opacity-80',
             )}
           >
@@ -281,11 +281,11 @@ export default function MoreSheet({ open, onClose }: MoreSheetProps) {
             href={routes.settlements}
             onClick={(e) => handleNavigate(e, routes.settlements)}
             className={cn(
-              'flex items-center justify-center gap-2 h-11 rounded-xl bg-[#111915] border border-[var(--line,rgba(232,245,238,0.12))] text-[#F2F7F4] text-xs font-medium hover:bg-[#18221D] active:scale-[0.98] transition-all',
+              'flex items-center justify-center gap-2 h-11 rounded-xl bg-[#252B2E] border border-[#394145] text-[#F3F4F6] text-xs font-medium hover:bg-[#2D3437] active:scale-[0.98] transition-all',
               navigatingHref === routes.settlements && 'opacity-80',
             )}
           >
-            <Handshake className="h-4 w-4 text-[#2FD39A]" />
+            <Handshake className="h-4 w-4 text-[#34D399]" />
             <span>Settle Debts</span>
           </Link>
         </div>
@@ -297,10 +297,10 @@ export default function MoreSheet({ open, onClose }: MoreSheetProps) {
             className="owino-stagger-enter space-y-2"
             style={{ animationDelay: `${60 + sectionIdx * 40}ms` }}
           >
-            <div className="px-1 text-[12px] font-medium text-[#B6C2BB]">
+            <div className="px-1 text-[12px] font-medium text-[#A1A9AD]">
               {section.title}
             </div>
-            <div className="rounded-xl bg-[#111915] border border-[var(--line,rgba(232,245,238,0.12))] divide-y divide-white/[0.07] overflow-hidden">
+            <div className="rounded-xl bg-[#252B2E] border border-[#394145] divide-y divide-[#394145]/60 overflow-hidden">
               {section.items.map((item) => {
                 const Icon = item.icon;
                 const isNavigating = navigatingHref === item.href;
@@ -311,7 +311,7 @@ export default function MoreSheet({ open, onClose }: MoreSheetProps) {
                     onClick={(e) => handleNavigate(e, item.href)}
                     className={cn(
                       'flex items-center justify-between gap-3 px-3.5 py-3 hover:bg-white/[0.04] active:bg-white/[0.07] transition-colors',
-                      isNavigating && 'bg-[#2FD39A]/10',
+                      isNavigating && 'bg-[#10B981]/10',
                     )}
                   >
                     <div className="flex items-center gap-3 min-w-0">
@@ -324,10 +324,10 @@ export default function MoreSheet({ open, onClose }: MoreSheetProps) {
                         <Icon className="h-4 w-4" />
                       </div>
                       <div className="min-w-0">
-                        <div className="text-[13.5px] font-medium text-[#F5F5F7] truncate">
+                        <div className="text-[13.5px] font-medium text-[#F3F4F6] truncate">
                           {item.label}
                         </div>
-                        <div className="text-[11px] text-[#71717A] truncate">
+                        <div className="text-[11px] text-[#778187] truncate">
                           {item.description}
                         </div>
                       </div>
@@ -339,7 +339,7 @@ export default function MoreSheet({ open, onClose }: MoreSheetProps) {
                           {item.count}
                         </span>
                       ) : null}
-                      <ChevronRight className="h-4 w-4 text-[#52525B]" />
+                      <ChevronRight className="h-4 w-4 text-[#778187]" />
                     </div>
                   </Link>
                 );
@@ -366,7 +366,7 @@ export default function MoreSheet({ open, onClose }: MoreSheetProps) {
           <button
             type="button"
             onClick={handleLogout}
-            className="flex w-full items-center justify-center gap-2 h-11 rounded-full border border-[#FB7185]/35 bg-[#FB7185]/10 text-[#FB7185] text-xs font-semibold hover:bg-[#FB7185]/18 transition-colors cursor-pointer"
+            className="flex w-full items-center justify-center gap-2 h-11 rounded-xl border border-[#F87171]/35 bg-[#F87171]/10 text-[#F87171] text-xs font-semibold hover:bg-[#F87171]/18 transition-colors cursor-pointer"
           >
             <LogOut className="h-4 w-4" />
             <span>Sign out of Owino</span>

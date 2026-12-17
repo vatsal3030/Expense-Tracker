@@ -111,12 +111,12 @@ export function buildObsidianCartesianOptions<T extends 'line' | 'bar'>(
     plugins: {
       legend: { display: false },
       tooltip: {
-        backgroundColor: 'rgba(13, 13, 18, 0.96)',
-        borderColor: 'rgba(255, 255, 255, 0.14)',
+        backgroundColor: 'rgba(32, 36, 39, 0.96)',
+        borderColor: '#394145',
         borderWidth: 1,
         cornerRadius: 10,
         padding: { top: 9, right: 12, bottom: 9, left: 12 },
-        titleColor: '#F5F5F7',
+        titleColor: '#F3F4F6',
         bodyColor: '#D4D4D8',
         footerColor: '#FBBF24',
         titleFont: { size: 12, weight: 600, family: 'Inter, system-ui, sans-serif' },

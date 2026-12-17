@@ -102,17 +102,17 @@ export default function DocumentLayout({
   };
 
   return (
-    <div className="owino-doc-root min-h-screen bg-[#060608] text-[#F5F5F7] flex flex-col font-sans print:bg-white print:text-[#111827]">
+    <div className="owino-doc-root min-h-screen bg-[#171A1C] text-[#F3F4F6] flex flex-col font-sans print:bg-white print:text-[#111827]">
       <SmoothScroll />
 
       {/* Print-only formal corporate header */}
       <div className="hidden print:flex items-center justify-between border-b-2 border-[#111827] pb-3 mb-5">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-wider text-[#065F46]">
-            Owino FairShare Official Document
+            Owino Official Document
           </p>
           <p className="text-xs text-[#4B5563]">
-            Owino FairShare Technologies Private Limited · Bengaluru, Karnataka, India
+            Owino Technologies Private Limited · Bengaluru, Karnataka, India
           </p>
         </div>
         <div className="text-right text-[10px] font-mono text-[#4B5563]">
@@ -122,12 +122,12 @@ export default function DocumentLayout({
       </div>
 
       {/* Top Utility Nav */}
-      <header className="sticky top-0 z-40 bg-[#060608]/90 backdrop-blur-xl border-b border-white/[0.08] px-4 sm:px-8 py-3 print:hidden">
+      <header className="sticky top-0 z-40 bg-[#171A1C]/90 backdrop-blur-xl border-b border-white/[0.08] px-4 sm:px-8 py-3 print:hidden">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Link
               href="/dashboard"
-              className="inline-flex min-h-[38px] items-center gap-1.5 text-xs font-semibold text-[#A1A1AA] hover:text-[#F5F5F7] transition-colors bg-[#141418] hover:bg-[#1B1B21] px-3 py-1.5 rounded-lg border border-white/[0.09]"
+              className="inline-flex min-h-[38px] items-center gap-1.5 text-xs font-semibold text-[#A1A9AD] hover:text-[#F3F4F6] transition-colors bg-[#2D3437] hover:bg-[#2D3437] px-3 py-1.5 rounded-lg border border-white/[0.09]"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Back to Dashboard</span>
@@ -141,7 +141,7 @@ export default function DocumentLayout({
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-medium transition-colors ${
                   activeDocument === 'privacy'
                     ? 'bg-[#10B981]/14 text-[#34D399] font-semibold border border-[#10B981]/30'
-                    : 'text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.05]'
+                    : 'text-[#A1A9AD] hover:text-[#F3F4F6] hover:bg-white/[0.05]'
                 }`}
               >
                 <Shield className="h-3.5 w-3.5" />
@@ -152,7 +152,7 @@ export default function DocumentLayout({
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-medium transition-colors ${
                   activeDocument === 'terms'
                     ? 'bg-[#10B981]/14 text-[#34D399] font-semibold border border-[#10B981]/30'
-                    : 'text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.05]'
+                    : 'text-[#A1A9AD] hover:text-[#F3F4F6] hover:bg-white/[0.05]'
                 }`}
               >
                 <Scale className="h-3.5 w-3.5" />
@@ -163,7 +163,7 @@ export default function DocumentLayout({
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-medium transition-colors ${
                   activeDocument === 'faq'
                     ? 'bg-[#10B981]/14 text-[#34D399] font-semibold border border-[#10B981]/30'
-                    : 'text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.05]'
+                    : 'text-[#A1A9AD] hover:text-[#F3F4F6] hover:bg-white/[0.05]'
                 }`}
               >
                 <HelpCircle className="h-3.5 w-3.5" />
@@ -177,7 +177,7 @@ export default function DocumentLayout({
               type="button"
               onClick={handleCopyLink}
               title="Copy link to document"
-              className="inline-flex min-h-[38px] items-center gap-1.5 text-xs text-[#A1A1AA] hover:text-[#F5F5F7] px-3 py-1.5 rounded-xl bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.09] transition-colors cursor-pointer"
+              className="inline-flex min-h-[38px] items-center gap-1.5 text-xs text-[#A1A9AD] hover:text-[#F3F4F6] px-3 py-1.5 rounded-xl bg-[#2D3437] hover:bg-[#2D3437] border border-white/[0.09] transition-colors cursor-pointer"
             >
               {copied ? (
                 <Check className="h-3.5 w-3.5 text-[#34D399]" />
@@ -190,7 +190,7 @@ export default function DocumentLayout({
               type="button"
               onClick={handlePrint}
               title="Print document or save as PDF"
-              className="inline-flex min-h-[38px] items-center gap-1.5 text-xs text-[#A1A1AA] hover:text-[#F5F5F7] px-3 py-1.5 rounded-xl bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.09] transition-colors cursor-pointer"
+              className="inline-flex min-h-[38px] items-center gap-1.5 text-xs text-[#A1A9AD] hover:text-[#F3F4F6] px-3 py-1.5 rounded-xl bg-[#2D3437] hover:bg-[#2D3437] border border-white/[0.09] transition-colors cursor-pointer"
             >
               <Printer className="h-3.5 w-3.5" />
               <span className="hidden md:inline">Print / PDF</span>
@@ -207,29 +207,29 @@ export default function DocumentLayout({
             <span>{documentCategory}</span>
           </div>
 
-          <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-[#F5F5F7] print:text-[#111827] mb-3 font-heading">
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-[#F3F4F6] print:text-[#111827] mb-3 font-heading">
             {title}
           </h1>
 
-          <p className="text-sm sm:text-base text-[#B4B4BC] print:text-[#374151] max-w-3xl leading-relaxed mb-5">
+          <p className="text-sm sm:text-base text-[#A1A9AD] print:text-[#374151] max-w-3xl leading-relaxed mb-5">
             {description}
           </p>
 
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-mono text-[#8A8A94] print:text-[#4B5563]">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-mono text-[#778187] print:text-[#4B5563]">
             <div>
-              <span className="text-[#71717A] print:text-[#6B7280]">Effective:</span>{' '}
+              <span className="text-[#778187] print:text-[#6B7280]">Effective:</span>{' '}
               <span className="text-[#D4D4D8] print:text-[#111827] font-semibold">{effectiveDate}</span>
             </div>
             <div>
-              <span className="text-[#71717A] print:text-[#6B7280]">Last Reviewed:</span>{' '}
+              <span className="text-[#778187] print:text-[#6B7280]">Last Reviewed:</span>{' '}
               <span className="text-[#D4D4D8] print:text-[#111827] font-semibold">{lastUpdated}</span>
             </div>
             <div>
-              <span className="text-[#71717A] print:text-[#6B7280]">Document Version:</span>{' '}
+              <span className="text-[#778187] print:text-[#6B7280]">Document Version:</span>{' '}
               <span className="text-[#D4D4D8] print:text-[#111827] font-semibold">v{version}</span>
             </div>
             <div>
-              <span className="text-[#71717A] print:text-[#6B7280]">Jurisdiction:</span>{' '}
+              <span className="text-[#778187] print:text-[#6B7280]">Jurisdiction:</span>{' '}
               <span className="text-[#D4D4D8] print:text-[#111827] font-semibold">Bengaluru, Karnataka, India</span>
             </div>
           </div>
@@ -240,7 +240,7 @@ export default function DocumentLayout({
           <button
             type="button"
             onClick={() => setMobileTocOpen((prev) => !prev)}
-            className="w-full min-h-[44px] flex items-center justify-between px-4 py-3 bg-[#0D0D10] border border-white/[0.09] rounded-xl text-xs font-bold text-[#F5F5F7] cursor-pointer"
+            className="w-full min-h-[44px] flex items-center justify-between px-4 py-3 bg-[#252B2E] border border-white/[0.09] rounded-xl text-xs font-bold text-[#F3F4F6] cursor-pointer"
           >
             <span className="flex items-center gap-2">
               <BookOpen className="h-4 w-4 text-[#34D399]" />
@@ -250,7 +250,7 @@ export default function DocumentLayout({
           </button>
 
           {mobileTocOpen && (
-            <div className="mt-2 p-3 bg-[#0D0D10] border border-white/[0.09] rounded-xl max-h-72 overflow-y-auto space-y-1">
+            <div className="mt-2 p-3 bg-[#252B2E] border border-white/[0.09] rounded-xl max-h-72 overflow-y-auto space-y-1">
               {toc.map((item) => (
                 <a
                   key={item.id}
@@ -259,7 +259,7 @@ export default function DocumentLayout({
                   className={`block text-xs py-2 px-3 rounded-lg transition-colors ${
                     activeSection === item.id
                       ? 'bg-[#10B981]/14 text-[#34D399] font-semibold'
-                      : 'text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.05]'
+                      : 'text-[#A1A9AD] hover:text-[#F3F4F6] hover:bg-white/[0.05]'
                   }`}
                 >
                   {item.title}
@@ -272,7 +272,7 @@ export default function DocumentLayout({
         {/* Two-Column Grid: TOC + Reading Column */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
           <aside className="hidden lg:block lg:col-span-4 sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pr-4 print:hidden">
-            <div className="text-[12px] font-semibold text-[#A1A1AA] mb-3 px-3 font-heading">
+            <div className="text-[12px] font-semibold text-[#A1A9AD] mb-3 px-3 font-heading">
               Table of Contents
             </div>
             <nav className="space-y-0.5 border-l border-white/[0.09] pl-2">
@@ -286,7 +286,7 @@ export default function DocumentLayout({
                     className={`block text-xs py-1.5 px-3 rounded-lg transition-colors leading-normal ${
                       isActive
                         ? 'text-[#34D399] font-bold bg-[#10B981]/10 border-l-2 -ml-2.5 border-[#10B981]'
-                        : 'text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.04]'
+                        : 'text-[#A1A9AD] hover:text-[#F3F4F6] hover:bg-white/[0.04]'
                     }`}
                   >
                     {item.title}
@@ -295,9 +295,9 @@ export default function DocumentLayout({
               })}
             </nav>
 
-            <div className="mt-8 p-4 bg-[#0D0D10] border border-white/[0.09] rounded-xl text-xs space-y-2.5">
-              <div className="font-bold text-[#F5F5F7] font-heading">Related Legal Docs</div>
-              <ul className="space-y-2 text-[#A1A1AA] text-xs">
+            <div className="mt-8 p-4 bg-[#252B2E] border border-white/[0.09] rounded-xl text-xs space-y-2.5">
+              <div className="font-bold text-[#F3F4F6] font-heading">Related Legal Docs</div>
+              <ul className="space-y-2 text-[#A1A9AD] text-xs">
                 <li>
                   <Link href="/privacy" className="hover:text-[#34D399] transition-colors flex items-center gap-1.5">
                     <span>→</span> Privacy Policy (DPDP Act)
@@ -317,17 +317,17 @@ export default function DocumentLayout({
             </div>
           </aside>
 
-          <main className="lg:col-span-8 max-w-[760px] w-full text-[#B4B4BC] leading-relaxed space-y-8 text-[15px] print:col-span-12 print:text-[#1F2937] print:max-w-none print:space-y-6">
+          <main className="lg:col-span-8 max-w-[760px] w-full text-[#A1A9AD] leading-relaxed space-y-8 text-[15px] print:col-span-12 print:text-[#1F2937] print:max-w-none print:space-y-6">
             {children}
           </main>
         </div>
       </div>
 
       {/* Document Footer */}
-      <footer className="border-t border-white/[0.08] bg-[#0D0D10] px-4 sm:px-8 py-8 mt-12 print:bg-white print:border-[#D1D5DB] print:px-0 print:py-4 print:mt-8">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6 text-xs text-[#8A8A94] print:text-[#4B5563]">
+      <footer className="border-t border-white/[0.08] bg-[#252B2E] px-4 sm:px-8 py-8 mt-12 print:bg-white print:border-[#D1D5DB] print:px-0 print:py-4 print:mt-8">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6 text-xs text-[#778187] print:text-[#4B5563]">
           <div className="space-y-1 text-center md:text-left">
-            <p className="font-bold text-[#F5F5F7] print:text-[#111827]">Owino Technologies Private Limited</p>
+            <p className="font-bold text-[#F3F4F6] print:text-[#111827]">Owino Technologies Private Limited</p>
             <p>Corporate Identity &amp; Ledger Transparency • FinTech Innovation Center, Bengaluru 560034</p>
             <p>
               Statutory Grievance &amp; Legal Inquiries:{' '}
@@ -338,15 +338,15 @@ export default function DocumentLayout({
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-4 text-xs font-medium print:hidden">
-            <Link href="/privacy" className="hover:text-[#F5F5F7] transition-colors">
+            <Link href="/privacy" className="hover:text-[#F3F4F6] transition-colors">
               Privacy Policy
             </Link>
             <span>•</span>
-            <Link href="/terms" className="hover:text-[#F5F5F7] transition-colors">
+            <Link href="/terms" className="hover:text-[#F3F4F6] transition-colors">
               Terms of Service
             </Link>
             <span>•</span>
-            <Link href="/faq" className="hover:text-[#F5F5F7] transition-colors">
+            <Link href="/faq" className="hover:text-[#F3F4F6] transition-colors">
               FAQ
             </Link>
             <span>•</span>

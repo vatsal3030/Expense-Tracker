@@ -42,10 +42,10 @@ export default function ForgotPasswordPage() {
   return (
     <AuthCenteredShell badgeText="Account recovery">
       <div className="mb-5">
-        <h1 className="text-[22px] font-bold tracking-[-0.02em] text-[#F5F1EB]">
+        <h1 className="text-[22px] font-bold tracking-[-0.02em] text-[#F3F4F6]">
           {sent ? 'Check your email' : 'Reset your password'}
         </h1>
-        <p className="mt-1 text-[13.5px] text-[#C8BEB3] leading-relaxed">
+        <p className="mt-1 text-[13.5px] text-[#A1A9AD] leading-relaxed">
           {sent
             ? 'We sent password reset instructions to your inbox.'
             : 'Enter your registered email address and we will send a recovery link.'}
@@ -54,15 +54,15 @@ export default function ForgotPasswordPage() {
 
       {sent ? (
         <div className="py-2 text-center space-y-5">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#1F1B17] border border-[#3AE0A5]/35 text-[#3AE0A5]">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#2D3437] border border-[#10B981]/35 text-[#34D399]">
             <MailCheck className="h-7 w-7" aria-hidden="true" />
           </div>
 
           <div className="space-y-1.5">
-            <p className="text-[13.5px] text-[#F5F1EB]">
+            <p className="text-[13.5px] text-[#F3F4F6]">
               A password reset link was sent to <strong>{email}</strong>.
             </p>
-            <p className="text-[12.5px] text-[#9A8E82] leading-relaxed">
+            <p className="text-[12.5px] text-[#778187] leading-relaxed">
               Click the link in the email to set a new password. Check your spam folder if it does not arrive within a minute.
             </p>
           </div>
@@ -82,7 +82,7 @@ export default function ForgotPasswordPage() {
               variant="ghost"
               size="md"
               onClick={() => setSent(false)}
-              className="w-full min-h-[44px] text-[13px] text-[#C8BEB3] hover:text-[#F5F1EB]"
+              className="w-full min-h-[44px] text-[13px] text-[#A1A9AD] hover:text-[#F3F4F6]"
             >
               Try a different email address
             </Button>
@@ -93,15 +93,15 @@ export default function ForgotPasswordPage() {
           {error && (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-xl bg-[#FF7A6B]/12 border border-[#FF7A6B]/40 px-3.5 py-2.5 text-[12.5px] text-[#FFB4AB]"
+              className="flex items-start gap-2 rounded-xl bg-[#F87171]/12 border border-[#F87171]/40 px-3.5 py-2.5 text-[12.5px] text-[#FFB4AB]"
             >
-              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-[#FF7A6B]" aria-hidden="true" />
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-[#F87171]" aria-hidden="true" />
               <span>{error}</span>
             </div>
           )}
 
           <div className="space-y-1.5">
-            <label htmlFor="reset-email" className="block text-[12.5px] font-medium text-[#C8BEB3]">
+            <label htmlFor="reset-email" className="block text-[12.5px] font-medium text-[#A1A9AD]">
               Email address
             </label>
             <Input
@@ -113,7 +113,7 @@ export default function ForgotPasswordPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              leadingIcon={<Mail className="h-4 w-4 text-[#9A8E82]" aria-hidden="true" />}
+              leadingIcon={<Mail className="h-4 w-4 text-[#778187]" aria-hidden="true" />}
               containerClassName={AUTH_INPUT_CONTAINER_CLS}
               className={AUTH_INPUT_TEXT_CLS}
             />
@@ -132,7 +132,7 @@ export default function ForgotPasswordPage() {
 
           <Link
             href="/auth/login"
-            className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg text-[13px] font-medium text-[#C8BEB3] hover:text-[#F5F1EB] hover:bg-white/[0.04] transition-colors"
+            className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg text-[13px] font-medium text-[#A1A9AD] hover:text-[#F3F4F6] hover:bg-white/[0.04] transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Back to Sign in</span>

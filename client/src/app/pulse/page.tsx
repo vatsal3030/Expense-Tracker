@@ -507,20 +507,20 @@ export default function DailyPulsePage() {
             />
 
             <Card className="p-5 space-y-3">
-              <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A1A1AA]">
+              <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A1A9AD]">
                 How Daily Pulse Works
               </h2>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-[#A1A1AA]">
-                <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] p-3.5">
-                  <strong className="text-[#F5F5F7] block mb-1">Daily Smoothing</strong>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-[#A1A9AD]">
+                <div className="rounded-xl bg-[#202427] border border-[#394145]/80 p-3.5">
+                  <strong className="text-[#F3F4F6] block mb-1">Daily Smoothing</strong>
                   Under-spending raises tomorrow&apos;s allowance smoothly; over-spending lowers future days gently.
                 </div>
-                <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] p-3.5">
-                  <strong className="text-[#F5F5F7] block mb-1">Zero Double-Counting</strong>
+                <div className="rounded-xl bg-[#202427] border border-[#394145]/80 p-3.5">
+                  <strong className="text-[#F3F4F6] block mb-1">Zero Double-Counting</strong>
                   Rent, EMIs, and utilities are subtracted upfront and excluded from daily variable spend.
                 </div>
-                <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] p-3.5">
-                  <strong className="text-[#F5F5F7] block mb-1">Clamped Floor</strong>
+                <div className="rounded-xl bg-[#202427] border border-[#394145]/80 p-3.5">
+                  <strong className="text-[#F3F4F6] block mb-1">Clamped Floor</strong>
                   If your cycle pool goes negative, your daily allowance clamps at ₹0 with a clear recovery notice.
                 </div>
               </div>
@@ -624,10 +624,10 @@ export default function DailyPulsePage() {
                   <div>
                     <div className="flex items-baseline justify-between flex-wrap gap-2">
                       <div>
-                        <span className="text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-[#F5F5F7] tabular-nums">
+                        <span className="text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-[#F3F4F6] tabular-nums">
                           {formatINR(spentToday)}
                         </span>
-                        <span className="text-xs sm:text-sm font-medium text-[#A1A1AA] ml-2 tabular-nums">
+                        <span className="text-xs sm:text-sm font-medium text-[#A1A9AD] ml-2 tabular-nums">
                           of {formatINR(dailyAllowance)} cap
                         </span>
                       </div>
@@ -656,27 +656,27 @@ export default function DailyPulsePage() {
                         style={{ width: `${percentUsed}%` }}
                       />
                     </div>
-                    <div className="mt-1.5 flex justify-between text-[11px] text-[#71717A] tabular-nums">
+                    <div className="mt-1.5 flex justify-between text-[11px] text-[#778187] tabular-nums">
                       <span>{percentUsed}% consumed</span>
                       <span>Rolls over at midnight</span>
                     </div>
                   </div>
 
                   {/* Verdict Callout */}
-                  <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] p-4 space-y-1">
-                    <h2 className="text-sm font-semibold text-[#F5F5F7]">
+                  <div className="rounded-xl bg-[#202427] border border-[#394145]/80 p-4 space-y-1">
+                    <h2 className="text-sm font-semibold text-[#F3F4F6]">
                       {previewVerdict.headline}
                     </h2>
-                    <p className="text-xs text-[#A1A1AA] leading-relaxed">
+                    <p className="text-xs text-[#A1A9AD] leading-relaxed">
                       {previewVerdict.copy}
                     </p>
                   </div>
 
                   {/* Today's Primary Spend Row */}
-                  <div className="pt-3 border-t border-white/[0.08] flex items-center justify-between gap-2 text-xs">
-                    <span className="text-[#A1A1AA]">Today&apos;s Primary Category</span>
+                  <div className="pt-3 border-t border-[#394145]/80 flex items-center justify-between gap-2 text-xs">
+                    <span className="text-[#A1A9AD]">Today&apos;s Primary Category</span>
                     {todayStats.topCategory ? (
-                      <span className="font-semibold text-[#F5F5F7] tabular-nums">
+                      <span className="font-semibold text-[#F3F4F6] tabular-nums">
                         {formatCategoryLabel(todayStats.topCategory)} (
                         <span className="text-[#FB7185]">
                           {formatINR(todayStats.topCategorySpend)}
@@ -684,7 +684,7 @@ export default function DailyPulsePage() {
                         ) · {todayStats.count} tx
                       </span>
                     ) : (
-                      <span className="text-[#71717A]">No expenses logged today</span>
+                      <span className="text-[#778187]">No expenses logged today</span>
                     )}
                   </div>
                 </Card>
@@ -729,7 +729,7 @@ export default function DailyPulsePage() {
               <div className="lg:col-span-5 space-y-4 lg:sticky lg:top-24">
                 <Card className="p-5 space-y-3.5">
                   <div className="flex items-center justify-between gap-2">
-                    <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A1A1AA]">
+                    <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A1A9AD]">
                       Cycle Breakdown
                     </h2>
                     <Link
@@ -742,13 +742,13 @@ export default function DailyPulsePage() {
 
                   <div className="space-y-2.5 text-xs divide-y divide-white/[0.07]">
                     <div className="flex items-center justify-between pt-1">
-                      <span className="text-[#A1A1AA]">Monthly Take-Home</span>
-                      <span className="font-semibold text-[#F5F5F7] tabular-nums">
+                      <span className="text-[#A1A9AD]">Monthly Take-Home</span>
+                      <span className="font-semibold text-[#F3F4F6] tabular-nums">
                         {formatINR(monthlyIncome)}
                       </span>
                     </div>
                     <div className="flex items-center justify-between pt-2.5">
-                      <span className="text-[#A1A1AA]">
+                      <span className="text-[#A1A9AD]">
                         Fixed Bills ({fixedBills.length})
                       </span>
                       <span className="font-semibold text-[#FB7185] tabular-nums">
@@ -756,14 +756,14 @@ export default function DailyPulsePage() {
                       </span>
                     </div>
                     <div className="flex items-center justify-between pt-2.5">
-                      <span className="text-[#A1A1AA]">Savings Goal ({savingsRate}%)</span>
+                      <span className="text-[#A1A9AD]">Savings Goal ({savingsRate}%)</span>
                       <span className="font-semibold text-[#34D399] tabular-nums">
                         −{formatINR(savingsAmount)}
                       </span>
                     </div>
                     <div className="flex items-center justify-between pt-2.5 font-semibold">
-                      <span className="text-[#F5F5F7]">Cycle Discretionary Pool</span>
-                      <span className="text-[#F5F5F7] tabular-nums">
+                      <span className="text-[#F3F4F6]">Cycle Discretionary Pool</span>
+                      <span className="text-[#F3F4F6] tabular-nums">
                         {formatINR(cycleDiscretionaryPool)}
                       </span>
                     </div>
@@ -771,20 +771,20 @@ export default function DailyPulsePage() {
                 </Card>
 
                 <Card className="p-5 space-y-3">
-                  <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A1A1AA]">
+                  <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A1A9AD]">
                     The Math Behind Your Pulse
                   </h2>
-                  <div className="space-y-2.5 text-xs text-[#A1A1AA] leading-relaxed">
-                    <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] p-3">
-                      <strong className="text-[#F5F5F7] block mb-0.5">Daily Smoothing</strong>
+                  <div className="space-y-2.5 text-xs text-[#A1A9AD] leading-relaxed">
+                    <div className="rounded-xl bg-[#202427] border border-[#394145]/80 p-3">
+                      <strong className="text-[#F3F4F6] block mb-0.5">Daily Smoothing</strong>
                       Under-spending raises tomorrow&apos;s allowance smoothly. Over-spending lowers future days gradually rather than cliff-diving your budget.
                     </div>
-                    <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] p-3">
-                      <strong className="text-[#F5F5F7] block mb-0.5">Zero Double-Counting</strong>
+                    <div className="rounded-xl bg-[#202427] border border-[#394145]/80 p-3">
+                      <strong className="text-[#F3F4F6] block mb-0.5">Zero Double-Counting</strong>
                       Fixed commitments (rent, Wi-Fi, EMIs) are subtracted upfront from monthly income and excluded from daily variable spend.
                     </div>
-                    <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] p-3">
-                      <strong className="text-[#F5F5F7] block mb-0.5">Zero Negative Display</strong>
+                    <div className="rounded-xl bg-[#202427] border border-[#394145]/80 p-3">
+                      <strong className="text-[#F3F4F6] block mb-0.5">Zero Negative Display</strong>
                       If your monthly pool drops below zero, your daily allowance clamps cleanly at ₹0 with an overage indicator.
                     </div>
                   </div>

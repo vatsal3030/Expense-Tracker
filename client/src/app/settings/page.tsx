@@ -541,7 +541,7 @@ function SettingsContent() {
               />
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h2 className="text-base sm:text-lg font-bold tracking-tight text-[#F5F5F7] truncate">
+                  <h2 className="text-base sm:text-lg font-bold tracking-tight text-[#F3F4F6] truncate">
                     {form.name || 'Owino Member'}
                   </h2>
                   {(form.username || profile?.username) ? (
@@ -558,11 +558,11 @@ function SettingsContent() {
                     </span>
                   ) : null}
                 </div>
-                <p className="text-xs text-[#A1A1AA] truncate mt-0.5">
+                <p className="text-xs text-[#A1A9AD] truncate mt-0.5">
                   {user?.email}
                 </p>
                 {preferences.bioTagline ? (
-                  <p className="text-xs text-[#71717A] truncate mt-0.5">
+                  <p className="text-xs text-[#778187] truncate mt-0.5">
                     {preferences.bioTagline}
                   </p>
                 ) : null}
@@ -611,7 +611,7 @@ function SettingsContent() {
             aria-label="Settings sections"
             className="hidden lg:block lg:col-span-3 sticky top-20 space-y-4"
           >
-            <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-2 space-y-1">
+            <div className="rounded-xl bg-[#252B2E] border border-[#394145] p-2 space-y-1">
               {NAV_SECTIONS.map((section) => {
                 const Icon = section.icon;
                 const active = activeTab === section.id;
@@ -623,26 +623,26 @@ function SettingsContent() {
                     className={cn(
                       'w-full flex items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors cursor-pointer',
                       active
-                        ? 'bg-[#10B981]/14 border border-[#10B981]/35 text-[#F5F5F7]'
-                        : 'border border-transparent text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.04]',
+                        ? 'bg-[#10B981]/14 border border-[#10B981]/35 text-[#F3F4F6]'
+                        : 'border border-transparent text-[#A1A9AD] hover:text-[#F3F4F6] hover:bg-white/[0.04]',
                     )}
                   >
                     <Icon
                       className={cn(
                         'h-4 w-4 mt-0.5 shrink-0',
-                        active ? 'text-[#34D399]' : 'text-[#71717A]',
+                        active ? 'text-[#34D399]' : 'text-[#778187]',
                       )}
                     />
                     <div className="min-w-0">
                       <div
                         className={cn(
                           'text-xs font-semibold',
-                          active ? 'text-[#34D399]' : 'text-[#F5F5F7]',
+                          active ? 'text-[#34D399]' : 'text-[#F3F4F6]',
                         )}
                       >
                         {section.label}
                       </div>
-                      <div className="text-[11px] text-[#71717A] mt-0.5 leading-snug">
+                      <div className="text-[11px] text-[#778187] mt-0.5 leading-snug">
                         {section.description}
                       </div>
                     </div>
@@ -651,29 +651,29 @@ function SettingsContent() {
               })}
             </div>
 
-            <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-2 space-y-1">
-              <div className="px-2.5 py-1 text-[12px] font-medium text-[#A1A1AA]">
+            <div className="rounded-xl bg-[#252B2E] border border-[#394145] p-2 space-y-1">
+              <div className="px-2.5 py-1 text-[12px] font-medium text-[#A1A9AD]">
                 Dedicated Tools
               </div>
               <Link
                 href="/settings/financial-profile"
-                className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.04] transition-colors"
+                className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium text-[#A1A9AD] hover:text-[#F3F4F6] hover:bg-white/[0.04] transition-colors"
               >
                 <Sparkles className="h-3.5 w-3.5 text-[#34D399] shrink-0" />
                 <span>Financial Profile</span>
               </Link>
               <Link
                 href="/settings/import"
-                className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.04] transition-colors"
+                className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium text-[#A1A9AD] hover:text-[#F3F4F6] hover:bg-white/[0.04] transition-colors"
               >
-                <UploadCloud className="h-3.5 w-3.5 text-[#71717A] shrink-0" />
+                <UploadCloud className="h-3.5 w-3.5 text-[#778187] shrink-0" />
                 <span>Import CSV Statement</span>
               </Link>
               <Link
                 href="/settings/migration/splitwise"
-                className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.04] transition-colors"
+                className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium text-[#A1A9AD] hover:text-[#F3F4F6] hover:bg-white/[0.04] transition-colors"
               >
-                <FileSpreadsheet className="h-3.5 w-3.5 text-[#71717A] shrink-0" />
+                <FileSpreadsheet className="h-3.5 w-3.5 text-[#778187] shrink-0" />
                 <span>Splitwise Migration</span>
               </Link>
             </div>
@@ -737,10 +737,10 @@ function SettingsContent() {
           aria-label="Unsaved changes bar"
           className="fixed bottom-[calc(var(--tabbar-h,56px)+var(--safe-bottom,0px)+12px)] md:bottom-6 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-24px)] max-w-xl"
         >
-          <div className="rounded-xl bg-[#141418]/96 backdrop-blur-xl border border-[#10B981]/40 shadow-[0_20px_48px_-8px_rgba(0,0,0,0.85)] px-4 py-3 flex items-center justify-between gap-3">
+          <div className="rounded-xl bg-[#2D3437]/96 backdrop-blur-xl border border-[#10B981]/40 shadow-[0_20px_48px_-8px_rgba(0,0,0,0.85)] px-4 py-3 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <span className="h-2.5 w-2.5 rounded-full bg-[#FBBF24] shrink-0 animate-pulse" />
-              <span className="text-xs sm:text-sm font-medium text-[#F5F5F7] truncate">
+              <span className="text-xs sm:text-sm font-medium text-[#F3F4F6] truncate">
                 Unsaved changes
               </span>
             </div>

@@ -12,7 +12,7 @@ const GLASS_TIERS = {
   t2: 'glass-t2 rounded-xl',
   t3: 'glass-t3 rounded-xl',
   emerald:
-    'rounded-xl bg-gradient-to-br from-[#0E1E17] via-[#0D0D10] to-[#0D0D10] border border-[#10B981]/30 shadow-[0_12px_32px_-8px_rgba(16,185,129,0.18)]',
+    'rounded-xl bg-[#1D2B27] border border-[#10B981]/28 shadow-[0_8px_24px_rgba(0,0,0,0.3)]',
 };
 
 export const GlassPanel = React.forwardRef<HTMLDivElement, GlassPanelProps>(

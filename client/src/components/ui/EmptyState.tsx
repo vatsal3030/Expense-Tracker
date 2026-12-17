@@ -38,7 +38,7 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        'rounded-xl bg-[#0D0D10] border border-white/[0.09] flex flex-col items-center justify-center text-center',
+        'rounded-xl bg-[#252B2E] border border-[#394145] flex flex-col items-center justify-center text-center',
         compact ? 'px-4 py-8' : 'px-6 py-12 sm:py-14',
         className,
       )}
@@ -48,16 +48,16 @@ export function EmptyState({
           'mb-3.5 flex h-12 w-12 items-center justify-center rounded-xl border',
           tone === 'emerald'
             ? 'bg-[#10B981]/12 border-[#10B981]/30 text-[#34D399]'
-            : 'bg-white/[0.05] border-white/[0.10] text-[#A1A1AA]',
+            : 'bg-[#2D3437] border-[#394145] text-[#A1A9AD]',
         )}
       >
         <Icon className="h-5 w-5" />
       </div>
 
-      <h3 className="text-[15px] font-semibold text-[#F5F5F7]">{title}</h3>
+      <h3 className="text-[15px] font-semibold text-[#F3F4F6]">{title}</h3>
 
       {description ? (
-        <p className="mt-1.5 max-w-sm text-xs sm:text-[13px] text-[#A1A1AA] leading-relaxed">
+        <p className="mt-1.5 max-w-sm text-xs sm:text-[13px] text-[#A1A9AD] leading-relaxed">
           {description}
         </p>
       ) : null}

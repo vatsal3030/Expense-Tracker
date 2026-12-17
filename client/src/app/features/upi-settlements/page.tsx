@@ -14,12 +14,12 @@ export default function UpiSettlementsFeaturePage() {
             <QrCode className="h-3.5 w-3.5" />
             <span>Direct Peer-to-Peer UPI</span>
           </div>
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#F5F5F7]">
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#F3F4F6]">
             Dynamic UPI 2.0 Settlement.
             <br />
-            <span className="text-[#A1A1AA]">Scan. Tap. Debt Settled.</span>
+            <span className="text-[#A1A9AD]">Scan. Tap. Debt Settled.</span>
           </h1>
-          <p className="text-sm sm:text-base text-[#A1A1AA] leading-relaxed max-w-2xl mx-auto">
+          <p className="text-sm sm:text-base text-[#A1A9AD] leading-relaxed max-w-2xl mx-auto">
             Skip copying UPI IDs or typing amounts manually. Owino generates dynamic Bharat UPI QR codes pre-filled with the exact simplified settlement amount.
           </p>
         </div>
@@ -46,26 +46,26 @@ export default function UpiSettlementsFeaturePage() {
             return (
               <div
                 key={card.title}
-                className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-5 space-y-2.5"
+                className="rounded-xl bg-[#252B2E] border border-white/[0.09] p-4 sm:p-5 space-y-2.5"
               >
                 <Icon className="h-6 w-6 text-[#34D399]" />
-                <h2 className="text-base font-bold text-[#F5F5F7]">{card.title}</h2>
-                <p className="text-xs text-[#A1A1AA] leading-relaxed">{card.desc}</p>
+                <h2 className="text-base font-bold text-[#F3F4F6]">{card.title}</h2>
+                <p className="text-xs text-[#A1A9AD] leading-relaxed">{card.desc}</p>
               </div>
             );
           })}
         </div>
 
-        <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-5">
+        <div className="rounded-xl bg-[#252B2E] border border-white/[0.09] p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-5">
           <div className="space-y-1 text-center sm:text-left">
-            <h3 className="text-base sm:text-lg font-bold text-[#F5F5F7]">Try Dynamic UPI QR Settlements</h3>
-            <p className="text-xs text-[#A1A1AA]">
+            <h3 className="text-base sm:text-lg font-bold text-[#F3F4F6]">Try Dynamic UPI QR Settlements</h3>
+            <p className="text-xs text-[#A1A9AD]">
               Test the interactive QR modal on the home simulator or create a free group ledger.
             </p>
           </div>
           <Link
             href="/auth/signup"
-            className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#10B981] hover:bg-[#34D399] text-[#04110B] px-5 text-sm font-bold shrink-0 transition-colors"
+            className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#087F5B] hover:bg-[#099268] text-[#F3F4F6] px-5 text-sm font-bold shrink-0 transition-colors"
           >
             <span>Start Splitting with UPI</span>
             <ArrowRight className="h-4 w-4" />

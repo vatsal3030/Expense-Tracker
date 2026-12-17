@@ -283,7 +283,7 @@ export default function Header({ onMenuToggle: _onMenuToggle }: HeaderProps) {
 
   return (
     <>
-      <header className="sticky top-0 z-30 h-14 sm:h-16 bg-[#060608]/88 backdrop-blur-xl border-b border-white/[0.08]">
+      <header className="sticky top-0 z-30 h-14 sm:h-16 bg-[#202427]/90 backdrop-blur-xl border-b border-[#394145]">
         <div className="h-full max-w-[1220px] mx-auto px-3.5 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
           {/* Mobile Brand Mark (no duplicate hamburger menu — Bottom Nav owns mobile nav) */}
           <div className="flex items-center md:hidden">
@@ -295,15 +295,15 @@ export default function Header({ onMenuToggle: _onMenuToggle }: HeaderProps) {
             type="button"
             onClick={() => setSearchOpen(true)}
             className={cn(
-              'hidden md:flex items-center justify-between gap-3 h-10 w-full max-w-md px-3.5 rounded-full',
-              'bg-[#0D0D10] border border-white/[0.09] hover:border-white/[0.18] transition-colors cursor-pointer text-left',
+              'hidden md:flex items-center justify-between gap-3 h-10 w-full max-w-md px-3.5 rounded-lg',
+              'bg-[#2D3437] border border-[#394145] hover:border-[#4B555B] transition-colors cursor-pointer text-left',
             )}
           >
-            <span className="flex items-center gap-2.5 text-[13px] text-[#71717A] truncate">
-              <Search className="h-4 w-4 text-[#71717A] shrink-0" />
+            <span className="flex items-center gap-2.5 text-[13px] text-[#778187] truncate">
+              <Search className="h-4 w-4 text-[#778187] shrink-0" />
               <span>Search expenses, groups...</span>
             </span>
-            <kbd className="inline-flex items-center gap-0.5 rounded-md border border-white/[0.12] bg-white/[0.05] px-1.5 py-0.5 text-[10px] font-mono text-[#A1A1AA]">
+            <kbd className="inline-flex items-center gap-0.5 rounded-md border border-[#394145] bg-[#252B2E] px-1.5 py-0.5 text-[10px] font-mono text-[#A1A9AD]">
               ⌘K
             </kbd>
           </button>
@@ -315,7 +315,7 @@ export default function Header({ onMenuToggle: _onMenuToggle }: HeaderProps) {
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label="Search expenses, groups, friends"
-              className="flex md:hidden h-9 w-9 items-center justify-center rounded-xl bg-[#0D0D10] border border-white/[0.09] text-[#A1A1AA] hover:text-[#F5F5F7] transition-colors cursor-pointer"
+              className="flex md:hidden h-9 w-9 items-center justify-center rounded-xl bg-[#252B2E] border border-[#394145] text-[#A1A9AD] hover:text-[#F3F4F6] transition-colors cursor-pointer"
             >
               <Search className="h-4 w-4" />
             </button>
@@ -323,7 +323,7 @@ export default function Header({ onMenuToggle: _onMenuToggle }: HeaderProps) {
             {/* Desktop Quick Expense Button */}
             <Link
               href={routes.expenseNew}
-              className="hidden sm:inline-flex md:hidden items-center gap-1.5 h-9 px-3 rounded-xl bg-[#10B981]/15 border border-[#10B981]/35 text-[#34D399] text-xs font-semibold hover:bg-[#10B981]/22 transition-colors"
+              className="hidden sm:inline-flex md:hidden items-center gap-1.5 h-9 px-3 rounded-xl bg-[#087F5B]/20 border border-[#10B981]/35 text-[#34D399] text-xs font-semibold hover:bg-[#087F5B]/30 transition-colors"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Expense</span>
@@ -339,21 +339,21 @@ export default function Header({ onMenuToggle: _onMenuToggle }: HeaderProps) {
                 }}
                 aria-label="Open notifications"
                 aria-expanded={notifOpen}
-                className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-[#0D0D10] border border-white/[0.09] text-[#A1A1AA] hover:text-[#F5F5F7] hover:border-white/[0.18] transition-colors cursor-pointer"
+                className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-[#252B2E] border border-[#394145] text-[#A1A9AD] hover:text-[#F3F4F6] hover:border-[#4B555B] transition-colors cursor-pointer"
               >
                 <Bell className="h-4 w-4" />
                 {unreadCount > 0 ? (
-                  <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#10B981] px-1 text-[10px] font-bold text-[#04110B] tabular-nums">
+                  <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#087F5B] px-1 text-[10px] font-bold text-[#F3F4F6] tabular-nums">
                     {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
                 ) : null}
               </button>
 
               {notifOpen ? (
-                <div className="fixed top-[68px] inset-x-3 sm:inset-x-auto sm:absolute sm:right-0 sm:top-auto sm:mt-2 w-auto sm:w-[376px] max-w-[calc(100vw-24px)] rounded-xl bg-[#101014] border border-white/[0.12] shadow-[0_24px_48px_-8px_rgba(0,0,0,0.85)] overflow-hidden z-50">
-                  <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.08]">
+                <div className="fixed top-[68px] inset-x-3 sm:inset-x-auto sm:absolute sm:right-0 sm:top-auto sm:mt-2 w-auto sm:w-[376px] max-w-[calc(100vw-24px)] rounded-xl bg-[#252B2E] border border-[#394145] shadow-[0_24px_48px_-8px_rgba(0,0,0,0.65)] overflow-hidden z-50">
+                  <div className="flex items-center justify-between px-4 py-3 border-b border-[#394145]">
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold text-[#F5F5F7]">
+                      <span className="text-sm font-semibold text-[#F3F4F6]">
                         Notifications
                       </span>
                       {unreadCount > 0 ? (
@@ -367,15 +367,15 @@ export default function Header({ onMenuToggle: _onMenuToggle }: HeaderProps) {
                       onClick={handleMarkAllRead}
                       title="Mark all as read"
                       aria-label="Mark all notifications as read"
-                      className="flex h-7 w-7 items-center justify-center rounded-lg text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.06] transition-colors cursor-pointer"
+                      className="flex h-7 w-7 items-center justify-center rounded-lg text-[#A1A9AD] hover:text-[#F3F4F6] hover:bg-white/[0.06] transition-colors cursor-pointer"
                     >
                       <CheckCheck className="h-4 w-4" />
                     </button>
                   </div>
 
-                  <div className="max-h-80 overflow-y-auto divide-y divide-white/[0.06]">
+                  <div className="max-h-80 overflow-y-auto divide-y divide-[#394145]/60">
                     {notifications.length === 0 ? (
-                      <div className="py-8 px-4 text-center text-xs text-[#71717A]">
+                      <div className="py-8 px-4 text-center text-xs text-[#778187]">
                         All caught up. No pending notifications.
                       </div>
                     ) : (
@@ -390,7 +390,7 @@ export default function Header({ onMenuToggle: _onMenuToggle }: HeaderProps) {
                           }}
                           className={cn(
                             'flex items-start gap-3 px-4 py-3 text-left transition-colors cursor-pointer hover:bg-white/[0.04]',
-                            !item.isRead && 'bg-[#10B981]/[0.05]',
+                            !item.isRead && 'bg-[#10B981]/[0.06]',
                           )}
                         >
                           {renderNotifIcon(item.type)}
@@ -400,17 +400,17 @@ export default function Header({ onMenuToggle: _onMenuToggle }: HeaderProps) {
                                 className={cn(
                                   'text-xs truncate',
                                   item.isRead
-                                    ? 'font-medium text-[#E4E4E7]'
-                                    : 'font-semibold text-[#F5F5F7]',
+                                    ? 'font-medium text-[#F3F4F6]/85'
+                                    : 'font-semibold text-[#F3F4F6]',
                                 )}
                               >
                                 {item.title}
                               </span>
-                              <span className="text-[10px] text-[#71717A] tabular-nums shrink-0">
+                              <span className="text-[10px] text-[#778187] tabular-nums shrink-0">
                                 {item.time}
                               </span>
                             </div>
-                            <p className="mt-0.5 text-[11.5px] text-[#A1A1AA] leading-snug line-clamp-2">
+                            <p className="mt-0.5 text-[11.5px] text-[#A1A9AD] leading-snug line-clamp-2">
                               {item.message}
                             </p>
                             {item.type === 'GROUP_INVITE' &&
@@ -420,14 +420,14 @@ export default function Header({ onMenuToggle: _onMenuToggle }: HeaderProps) {
                                 <button
                                   type="button"
                                   onClick={(e) => handleApproveJoin(e, item)}
-                                  className="rounded-lg bg-[#10B981] px-2.5 py-1 text-[11px] font-semibold text-[#04110B] hover:bg-[#34D399] cursor-pointer"
+                                  className="rounded-lg bg-[#087F5B] px-2.5 py-1 text-[11px] font-semibold text-[#F3F4F6] hover:bg-[#099268] cursor-pointer"
                                 >
                                   Approve
                                 </button>
                                 <button
                                   type="button"
                                   onClick={(e) => handleRejectJoin(e, item)}
-                                  className="rounded-lg border border-white/[0.14] px-2.5 py-1 text-[11px] font-medium text-[#A1A1AA] hover:text-[#F5F5F7] cursor-pointer"
+                                  className="rounded-lg border border-[#394145] px-2.5 py-1 text-[11px] font-medium text-[#A1A9AD] hover:text-[#F3F4F6] cursor-pointer"
                                 >
                                   Decline
                                 </button>
@@ -442,11 +442,11 @@ export default function Header({ onMenuToggle: _onMenuToggle }: HeaderProps) {
                     )}
                   </div>
 
-                  <div className="p-2.5 border-t border-white/[0.08] space-y-1.5 bg-[#0B0B0E]">
+                  <div className="p-2.5 border-t border-[#394145] space-y-1.5 bg-[#202427]">
                     <Link
                       href={routes.notifications}
                       onClick={() => setNotifOpen(false)}
-                      className="flex h-8 w-full items-center justify-center rounded-lg bg-[#10B981] text-[#04110B] text-xs font-semibold hover:bg-[#34D399] transition-colors"
+                      className="flex h-8 w-full items-center justify-center rounded-lg bg-[#087F5B] text-[#F3F4F6] text-xs font-semibold hover:bg-[#099268] transition-colors"
                     >
                       View All Notifications
                     </Link>
@@ -454,7 +454,7 @@ export default function Header({ onMenuToggle: _onMenuToggle }: HeaderProps) {
                       <button
                         type="button"
                         onClick={handleClearNotifs}
-                        className="w-full py-1 text-[11px] font-medium text-[#71717A] hover:text-[#A1A1AA] transition-colors cursor-pointer"
+                        className="w-full py-1 text-[11px] font-medium text-[#778187] hover:text-[#A1A9AD] transition-colors cursor-pointer"
                       >
                         Clear all notifications
                       </button>
@@ -475,7 +475,7 @@ export default function Header({ onMenuToggle: _onMenuToggle }: HeaderProps) {
                 }}
                 aria-label="Open account menu"
                 aria-expanded={profileOpen}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-[#141418] border border-white/[0.14] hover:border-[#10B981]/50 transition-colors cursor-pointer overflow-hidden"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-[#2D3437] border border-[#394145] hover:border-[#10B981]/50 transition-colors cursor-pointer overflow-hidden"
               >
                 <UserAvatar
                   name={displayName}
@@ -489,13 +489,13 @@ export default function Header({ onMenuToggle: _onMenuToggle }: HeaderProps) {
               </button>
 
               {profileOpen ? (
-                <div className="absolute right-0 mt-2 w-60 rounded-xl bg-[#101014] border border-white/[0.12] shadow-[0_24px_48px_-8px_rgba(0,0,0,0.85)] overflow-hidden z-50">
-                  <div className="px-4 py-3 border-b border-white/[0.08]">
-                    <div className="text-sm font-semibold text-[#F5F5F7] truncate">
+                <div className="absolute right-0 mt-2 w-60 rounded-xl bg-[#252B2E] border border-[#394145] shadow-[0_24px_48px_-8px_rgba(0,0,0,0.65)] overflow-hidden z-50">
+                  <div className="px-4 py-3 border-b border-[#394145]">
+                    <div className="text-sm font-semibold text-[#F3F4F6] truncate">
                       {displayName}
                     </div>
                     {displayEmail ? (
-                      <div className="text-[11px] text-[#71717A] truncate">
+                      <div className="text-[11px] text-[#778187] truncate">
                         {displayEmail}
                       </div>
                     ) : null}
@@ -505,18 +505,18 @@ export default function Header({ onMenuToggle: _onMenuToggle }: HeaderProps) {
                     <Link
                       href={routes.settings()}
                       onClick={() => setProfileOpen(false)}
-                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium text-[#E4E4E7] hover:bg-white/[0.06] transition-colors"
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium text-[#F3F4F6]/85 hover:bg-white/[0.06] transition-colors"
                     >
-                      <Settings className="h-4 w-4 text-[#71717A]" />
+                      <Settings className="h-4 w-4 text-[#778187]" />
                       <span>Settings & UPI</span>
                     </Link>
 
                     <Link
                       href={routes.reports}
                       onClick={() => setProfileOpen(false)}
-                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium text-[#E4E4E7] hover:bg-white/[0.06] transition-colors"
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium text-[#F3F4F6]/85 hover:bg-white/[0.06] transition-colors"
                     >
-                      <BarChart3 className="h-4 w-4 text-[#71717A]" />
+                      <BarChart3 className="h-4 w-4 text-[#778187]" />
                       <span>Reports & Exports</span>
                     </Link>
 
@@ -524,19 +524,19 @@ export default function Header({ onMenuToggle: _onMenuToggle }: HeaderProps) {
                       <Link
                         href="/admin"
                         onClick={() => setProfileOpen(false)}
-                        className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium text-[#E4E4E7] hover:bg-white/[0.06] transition-colors"
+                        className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium text-[#F3F4F6]/85 hover:bg-white/[0.06] transition-colors"
                       >
-                        <Shield className="h-4 w-4 text-[#71717A]" />
+                        <Shield className="h-4 w-4 text-[#778187]" />
                         <span>Admin Console</span>
                       </Link>
                     ) : null}
                   </div>
 
-                  <div className="p-1.5 border-t border-white/[0.08]">
+                  <div className="p-1.5 border-t border-[#394145]">
                     <button
                       type="button"
                       onClick={handleLogout}
-                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-semibold text-[#FB7185] hover:bg-[#FB7185]/10 transition-colors cursor-pointer"
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-semibold text-[#F87171] hover:bg-[#F87171]/10 transition-colors cursor-pointer"
                     >
                       <LogOut className="h-4 w-4" />
                       <span>Sign Out</span>

@@ -39,7 +39,7 @@ import { triggerDataRefresh, useDataRefresh } from '@/lib/events';
 import { extractBlobErrorMessage, saveBlobFromResponse } from '@/lib/exportLedger';
 import { createIdempotencyKey, idempotencyConfig } from '@/lib/optimistic';
 import { toastWithUndo } from '@/lib/toast';
-import { readUrlEnumParam, updateUrlParams } from '@/lib/useUrlState';
+import { loadPageFilters, readUrlEnumParam, savePageFilters, updateUrlParams } from '@/lib/useUrlState';
 import {
   buildDraftKey,
   clearScopedDraft,
@@ -138,7 +138,7 @@ function getBudgetVisualState(pct: number): {
     return {
       tone: 'rose',
       badgeVariant: 'rose',
-      barClass: 'bg-[#FB7185] shadow-[0_0_12px_rgba(251,113,133,0.45)]',
+      barClass: 'bg-[#FB7185]',
       textClass: 'text-[#FB7185]',
     };
   }
@@ -146,14 +146,14 @@ function getBudgetVisualState(pct: number): {
     return {
       tone: 'amber',
       badgeVariant: 'amber',
-      barClass: 'bg-[#FBBF24] shadow-[0_0_12px_rgba(251,191,36,0.40)]',
+      barClass: 'bg-[#FBBF24]',
       textClass: 'text-[#FBBF24]',
     };
   }
   return {
     tone: 'emerald',
     badgeVariant: 'emerald',
-    barClass: 'bg-[#10B981] shadow-[0_0_12px_rgba(16,185,129,0.45)]',
+    barClass: 'bg-[#10B981]',
     textClass: 'text-[#34D399]',
   };
 }
@@ -209,9 +209,28 @@ function BudgetsContent() {
   const [sheetMode, setSheetMode] = useState<'create' | 'edit' | null>(null);
   const [editingBudget, setEditingBudget] = useState<BudgetRecord | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<BudgetRecord | null>(null);
+  const restoredSavedRef = useRef(false);
 
   useEffect(() => {
-    setSelectedPeriod(readUrlEnumParam(searchParams, 'period', PERIOD_FILTER_VALUES, 'ALL'));
+    if (!userKey || restoredSavedRef.current) return;
+    restoredSavedRef.current = true;
+    if (searchParams.has('period')) return;
+    const saved = loadPageFilters<{ period?: BudgetPeriodFilter }>('budgets', userKey);
+    if (saved?.period && PERIOD_FILTER_VALUES.includes(saved.period) && saved.period !== 'ALL') {
+      setSelectedPeriod(saved.period);
+      updateUrlParams({ period: saved.period }, { mode: 'replace', defaults: BUDGETS_URL_DEFAULTS });
+    }
+  }, [userKey, searchParams]);
+
+  useEffect(() => {
+    if (!userKey || !restoredSavedRef.current) return;
+    savePageFilters('budgets', userKey, { period: selectedPeriod });
+  }, [userKey, selectedPeriod]);
+
+  useEffect(() => {
+    if (searchParams.has('period')) {
+      setSelectedPeriod(readUrlEnumParam(searchParams, 'period', PERIOD_FILTER_VALUES, 'ALL'));
+    }
   }, [searchParams]);
 
   useEffect(() => {
@@ -757,10 +776,10 @@ function BudgetsContent() {
                           <CategoryIcon category={budget.category} size={18} />
                         </div>
                         <div className="min-w-0">
-                          <h2 className="text-sm sm:text-[15px] font-semibold text-[#F5F5F7] truncate">
+                          <h2 className="text-sm sm:text-[15px] font-semibold text-[#F3F4F6] truncate">
                             {formatCategoryName(budget.category)}
                           </h2>
-                          <p className="text-xs text-[#71717A] capitalize">
+                          <p className="text-xs text-[#778187] capitalize">
                             {budget.period.toLowerCase()} · Alert at {budget.alertAt}%
                           </p>
                         </div>
@@ -774,7 +793,7 @@ function BudgetsContent() {
                           type="button"
                           onClick={() => openEditSheet(budget)}
                           aria-label={`Edit ${formatCategoryName(budget.category)} budget`}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.06] transition-colors cursor-pointer"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg text-[#A1A9AD] hover:text-[#F3F4F6] hover:bg-white/[0.06] transition-colors cursor-pointer"
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
@@ -782,7 +801,7 @@ function BudgetsContent() {
                           type="button"
                           onClick={() => setDeleteTarget(budget)}
                           aria-label={`Delete ${formatCategoryName(budget.category)} budget`}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg text-[#A1A1AA] hover:text-[#FB7185] hover:bg-[#FB7185]/10 transition-colors cursor-pointer"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg text-[#A1A9AD] hover:text-[#FB7185] hover:bg-[#FB7185]/10 transition-colors cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -792,12 +811,12 @@ function BudgetsContent() {
                     {/* Backlit Progress Meter */}
                     <div className="space-y-2">
                       <div className="flex items-baseline justify-between gap-2 text-xs tabular-nums">
-                        <span className="text-[#A1A1AA]">
+                        <span className="text-[#A1A9AD]">
                           Spent{' '}
-                          <strong className="text-sm font-bold text-[#F5F5F7]">
+                          <strong className="text-sm font-bold text-[#F3F4F6]">
                             {formatINR(spent)}
                           </strong>{' '}
-                          <span className="text-[#71717A]">/ {formatINR(cap)}</span>
+                          <span className="text-[#778187]">/ {formatINR(cap)}</span>
                         </span>
                         <span className={cn('font-semibold', visual.textClass)}>
                           {pct >= 100
@@ -819,24 +838,24 @@ function BudgetsContent() {
 
                     {/* Burn-Rate Pace Telemetry & Warning */}
                     {burn ? (
-                      <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] p-3 space-y-2">
+                      <div className="rounded-xl bg-[#202427] border border-[#394145]/80 p-3 space-y-2">
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-4 text-[11px] tabular-nums">
                             <div>
-                              <span className="text-[#71717A] block">Safe pace</span>
-                              <span className="font-semibold text-[#F5F5F7]">
+                              <span className="text-[#778187] block">Safe pace</span>
+                              <span className="font-semibold text-[#F3F4F6]">
                                 {formatINR(burn.dailySafeSpend)}/day
                               </span>
                             </div>
                             <div>
-                              <span className="text-[#71717A] block">Current rate</span>
-                              <span className="font-semibold text-[#A1A1AA]">
+                              <span className="text-[#778187] block">Current rate</span>
+                              <span className="font-semibold text-[#A1A9AD]">
                                 {formatINR(burn.dailySpendRate)}/day
                               </span>
                             </div>
                             <div>
-                              <span className="text-[#71717A] block">Remaining</span>
-                              <span className="font-semibold text-[#A1A1AA]">
+                              <span className="text-[#778187] block">Remaining</span>
+                              <span className="font-semibold text-[#A1A9AD]">
                                 {burn.remainingDays}d
                               </span>
                             </div>
@@ -897,7 +916,7 @@ function BudgetsContent() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="budget-category"
-                  className="block text-xs font-medium text-[#A1A1AA]"
+                  className="block text-xs font-medium text-[#A1A9AD]"
                 >
                   Category
                 </label>
@@ -905,7 +924,7 @@ function BudgetsContent() {
                   id="budget-category"
                   value={formCategory}
                   onChange={(e) => setFormCategory(e.target.value)}
-                  className="h-11 w-full rounded-xl bg-[#141418] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3.5 text-sm text-[#F5F5F7]"
+                  className="h-11 w-full rounded-xl bg-[#2D3437] border border-[#394145] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3.5 text-sm text-[#F3F4F6]"
                 >
                   {CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
@@ -915,9 +934,9 @@ function BudgetsContent() {
                 </select>
               </div>
             ) : (
-              <div className="flex items-center gap-2.5 rounded-xl bg-[#141418] border border-white/[0.08] px-3.5 py-2.5">
+              <div className="flex items-center gap-2.5 rounded-xl bg-[#2D3437] border border-[#394145]/80 px-3.5 py-2.5">
                 <CategoryIcon category={formCategory} size={16} className="text-[#34D399]" />
-                <span className="text-sm font-medium text-[#F5F5F7]">
+                <span className="text-sm font-medium text-[#F3F4F6]">
                   {formatCategoryName(formCategory)}
                 </span>
               </div>
@@ -926,7 +945,7 @@ function BudgetsContent() {
             <div className="space-y-1.5">
               <label
                 htmlFor="budget-amount"
-                className="block text-xs font-medium text-[#A1A1AA]"
+                className="block text-xs font-medium text-[#A1A9AD]"
               >
                 Spending Cap (INR)
               </label>
@@ -944,14 +963,14 @@ function BudgetsContent() {
                 }}
                 required
               />
-              <p className="text-[11px] text-[#71717A]">Allowed range: ₹1 to ₹1,00,00,000</p>
+              <p className="text-[11px] text-[#778187]">Allowed range: ₹1 to ₹1,00,00,000</p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <label
                   htmlFor="budget-period"
-                  className="block text-xs font-medium text-[#A1A1AA]"
+                  className="block text-xs font-medium text-[#A1A9AD]"
                 >
                   Cycle Period
                 </label>
@@ -959,7 +978,7 @@ function BudgetsContent() {
                   id="budget-period"
                   value={formPeriod}
                   onChange={(e) => setFormPeriod(e.target.value as BudgetPeriod)}
-                  className="h-11 w-full rounded-xl bg-[#141418] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3.5 text-sm text-[#F5F5F7]"
+                  className="h-11 w-full rounded-xl bg-[#2D3437] border border-[#394145] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3.5 text-sm text-[#F3F4F6]"
                 >
                   {PERIODS.map((p) => (
                     <option key={p.value} value={p.value}>
@@ -972,7 +991,7 @@ function BudgetsContent() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="budget-alert"
-                  className="block text-xs font-medium text-[#A1A1AA]"
+                  className="block text-xs font-medium text-[#A1A9AD]"
                 >
                   Alert Threshold (%)
                 </label>
@@ -1029,7 +1048,7 @@ function BudgetsContent() {
         >
           {deleteTarget ? (
             <div className="space-y-4">
-              <div className="rounded-xl bg-[#141418] border border-white/[0.09] p-3.5 flex items-center justify-between gap-3">
+              <div className="rounded-xl bg-[#2D3437] border border-[#394145] p-3.5 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <CategoryIcon
                     category={deleteTarget.category}
@@ -1037,15 +1056,15 @@ function BudgetsContent() {
                     className="text-[#FB7185] shrink-0"
                   />
                   <div className="min-w-0">
-                    <div className="text-sm font-medium text-[#F5F5F7] truncate">
+                    <div className="text-sm font-medium text-[#F3F4F6] truncate">
                       {formatCategoryName(deleteTarget.category)}
                     </div>
-                    <div className="text-xs text-[#71717A] capitalize">
+                    <div className="text-xs text-[#778187] capitalize">
                       {deleteTarget.period.toLowerCase()}
                     </div>
                   </div>
                 </div>
-                <span className="text-sm font-semibold text-[#F5F5F7] tabular-nums shrink-0">
+                <span className="text-sm font-semibold text-[#F3F4F6] tabular-nums shrink-0">
                   {formatINR(Number(deleteTarget.amount || 0))}
                 </span>
               </div>

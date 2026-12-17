@@ -84,7 +84,7 @@ export default function DailyPulseMeter({
 
   if (loading) {
     return (
-      <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-3.5 sm:p-4 flex flex-col gap-3 min-h-[156px]">
+      <div className="rounded-xl bg-[#252B2E] border border-[#394145] p-3.5 sm:p-4 flex flex-col gap-3 min-h-[156px]">
         <div className="flex items-center justify-between">
           <Skeleton className="h-4 w-36 rounded" />
           <Skeleton className="h-5 w-20 rounded-full" />
@@ -98,16 +98,16 @@ export default function DailyPulseMeter({
 
   if (!pulseData?.safeToSpend?.hasProfile) {
     return (
-      <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 shadow-[0_8px_28px_-8px_rgba(0,0,0,0.65)]">
+      <div className="rounded-xl bg-[#252B2E] border border-[#394145] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 shadow-[0_8px_28px_-8px_rgba(0,0,0,0.65)]">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-lg bg-[#10B981]/12 border border-[#10B981]/30 flex items-center justify-center text-[#34D399] shrink-0">
             <Sparkles className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-[#F5F5F7] tracking-tight">
+            <h3 className="text-sm font-semibold text-[#F3F4F6] tracking-tight">
               Activate Safe-to-Spend Daily Allowance
             </h3>
-            <p className="text-xs text-[#A1A1AA] mt-0.5 leading-relaxed">
+            <p className="text-xs text-[#A1A9AD] mt-0.5 leading-relaxed">
               Add your monthly income and fixed commitments (Rent/EMI) to unlock your daily spend limit.
             </p>
           </div>
@@ -137,17 +137,17 @@ export default function DailyPulseMeter({
 
   const badge = PACE_BADGE_MAP[safeToSpend.paceStatus] ?? {
     label: 'Active',
-    className: 'bg-[#141418] text-[#A1A1AA] border-white/[0.10]',
+    className: 'bg-[#2D3437] text-[#A1A9AD] border-[#394145]',
   };
 
   return (
     <>
-      <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-3.5 sm:p-4 flex flex-col gap-3.5 shadow-[0_8px_28px_-8px_rgba(0,0,0,0.65)]">
+      <div className="rounded-xl bg-[#252B2E] border border-[#394145] p-3.5 sm:p-4 flex flex-col gap-3.5 shadow-[0_8px_28px_-8px_rgba(0,0,0,0.65)]">
         {/* Header Row */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <span className="w-2 h-2 rounded-full bg-[#10B981] shrink-0" />
-            <span className="text-[12px] font-medium text-[#A1A1AA] truncate">
+            <span className="text-[12px] font-medium text-[#A1A9AD] truncate">
               Daily Pulse Allowance
             </span>
           </div>
@@ -161,7 +161,7 @@ export default function DailyPulseMeter({
 
             <Link
               href={routes.pulse}
-              className="w-8 h-8 rounded-lg bg-[#141418] hover:bg-[#1B1B21] text-[#A1A1AA] hover:text-[#F5F5F7] transition-colors border border-white/[0.09] flex items-center justify-center"
+              className="w-8 h-8 rounded-lg bg-[#2D3437] hover:bg-[#2D3437] text-[#A1A9AD] hover:text-[#F3F4F6] transition-colors border border-[#394145] flex items-center justify-center"
               title="Open Daily Pulse Hub"
               aria-label="Open Daily Pulse Hub"
             >
@@ -173,22 +173,22 @@ export default function DailyPulseMeter({
         {/* Main Numerals */}
         <div className="flex items-baseline justify-between gap-3">
           <div>
-            <p className="text-[11px] font-medium text-[#71717A]">Safe to spend today</p>
+            <p className="text-[11px] font-medium text-[#778187]">Safe to spend today</p>
             <div className="flex items-baseline gap-1.5 mt-0.5 flex-wrap">
-              <span className="text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-[#F5F5F7] tabular-nums">
+              <span className="text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-[#F3F4F6] tabular-nums">
                 {formatINR(remaining)}
               </span>
-              <span className="text-xs text-[#71717A] tabular-nums">
+              <span className="text-xs text-[#778187] tabular-nums">
                 / {formatINR(allowance)}
               </span>
             </div>
           </div>
 
           <div className="text-right shrink-0">
-            <p className="text-[11px] font-medium text-[#71717A]">Spent Today</p>
+            <p className="text-[11px] font-medium text-[#778187]">Spent Today</p>
             <p
               className={`text-sm sm:text-base font-semibold tabular-nums mt-0.5 ${
-                isOver ? 'text-[#FB7185]' : 'text-[#F5F5F7]'
+                isOver ? 'text-[#FB7185]' : 'text-[#F3F4F6]'
               }`}
             >
               {formatINR(spent)}
@@ -207,7 +207,7 @@ export default function DailyPulseMeter({
             />
           </div>
 
-          <div className="flex justify-between text-[11px] text-[#71717A] tabular-nums">
+          <div className="flex justify-between text-[11px] text-[#778187] tabular-nums">
             <span>{percentSpent}% consumed</span>
             <span>{safeToSpend.daysRemainingInCycle}d left in cycle</span>
           </div>
@@ -220,23 +220,23 @@ export default function DailyPulseMeter({
             haptic('tick');
             setVerdictModalOpen(true);
           }}
-          className="w-full text-left p-3 rounded-xl bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.08] flex items-center justify-between gap-2 cursor-pointer transition-colors"
+          className="w-full text-left p-3 rounded-xl bg-[#2D3437] hover:bg-[#2D3437] border border-[#394145]/80 flex items-center justify-between gap-2 cursor-pointer transition-colors"
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-7 h-7 rounded-lg bg-[#0D0D10] border border-white/[0.09] text-[#FBBF24] flex items-center justify-center shrink-0">
+            <span className="w-7 h-7 rounded-lg bg-[#252B2E] border border-[#394145] text-[#FBBF24] flex items-center justify-center shrink-0">
               <Moon className="w-3.5 h-3.5" />
             </span>
-            <p className="text-xs font-medium text-[#F5F5F7] truncate">
+            <p className="text-xs font-medium text-[#F3F4F6] truncate">
               {verdict.headline}:{' '}
-              <span className="font-normal text-[#A1A1AA]">&ldquo;{verdict.verdictCopy}&rdquo;</span>
+              <span className="font-normal text-[#A1A9AD]">&ldquo;{verdict.verdictCopy}&rdquo;</span>
             </p>
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[#0D0D10] border border-white/[0.09] text-[#F5F5F7] tabular-nums">
+            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[#252B2E] border border-[#394145] text-[#F3F4F6] tabular-nums">
               {verdict.grade}
             </span>
-            <ChevronRight className="w-4 h-4 text-[#71717A]" />
+            <ChevronRight className="w-4 h-4 text-[#778187]" />
           </div>
         </button>
       </div>

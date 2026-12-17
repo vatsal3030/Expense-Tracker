@@ -121,7 +121,7 @@ export function GroupSettleRail({
                 ? 'text-[#34D399]'
                 : myBalance < -0.01
                   ? 'text-[#FB7185]'
-                  : 'text-[#F5F5F7]',
+                  : 'text-[#F3F4F6]',
             )}
           >
             {Math.abs(myBalance) < 0.01
@@ -136,10 +136,10 @@ export function GroupSettleRail({
               {myPayDebts.slice(0, 3).map((debt, idx) => (
                 <div
                   key={`${debt.to?.id}-${idx}`}
-                  className="flex items-center justify-between gap-2 rounded-xl bg-[#141418] border border-white/[0.08] px-3 py-2.5"
+                  className="flex items-center justify-between gap-2 rounded-xl bg-[#2D3437] border border-[#394145]/80 px-3 py-2.5"
                 >
                   <div className="min-w-0">
-                    <div className="text-xs font-medium text-[#F5F5F7] truncate">
+                    <div className="text-xs font-medium text-[#F3F4F6] truncate">
                       Pay {cleanMemberName(debt.to?.name)}
                     </div>
                     <div className="text-xs font-semibold text-[#FB7185] tabular-nums">
@@ -164,10 +164,10 @@ export function GroupSettleRail({
               {myReceiveDebts.slice(0, 3).map((debt, idx) => (
                 <div
                   key={`${debt.from?.id}-${idx}`}
-                  className="flex items-center justify-between gap-2 rounded-xl bg-[#141418] border border-white/[0.08] px-3 py-2.5"
+                  className="flex items-center justify-between gap-2 rounded-xl bg-[#2D3437] border border-[#394145]/80 px-3 py-2.5"
                 >
                   <div className="min-w-0">
-                    <div className="text-xs font-medium text-[#F5F5F7] truncate">
+                    <div className="text-xs font-medium text-[#F3F4F6] truncate">
                       {cleanMemberName(debt.from?.name)} owes you
                     </div>
                     <div className="text-xs font-semibold text-[#34D399] tabular-nums">
@@ -188,7 +188,7 @@ export function GroupSettleRail({
               ))}
             </div>
           ) : (
-            <p className="text-xs text-[#71717A]">
+            <p className="text-xs text-[#778187]">
               No pending transfers for you in this group.
             </p>
           )}
@@ -217,7 +217,7 @@ export function GroupSettleRail({
 
         <CardContent className="space-y-2">
           {simplifiedDebts.length === 0 ? (
-            <p className="text-xs text-[#71717A]">
+            <p className="text-xs text-[#778187]">
               Everyone is squared away.
             </p>
           ) : (
@@ -229,12 +229,12 @@ export function GroupSettleRail({
                   key={`${d.from?.id}-${d.to?.id}-${idx}`}
                   className="flex items-center justify-between gap-2 text-xs py-1"
                 >
-                  <div className="flex items-center gap-1.5 min-w-0 text-[#A1A1AA]">
-                    <span className="font-medium text-[#F5F5F7] truncate">
+                  <div className="flex items-center gap-1.5 min-w-0 text-[#A1A9AD]">
+                    <span className="font-medium text-[#F3F4F6] truncate">
                       {fromMe ? 'You' : cleanMemberName(d.from?.name)}
                     </span>
-                    <ArrowRight className="h-3 w-3 text-[#71717A] shrink-0" />
-                    <span className="font-medium text-[#F5F5F7] truncate">
+                    <ArrowRight className="h-3 w-3 text-[#778187] shrink-0" />
+                    <span className="font-medium text-[#F3F4F6] truncate">
                       {toMe ? 'you' : cleanMemberName(d.to?.name)}
                     </span>
                   </div>
@@ -245,7 +245,7 @@ export function GroupSettleRail({
                         ? 'text-[#FB7185]'
                         : toMe
                           ? 'text-[#34D399]'
-                          : 'text-[#F5F5F7]',
+                          : 'text-[#F3F4F6]',
                     )}
                   >
                     {formatGroupMoney(d.amount, currency)}
@@ -284,10 +284,10 @@ export function GroupSettleRail({
                 className="flex items-center justify-between gap-2"
               >
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#141418] border border-white/[0.10] text-[10px] font-semibold text-[#F5F5F7]">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#2D3437] border border-[#394145] text-[10px] font-semibold text-[#F3F4F6]">
                     {getMemberInitials(m.user?.name)}
                   </span>
-                  <span className="text-xs font-medium text-[#F5F5F7] truncate">
+                  <span className="text-xs font-medium text-[#F3F4F6] truncate">
                     {cleanMemberName(m.user?.name)}
                     {isSelf ? ' (You)' : ''}
                   </span>
@@ -305,7 +305,7 @@ export function GroupSettleRail({
             <button
               type="button"
               onClick={onOpenMembersTab}
-              className="w-full pt-1 text-left text-xs font-medium text-[#A1A1AA] hover:text-[#F5F5F7] transition-colors cursor-pointer"
+              className="w-full pt-1 text-left text-xs font-medium text-[#A1A9AD] hover:text-[#F3F4F6] transition-colors cursor-pointer"
             >
               View all {members.length} members →
             </button>

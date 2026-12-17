@@ -268,10 +268,10 @@ export default function ItemizedBillSplitModal({
             <UtensilsCrossed className="h-4 w-4" />
           </span>
           <div className="min-w-0">
-            <h2 className="text-[15px] font-semibold text-[#F5F5F7] truncate">
+            <h2 className="text-[15px] font-semibold text-[#F3F4F6] truncate">
               Itemized Bill Splitter
             </h2>
-            <p className="text-[11px] text-[#A1A1AA] truncate">
+            <p className="text-[11px] text-[#A1A9AD] truncate">
               Assign dishes, drinks, tax &amp; tip with exact proportional math
             </p>
           </div>
@@ -331,7 +331,7 @@ export default function ItemizedBillSplitModal({
           <div className="flex-1 space-y-1.5">
             <label
               htmlFor="modal-bill-title"
-              className="block text-xs font-medium text-[#A1A1AA]"
+              className="block text-xs font-medium text-[#A1A9AD]"
             >
               Bill / Place Name
             </label>
@@ -345,7 +345,7 @@ export default function ItemizedBillSplitModal({
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-medium text-[#71717A]">
+            <span className="text-[11px] font-medium text-[#778187]">
               Quick add:
             </span>
             {QUICK_PRESETS.map((preset) => (
@@ -353,7 +353,7 @@ export default function ItemizedBillSplitModal({
                 key={preset.label}
                 type="button"
                 onClick={() => handleAddItem(preset.label, preset.amount)}
-                className="inline-flex items-center gap-1 rounded-full bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.10] px-2.5 py-1 text-[11px] font-medium text-[#E4E4E7] transition-colors cursor-pointer tabular-nums"
+                className="inline-flex items-center gap-1 rounded-full bg-[#2D3437] hover:bg-[#2D3437] border border-[#394145] px-2.5 py-1 text-[11px] font-medium text-[#E4E4E7] transition-colors cursor-pointer tabular-nums"
               >
                 <Plus className="h-3 w-3 text-[#34D399]" />
                 <span>
@@ -369,7 +369,7 @@ export default function ItemizedBillSplitModal({
           {items.map((it, idx) => (
             <div
               key={it.id}
-              className="rounded-xl bg-[#141418] border border-white/[0.08] p-3 space-y-2.5"
+              className="rounded-xl bg-[#2D3437] border border-[#394145]/80 p-3 space-y-2.5"
             >
               <div className="flex items-center gap-2">
                 <Input
@@ -383,7 +383,7 @@ export default function ItemizedBillSplitModal({
                     );
                   }}
                   placeholder={`Item ${idx + 1}`}
-                  containerClassName="h-10 sm:h-9 flex-1 bg-[#0D0D10]"
+                  containerClassName="h-10 sm:h-9 flex-1 bg-[#252B2E]"
                   className="text-base sm:text-xs"
                 />
                 <Input
@@ -400,11 +400,11 @@ export default function ItemizedBillSplitModal({
                   }}
                   placeholder="0.00"
                   leadingIcon={
-                    <span className="text-xs font-semibold text-[#A1A1AA]">
+                    <span className="text-xs font-semibold text-[#A1A9AD]">
                       ₹
                     </span>
                   }
-                  containerClassName="h-10 sm:h-9 w-28 sm:w-32 bg-[#0D0D10]"
+                  containerClassName="h-10 sm:h-9 w-28 sm:w-32 bg-[#252B2E]"
                   className="text-base sm:text-xs font-semibold tabular-nums"
                 />
                 <button
@@ -412,14 +412,14 @@ export default function ItemizedBillSplitModal({
                   onClick={() => handleRemoveItem(it.id)}
                   disabled={items.length <= 1}
                   aria-label={`Remove ${it.name || 'item'}`}
-                  className="h-9 w-9 rounded-lg flex items-center justify-center text-[#71717A] hover:text-[#FB7185] hover:bg-[#FB7185]/12 disabled:opacity-35 transition-colors cursor-pointer shrink-0"
+                  className="h-9 w-9 rounded-lg flex items-center justify-center text-[#778187] hover:text-[#FB7185] hover:bg-[#FB7185]/12 disabled:opacity-35 transition-colors cursor-pointer shrink-0"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] text-[#71717A] mr-0.5">
+                <span className="text-[11px] text-[#778187] mr-0.5">
                   Shared by:
                 </span>
                 {activeMembers.map((m) => {
@@ -434,7 +434,7 @@ export default function ItemizedBillSplitModal({
                         'rounded-full border px-2.5 py-0.5 text-[11px] transition-colors cursor-pointer',
                         isAssigned
                           ? 'bg-[#10B981]/16 border-[#10B981]/40 text-[#34D399] font-semibold'
-                          : 'bg-[#0D0D10] border-white/[0.08] text-[#A1A1AA] hover:text-[#F5F5F7]',
+                          : 'bg-[#252B2E] border-[#394145]/80 text-[#A1A9AD] hover:text-[#F3F4F6]',
                       )}
                     >
                       {display}
@@ -444,7 +444,7 @@ export default function ItemizedBillSplitModal({
                 <button
                   type="button"
                   onClick={() => handleSelectAllFor(it.id)}
-                  className="rounded-full border border-white/[0.10] bg-white/[0.04] hover:bg-white/[0.08] px-2 py-0.5 text-[10px] font-medium text-[#A1A1AA] hover:text-[#F5F5F7] transition-colors cursor-pointer"
+                  className="rounded-full border border-[#394145] bg-white/[0.04] hover:bg-white/[0.08] px-2 py-0.5 text-[10px] font-medium text-[#A1A9AD] hover:text-[#F3F4F6] transition-colors cursor-pointer"
                 >
                   All
                 </button>
@@ -464,12 +464,12 @@ export default function ItemizedBillSplitModal({
         </div>
 
         {/* Tax & Tip */}
-        <div className="rounded-xl bg-[#0D0D10] border border-white/[0.08] p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-xl bg-[#252B2E] border border-[#394145]/80 p-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="space-y-1">
               <label
                 htmlFor="modal-tax-pct"
-                className="block text-[11px] font-medium text-[#A1A1AA]"
+                className="block text-[11px] font-medium text-[#A1A9AD]"
               >
                 Tax / GST (%)
               </label>
@@ -480,7 +480,7 @@ export default function ItemizedBillSplitModal({
                 value={taxPercent}
                 onChange={(e) => setTaxPercent(e.target.value)}
                 trailingElement={
-                  <span className="text-xs text-[#71717A]">%</span>
+                  <span className="text-xs text-[#778187]">%</span>
                 }
                 containerClassName="h-10 sm:h-9 w-24"
                 className="text-base sm:text-xs font-semibold tabular-nums"
@@ -490,7 +490,7 @@ export default function ItemizedBillSplitModal({
             <div className="space-y-1">
               <label
                 htmlFor="modal-tip-pct"
-                className="block text-[11px] font-medium text-[#A1A1AA]"
+                className="block text-[11px] font-medium text-[#A1A9AD]"
               >
                 Tip / Service (%)
               </label>
@@ -501,7 +501,7 @@ export default function ItemizedBillSplitModal({
                 value={tipPercent}
                 onChange={(e) => setTipPercent(e.target.value)}
                 trailingElement={
-                  <span className="text-xs text-[#71717A]">%</span>
+                  <span className="text-xs text-[#778187]">%</span>
                 }
                 containerClassName="h-10 sm:h-9 w-24"
                 className="text-base sm:text-xs font-semibold tabular-nums"
@@ -510,21 +510,21 @@ export default function ItemizedBillSplitModal({
           </div>
 
           <div className="text-right ml-auto">
-            <p className="text-[11px] text-[#A1A1AA] tabular-nums">
+            <p className="text-[11px] text-[#A1A9AD] tabular-nums">
               Sub ₹{calculations.subtotal.toFixed(2)} + Tax ₹
               {calculations.taxAmount.toFixed(2)} + Tip ₹
               {calculations.tipAmount.toFixed(2)}
             </p>
-            <p className="text-lg font-bold text-[#F5F5F7] tabular-nums mt-0.5">
+            <p className="text-lg font-bold text-[#F3F4F6] tabular-nums mt-0.5">
               Total ₹{calculations.grandTotal.toFixed(2)}
             </p>
           </div>
         </div>
 
         {/* Individual Breakdown */}
-        <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-3.5 space-y-2.5">
+        <div className="rounded-xl bg-[#252B2E] border border-[#394145] p-3.5 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#F5F5F7]">
+            <span className="text-xs font-semibold text-[#F3F4F6]">
               Individual Shares (with proportional tax &amp; tip)
             </span>
             <Badge variant="emerald">
@@ -541,7 +541,7 @@ export default function ItemizedBillSplitModal({
               return (
                 <div
                   key={m.id}
-                  className="flex items-center justify-between gap-2 rounded-xl bg-[#141418] border border-white/[0.07] px-3 py-2"
+                  className="flex items-center justify-between gap-2 rounded-xl bg-[#2D3437] border border-white/[0.07] px-3 py-2"
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <UserAvatar
@@ -550,10 +550,10 @@ export default function ItemizedBillSplitModal({
                       size="xs"
                     />
                     <div className="min-w-0">
-                      <p className="text-xs font-medium text-[#F5F5F7] truncate">
+                      <p className="text-xs font-medium text-[#F3F4F6] truncate">
                         {m.name?.trim() || display}
                       </p>
-                      <p className="text-[10px] text-[#71717A] tabular-nums">
+                      <p className="text-[10px] text-[#778187] tabular-nums">
                         Items ₹{sub.toFixed(2)}
                       </p>
                     </div>

@@ -331,12 +331,12 @@ export default function AdminPage() {
         {/* TAB 1: USER DIRECTORY */}
         {tab === 'users' && (
           <Card className="overflow-hidden">
-            <div className="p-4 sm:p-5 border-b border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="p-4 sm:p-5 border-b border-[#394145]/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 className="text-sm sm:text-base font-semibold text-[#F5F5F7]">
+                <h2 className="text-sm sm:text-base font-semibold text-[#F3F4F6]">
                   Platform Registered Users ({totalUsersCount})
                 </h2>
-                <p className="text-xs text-[#71717A]">
+                <p className="text-xs text-[#778187]">
                   Browse, filter, and manage active or suspended accounts
                 </p>
               </div>
@@ -395,7 +395,7 @@ export default function AdminPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-white/[0.08] bg-[#0A0A0D] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
+                      <tr className="border-b border-[#394145]/80 bg-[#202427] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#778187]">
                         <th className="py-3 px-4">User</th>
                         <th className="py-3 px-4">Contact</th>
                         <th className="py-3 px-4">Groups</th>
@@ -420,19 +420,19 @@ export default function AdminPage() {
                                 size="sm"
                               />
                               <div className="min-w-0">
-                                <div className="font-semibold text-[#F5F5F7] truncate max-w-[160px]">
+                                <div className="font-semibold text-[#F3F4F6] truncate max-w-[160px]">
                                   {u.name}
                                 </div>
-                                <div className="text-[11px] font-mono text-[#71717A]">
+                                <div className="text-[11px] font-mono text-[#778187]">
                                   {u.id.slice(0, 8)}...
                                 </div>
                               </div>
                             </div>
                           </td>
                           <td className="py-3 px-4">
-                            <div className="text-[#F5F5F7]">{u.email}</div>
+                            <div className="text-[#F3F4F6]">{u.email}</div>
                             {u.phone ? (
-                              <div className="text-[11px] text-[#71717A]">
+                              <div className="text-[11px] text-[#778187]">
                                 {u.phone}
                               </div>
                             ) : null}
@@ -440,10 +440,10 @@ export default function AdminPage() {
                           <td className="py-3 px-4 tabular-nums">
                             <Badge variant="secondary">{u.groupsCount}</Badge>
                           </td>
-                          <td className="py-3 px-4 font-semibold text-[#F5F5F7] tabular-nums">
+                          <td className="py-3 px-4 font-semibold text-[#F3F4F6] tabular-nums">
                             {u.expensesCount}
                           </td>
-                          <td className="py-3 px-4 text-[#A1A1AA] tabular-nums whitespace-nowrap">
+                          <td className="py-3 px-4 text-[#A1A9AD] tabular-nums whitespace-nowrap">
                             {new Date(u.createdAt).toLocaleDateString('en-IN')}
                           </td>
                           <td className="py-3 px-4">
@@ -477,7 +477,7 @@ export default function AdminPage() {
                 </div>
 
                 {/* Pagination Bar */}
-                <div className="px-4 py-3 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-3 text-xs text-[#A1A1AA]">
+                <div className="px-4 py-3 border-t border-[#394145]/80 flex flex-wrap items-center justify-between gap-3 text-xs text-[#A1A9AD]">
                   <div className="flex items-center gap-2">
                     <span>Rows:</span>
                     <select
@@ -487,10 +487,10 @@ export default function AdminPage() {
                         setRowsPerPage(parseInt(e.target.value, 10));
                         setPage(0);
                       }}
-                      className="h-8 rounded-lg bg-[#141418] border border-white/[0.10] px-2 text-xs text-[#F5F5F7] focus:outline-none"
+                      className="h-8 rounded-lg bg-[#2D3437] border border-[#394145] px-2 text-xs text-[#F3F4F6] focus:outline-none"
                     >
                       {[5, 10, 25].map((n) => (
-                        <option key={n} value={n} className="bg-[#141418]">
+                        <option key={n} value={n} className="bg-[#2D3437]">
                           {n}
                         </option>
                       ))}
@@ -534,7 +534,7 @@ export default function AdminPage() {
             <CardHeader className="flex-row items-center justify-between gap-3 space-y-0">
               <div>
                 <CardTitle>Platform Audit Log</CardTitle>
-                <p className="text-xs text-[#71717A] mt-0.5">
+                <p className="text-xs text-[#778187] mt-0.5">
                   Recent events across groups, expenses, and settlements
                 </p>
               </div>
@@ -567,7 +567,7 @@ export default function AdminPage() {
                   description="Platform audit events will appear here automatically."
                 />
               ) : (
-                <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] divide-y divide-white/[0.06] overflow-hidden">
+                <div className="rounded-xl bg-[#202427] border border-[#394145]/80 divide-y divide-white/[0.06] overflow-hidden">
                   {activities.map((act) => (
                     <div
                       key={act.id}
@@ -581,16 +581,16 @@ export default function AdminPage() {
                           size="sm"
                         />
                         <div className="min-w-0">
-                          <div className="font-medium text-[#F5F5F7] truncate">
+                          <div className="font-medium text-[#F3F4F6] truncate">
                             {act.message || act.type}
                           </div>
-                          <div className="text-[11px] text-[#71717A] truncate">
+                          <div className="text-[11px] text-[#778187] truncate">
                             {act.user?.name || 'System'}
                             {act.group?.name ? ` · Group: ${act.group.name}` : ''}
                           </div>
                         </div>
                       </div>
-                      <span className="text-[11px] text-[#71717A] tabular-nums shrink-0">
+                      <span className="text-[11px] text-[#778187] tabular-nums shrink-0">
                         {new Date(act.createdAt).toLocaleString('en-IN')}
                       </span>
                     </div>
@@ -613,28 +613,28 @@ export default function AdminPage() {
               </CardHeader>
               <CardContent className="space-y-3 text-xs">
                 <div className="flex items-center justify-between py-2 border-b border-white/[0.07]">
-                  <span className="text-[#A1A1AA]">Server Status</span>
+                  <span className="text-[#A1A9AD]">Server Status</span>
                   <Badge variant="emerald">
                     {overview?.system?.status || 'OPERATIONAL'}
                   </Badge>
                 </div>
                 <div className="flex items-center justify-between py-2 border-b border-white/[0.07]">
-                  <span className="text-[#A1A1AA]">Server Uptime</span>
-                  <span className="font-semibold text-[#F5F5F7] tabular-nums">
+                  <span className="text-[#A1A9AD]">Server Uptime</span>
+                  <span className="font-semibold text-[#F3F4F6] tabular-nums">
                     {overview?.system?.uptimeSeconds !== undefined
                       ? formatUptime(overview.system.uptimeSeconds)
                       : 'Loading...'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between py-2 border-b border-white/[0.07]">
-                  <span className="text-[#A1A1AA]">Node Runtime</span>
-                  <span className="font-mono font-semibold text-[#F5F5F7]">
+                  <span className="text-[#A1A9AD]">Node Runtime</span>
+                  <span className="font-mono font-semibold text-[#F3F4F6]">
                     {overview?.system?.nodeVersion || 'v20.x'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between py-2">
-                  <span className="text-[#A1A1AA]">Operating Platform</span>
-                  <span className="font-mono font-semibold text-[#F5F5F7]">
+                  <span className="text-[#A1A9AD]">Operating Platform</span>
+                  <span className="font-mono font-semibold text-[#F3F4F6]">
                     {overview?.system?.platform || 'linux'}
                   </span>
                 </div>
@@ -650,26 +650,26 @@ export default function AdminPage() {
               </CardHeader>
               <CardContent className="space-y-3 text-xs">
                 <div className="flex items-center justify-between py-2 border-b border-white/[0.07]">
-                  <span className="text-[#A1A1AA]">
+                  <span className="text-[#A1A9AD]">
                     PostgreSQL (Supabase Pooler)
                   </span>
                   <Badge variant="emerald">CONNECTED</Badge>
                 </div>
                 <div className="flex items-center justify-between py-2 border-b border-white/[0.07]">
-                  <span className="text-[#A1A1AA]">Auth Engine</span>
-                  <span className="font-semibold text-[#F5F5F7]">
+                  <span className="text-[#A1A9AD]">Auth Engine</span>
+                  <span className="font-semibold text-[#F3F4F6]">
                     Supabase JWT v2
                   </span>
                 </div>
                 <div className="flex items-center justify-between py-2 border-b border-white/[0.07]">
-                  <span className="text-[#A1A1AA]">Friendships Ratio</span>
-                  <span className="font-semibold text-[#F5F5F7] tabular-nums">
+                  <span className="text-[#A1A9AD]">Friendships Ratio</span>
+                  <span className="font-semibold text-[#F3F4F6] tabular-nums">
                     {overview?.stats?.totalFriendships ?? 0} accepted /{' '}
                     {overview?.stats?.pendingFriendships ?? 0} pending
                   </span>
                 </div>
                 <div className="flex items-center justify-between py-2">
-                  <span className="text-[#A1A1AA]">Security Envelope</span>
+                  <span className="text-[#A1A9AD]">Security Envelope</span>
                   <span className="inline-flex items-center gap-1 font-semibold text-[#34D399]">
                     <Shield className="h-3.5 w-3.5" />
                     TLS 1.3 + Balance Checks

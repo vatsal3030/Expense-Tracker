@@ -95,7 +95,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   viewportFit: 'cover',
-  themeColor: '#12100E',
+  themeColor: '#171A1C',
   colorScheme: 'dark',
 };
 
@@ -187,13 +187,13 @@ export default function RootLayout({
                       theme="dark"
                       toastOptions={{
                         style: {
-                          background: 'rgba(26, 22, 19, 0.94)',
-                          border: '1px solid rgba(245, 238, 228, 0.14)',
-                          color: '#F5F1EB',
+                          background: 'rgba(32, 36, 39, 0.94)',
+                          border: '1px solid #394145',
+                          color: '#F3F4F6',
                           borderRadius: '10px',
                           fontSize: '0.8125rem',
-                          boxShadow: 'inset 0 1px 0 rgba(245, 238, 228, 0.12), 0 14px 36px -10px rgba(0, 0, 0, 0.64)',
-                          backdropFilter: 'blur(18px) saturate(155%)',
+                          boxShadow: 'inset 0 1px 0 rgba(243, 244, 246, 0.09), 0 12px 32px -10px rgba(0, 0, 0, 0.56)',
+                          backdropFilter: 'blur(14px) saturate(140%)',
                         },
                       }}
                     />

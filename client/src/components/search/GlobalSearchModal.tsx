@@ -32,19 +32,42 @@ import {
 } from 'lucide-react';
 import UserAvatar from '@/components/common/UserAvatar';
 import { useAuth } from '@/providers/AuthProvider';
-import { expenseApi, groupApi, friendApi } from '@/lib/api';
+import { expenseApi, groupApi, friendApi, settlementApi } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { formatINR, cn } from '@/lib/utils';
 
-type SearchTab = 'all' | 'expenses' | 'groups' | 'friends' | 'actions';
+type SearchTab = 'all' | 'expenses' | 'groups' | 'friends' | 'settlements' | 'actions';
+
+function HighlightMatch({ text, query }: { text: string; query: string }) {
+  const q = query.trim();
+  if (!q) return <>{text}</>;
+  const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const parts = text.split(new RegExp(`(${escaped})`, 'gi'));
+  return (
+    <>
+      {parts.map((part, i) =>
+        part.toLowerCase() === q.toLowerCase() ? (
+          <mark
+            key={i}
+            className="bg-[#10B981]/25 text-[#34D399] rounded-[3px] px-0.5 font-semibold"
+          >
+            {part}
+          </mark>
+        ) : (
+          <React.Fragment key={i}>{part}</React.Fragment>
+        ),
+      )}
+    </>
+  );
+}
 
 interface SearchResultItem {
   id: string;
   title: string;
   subtitle: string;
-  category: 'expenses' | 'groups' | 'friends' | 'actions' | 'navigation';
+  category: 'expenses' | 'groups' | 'friends' | 'settlements' | 'actions' | 'navigation';
   icon: LucideIcon;
-  tone: 'emerald' | 'indigo' | 'amber' | 'default';
+  tone: 'emerald' | 'indigo' | 'amber' | 'rose' | 'default';
   href: string;
   amount?: string;
   badge?: string;
@@ -252,14 +275,16 @@ const TABS: ReadonlyArray<{ id: SearchTab; label: string }> = [
   { id: 'expenses', label: 'Expenses' },
   { id: 'groups', label: 'Groups' },
   { id: 'friends', label: 'Friends' },
+  { id: 'settlements', label: 'Settlements' },
   { id: 'actions', label: 'Actions' },
 ];
 
 const TONE_BADGES = {
   emerald: 'bg-[#10B981]/14 text-[#34D399] border-[#10B981]/30',
-  indigo: 'bg-[#818CF8]/14 text-[#818CF8] border-[#818CF8]/30',
+  indigo: 'bg-[#60A5FA]/14 text-[#60A5FA] border-[#60A5FA]/30',
   amber: 'bg-[#FBBF24]/14 text-[#FBBF24] border-[#FBBF24]/30',
-  default: 'bg-white/[0.06] text-[#A1A1AA] border-white/[0.10]',
+  rose: 'bg-[#F87171]/14 text-[#F87171] border-[#F87171]/30',
+  default: 'bg-[#2D3437] text-[#A1A9AD] border-[#394145]',
 };
 
 function getRecentStorageKey(uid: string | null): string | null {
@@ -357,10 +382,11 @@ export default function GlobalSearchModal({
             a.subtitle.toLowerCase().includes(trimmed),
         );
 
-        const [expensesRes, groupsRes, friendsRes] = await Promise.allSettled([
+        const [expensesRes, groupsRes, friendsRes, settlementsRes] = await Promise.allSettled([
           expenseApi.list({ search: rawTrimmed, limit: 8 }),
           groupApi.list(),
           friendApi.list(),
+          settlementApi.list(),
         ]);
 
         // Stale-request guard: ignore responses superseded by newer keystrokes
@@ -370,7 +396,8 @@ export default function GlobalSearchModal({
         const allFailed =
           expensesRes.status === 'rejected' &&
           groupsRes.status === 'rejected' &&
-          friendsRes.status === 'rejected';
+          friendsRes.status === 'rejected' &&
+          settlementsRes.status === 'rejected';
 
         if (allFailed) {
           setSearchError('Could not reach search right now. Showing quick navigation.');
@@ -386,6 +413,7 @@ export default function GlobalSearchModal({
           list.forEach((exp: Record<string, unknown>) => {
             if (!exp?.id) return;
             const group = exp.group as { name?: string } | undefined;
+            const merchant = typeof exp.merchant === 'string' && exp.merchant.trim() ? exp.merchant.trim() : '';
             const dateObj = exp.date ? new Date(String(exp.date)) : null;
             const dateStr =
               dateObj && !Number.isNaN(dateObj.getTime())
@@ -394,7 +422,7 @@ export default function GlobalSearchModal({
                     month: 'short',
                   })
                 : '';
-            const subtitleParts = [group?.name, dateStr].filter(Boolean);
+            const subtitleParts = [merchant, group?.name, dateStr].filter(Boolean);
             items.push({
               id: `exp-${String(exp.id)}`,
               title: String(exp.description ?? 'Untitled Expense'),
@@ -414,23 +442,30 @@ export default function GlobalSearchModal({
             ? groupsRes.value.data.data
             : [];
           list
-            .filter(
-              (g: Record<string, unknown>) =>
-                String(g.name ?? '')
-                  .toLowerCase()
-                  .includes(trimmed) ||
-                String(g.description ?? '')
-                  .toLowerCase()
-                  .includes(trimmed),
-            )
+            .filter((g: Record<string, unknown>) => {
+              const nameMatch = String(g.name ?? '').toLowerCase().includes(trimmed);
+              const descMatch = String(g.description ?? '').toLowerCase().includes(trimmed);
+              const memberMatch =
+                Array.isArray(g.members) &&
+                g.members.some((m: { user?: { name?: string } }) =>
+                  String(m?.user?.name ?? '').toLowerCase().includes(trimmed),
+                );
+              return nameMatch || descMatch || memberMatch;
+            })
             .slice(0, 6)
             .forEach((g: Record<string, unknown>) => {
               if (!g?.id) return;
-              const members = Array.isArray(g.members) ? g.members.length : 1;
+              const membersArr = Array.isArray(g.members) ? (g.members as Array<{ user?: { name?: string } }>) : [];
+              const membersCount = membersArr.length || 1;
+              const matchedMember = membersArr.find((m) =>
+                String(m?.user?.name ?? '').toLowerCase().includes(trimmed),
+              )?.user?.name;
               items.push({
                 id: `grp-${String(g.id)}`,
                 title: String(g.name ?? 'Group'),
-                subtitle: `${members} ${members === 1 ? 'member' : 'members'} · ${String(g.type ?? g.category ?? 'Shared')}`,
+                subtitle: matchedMember
+                  ? `${membersCount} members · includes ${matchedMember}`
+                  : `${membersCount} ${membersCount === 1 ? 'member' : 'members'} · ${String(g.type ?? g.category ?? 'Shared')}`,
                 category: 'groups',
                 icon: Users,
                 tone: 'indigo',
@@ -477,6 +512,48 @@ export default function GlobalSearchModal({
                 badge: 'Friend',
                 avatarName: name,
                 avatarUrl,
+              });
+            });
+        }
+
+        if (settlementsRes.status === 'fulfilled') {
+          const rawS = settlementsRes.value?.data?.data;
+          const list = Array.isArray(rawS) ? rawS : Array.isArray(rawS?.settlements) ? rawS.settlements : [];
+          list
+            .filter((s: Record<string, unknown>) => {
+              const payerName = String((s.payer as { name?: string } | undefined)?.name ?? '').toLowerCase();
+              const payeeName = String((s.payee as { name?: string } | undefined)?.name ?? '').toLowerCase();
+              const grpName = String((s.group as { name?: string } | undefined)?.name ?? '').toLowerCase();
+              const notes = String(s.notes ?? '').toLowerCase();
+              const status = String(s.status ?? '').toLowerCase();
+              const amt = String(s.amount ?? '');
+              return (
+                payerName.includes(trimmed) ||
+                payeeName.includes(trimmed) ||
+                grpName.includes(trimmed) ||
+                notes.includes(trimmed) ||
+                status.includes(trimmed) ||
+                amt.includes(trimmed)
+              );
+            })
+            .slice(0, 6)
+            .forEach((s: Record<string, unknown>) => {
+              if (!s?.id) return;
+              const payerName = String((s.payer as { name?: string } | undefined)?.name ?? 'Sender');
+              const payeeName = String((s.payee as { name?: string } | undefined)?.name ?? 'Receiver');
+              const grpName = String((s.group as { name?: string } | undefined)?.name ?? 'Direct settle');
+              const status = String(s.status ?? 'PENDING').toUpperCase();
+              const tab = status === 'PENDING' ? 'incoming' : 'history';
+              items.push({
+                id: `stl-${String(s.id)}`,
+                title: `${payerName} -> ${payeeName}`,
+                subtitle: `${grpName}${s.notes ? ` · ${String(s.notes)}` : ''}`,
+                category: 'settlements',
+                icon: Handshake,
+                tone: status === 'CONFIRMED' ? 'emerald' : status === 'REJECTED' ? 'rose' : 'amber',
+                href: `${routes.settlements}?tab=${tab}&highlight=${encodeURIComponent(String(s.id))}`,
+                amount: formatINR(Number(s.amount ?? 0)),
+                badge: status,
               });
             });
         }
@@ -597,19 +674,19 @@ export default function GlobalSearchModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[600px] rounded-xl bg-[#101014] border border-white/[0.14] shadow-[0_28px_64px_-12px_rgba(0,0,0,0.88)] overflow-hidden"
+        className="w-full max-w-[600px] rounded-xl bg-[#252B2E] border border-white/[0.14] shadow-[0_28px_64px_-12px_rgba(0,0,0,0.88)] overflow-hidden"
       >
         {/* Search Input Header */}
-        <div className="flex items-center gap-3 px-4 py-3 border-b border-white/[0.08]">
-          <Search className="h-4.5 w-4.5 text-[#71717A] shrink-0" />
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-[#394145]/80">
+          <Search className="h-4.5 w-4.5 text-[#778187] shrink-0" />
           <input
             ref={inputRef}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Search expenses, groups, friends, or pages..."
-            className="flex-1 min-w-0 min-h-[36px] bg-transparent text-base sm:text-sm text-[#F5F5F7] placeholder:text-[#71717A] focus:outline-none"
+            placeholder="Search expenses, merchants, groups, friends, or settlements..."
+            className="flex-1 min-w-0 min-h-[36px] bg-transparent text-base sm:text-sm text-[#F3F4F6] placeholder:text-[#778187] focus:outline-none"
           />
           {loading ? (
             <Loader2 className="h-4 w-4 animate-spin text-[#34D399] shrink-0" />
@@ -621,7 +698,7 @@ export default function GlobalSearchModal({
                 inputRef.current?.focus();
               }}
               aria-label="Clear search query"
-              className="flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-lg text-[#71717A] hover:text-[#F5F5F7] hover:bg-white/[0.06] cursor-pointer"
+              className="flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-lg text-[#778187] hover:text-[#F3F4F6] hover:bg-white/[0.06] cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
@@ -629,7 +706,7 @@ export default function GlobalSearchModal({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[36px] sm:min-h-0 rounded-md border border-white/[0.12] bg-white/[0.05] px-2.5 py-1 text-[10px] font-mono text-[#A1A1AA] hover:text-[#F5F5F7] cursor-pointer"
+              className="min-h-[36px] sm:min-h-0 rounded-md border border-[#394145] bg-[#2D3437] px-2.5 py-1 text-[10px] font-mono text-[#A1A9AD] hover:text-[#F3F4F6] cursor-pointer"
             >
               ESC
             </button>
@@ -637,7 +714,7 @@ export default function GlobalSearchModal({
         </div>
 
         {/* Category Filter Tabs */}
-        <div className="flex items-center gap-1.5 px-4 py-2 border-b border-white/[0.07] overflow-x-auto no-scrollbar bg-[#0B0B0E]">
+        <div className="flex items-center gap-1.5 px-4 py-2 border-b border-[#394145] overflow-x-auto no-scrollbar bg-[#202427]">
           {TABS.map((tab) => {
             const active = activeTab === tab.id;
             return (
@@ -652,7 +729,7 @@ export default function GlobalSearchModal({
                   'min-h-[36px] sm:min-h-0 rounded-full px-3 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer border',
                   active
                     ? 'bg-[#10B981]/16 border-[#10B981]/40 text-[#34D399] font-semibold'
-                    : 'bg-transparent border-white/[0.08] text-[#A1A1AA] hover:text-[#F5F5F7]',
+                    : 'bg-transparent border-[#394145]/80 text-[#A1A9AD] hover:text-[#F3F4F6]',
                 )}
               >
                 {tab.label}
@@ -663,8 +740,8 @@ export default function GlobalSearchModal({
 
         {/* Recent Searches (when query empty) */}
         {!query.trim() && recentSearches.length > 0 ? (
-          <div className="px-4 py-2.5 border-b border-white/[0.07] bg-[#0B0B0E]/60 space-y-2">
-            <div className="flex items-center justify-between text-[11px] font-medium text-[#71717A]">
+          <div className="px-4 py-2.5 border-b border-[#394145] bg-[#202427]/60 space-y-2">
+            <div className="flex items-center justify-between text-[11px] font-medium text-[#778187]">
               <span className="inline-flex items-center gap-1.5">
                 <Clock className="h-3 w-3" />
                 Recent searches
@@ -672,7 +749,7 @@ export default function GlobalSearchModal({
               <button
                 type="button"
                 onClick={clearRecentQueries}
-                className="text-[#A1A1AA] hover:text-[#F5F5F7] cursor-pointer"
+                className="text-[#A1A9AD] hover:text-[#F3F4F6] cursor-pointer"
               >
                 Clear
               </button>
@@ -681,7 +758,7 @@ export default function GlobalSearchModal({
               {recentSearches.map((term) => (
                 <div
                   key={term}
-                  className="inline-flex items-center rounded-lg border border-white/[0.09] bg-[#141418] text-xs text-[#E4E4E7]"
+                  className="inline-flex items-center rounded-lg border border-[#394145] bg-[#2D3437] text-xs text-[#F3F4F6]"
                 >
                   <button
                     type="button"
@@ -697,7 +774,7 @@ export default function GlobalSearchModal({
                     type="button"
                     aria-label={`Remove recent search ${term}`}
                     onClick={() => removeRecentQuery(term)}
-                    className="min-h-[36px] sm:min-h-0 pr-2 pl-0.5 py-1 text-[#71717A] hover:text-[#FB7185] cursor-pointer"
+                    className="min-h-[36px] sm:min-h-0 pr-2 pl-0.5 py-1 text-[#778187] hover:text-[#F87171] cursor-pointer"
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -718,14 +795,14 @@ export default function GlobalSearchModal({
           {filteredResults.length === 0 ? (
             <div className="py-10 px-4 text-center">
               <Search className="h-8 w-8 mx-auto text-[#52525B] mb-2" />
-              <div className="text-sm font-medium text-[#F5F5F7]">
+              <div className="text-sm font-medium text-[#F3F4F6]">
                 {loading
                   ? 'Searching...'
                   : query.trim()
                     ? `No matches for "${query.trim()}"`
                     : 'No items in this category'}
               </div>
-              <p className="mt-1 text-xs text-[#71717A]">
+              <p className="mt-1 text-xs text-[#778187]">
                 Try an expense description, group name, friend, or page shortcut.
               </p>
             </div>
@@ -766,17 +843,17 @@ export default function GlobalSearchModal({
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
-                      <div className="text-[13.5px] font-medium text-[#F5F5F7] truncate">
-                        {item.title}
+                      <div className="text-[13.5px] font-medium text-[#F3F4F6] truncate">
+                        <HighlightMatch text={item.title} query={query} />
                       </div>
                       <div className="flex items-center gap-2 mt-0.5 min-w-0">
                         {item.badge ? (
-                          <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-medium text-[#A1A1AA] shrink-0">
+                          <span className="rounded bg-[#2D3437] border border-[#394145] px-1.5 py-0.5 text-[10px] font-medium text-[#A1A9AD] shrink-0">
                             {item.badge}
                           </span>
                         ) : null}
-                        <span className="text-[11px] text-[#71717A] truncate">
-                          {item.subtitle}
+                        <span className="text-[11px] text-[#A1A9AD] truncate">
+                          <HighlightMatch text={item.subtitle} query={query} />
                         </span>
                       </div>
                     </div>
@@ -784,7 +861,7 @@ export default function GlobalSearchModal({
 
                   <div className="flex items-center gap-2 shrink-0">
                     {item.amount ? (
-                      <span className="text-xs font-semibold text-[#F5F5F7] tabular-nums">
+                      <span className="text-xs font-semibold text-[#F3F4F6] tabular-nums">
                         {item.amount}
                       </span>
                     ) : null}
@@ -799,14 +876,14 @@ export default function GlobalSearchModal({
         </div>
 
         {/* Footer Hints */}
-        <div className="flex items-center justify-between px-4 py-2.5 border-t border-white/[0.07] bg-[#0B0B0E] text-[11px] text-[#71717A]">
+        <div className="flex items-center justify-between px-4 py-2.5 border-t border-white/[0.07] bg-[#171A1C] text-[11px] text-[#778187]">
           <div className="hidden sm:flex items-center gap-4">
             <span>↑↓ Navigate</span>
             <span>Enter Open</span>
             <span>ESC Close</span>
           </div>
           <span className="sm:hidden">Tap item to open</span>
-          <span className="font-semibold text-[#A1A1AA]">Owino Search</span>
+          <span className="font-semibold text-[#A1A9AD]">Owino Search</span>
         </div>
       </div>
     </div>,

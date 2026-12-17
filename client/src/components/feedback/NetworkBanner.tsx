@@ -75,18 +75,18 @@ export default function NetworkBanner() {
       <div
         className={`pointer-events-auto max-w-sm px-4 py-2 rounded-lg backdrop-blur-xl border shadow-xl flex items-center gap-2.5 text-xs font-medium ${
           justReconnected
-            ? 'bg-[#0B110E]/95 border-[#2FD39A]/35 text-[#F2F7F4]'
-            : 'bg-[#2A1B06]/95 border-[#FFC247]/40 text-[#FFC247]'
+            ? 'bg-[#252B2E]/95 border-[#10B981]/35 text-[#F3F4F6]'
+            : 'bg-[#252B2E]/95 border-[#FBBF24]/40 text-[#FBBF24]'
         }`}
       >
         {justReconnected ? (
           <>
-            <Wifi className="w-4 h-4 text-[#2FD39A] shrink-0" />
+            <Wifi className="w-4 h-4 text-[#34D399] shrink-0" />
             <span>Back online · Synced</span>
           </>
         ) : (
           <>
-            <WifiOff className="w-4 h-4 text-[#FFC247] shrink-0" />
+            <WifiOff className="w-4 h-4 text-[#FBBF24] shrink-0" />
             <span>You&apos;re offline — changes will not save until you reconnect.</span>
           </>
         )}

@@ -13,7 +13,7 @@
   --surface: var(--surface-1);
   --text: var(--text-1);
 
-  /* Forest-Ink shadcn/Tailwind variable compatibility — Warm Deep Green, Zero Pure Black */
+  /* Graphite & Deep Emerald shadcn/Tailwind variable compatibility */
   --background: var(--canvas);
   --foreground: var(--text-1);
   --card: var(--surface-1);
@@ -21,32 +21,32 @@
   --primary: var(--brand-primary);
   --primary-foreground: var(--brand-primary-fg);
   --secondary: var(--surface-2);
-  --secondary-foreground: var(--brand-secondary);
+  --secondary-foreground: var(--text-1);
   --muted: var(--surface-2);
   --muted-foreground: var(--text-3);
   --destructive: var(--negative-500);
-  --destructive-foreground: #12100E;
+  --destructive-foreground: #171A1C;
   --warning: var(--warning-500);
   --border: var(--line);
   --input: var(--surface-2);
-  --ring: var(--brand-primary);
+  --ring: var(--accent);
 
-  --credit: #3AE0A5;
-  --credit-soft: rgba(58, 224, 165, 0.14);
-  --debt: #FF7A6B;
-  --debt-soft: rgba(255, 122, 107, 0.12);
-  --pending: #FFC247;
-  --pending-soft: rgba(255, 194, 71, 0.12);
+  --credit: var(--money-credit);
+  --credit-soft: rgba(52, 211, 153, 0.14);
+  --debt: var(--money-debt);
+  --debt-soft: rgba(248, 113, 113, 0.12);
+  --pending: var(--status-pending);
+  --pending-soft: rgba(251, 191, 36, 0.12);
 
   /* Category icon colors */
   --cat-1: #FB923C;
-  --cat-2: #38BDF8;
+  --cat-2: #60A5FA;
   --cat-3: #C084FC;
   --cat-4: #F472B6;
   --cat-5: #FBBF24;
   --cat-6: #34D399;
   --cat-7: #2DD4BF;
-  --cat-8: #FB7185;
+  --cat-8: #F87171;
 }
 
 html {
@@ -92,10 +92,6 @@ body {
   min-height: 100dvh;
   overflow-x: clip;
   background-color: var(--canvas);
-  background-image:
-    radial-gradient(960px 440px at 8% -10%, rgba(168, 134, 98, 0.09), transparent 62%),
-    radial-gradient(720px 360px at 96% -4%, rgba(245, 238, 228, 0.04), transparent 58%);
-  background-attachment: fixed;
   color: var(--text-1);
   font-family: var(--font-figtree), 'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11', 'tnum';
@@ -108,48 +104,33 @@ body {
   margin-right: 0 !important;
 }
 
-/* Ultra-subtle 3% film grain texture for Ink & Ledger depth */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0.03;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-repeat: repeat;
-  background-size: 256px 256px;
-}
-
-/* Warm Espresso card utility */
+/* Clean Graphite card utilities */
 .card {
-  background:
-    linear-gradient(var(--surface-1), var(--surface-1)) padding-box,
-    linear-gradient(180deg, rgba(245, 238, 228, 0.15), rgba(245, 238, 228, 0.05)) border-box;
-  border: 1px solid transparent;
+  background-color: var(--surface-1);
+  border: 1px solid var(--line);
   border-radius: var(--radius-slab, 12px);
-  box-shadow: inset 0 1px 0 rgba(245, 238, 228, 0.05), var(--shadow-md);
+  box-shadow: var(--shadow-md);
 }
 
 .card-hero {
-  background:
-    radial-gradient(560px 210px at 0% 0%, rgba(168, 134, 98, 0.12), transparent 70%),
-    var(--surface-1);
+  background-color: var(--surface-1);
+  border: 1px solid var(--line);
   border-radius: var(--radius-hero, 14px);
+  box-shadow: var(--shadow-md);
 }
 
-/* Calibrated Liquid Glass strictly for floating layers: header, bottom nav, sheets, modals */
+/* Restrained Liquid Glass strictly for floating layers: header, bottom nav, sheets, modals */
 .glass {
-  background: var(--glass-sheen), var(--surface-overlay);
-  backdrop-filter: blur(18px) saturate(155%) brightness(1.05);
-  -webkit-backdrop-filter: blur(18px) saturate(155%) brightness(1.05);
-  border-bottom: 1px solid rgba(245, 238, 228, 0.13);
-  box-shadow: var(--glass-rim-top), var(--glass-rim-bottom), 0 8px 24px -12px rgba(0, 0, 0, 0.45);
+  background-color: rgba(32, 36, 39, 0.88);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border-bottom: 1px solid var(--line);
+  box-shadow: var(--glass-rim-top), var(--glass-rim-bottom), 0 8px 24px -12px rgba(0, 0, 0, 0.42);
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass {
-    background: var(--surface-1);
+    background-color: var(--surface-chrome);
   }
 }
 
@@ -202,21 +183,21 @@ button, a, [role="button"], input, select, textarea {
 /* Standardized Accessible Focus Ring (layered so utility focus-visible:outline-none can override on compound inputs) */
 @layer base {
   :focus-visible {
-    outline: 2px solid var(--accent-text, #4CE4AE);
+    outline: 2px solid var(--accent-text, #34D399);
     outline-offset: 2px;
   }
 }
 
 ::selection {
-  background: rgba(20, 99, 72, 0.55);
-  color: #F3F6F1;
+  background: rgba(8, 127, 91, 0.45);
+  color: #F3F4F6;
 }
 
 /* Subtle Root & Vertical Scrollbar Chrome (never forces horizontal bars) */
 html,
 .overflow-y-auto {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+  scrollbar-color: rgba(243, 244, 246, 0.16) transparent;
 }
 
 ::-webkit-scrollbar {
@@ -227,25 +208,23 @@ html,
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(243, 244, 246, 0.16);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.28);
+  background: rgba(243, 244, 246, 0.28);
 }
 
-/* Unified Forest-Ink Surface Compatibility Classes (Warm Hairlines, Uniform 4-Side Borders) */
+/* Unified Graphite Surface Compatibility Classes */
 .glass-primary,
 .glass-secondary,
 .glass-slab,
 .macos-glass,
 .macos-glass-card {
-  position: relative;
-  background: linear-gradient(180deg, rgba(243, 247, 242, 0.032) 0%, rgba(243, 247, 242, 0.008) 100%), var(--surface-1);
+  background-color: var(--surface-1);
   border: 1px solid var(--line);
-  border-top-color: rgba(240, 244, 236, 0.19);
   border-radius: var(--radius-slab, 12px);
-  box-shadow: inset 0 1px 0 rgba(243, 247, 242, 0.07), var(--shadow-md);
+  box-shadow: var(--shadow-md);
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
@@ -253,64 +232,50 @@ html,
 .glass-slab:hover,
 .macos-glass-card:hover {
   border-color: var(--line-hover);
-  border-top-color: rgba(240, 244, 236, 0.28);
 }
 
 .glass-nav-island {
-  background: var(--glass-sheen), var(--surface-overlay);
-  backdrop-filter: blur(18px) saturate(165%) brightness(1.06);
-  -webkit-backdrop-filter: blur(18px) saturate(165%) brightness(1.06);
-  border-bottom: 1px solid rgba(240, 244, 236, 0.14);
+  background-color: rgba(32, 36, 39, 0.88);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border-bottom: 1px solid var(--line);
   box-shadow: var(--glass-rim-top), var(--glass-rim-bottom), 0 8px 24px -12px rgba(0, 0, 0, 0.42);
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass-nav-island,
   .glass-deep {
-    background: var(--surface-1);
+    background-color: var(--surface-chrome);
   }
 }
 
 .glass-filter-surface,
 .glass-control-surface {
-  background: var(--surface-1);
+  background-color: var(--surface-1);
   border: 1px solid var(--line);
   border-radius: var(--radius-slab, 12px);
 }
 
 .glass-tertiary,
 .macos-liquid-surface {
-  background: var(--surface-2);
+  background-color: var(--surface-2);
   border: 1px solid var(--line-subtle);
   box-shadow: var(--shadow-sm);
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 .glass-tertiary:hover,
 .macos-liquid-surface:hover {
-  background: var(--surface-3);
+  background-color: var(--surface-3);
   border-color: var(--line);
 }
 
 .glass-deep {
-  background: var(--glass-sheen), var(--surface-overlay);
-  backdrop-filter: blur(18px) saturate(165%) brightness(1.06);
-  -webkit-backdrop-filter: blur(18px) saturate(165%) brightness(1.06);
-  border: 1px solid rgba(240, 244, 236, 0.14);
+  background-color: rgba(32, 36, 39, 0.90);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid var(--line);
   border-radius: var(--radius-dialog, 12px);
   box-shadow: var(--glass-shadow);
-}
-
-.glass-specular-top::before,
-.glass-slab::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 8%;
-  right: 8%;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.25), transparent);
-  pointer-events: none;
-  z-index: 1;
 }
 
 .glassy-pill-btn,
@@ -322,7 +287,7 @@ html,
   padding: 6px 14px;
   font-size: 0.8125rem;
   font-weight: 600;
-  background: var(--surface-2);
+  background-color: var(--surface-2);
   border: 1px solid var(--line);
   color: var(--text-1);
   cursor: pointer;
@@ -331,7 +296,7 @@ html,
 }
 .glassy-pill-btn:hover,
 .coconut-pill-secondary:hover {
-  background: var(--surface-3);
+  background-color: var(--surface-3);
   border-color: var(--line-hover);
 }
 .glassy-pill-btn:active,
@@ -346,22 +311,21 @@ html,
   border-radius: var(--radius-md, 8px);
   background-color: var(--brand-primary);
   color: var(--brand-primary-fg);
-  font-weight: 700;
-  border: 1px solid rgba(243, 247, 242, 0.16);
-  box-shadow: 0 4px 14px -4px rgba(15, 79, 57, 0.55), inset 0 1px 0 rgba(243, 247, 242, 0.18);
-  transition: background-color 0.15s ease, filter 0.15s ease, transform 0.08s ease;
+  font-weight: 600;
+  border: 1px solid rgba(243, 244, 246, 0.14);
+  box-shadow: inset 0 1px 0 rgba(243, 244, 246, 0.12), var(--shadow-sm);
+  transition: background-color 0.15s ease, transform 0.08s ease;
   cursor: pointer;
 }
 .coconut-btn-primary:hover {
   background-color: var(--brand-primary-hover, var(--brand-primary));
-  filter: brightness(1.06);
 }
 .coconut-btn-primary:active {
   transform: scale(0.98);
 }
 
 .glassy-input {
-  background: var(--surface-2) !important;
+  background-color: var(--surface-2) !important;
   border: 1px solid var(--line) !important;
   border-radius: 10px !important;
   color: var(--text-1) !important;
@@ -369,11 +333,11 @@ html,
 }
 .glassy-input:focus,
 .glassy-input:focus-within {
-  border-color: var(--accent-text, #4CE4AE) !important;
-  box-shadow: 0 0 0 3px rgba(58, 224, 165, 0.16) !important;
+  border-color: var(--accent, #10B981) !important;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18) !important;
 }
 
-/* Fluid Background Ambient Animations */
+/* Motion Utilities */
 @keyframes border-beam {
   100% { offset-distance: 100%; }
 }
@@ -388,27 +352,6 @@ html,
   animation: shimmer-sweep var(--shimmer-duration, 3.5s) infinite linear;
 }
 
-@keyframes liquidDriftA {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(40px, 28px, 0) scale(1.06); }
-  100% { transform: translate3d(-28px, 48px, 0) scale(0.96); }
-}
-@keyframes liquidDriftB {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(-48px, 36px, 0) scale(1.08); }
-  100% { transform: translate3d(24px, -28px, 0) scale(0.95); }
-}
-@keyframes liquidDriftC {
-  0% { transform: translate3d(0, 0, 0) scale(0.96); }
-  50% { transform: translate3d(36px, -40px, 0) scale(1.04); }
-  100% { transform: translate3d(-32px, 20px, 0) scale(1); }
-}
-@media (prefers-reduced-motion: reduce) {
-  @keyframes liquidDriftA { 0%, 100% { transform: none; } }
-  @keyframes liquidDriftB { 0%, 100% { transform: none; } }
-  @keyframes liquidDriftC { 0%, 100% { transform: none; } }
-}
-
 .fintech-card {
   background-color: var(--surface-1);
   border: 1px solid var(--line);
@@ -419,27 +362,31 @@ html,
   border-color: var(--line-hover);
 }
 
-/* Fix Chrome Autofill Blue Background — Warm Espresso */
+/* Fix Chrome Autofill Blue Background — Graphite Elevated Input */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
 input:-webkit-autofill:active {
-  -webkit-box-shadow: 0 0 0 1000px #231E1A inset !important;
-  -webkit-text-fill-color: #F5F1EB !important;
-  caret-color: #4CE4AE !important;
+  -webkit-box-shadow: 0 0 0 1000px #2D3437 inset !important;
+  -webkit-text-fill-color: #F3F4F6 !important;
+  caret-color: #34D399 !important;
   transition: background-color 5000s ease-in-out 0s;
 }
 
 .perf-lite .glass,
 .perf-lite .liquid-glass,
 .perf-lite .glass-nav-island,
+.perf-lite .glass-deep {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background-color: var(--surface-chrome) !important;
+}
 .perf-lite .glass-secondary,
-.perf-lite .glass-deep,
 .perf-lite .glass-t2,
 .perf-lite .glass-t3 {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  background: var(--surface-1) !important;
+  background-color: var(--surface-1) !important;
 }
 
 /* Native Date/Time Input Calendar Icon — force light silver-white regardless of browser dark glyph */
@@ -495,10 +442,6 @@ input[type="month"]::-webkit-calendar-picker-indicator:hover {
     box-shadow: none !important;
     font-size: 10.5pt !important;
     line-height: 1.55 !important;
-  }
-
-  body::before {
-    display: none !important;
   }
 
   body *,

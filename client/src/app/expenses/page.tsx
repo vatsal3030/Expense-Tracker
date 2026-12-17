@@ -53,8 +53,10 @@ import {
   triggerBlobDownload,
 } from '@/lib/exportLedger';
 import {
+  loadPageFilters,
   readUrlEnumParam,
   readUrlIntParam,
+  savePageFilters,
   updateUrlParams,
 } from '@/lib/useUrlState';
 import { cn, sortGroups } from '@/lib/utils';
@@ -113,6 +115,7 @@ function ExpensesContent() {
   const [deleteTarget, setDeleteTarget] = useState<any | null>(null);
   const [deleting, setDeleting] = useState(false);
   const lastSyncedSearchRef = useRef(searchParams.toString());
+  const restoredSavedRef = useRef(false);
 
   const syncExpensesUrl = useCallback(
     (
@@ -126,6 +129,47 @@ function ExpensesContent() {
     },
     [],
   );
+
+  // Restore last-used filters on return visit when URL carries no explicit filter params
+  useEffect(() => {
+    if (!userKey || restoredSavedRef.current) return;
+    restoredSavedRef.current = true;
+    const hasExplicit =
+      searchParams.has('category') ||
+      searchParams.has('groupId') ||
+      searchParams.has('search') ||
+      searchParams.has('page');
+    if (hasExplicit) return;
+    const saved = loadPageFilters<{
+      category?: string;
+      splitType?: string;
+      datePreset?: DatePreset;
+      sortBy?: string;
+    }>('expenses', userKey);
+    if (!saved) return;
+    if (saved.category && (EXPENSE_CATEGORIES as readonly string[]).includes(saved.category)) {
+      setFilterCategory(saved.category);
+      syncExpensesUrl({ category: saved.category }, 'replace');
+    }
+    if (typeof saved.splitType === 'string') setFilterSplitType(saved.splitType);
+    if (
+      saved.datePreset &&
+      (['all', 'today', 'week', 'month'] as readonly string[]).includes(saved.datePreset)
+    ) {
+      setFilterDatePreset(saved.datePreset);
+    }
+    if (typeof saved.sortBy === 'string' && saved.sortBy) setSortBy(saved.sortBy);
+  }, [userKey, searchParams, syncExpensesUrl]);
+
+  useEffect(() => {
+    if (!userKey || !restoredSavedRef.current) return;
+    savePageFilters('expenses', userKey, {
+      category: filterCategory,
+      splitType: filterSplitType,
+      datePreset: filterDatePreset,
+      sortBy,
+    });
+  }, [userKey, filterCategory, filterSplitType, filterDatePreset, sortBy]);
 
   useEffect(() => {
     const nextStr = searchParams.toString();
@@ -566,7 +610,7 @@ function ExpensesContent() {
   };
 
   const selectClass =
-    'h-10 w-full appearance-none rounded-lg bg-[#141418] px-3 text-xs font-medium text-[#F5F5F7] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none transition-colors cursor-pointer';
+    'h-10 w-full appearance-none rounded-lg bg-[#2D3437] px-3 text-xs font-medium text-[#F3F4F6] border border-[#394145] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none transition-colors cursor-pointer';
 
   return (
     <AppLayout>
@@ -623,7 +667,7 @@ function ExpensesContent() {
                       setPage(1);
                     }}
                     aria-label="Clear search"
-                    className="p-1 text-[#71717A] hover:text-[#F5F5F7] cursor-pointer"
+                    className="p-1 text-[#778187] hover:text-[#F3F4F6] cursor-pointer"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -642,7 +686,7 @@ function ExpensesContent() {
             >
               <Filter className="h-4 w-4" />
               {activeFilterCount > 0 ? (
-                <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#10B981] px-1 text-[10px] font-bold text-[#04110B] tabular-nums">
+                <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#087F5B] px-1 text-[10px] font-bold text-[#F3F4F6] tabular-nums">
                   {activeFilterCount}
                 </span>
               ) : null}
@@ -665,11 +709,11 @@ function ExpensesContent() {
               }}
               className={selectClass}
             >
-              <option value="" className="bg-[#141418]">
+              <option value="" className="bg-[#2D3437]">
                 All Categories
               </option>
               {EXPENSE_CATEGORIES.map((cat) => (
-                <option key={cat} value={cat} className="bg-[#141418]">
+                <option key={cat} value={cat} className="bg-[#2D3437]">
                   {formatCategoryName(cat)}
                 </option>
               ))}
@@ -689,14 +733,14 @@ function ExpensesContent() {
               }}
               className={selectClass}
             >
-              <option value="" className="bg-[#141418]">
+              <option value="" className="bg-[#2D3437]">
                 All Groups
               </option>
-              <option value="personal" className="bg-[#141418]">
+              <option value="personal" className="bg-[#2D3437]">
                 Personal (No Group)
               </option>
               {groups.map((g) => (
-                <option key={g.id} value={g.id} className="bg-[#141418]">
+                <option key={g.id} value={g.id} className="bg-[#2D3437]">
                   {g.name}
                 </option>
               ))}
@@ -711,16 +755,16 @@ function ExpensesContent() {
               }}
               className={selectClass}
             >
-              <option value="all" className="bg-[#141418]">
+              <option value="all" className="bg-[#2D3437]">
                 All Time
               </option>
-              <option value="today" className="bg-[#141418]">
+              <option value="today" className="bg-[#2D3437]">
                 Today
               </option>
-              <option value="week" className="bg-[#141418]">
+              <option value="week" className="bg-[#2D3437]">
                 Past 7 Days
               </option>
-              <option value="month" className="bg-[#141418]">
+              <option value="month" className="bg-[#2D3437]">
                 This Month
               </option>
             </select>
@@ -734,19 +778,19 @@ function ExpensesContent() {
               }}
               className={selectClass}
             >
-              <option value="date_desc" className="bg-[#141418]">
+              <option value="date_desc" className="bg-[#2D3437]">
                 Newest First
               </option>
-              <option value="date_asc" className="bg-[#141418]">
+              <option value="date_asc" className="bg-[#2D3437]">
                 Oldest First
               </option>
-              <option value="amount_desc" className="bg-[#141418]">
+              <option value="amount_desc" className="bg-[#2D3437]">
                 Amount: High to Low
               </option>
-              <option value="amount_asc" className="bg-[#141418]">
+              <option value="amount_asc" className="bg-[#2D3437]">
                 Amount: Low to High
               </option>
-              <option value="desc_asc" className="bg-[#141418]">
+              <option value="desc_asc" className="bg-[#2D3437]">
                 Title: A to Z
               </option>
             </select>
@@ -891,11 +935,11 @@ function ExpensesContent() {
           <Card className="overflow-hidden">
             {groupedExpenses.map(([monthKey, monthItems]) => (
               <div key={monthKey}>
-                <div className="flex items-center justify-between gap-2 px-4 py-2.5 bg-[#141418]/70 border-y border-white/[0.07] first:border-t-0">
-                  <span className="text-[12px] font-medium text-[#A1A1AA]">
+                <div className="flex items-center justify-between gap-2 px-4 py-2.5 bg-[#2D3437]/70 border-y border-white/[0.07] first:border-t-0">
+                  <span className="text-[12px] font-medium text-[#A1A9AD]">
                     {monthKey}
                   </span>
-                  <span className="text-[11px] text-[#71717A] tabular-nums">
+                  <span className="text-[11px] text-[#778187] tabular-nums">
                     {monthItems.length}{' '}
                     {monthItems.length === 1 ? 'expense' : 'expenses'}
                   </span>
@@ -950,10 +994,10 @@ function ExpensesContent() {
 
             {/* Pagination Footer */}
             {totalPages > 1 ? (
-              <div className="flex items-center justify-between gap-2 px-4 py-3 border-t border-white/[0.08] bg-[#141418]/40">
-                <span className="text-xs text-[#A1A1AA] tabular-nums">
-                  Page <strong className="text-[#F5F5F7]">{page}</strong> of{' '}
-                  <strong className="text-[#F5F5F7]">{totalPages}</strong>
+              <div className="flex items-center justify-between gap-2 px-4 py-3 border-t border-[#394145]/80 bg-[#2D3437]/40">
+                <span className="text-xs text-[#A1A9AD] tabular-nums">
+                  Page <strong className="text-[#F3F4F6]">{page}</strong> of{' '}
+                  <strong className="text-[#F3F4F6]">{totalPages}</strong>
                 </span>
                 <div className="flex items-center gap-1.5">
                   <Button
@@ -1018,7 +1062,7 @@ function ExpensesContent() {
       >
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-[#A1A1AA]">
+            <label className="block text-xs font-medium text-[#A1A9AD]">
               Sort By
             </label>
             <select
@@ -1029,16 +1073,16 @@ function ExpensesContent() {
               }}
               className={selectClass}
             >
-              <option value="date_desc" className="bg-[#141418]">Newest First</option>
-              <option value="date_asc" className="bg-[#141418]">Oldest First</option>
-              <option value="amount_desc" className="bg-[#141418]">Amount: High to Low</option>
-              <option value="amount_asc" className="bg-[#141418]">Amount: Low to High</option>
-              <option value="desc_asc" className="bg-[#141418]">Title: A to Z</option>
+              <option value="date_desc" className="bg-[#2D3437]">Newest First</option>
+              <option value="date_asc" className="bg-[#2D3437]">Oldest First</option>
+              <option value="amount_desc" className="bg-[#2D3437]">Amount: High to Low</option>
+              <option value="amount_asc" className="bg-[#2D3437]">Amount: Low to High</option>
+              <option value="desc_asc" className="bg-[#2D3437]">Title: A to Z</option>
             </select>
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-[#A1A1AA]">
+            <label className="block text-xs font-medium text-[#A1A9AD]">
               Group
             </label>
             <select
@@ -1054,10 +1098,10 @@ function ExpensesContent() {
               }}
               className={selectClass}
             >
-              <option value="" className="bg-[#141418]">All Groups</option>
-              <option value="personal" className="bg-[#141418]">Personal (No Group)</option>
+              <option value="" className="bg-[#2D3437]">All Groups</option>
+              <option value="personal" className="bg-[#2D3437]">Personal (No Group)</option>
               {groups.map((g) => (
-                <option key={g.id} value={g.id} className="bg-[#141418]">
+                <option key={g.id} value={g.id} className="bg-[#2D3437]">
                   {g.name}
                 </option>
               ))}
@@ -1065,7 +1109,7 @@ function ExpensesContent() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-[#A1A1AA]">
+            <label className="block text-xs font-medium text-[#A1A9AD]">
               Category
             </label>
             <select
@@ -1081,9 +1125,9 @@ function ExpensesContent() {
               }}
               className={selectClass}
             >
-              <option value="" className="bg-[#141418]">All Categories</option>
+              <option value="" className="bg-[#2D3437]">All Categories</option>
               {EXPENSE_CATEGORIES.map((cat) => (
-                <option key={cat} value={cat} className="bg-[#141418]">
+                <option key={cat} value={cat} className="bg-[#2D3437]">
                   {formatCategoryName(cat)}
                 </option>
               ))}
@@ -1091,7 +1135,7 @@ function ExpensesContent() {
           </div>
 
           <div className="space-y-1.5">
-            <span className="block text-xs font-medium text-[#A1A1AA]">
+            <span className="block text-xs font-medium text-[#A1A9AD]">
               Date Range
             </span>
             <div className="grid grid-cols-2 gap-2">
@@ -1116,7 +1160,7 @@ function ExpensesContent() {
                       'h-9 rounded-xl border text-xs font-medium transition-colors cursor-pointer',
                       active
                         ? 'bg-[#10B981]/14 border-[#10B981]/40 text-[#34D399] font-semibold'
-                        : 'bg-[#141418] border-white/[0.09] text-[#A1A1AA]',
+                        : 'bg-[#2D3437] border-[#394145] text-[#A1A9AD]',
                     )}
                   >
                     {item.label}
@@ -1127,7 +1171,7 @@ function ExpensesContent() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-[#A1A1AA]">
+            <label className="block text-xs font-medium text-[#A1A9AD]">
               Split Method
             </label>
             <select
@@ -1138,17 +1182,17 @@ function ExpensesContent() {
               }}
               className={selectClass}
             >
-              <option value="" className="bg-[#141418]">All Split Types</option>
-              <option value="EQUAL" className="bg-[#141418]">Equal</option>
-              <option value="EXACT" className="bg-[#141418]">Exact</option>
-              <option value="PERCENTAGE" className="bg-[#141418]">Percentage</option>
-              <option value="SHARES" className="bg-[#141418]">Shares</option>
+              <option value="" className="bg-[#2D3437]">All Split Types</option>
+              <option value="EQUAL" className="bg-[#2D3437]">Equal</option>
+              <option value="EXACT" className="bg-[#2D3437]">Exact</option>
+              <option value="PERCENTAGE" className="bg-[#2D3437]">Percentage</option>
+              <option value="SHARES" className="bg-[#2D3437]">Shares</option>
             </select>
           </div>
 
           <div className="grid grid-cols-2 gap-2.5">
             <div className="space-y-1">
-              <label className="block text-xs font-medium text-[#A1A1AA]">
+              <label className="block text-xs font-medium text-[#A1A9AD]">
                 Min Amount (₹)
               </label>
               <Input
@@ -1164,7 +1208,7 @@ function ExpensesContent() {
               />
             </div>
             <div className="space-y-1">
-              <label className="block text-xs font-medium text-[#A1A1AA]">
+              <label className="block text-xs font-medium text-[#A1A9AD]">
                 Max Amount (₹)
               </label>
               <Input
@@ -1196,7 +1240,7 @@ function ExpensesContent() {
             type="button"
             disabled={filteredExpenses.length === 0 || exporting.csv}
             onClick={handleExportCSV}
-            className="w-full flex items-center gap-3 p-3 rounded-xl bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.09] text-left transition-colors disabled:opacity-45 cursor-pointer"
+            className="w-full flex items-center gap-3 p-3 rounded-xl bg-[#2D3437] hover:bg-[#2D3437] border border-[#394145] text-left transition-colors disabled:opacity-45 cursor-pointer"
           >
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#10B981]/14 border border-[#10B981]/30 text-[#34D399] shrink-0">
               {exporting.csv ? (
@@ -1206,10 +1250,10 @@ function ExpensesContent() {
               )}
             </span>
             <div>
-              <p className="text-sm font-medium text-[#F5F5F7]">
+              <p className="text-sm font-medium text-[#F3F4F6]">
                 {exporting.csv ? 'Exporting CSV...' : 'Export CSV'}
               </p>
-              <p className="text-xs text-[#71717A]">Excel &amp; spreadsheet (.csv)</p>
+              <p className="text-xs text-[#778187]">Excel &amp; spreadsheet (.csv)</p>
             </div>
           </button>
 
@@ -1217,7 +1261,7 @@ function ExpensesContent() {
             type="button"
             disabled={filteredExpenses.length === 0 || exporting.json}
             onClick={handleExportJSON}
-            className="w-full flex items-center gap-3 p-3 rounded-xl bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.09] text-left transition-colors disabled:opacity-45 cursor-pointer"
+            className="w-full flex items-center gap-3 p-3 rounded-xl bg-[#2D3437] hover:bg-[#2D3437] border border-[#394145] text-left transition-colors disabled:opacity-45 cursor-pointer"
           >
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#818CF8]/14 border border-[#818CF8]/30 text-[#818CF8] shrink-0">
               {exporting.json ? (
@@ -1227,10 +1271,10 @@ function ExpensesContent() {
               )}
             </span>
             <div>
-              <p className="text-sm font-medium text-[#F5F5F7]">
+              <p className="text-sm font-medium text-[#F3F4F6]">
                 {exporting.json ? 'Exporting JSON...' : 'Export JSON'}
               </p>
-              <p className="text-xs text-[#71717A]">Structured ledger data (.json)</p>
+              <p className="text-xs text-[#778187]">Structured ledger data (.json)</p>
             </div>
           </button>
 
@@ -1238,7 +1282,7 @@ function ExpensesContent() {
             type="button"
             disabled={filteredExpenses.length === 0 || exporting.txt}
             onClick={handleExportTXT}
-            className="w-full flex items-center gap-3 p-3 rounded-xl bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.09] text-left transition-colors disabled:opacity-45 cursor-pointer"
+            className="w-full flex items-center gap-3 p-3 rounded-xl bg-[#2D3437] hover:bg-[#2D3437] border border-[#394145] text-left transition-colors disabled:opacity-45 cursor-pointer"
           >
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FBBF24]/14 border border-[#FBBF24]/30 text-[#FBBF24] shrink-0">
               {exporting.txt ? (
@@ -1248,10 +1292,10 @@ function ExpensesContent() {
               )}
             </span>
             <div>
-              <p className="text-sm font-medium text-[#F5F5F7]">
+              <p className="text-sm font-medium text-[#F3F4F6]">
                 {exporting.txt ? 'Exporting TXT...' : 'Plain Text Summary'}
               </p>
-              <p className="text-xs text-[#71717A]">Readable statement (.txt)</p>
+              <p className="text-xs text-[#778187]">Readable statement (.txt)</p>
             </div>
           </button>
 
@@ -1259,9 +1303,9 @@ function ExpensesContent() {
             type="button"
             disabled={exporting.pdf}
             onClick={() => void handleExportPDF()}
-            className="w-full flex items-center gap-3 p-3 rounded-xl bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.09] text-left transition-colors disabled:opacity-45 cursor-pointer"
+            className="w-full flex items-center gap-3 p-3 rounded-xl bg-[#2D3437] hover:bg-[#2D3437] border border-[#394145] text-left transition-colors disabled:opacity-45 cursor-pointer"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/[0.06] border border-white/[0.10] text-[#F5F5F7] shrink-0">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/[0.06] border border-[#394145] text-[#F3F4F6] shrink-0">
               {exporting.pdf ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
@@ -1269,10 +1313,10 @@ function ExpensesContent() {
               )}
             </span>
             <div>
-              <p className="text-sm font-medium text-[#F5F5F7]">
+              <p className="text-sm font-medium text-[#F3F4F6]">
                 {exporting.pdf ? 'Generating PDF...' : 'Export PDF'}
               </p>
-              <p className="text-xs text-[#71717A]">Server-rendered A4 statement (.pdf)</p>
+              <p className="text-xs text-[#778187]">Server-rendered A4 statement (.pdf)</p>
             </div>
           </button>
         </div>
@@ -1309,13 +1353,13 @@ function ExpensesContent() {
         }
       >
         {deleteTarget ? (
-          <p className="text-sm text-[#A1A1AA] leading-relaxed">
+          <p className="text-sm text-[#A1A9AD] leading-relaxed">
             Are you sure you want to delete{' '}
-            <strong className="text-[#F5F5F7]">
+            <strong className="text-[#F3F4F6]">
               &ldquo;{deleteTarget.description}&rdquo;
             </strong>{' '}
             (
-            <span className="font-semibold text-[#F5F5F7] tabular-nums">
+            <span className="font-semibold text-[#F3F4F6] tabular-nums">
               {formatExpenseMoney(
                 deleteTarget.amount,
                 deleteTarget.currency || deleteTarget.group?.currency || 'INR',

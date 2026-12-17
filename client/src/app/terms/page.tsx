@@ -74,7 +74,7 @@ export default function TermsOfServicePage() {
       {/* 4. Non-Custodial Financial Disclaimer */}
       <DocumentSection id="non-custodial" title="4. Non-Custodial Financial Disclaimer">
         <DocumentCallout type="warning" title="Important Financial & Regulatory Notice">
-          <p className="font-semibold text-[#F5F5F7] print:text-[#111827] mb-1.5">
+          <p className="font-semibold text-[#F3F4F6] print:text-[#111827] mb-1.5">
             FairShare is NOT a bank, payment aggregator, prepaid wallet, escrow service, or financial institution.
           </p>
           <p className="text-[#D4D4D8] print:text-[#1F2937]">

@@ -361,12 +361,12 @@ export default function SplitwiseImportModal({
         {step === 1 && (
           <div className="space-y-4">
             <div className="space-y-1">
-              <h3 className="text-sm font-semibold text-[#F5F5F7]">
+              <h3 className="text-sm font-semibold text-[#F3F4F6]">
                 Upload your Splitwise export (.csv)
               </h3>
-              <p className="text-xs text-[#A1A1AA] leading-relaxed">
+              <p className="text-xs text-[#A1A9AD] leading-relaxed">
                 In Splitwise, open your group settings and choose{' '}
-                <span className="text-[#F5F5F7] font-medium">
+                <span className="text-[#F3F4F6] font-medium">
                   Export as spreadsheet (.csv)
                 </span>
                 .
@@ -398,7 +398,7 @@ export default function SplitwiseImportModal({
                 'rounded-xl border-2 border-dashed p-5 sm:p-7 text-center transition-colors cursor-pointer',
                 dragOver
                   ? 'border-[#10B981] bg-[#10B981]/10'
-                  : 'border-white/[0.14] bg-[#141418] hover:border-white/[0.26] hover:bg-[#1B1B21]',
+                  : 'border-white/[0.14] bg-[#2D3437] hover:border-white/[0.26] hover:bg-[#2D3437]',
               )}
             >
               <input
@@ -414,20 +414,20 @@ export default function SplitwiseImportModal({
               <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#10B981]/14 border border-[#10B981]/30 text-[#34D399]">
                 <UploadCloud className="h-5 w-5" />
               </div>
-              <p className="text-sm font-semibold text-[#F5F5F7]">
+              <p className="text-sm font-semibold text-[#F3F4F6]">
                 Drop your Splitwise CSV here
               </p>
-              <p className="mt-1 text-xs text-[#71717A]">
+              <p className="mt-1 text-xs text-[#778187]">
                 or click to choose a file from your device
               </p>
             </div>
 
-            <div className="rounded-xl bg-[#141418] border border-white/[0.08] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="rounded-xl bg-[#2D3437] border border-[#394145]/80 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="min-w-0">
-                <div className="text-xs font-medium text-[#F5F5F7]">
+                <div className="text-xs font-medium text-[#F3F4F6]">
                   Want to preview first?
                 </div>
-                <div className="text-[11px] text-[#71717A]">
+                <div className="text-[11px] text-[#778187]">
                   Test with a sample 4-expense Goa Trip CSV.
                 </div>
               </div>
@@ -456,11 +456,11 @@ export default function SplitwiseImportModal({
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0">
-                <h3 className="text-sm font-semibold text-[#F5F5F7]">
+                <h3 className="text-sm font-semibold text-[#F3F4F6]">
                   Verify group &amp; members
                 </h3>
-                <p className="text-xs text-[#71717A] truncate">
-                  Parsed from <span className="text-[#A1A1AA]">{fileName}</span>
+                <p className="text-xs text-[#778187] truncate">
+                  Parsed from <span className="text-[#A1A9AD]">{fileName}</span>
                 </p>
               </div>
               <div className="flex items-center gap-1.5 flex-wrap">
@@ -478,7 +478,7 @@ export default function SplitwiseImportModal({
               <div className="sm:col-span-2 space-y-1.5">
                 <label
                   htmlFor="splitwise-group-name"
-                  className="block text-xs font-medium text-[#A1A1AA]"
+                  className="block text-xs font-medium text-[#A1A9AD]"
                 >
                   Group name
                 </label>
@@ -492,7 +492,7 @@ export default function SplitwiseImportModal({
               <div className="space-y-1.5">
                 <label
                   htmlFor="splitwise-group-type"
-                  className="block text-xs font-medium text-[#A1A1AA]"
+                  className="block text-xs font-medium text-[#A1A9AD]"
                 >
                   Category
                 </label>
@@ -500,10 +500,10 @@ export default function SplitwiseImportModal({
                   id="splitwise-group-type"
                   value={groupType}
                   onChange={(e) => setGroupType(e.target.value)}
-                  className="flex h-11 w-full rounded-xl bg-[#141418] px-3.5 text-sm text-[#F5F5F7] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none"
+                  className="flex h-11 w-full rounded-xl bg-[#2D3437] px-3.5 text-sm text-[#F3F4F6] border border-[#394145] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none"
                 >
                   {GROUP_TYPES.map((t) => (
-                    <option key={t} value={t} className="bg-[#141418] text-[#F5F5F7]">
+                    <option key={t} value={t} className="bg-[#2D3437] text-[#F3F4F6]">
                       {GROUP_TYPE_CONFIG[t]?.label || t}
                     </option>
                   ))}
@@ -512,12 +512,12 @@ export default function SplitwiseImportModal({
             </div>
 
             {/* Which column is YOU */}
-            <div className="rounded-xl bg-[#141418] border border-white/[0.08] p-3.5 space-y-2.5">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#F5F5F7]">
+            <div className="rounded-xl bg-[#2D3437] border border-[#394145]/80 p-3.5 space-y-2.5">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#F3F4F6]">
                 <Users className="h-3.5 w-3.5 text-[#34D399]" />
                 <span>Which column is you?</span>
               </div>
-              <p className="text-[11px] text-[#71717A]">
+              <p className="text-[11px] text-[#778187]">
                 Select your name so personal balances link to your account.
               </p>
 
@@ -532,8 +532,8 @@ export default function SplitwiseImportModal({
                       className={cn(
                         'flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition-colors cursor-pointer',
                         selected
-                          ? 'bg-[#10B981]/14 border-[#10B981]/45 text-[#F5F5F7]'
-                          : 'bg-[#0D0D10] border-white/[0.08] text-[#A1A1AA] hover:text-[#F5F5F7]',
+                          ? 'bg-[#10B981]/14 border-[#10B981]/45 text-[#F3F4F6]'
+                          : 'bg-[#252B2E] border-[#394145]/80 text-[#A1A9AD] hover:text-[#F3F4F6]',
                       )}
                     >
                       <span className="text-xs font-semibold truncate">
@@ -550,28 +550,28 @@ export default function SplitwiseImportModal({
 
             {/* Preview table */}
             <div className="space-y-1.5">
-              <div className="flex items-center gap-1.5 text-[12px] font-medium text-[#A1A1AA]">
+              <div className="flex items-center gap-1.5 text-[12px] font-medium text-[#A1A9AD]">
                 <FileSpreadsheet className="h-3.5 w-3.5" />
                 <span>
                   Preview ({Math.min(parsedRows.length, 3)} of {parsedRows.length})
                 </span>
               </div>
-              <div className="rounded-xl bg-[#141418] border border-white/[0.08] divide-y divide-white/[0.07] overflow-hidden">
+              <div className="rounded-xl bg-[#2D3437] border border-[#394145]/80 divide-y divide-white/[0.07] overflow-hidden">
                 {parsedRows.slice(0, 3).map((row, idx) => (
                   <div
                     key={idx}
                     className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs"
                   >
                     <div className="min-w-0">
-                      <div className="font-medium text-[#F5F5F7] truncate">
+                      <div className="font-medium text-[#F3F4F6] truncate">
                         {row.description}
                       </div>
-                      <div className="text-[11px] text-[#71717A]">
+                      <div className="text-[11px] text-[#778187]">
                         {row.category} ·{' '}
                         {new Date(row.date).toLocaleDateString('en-IN')}
                       </div>
                     </div>
-                    <span className="font-semibold text-[#F5F5F7] tabular-nums shrink-0">
+                    <span className="font-semibold text-[#F3F4F6] tabular-nums shrink-0">
                       {detectedCurrency} {row.cost.toFixed(2)}
                     </span>
                   </div>
@@ -623,11 +623,11 @@ export default function SplitwiseImportModal({
             </div>
 
             <div className="space-y-1">
-              <h3 className="text-lg font-bold text-[#F5F5F7]">
+              <h3 className="text-lg font-bold text-[#F3F4F6]">
                 Import completed
               </h3>
-              <p className="text-xs text-[#A1A1AA] max-w-sm mx-auto">
-                <span className="text-[#F5F5F7] font-medium">
+              <p className="text-xs text-[#A1A9AD] max-w-sm mx-auto">
+                <span className="text-[#F3F4F6] font-medium">
                   {importSummary.groupName}
                 </span>{' '}
                 is ready with all bills and settled balances synced.
@@ -635,25 +635,25 @@ export default function SplitwiseImportModal({
             </div>
 
             <div className="grid grid-cols-3 gap-2.5">
-              <div className="rounded-xl bg-[#141418] border border-white/[0.08] p-3">
+              <div className="rounded-xl bg-[#2D3437] border border-[#394145]/80 p-3">
                 <div className="text-xl font-bold text-[#34D399] tabular-nums">
                   {importSummary.expensesCount}
                 </div>
-                <div className="text-[11px] text-[#71717A] mt-0.5">
+                <div className="text-[11px] text-[#778187] mt-0.5">
                   Bills imported
                 </div>
               </div>
-              <div className="rounded-xl bg-[#141418] border border-white/[0.08] p-3">
-                <div className="text-xl font-bold text-[#F5F5F7] tabular-nums">
+              <div className="rounded-xl bg-[#2D3437] border border-[#394145]/80 p-3">
+                <div className="text-xl font-bold text-[#F3F4F6] tabular-nums">
                   {importSummary.membersCount}
                 </div>
-                <div className="text-[11px] text-[#71717A] mt-0.5">Members</div>
+                <div className="text-[11px] text-[#778187] mt-0.5">Members</div>
               </div>
-              <div className="rounded-xl bg-[#141418] border border-white/[0.08] p-3">
+              <div className="rounded-xl bg-[#2D3437] border border-[#394145]/80 p-3">
                 <div className="text-xl font-bold text-[#FBBF24] tabular-nums">
                   {importSummary.settlementsCount}
                 </div>
-                <div className="text-[11px] text-[#71717A] mt-0.5">
+                <div className="text-[11px] text-[#778187] mt-0.5">
                   Settlements
                 </div>
               </div>

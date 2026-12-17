@@ -86,7 +86,7 @@ export const CARTOON_AVATARS: readonly CartoonAvatarPreset[] = [
     label: 'Koko Koala',
     tagline: 'Easy math',
     backdrop: '#1F2329',
-    ring: '#A1A1AA',
+    ring: '#A1A9AD',
   },
   {
     id: 'tiger',

@@ -14,12 +14,12 @@ export default function SplitwiseMigrationFeaturePage() {
             <CloudUpload className="h-3.5 w-3.5" />
             <span>Zero Data Loss CSV Migration</span>
           </div>
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#F5F5F7]">
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#F3F4F6]">
             Migrate from Splitwise.
             <br />
-            <span className="text-[#A1A1AA]">Bring Your Expenses &amp; Balances.</span>
+            <span className="text-[#A1A9AD]">Bring Your Expenses &amp; Balances.</span>
           </h1>
-          <p className="text-sm sm:text-base text-[#A1A1AA] leading-relaxed max-w-2xl mx-auto">
+          <p className="text-sm sm:text-base text-[#A1A9AD] leading-relaxed max-w-2xl mx-auto">
             Export your group CSV from Splitwise, upload it to Owino, and map group participants in seconds.
           </p>
         </div>
@@ -44,19 +44,19 @@ export default function SplitwiseMigrationFeaturePage() {
           ].map((item) => (
             <div
               key={item.step}
-              className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-5 space-y-2.5"
+              className="rounded-xl bg-[#252B2E] border border-white/[0.09] p-4 sm:p-5 space-y-2.5"
             >
               <div className="w-8 h-8 rounded-lg bg-[#10B981]/15 text-[#34D399] font-extrabold flex items-center justify-center text-sm border border-[#10B981]/30">
                 {item.step}
               </div>
-              <h3 className="text-base font-bold text-[#F5F5F7]">{item.title}</h3>
-              <p className="text-xs text-[#A1A1AA] leading-relaxed">{item.desc}</p>
+              <h3 className="text-base font-bold text-[#F3F4F6]">{item.title}</h3>
+              <p className="text-xs text-[#A1A9AD] leading-relaxed">{item.desc}</p>
             </div>
           ))}
         </div>
 
-        <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-6 space-y-3.5">
-          <h2 className="text-lg font-bold text-[#F5F5F7]">Reliable Bulk CSV Import</h2>
+        <div className="rounded-xl bg-[#252B2E] border border-white/[0.09] p-4 sm:p-6 space-y-3.5">
+          <h2 className="text-lg font-bold text-[#F3F4F6]">Reliable Bulk CSV Import</h2>
           <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-[#D4D4D8]">
             {[
               'Handles multi-year expense CSV histories',
@@ -75,7 +75,7 @@ export default function SplitwiseMigrationFeaturePage() {
         <div className="text-center pt-1">
           <Link
             href="/auth/signup"
-            className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#10B981] hover:bg-[#34D399] text-[#04110B] px-6 text-sm font-bold shadow-[0_0_24px_-4px_rgba(16,185,129,0.45)] transition-colors"
+            className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#087F5B] hover:bg-[#099268] text-[#F3F4F6] px-6 text-sm font-bold  transition-colors"
           >
             <span>Start Free Import Now</span>
             <ArrowRight className="h-4 w-4" />

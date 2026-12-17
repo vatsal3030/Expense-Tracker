@@ -81,12 +81,12 @@ export default function CaseStudiesPage() {
             <BookOpen className="h-3.5 w-3.5" />
             <span>Reference Workflows &amp; Models</span>
           </div>
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#F5F5F7]">
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#F3F4F6]">
             Reference Scenarios.
             <br />
             <span className="text-[#34D399]">Built for Real Group Dynamics.</span>
           </h1>
-          <p className="text-sm sm:text-base text-[#A1A1AA] leading-relaxed max-w-2xl mx-auto">
+          <p className="text-sm sm:text-base text-[#A1A9AD] leading-relaxed max-w-2xl mx-auto">
             Explore how Owino’s transfer simplification, balanced totals, and direct UPI QR workflows handle common shared-expense scenarios.
           </p>
         </div>
@@ -97,7 +97,7 @@ export default function CaseStudiesPage() {
             return (
               <div
                 key={scenario.title}
-                className="rounded-xl p-4 sm:p-6 bg-[#0D0D10] border border-white/[0.09] hover:border-white/[0.16] space-y-4 sm:space-y-5 transition-colors"
+                className="rounded-xl p-4 sm:p-6 bg-[#252B2E] border border-white/[0.09] hover:border-white/[0.16] space-y-4 sm:space-y-5 transition-colors"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-white/[0.08]">
                   <div className="flex items-center gap-3">
@@ -108,7 +108,7 @@ export default function CaseStudiesPage() {
                       <span className="text-[12px] font-medium text-[#34D399]">
                         {scenario.category}
                       </span>
-                      <h2 className="text-lg sm:text-xl font-bold text-[#F5F5F7] mt-0.5">
+                      <h2 className="text-lg sm:text-xl font-bold text-[#F3F4F6] mt-0.5">
                         {scenario.title}
                       </h2>
                     </div>
@@ -117,7 +117,7 @@ export default function CaseStudiesPage() {
                     <div className="text-2xl sm:text-3xl font-extrabold text-[#34D399] font-mono tabular-nums">
                       {scenario.stat}
                     </div>
-                    <div className="text-[12px] font-medium text-[#8A8A94]">
+                    <div className="text-[12px] font-medium text-[#778187]">
                       {scenario.statLabel}
                     </div>
                   </div>
@@ -126,16 +126,16 @@ export default function CaseStudiesPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs leading-relaxed">
                   <div className="space-y-3">
                     <div>
-                      <h3 className="font-semibold text-[#F5F5F7] text-[12px] mb-1">
+                      <h3 className="font-semibold text-[#F3F4F6] text-[12px] mb-1">
                         The Topology
                       </h3>
-                      <p className="text-[#A1A1AA]">{scenario.overview}</p>
+                      <p className="text-[#A1A9AD]">{scenario.overview}</p>
                     </div>
                     <div>
                       <h3 className="font-semibold text-[#FB7185] text-[12px] mb-1">
                         Typical Friction
                       </h3>
-                      <p className="text-[#A1A1AA]">{scenario.friction}</p>
+                      <p className="text-[#A1A9AD]">{scenario.friction}</p>
                     </div>
                   </div>
 
@@ -147,7 +147,7 @@ export default function CaseStudiesPage() {
                       <p className="text-[#D4D4D8]">{scenario.solution}</p>
                     </div>
                     <div>
-                      <h3 className="font-semibold text-[#F5F5F7] text-[12px] mb-1.5">
+                      <h3 className="font-semibold text-[#F3F4F6] text-[12px] mb-1.5">
                         System Guarantees
                       </h3>
                       <ul className="space-y-1.5 text-[#D4D4D8]">
@@ -169,7 +169,7 @@ export default function CaseStudiesPage() {
         <div className="text-center pt-1">
           <Link
             href="/auth/signup"
-            className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#10B981] hover:bg-[#34D399] text-[#04110B] px-6 text-sm font-bold shadow-[0_0_24px_-4px_rgba(16,185,129,0.45)] transition-colors"
+            className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#087F5B] hover:bg-[#099268] text-[#F3F4F6] px-6 text-sm font-bold  transition-colors"
           >
             <span>Start Your Group Ledger</span>
             <ArrowRight className="h-4 w-4" />

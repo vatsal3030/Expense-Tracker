@@ -180,8 +180,8 @@ export default function MotionDesignSystemPage() {
         </div>
 
         {/* 6. Bottom Sheet Primitive */}
-        <div className="p-4 rounded-xl bg-[#0D0D10] border border-white/[0.09] space-y-3">
-          <h2 className="text-sm font-bold text-[#F5F5F7] font-heading">Bottom Sheet Primitive</h2>
+        <div className="p-4 rounded-xl bg-[#252B2E] border border-[#394145] space-y-3">
+          <h2 className="text-sm font-bold text-[#F3F4F6] font-heading">Bottom Sheet Primitive</h2>
           <Button variant="primary" size="md" onClick={() => setSheetOpen(true)}>
             Open Bottom Sheet
           </Button>

@@ -137,10 +137,10 @@ function LoginForm() {
       />
       <AuthSplitShell badgeText="Sign in">
         <div className="mb-5">
-          <h1 className="text-[24px] font-bold tracking-[-0.02em] text-[#F5F1EB]">
+          <h1 className="text-[24px] font-bold tracking-[-0.02em] text-[#F3F4F6]">
             Welcome back
           </h1>
-          <p className="mt-1 text-[13.5px] text-[#C8BEB3]">
+          <p className="mt-1 text-[13.5px] text-[#A1A9AD]">
             Sign in to view your groups, balances, and UPI settlements.
           </p>
         </div>
@@ -148,7 +148,7 @@ function LoginForm() {
         {isVerified && (
           <div
             role="status"
-            className="mb-4 flex items-start gap-2.5 rounded-xl bg-[#1F1B17] border border-[#3AE0A5]/35 px-3.5 py-2.5 text-[12.5px] text-[#3AE0A5]"
+            className="mb-4 flex items-start gap-2.5 rounded-xl bg-[#2D3437] border border-[#10B981]/35 px-3.5 py-2.5 text-[12.5px] text-[#34D399]"
           >
             <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span>Email verified. You can now sign in to your account.</span>
@@ -158,7 +158,7 @@ function LoginForm() {
         {isReset && (
           <div
             role="status"
-            className="mb-4 flex items-start gap-2.5 rounded-xl bg-[#1F1B17] border border-[#3AE0A5]/35 px-3.5 py-2.5 text-[12.5px] text-[#3AE0A5]"
+            className="mb-4 flex items-start gap-2.5 rounded-xl bg-[#2D3437] border border-[#10B981]/35 px-3.5 py-2.5 text-[12.5px] text-[#34D399]"
           >
             <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span>Password updated. Please sign in with your new password.</span>
@@ -168,17 +168,17 @@ function LoginForm() {
         {error && (
           <div
             role="alert"
-            className="mb-4 flex items-start justify-between gap-2 rounded-xl bg-[#FF7A6B]/12 border border-[#FF7A6B]/40 px-3.5 py-2 text-[12.5px] text-[#FFB4AB]"
+            className="mb-4 flex items-start justify-between gap-2 rounded-xl bg-[#F87171]/12 border border-[#F87171]/40 px-3.5 py-2 text-[12.5px] text-[#FFB4AB]"
           >
             <div className="flex items-start gap-2 pt-1">
-              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-[#FF7A6B]" aria-hidden="true" />
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-[#F87171]" aria-hidden="true" />
               <span className="leading-relaxed">{error}</span>
             </div>
             <button
               type="button"
               onClick={() => setError('')}
               aria-label="Dismiss error"
-              className="min-h-[44px] px-2 text-[12px] font-semibold text-[#FFB4AB] hover:text-[#F5F1EB] shrink-0 cursor-pointer"
+              className="min-h-[44px] px-2 text-[12px] font-semibold text-[#FFB4AB] hover:text-[#F3F4F6] shrink-0 cursor-pointer"
             >
               Dismiss
             </button>
@@ -200,15 +200,15 @@ function LoginForm() {
 
         {/* Divider */}
         <div className="my-5 flex items-center gap-3">
-          <div className="h-px flex-1 bg-[rgba(245,238,228,0.1)]" />
-          <span className="text-[12px] font-medium text-[#9A8E82]">Or with email</span>
-          <div className="h-px flex-1 bg-[rgba(245,238,228,0.1)]" />
+          <div className="h-px flex-1 bg-[rgba(243,244,246,0.1)]" />
+          <span className="text-[12px] font-medium text-[#778187]">Or with email</span>
+          <div className="h-px flex-1 bg-[rgba(243,244,246,0.1)]" />
         </div>
 
         {/* Email & Password Form */}
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <div className="space-y-1.5">
-            <label htmlFor="email" className="block text-[12.5px] font-medium text-[#C8BEB3]">
+            <label htmlFor="email" className="block text-[12.5px] font-medium text-[#A1A9AD]">
               Email address
             </label>
             <Input
@@ -220,7 +220,7 @@ function LoginForm() {
               autoFocus
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              leadingIcon={<Mail className="h-4 w-4 text-[#9A8E82]" aria-hidden="true" />}
+              leadingIcon={<Mail className="h-4 w-4 text-[#778187]" aria-hidden="true" />}
               containerClassName={AUTH_INPUT_CONTAINER_CLS}
               className={AUTH_INPUT_TEXT_CLS}
             />
@@ -228,12 +228,12 @@ function LoginForm() {
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <label htmlFor="password" className="block text-[12.5px] font-medium text-[#C8BEB3]">
+              <label htmlFor="password" className="block text-[12.5px] font-medium text-[#A1A9AD]">
                 Password
               </label>
               <Link
                 href="/auth/forgot-password"
-                className="inline-flex min-h-[44px] -my-3 items-center px-1 text-[12.5px] font-medium text-[#3AE0A5] hover:underline"
+                className="inline-flex min-h-[44px] -my-3 items-center px-1 text-[12.5px] font-medium text-[#34D399] hover:underline"
               >
                 Forgot password?
               </Link>
@@ -246,7 +246,7 @@ function LoginForm() {
               placeholder="Enter your password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              leadingIcon={<Lock className="h-4 w-4 text-[#9A8E82]" aria-hidden="true" />}
+              leadingIcon={<Lock className="h-4 w-4 text-[#778187]" aria-hidden="true" />}
               containerClassName={AUTH_INPUT_CONTAINER_CLS}
               className={AUTH_INPUT_TEXT_CLS}
               trailingElement={
@@ -254,7 +254,7 @@ function LoginForm() {
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="flex h-10 w-10 items-center justify-center rounded-lg text-[#9A8E82] hover:text-[#F5F1EB] hover:bg-white/[0.06] transition-colors cursor-pointer"
+                  className="flex h-10 w-10 items-center justify-center rounded-lg text-[#778187] hover:text-[#F3F4F6] hover:bg-white/[0.06] transition-colors cursor-pointer"
                 >
                   {showPassword ? (
                     <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -280,7 +280,7 @@ function LoginForm() {
         </form>
 
         <div className="mt-4 text-center">
-          <p className="text-[13px] text-[#C8BEB3]">
+          <p className="text-[13px] text-[#A1A9AD]">
             New to Owino?{' '}
             <Link
               href={`/auth/signup${
@@ -288,7 +288,7 @@ function LoginForm() {
                   ? `?redirect=${encodeURIComponent(redirectTarget)}`
                   : ''
               }`}
-              className="inline-flex min-h-[44px] items-center font-semibold text-[#3AE0A5] hover:underline"
+              className="inline-flex min-h-[44px] items-center font-semibold text-[#34D399] hover:underline"
             >
               Create free account
             </Link>

@@ -41,20 +41,20 @@ export function OwinoMarkSvg({
     >
       <defs>
         <linearGradient id={bgId} x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#0F2920" />
-          <stop offset="1" stopColor="#070C0A" />
+          <stop stopColor="#252B2E" />
+          <stop offset="1" stopColor="#171A1C" />
         </linearGradient>
         <linearGradient id={emeraldId} x1="11" y1="11" x2="31" y2="27" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#6EE7B7" />
-          <stop offset="1" stopColor="#10B981" />
+          <stop stopColor="#34D399" />
+          <stop offset="1" stopColor="#087F5B" />
         </linearGradient>
         <linearGradient id={lightId} x1="17" y1="36" x2="36" y2="18" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#F3F7F2" />
+          <stop stopColor="#F3F4F6" />
           <stop offset="1" stopColor="#A7F3D0" />
         </linearGradient>
         <linearGradient id={slashId} x1="16" y1="32" x2="32" y2="16" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#2FD39A" />
-          <stop offset="0.5" stopColor="#F3F7F2" />
+          <stop stopColor="#10B981" />
+          <stop offset="0.5" stopColor="#F3F4F6" />
           <stop offset="1" stopColor="#34D399" />
         </linearGradient>
       </defs>
@@ -108,7 +108,7 @@ export function OwinoMarkSvg({
 
       {/* Dual Party Balance Nodes */}
       <circle cx="19" cy="19" r="2.35" fill="#34D399" />
-      <circle cx="29" cy="29" r="2.35" fill="#F3F7F2" />
+      <circle cx="29" cy="29" r="2.35" fill="#F3F4F6" />
     </svg>
   );
 }
@@ -157,7 +157,7 @@ export default function BrandLogo({
           className={cn(
             'font-heading font-extrabold tracking-[-0.03em] leading-none',
             textStyles,
-            textColor || 'text-[#F5F5F7]',
+            textColor || 'text-[#F3F4F6]',
           )}
         >
           Owino

@@ -29,16 +29,16 @@ export interface ListRowProps {
 const ACCENT_STYLES: Record<ListRowAccent, string> = {
   default: '',
   emerald: 'bg-[#10B981]/[0.06] border-l-2 border-l-[#10B981]',
-  rose: 'bg-[#FB7185]/[0.05] border-l-2 border-l-[#FB7185]',
+  rose: 'bg-[#F87171]/[0.06] border-l-2 border-l-[#F87171]',
   amber: 'bg-[#FBBF24]/[0.05] border-l-2 border-l-[#FBBF24]',
 };
 
 const AMOUNT_TONES: Record<AmountTone, string> = {
-  default: 'text-[#F5F5F7]',
+  default: 'text-[#F3F4F6]',
   emerald: 'text-[#34D399]',
-  rose: 'text-[#FB7185]',
+  rose: 'text-[#F87171]',
   amber: 'text-[#FBBF24]',
-  muted: 'text-[#A1A1AA]',
+  muted: 'text-[#A1A9AD]',
 };
 
 export function ListRow({
@@ -62,7 +62,7 @@ export function ListRow({
   const rowClasses = cn(
     'group/row w-full flex items-center justify-between gap-2.5 px-3 py-2.5 sm:px-4 sm:py-3 text-left transition-all duration-150',
     standalone
-      ? 'rounded-lg bg-[#0D0D10] border border-white/[0.09]'
+      ? 'rounded-lg bg-[#252B2E] border border-[#394145]'
       : 'bg-transparent',
     ACCENT_STYLES[accent],
     interactive &&
@@ -76,7 +76,7 @@ export function ListRow({
         {leading ? <div className="shrink-0">{leading}</div> : null}
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="text-[13.5px] sm:text-sm font-medium text-[#F5F5F7] truncate">
+            <div className="text-[13.5px] sm:text-sm font-medium text-[#F3F4F6] truncate">
               {title}
             </div>
             {badges ? (
@@ -84,7 +84,7 @@ export function ListRow({
             ) : null}
           </div>
           {subtitle ? (
-            <div className="mt-0.5 text-xs text-[#71717A] truncate">
+            <div className="mt-0.5 text-xs text-[#778187] truncate">
               {subtitle}
             </div>
           ) : null}
@@ -105,7 +105,7 @@ export function ListRow({
               </div>
             ) : null}
             {meta !== undefined ? (
-              <div className="mt-0.5 text-[11px] text-[#71717A] tabular-nums whitespace-nowrap">
+              <div className="mt-0.5 text-[11px] text-[#778187] tabular-nums whitespace-nowrap">
                 {meta}
               </div>
             ) : null}
@@ -116,7 +116,7 @@ export function ListRow({
 
         {showDesktopChevron && interactive ? (
           <ChevronRight
-            className="hidden sm:block h-4 w-4 text-[#52525B] group-hover/row:text-[#A1A1AA] group-hover/row:translate-x-0.5 transition-all duration-150 shrink-0"
+            className="hidden sm:block h-4 w-4 text-[#778187] group-hover/row:text-[#A1A9AD] group-hover/row:translate-x-0.5 transition-all duration-150 shrink-0"
             aria-hidden="true"
           />
         ) : null}

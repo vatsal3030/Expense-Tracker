@@ -34,7 +34,7 @@ export function GroupQrSheet({
     QRCode.toDataURL(value, {
       width: 480,
       margin: 2,
-      color: { dark: '#060608', light: '#FFFFFF' },
+      color: { dark: '#171A1C', light: '#FFFFFF' },
       errorCorrectionLevel: 'H',
     })
       .then((url) => {
@@ -121,8 +121,8 @@ export function GroupQrSheet({
           )}
         </div>
 
-        <div className="w-full rounded-xl bg-[#141418] border border-white/[0.09] px-3 py-2 flex items-center justify-between gap-2">
-          <span className="text-xs font-mono text-[#A1A1AA] truncate">
+        <div className="w-full rounded-xl bg-[#2D3437] border border-[#394145] px-3 py-2 flex items-center justify-between gap-2">
+          <span className="text-xs font-mono text-[#A1A9AD] truncate">
             {value}
           </span>
           <Button

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LayoutGrid, PiggyBank, Receipt, Sparkles, UploadCloud, Wand2, X } from 'lucide-react';
@@ -35,7 +35,7 @@ import { showToast } from '@/components/feedback/Toast';
 import { budgetApi, dashboardApi, expenseApi, importApi } from '@/lib/api';
 import { triggerDataRefresh, useDataRefresh } from '@/lib/events';
 import { normalizeTrueSpend } from '@/lib/normalizers';
-import { readUrlEnumParam, updateUrlParams } from '@/lib/useUrlState';
+import { loadPageFilters, readUrlEnumParam, savePageFilters, updateUrlParams } from '@/lib/useUrlState';
 import { useAuth } from '@/providers/AuthProvider';
 import { dispatchWizardAction } from '@/providers/OnboardingProvider';
 
@@ -118,12 +118,45 @@ function SpendingContent() {
   );
   const [dismissedRecatMonths, setDismissedRecatMonths] = useState<Record<string, boolean>>({});
   const [applyingRecat, setApplyingRecat] = useState(false);
+  const restoredSavedRef = useRef(false);
+  const spendingUserId = profile?.id ?? user?.id ?? null;
 
   const applyUrlState = useCallback((params: { get: (key: string) => string | null }) => {
     setActiveTab(readUrlEnumParam(params, 'tab', SPENDING_TAB_VALUES, 'overview'));
     const nextMonth = parseMonthParam(params.get('month'), getCurrentMonthStart());
     setSelectedDate((prev) => (toMonthKey(prev) === toMonthKey(nextMonth) ? prev : nextMonth));
   }, []);
+
+  useEffect(() => {
+    if (!spendingUserId || restoredSavedRef.current) return;
+    restoredSavedRef.current = true;
+    if (searchParams.has('tab') || searchParams.has('month')) return;
+    const saved = loadPageFilters<{ tab?: SpendingTab; month?: string }>(
+      'spending',
+      spendingUserId,
+    );
+    if (!saved) return;
+    const nextTab =
+      saved.tab && SPENDING_TAB_VALUES.includes(saved.tab) ? saved.tab : 'overview';
+    const nextMonth = parseMonthParam(saved.month || null, getCurrentMonthStart());
+    const nextMonthKey = toMonthKey(nextMonth);
+    setActiveTab(nextTab);
+    setSelectedDate((prev) => (toMonthKey(prev) === nextMonthKey ? prev : nextMonth));
+    if (nextTab !== 'overview' || nextMonthKey !== currentMonthKey) {
+      updateUrlParams(
+        { tab: nextTab, month: nextMonthKey },
+        { mode: 'replace', defaults: urlDefaults },
+      );
+    }
+  }, [spendingUserId, searchParams, currentMonthKey, urlDefaults]);
+
+  useEffect(() => {
+    if (!spendingUserId || !restoredSavedRef.current) return;
+    savePageFilters('spending', spendingUserId, {
+      tab: activeTab,
+      month: toMonthKey(selectedDate),
+    });
+  }, [spendingUserId, activeTab, selectedDate]);
 
   useEffect(() => {
     applyUrlState(searchParams);
@@ -377,10 +410,10 @@ function SpendingContent() {
         </div>
 
         {showRecategorizeBanner ? (
-          <div className="rounded-xl bg-[#0D0D10] border border-[#FFC247]/25 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="rounded-xl bg-[#252B2E] border border-[#FFC247]/25 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex items-center gap-2.5 min-w-0">
               <Wand2 className="h-4 w-4 text-[#FFC247] shrink-0" />
-              <div className="min-w-0 text-xs sm:text-[13px] text-[#F2F7F4]">
+              <div className="min-w-0 text-xs sm:text-[13px] text-[#F3F4F6]">
                 <span className="font-semibold">
                   Recategorize {generalExpenses.length} bills
                 </span>
@@ -418,7 +451,7 @@ function SpendingContent() {
                 onClick={() =>
                   setDismissedRecatMonths((prev) => ({ ...prev, [monthKey]: true }))
                 }
-                className="h-7 w-7 rounded-md flex items-center justify-center text-[#8A978F] hover:text-[#F2F7F4] hover:bg-white/[0.06] transition-colors cursor-pointer"
+                className="h-7 w-7 rounded-md flex items-center justify-center text-[#8A978F] hover:text-[#F3F4F6] hover:bg-white/[0.06] transition-colors cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
               </button>

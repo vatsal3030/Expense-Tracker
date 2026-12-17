@@ -77,7 +77,7 @@ export function AvatarMonogramPicker({
   return (
     <div className="space-y-4">
       {/* Live Avatar Preview */}
-      <div className="flex items-center justify-between gap-3 rounded-xl bg-[#0A0A0D] border border-white/[0.08] p-3.5">
+      <div className="flex items-center justify-between gap-3 rounded-xl bg-[#202427] border border-[#394145]/80 p-3.5">
         <div className="flex items-center gap-3.5 min-w-0">
           <AvatarMonogramBadge
             name={name}
@@ -87,14 +87,14 @@ export function AvatarMonogramPicker({
           />
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-semibold text-[#F5F5F7] truncate">
+              <span className="text-sm font-semibold text-[#F3F4F6] truncate">
                 {name.trim() || 'Your Profile'}
               </span>
               <Badge variant={isPreset || !isCustomPhoto ? 'emerald' : 'secondary'}>
                 {isPreset ? activePreset!.label : isCustomPhoto ? 'Google' : 'Monogram'}
               </Badge>
             </div>
-            <p className="text-xs text-[#71717A] mt-0.5">
+            <p className="text-xs text-[#778187] mt-0.5">
               {isPreset
                 ? `${activePreset!.tagline} mascot selected`
                 : isCustomPhoto
@@ -108,7 +108,7 @@ export function AvatarMonogramPicker({
           <button
             type="button"
             onClick={() => onChangeAvatarUrl('')}
-            className="inline-flex items-center gap-1 rounded-lg bg-[#141418] border border-white/[0.10] px-2.5 py-1.5 text-[11px] font-medium text-[#A1A1AA] hover:text-[#F5F5F7] hover:border-white/[0.20] transition-colors cursor-pointer shrink-0"
+            className="inline-flex items-center gap-1 rounded-lg bg-[#2D3437] border border-[#394145] px-2.5 py-1.5 text-[11px] font-medium text-[#A1A9AD] hover:text-[#F3F4F6] hover:border-white/[0.20] transition-colors cursor-pointer shrink-0"
             title="Switch back to monogram"
           >
             <RotateCcw className="h-3 w-3" />
@@ -120,11 +120,11 @@ export function AvatarMonogramPicker({
       {/* Funny Cartoon Mascot Presets */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#A1A1AA]">
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#A1A9AD]">
             <Sparkles className="h-3.5 w-3.5 text-[#34D399]" />
             <span>Cartoon Character Presets</span>
           </span>
-          <span className="text-[11px] text-[#71717A]">Tap to equip</span>
+          <span className="text-[11px] text-[#778187]">Tap to equip</span>
         </div>
 
         <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
@@ -140,14 +140,14 @@ export function AvatarMonogramPicker({
                 className={cn(
                   'flex flex-col items-center gap-1.5 rounded-xl border py-2.5 px-2 transition-all cursor-pointer',
                   active
-                    ? 'bg-[#10B981]/14 border-[#10B981]/55 shadow-[0_0_16px_-6px_rgba(16,185,129,0.5)]'
-                    : 'bg-[#141418] border-white/[0.09] hover:border-white/[0.20]',
+                    ? 'bg-[#10B981]/14 border-[#10B981]/55'
+                    : 'bg-[#2D3437] border-[#394145] hover:border-white/[0.20]',
                 )}
               >
-                <div className="relative h-11 w-11 rounded-xl overflow-hidden border border-white/[0.12]">
+                <div className="relative h-11 w-11 rounded-xl overflow-hidden border border-[#394145]">
                   <CartoonMascotSvg presetId={item.id} />
                   {active ? (
-                    <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#10B981] text-[#04110B]">
+                    <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#087F5B] text-[#F3F4F6]">
                       <Check className="h-2.5 w-2.5 stroke-[3]" />
                     </span>
                   ) : null}
@@ -155,7 +155,7 @@ export function AvatarMonogramPicker({
                 <span
                   className={cn(
                     'text-[11px] font-medium truncate max-w-full',
-                    active ? 'text-[#34D399]' : 'text-[#A1A1AA]',
+                    active ? 'text-[#34D399]' : 'text-[#A1A9AD]',
                   )}
                 >
                   {item.label}
@@ -175,7 +175,7 @@ export function AvatarMonogramPicker({
             'w-full flex items-center justify-between gap-3 rounded-xl border p-3 text-left transition-colors cursor-pointer',
             isGoogleSelected
               ? 'bg-[#10B981]/12 border-[#10B981]/45'
-              : 'bg-[#141418] border-white/[0.09] hover:border-white/[0.18]',
+              : 'bg-[#2D3437] border-[#394145] hover:border-white/[0.18]',
           )}
         >
           <div className="flex items-center gap-3 min-w-0">
@@ -186,10 +186,10 @@ export function AvatarMonogramPicker({
               shape="rounded"
             />
             <div className="min-w-0">
-              <div className="text-xs font-semibold text-[#F5F5F7]">
+              <div className="text-xs font-semibold text-[#F3F4F6]">
                 Google Account Photo
               </div>
-              <div className="text-[11px] text-[#71717A]">
+              <div className="text-[11px] text-[#778187]">
                 {isGoogleSelected
                   ? 'Currently active on your ledger'
                   : 'Use your verified Google photo'}
@@ -197,7 +197,7 @@ export function AvatarMonogramPicker({
             </div>
           </div>
           {isGoogleSelected ? (
-            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#10B981] text-[#04110B] shrink-0">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#087F5B] text-[#F3F4F6] shrink-0">
               <Check className="h-3 w-3 stroke-[3]" />
             </span>
           ) : null}
@@ -207,10 +207,10 @@ export function AvatarMonogramPicker({
       {/* Initial Monogram Swatches */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-medium text-[#A1A1AA]">
+          <span className="text-xs font-medium text-[#A1A9AD]">
             Initial Monogram Swatches
           </span>
-          <span className="text-[11px] text-[#71717A]">Minimalist fallback</span>
+          <span className="text-[11px] text-[#778187]">Minimalist fallback</span>
         </div>
 
         <div className="grid grid-cols-3 gap-2">
@@ -228,7 +228,7 @@ export function AvatarMonogramPicker({
                   'flex flex-col items-center gap-1.5 rounded-xl border py-2.5 px-2 transition-colors cursor-pointer',
                   active
                     ? 'bg-[#10B981]/12 border-[#10B981]/50'
-                    : 'bg-[#141418] border-white/[0.09] hover:border-white/[0.18]',
+                    : 'bg-[#2D3437] border-[#394145] hover:border-white/[0.18]',
                 )}
               >
                 <div
@@ -239,7 +239,7 @@ export function AvatarMonogramPicker({
                 >
                   {initials}
                   {active ? (
-                    <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#10B981] text-[#04110B]">
+                    <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#087F5B] text-[#F3F4F6]">
                       <Check className="h-2.5 w-2.5 stroke-[3]" />
                     </span>
                   ) : null}
@@ -247,7 +247,7 @@ export function AvatarMonogramPicker({
                 <span
                   className={cn(
                     'text-[11px] font-medium',
-                    active ? 'text-[#34D399]' : 'text-[#A1A1AA]',
+                    active ? 'text-[#34D399]' : 'text-[#A1A9AD]',
                   )}
                 >
                   {item.label}

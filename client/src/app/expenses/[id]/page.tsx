@@ -71,7 +71,7 @@ function ExpenseDetailSkeleton() {
   return (
     <div className="space-y-5">
       <PageHeaderSkeleton />
-      <div className="rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="rounded-2xl bg-[#252B2E] border border-[#394145] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3.5">
           <Skeleton className="h-12 w-12 rounded-xl shrink-0" />
           <div className="space-y-2">
@@ -85,13 +85,13 @@ function ExpenseDetailSkeleton() {
         </div>
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <div className="lg:col-span-8 rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-5 space-y-3">
+        <div className="lg:col-span-8 rounded-2xl bg-[#252B2E] border border-[#394145] p-5 space-y-3">
           <Skeleton className="h-4 w-36 rounded" />
           {[1, 2, 3].map((i) => (
             <Skeleton key={i} className="h-14 w-full rounded-xl" />
           ))}
         </div>
-        <div className="lg:col-span-4 rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-5 space-y-3">
+        <div className="lg:col-span-4 rounded-2xl bg-[#252B2E] border border-[#394145] p-5 space-y-3">
           <Skeleton className="h-4 w-28 rounded" />
           <Skeleton className="h-24 w-full rounded-xl" />
           <Skeleton className="h-10 w-full rounded-xl" />
@@ -396,20 +396,20 @@ export default function ExpenseDetailPage() {
               <CategoryIcon category={expense.category || 'GENERAL'} size={22} />
             </div>
             <div className="min-w-0">
-              <span className="text-[12px] font-medium text-[#A1A1AA]">
+              <span className="text-[12px] font-medium text-[#A1A9AD]">
                 {formatCategoryName(expense.category)}
               </span>
-              <p className="mt-0.5 text-sm text-[#A1A1AA]">
-                Paid in full by <strong className="text-[#F5F5F7]">{payerName}</strong>
+              <p className="mt-0.5 text-sm text-[#A1A9AD]">
+                Paid in full by <strong className="text-[#F3F4F6]">{payerName}</strong>
               </p>
             </div>
           </div>
 
-          <div className="flex flex-col sm:items-end pt-3 sm:pt-0 border-t sm:border-t-0 border-white/[0.08] shrink-0">
-            <span className="text-[12px] font-medium text-[#A1A1AA]">
+          <div className="flex flex-col sm:items-end pt-3 sm:pt-0 border-t sm:border-t-0 border-[#394145]/80 shrink-0">
+            <span className="text-[12px] font-medium text-[#A1A9AD]">
               Total Bill
             </span>
-            <span className="mt-0.5 text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-[#F5F5F7] tabular-nums">
+            <span className="mt-0.5 text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-[#F3F4F6] tabular-nums">
               {safeFormatMoney(totalAmount, currency)}
             </span>
             {isPayer ? (
@@ -418,7 +418,7 @@ export default function ExpenseDetailPage() {
                   You lent {safeFormatMoney(youAreOwedAmount, currency)}
                 </span>
               ) : (
-                <span className="mt-1 text-xs font-medium text-[#A1A1AA]">
+                <span className="mt-1 text-xs font-medium text-[#A1A9AD]">
                   Personal expense
                 </span>
               )
@@ -427,7 +427,7 @@ export default function ExpenseDetailPage() {
                 You owe {safeFormatMoney(userOwesAmount, currency)}
               </span>
             ) : (
-              <span className="mt-1 text-xs font-medium text-[#71717A]">
+              <span className="mt-1 text-xs font-medium text-[#778187]">
                 Not involved
               </span>
             )}
@@ -439,12 +439,12 @@ export default function ExpenseDetailPage() {
           {/* Left Column: Participants, Notes, History */}
           <div className="lg:col-span-8 space-y-4">
             <Card className="overflow-hidden">
-              <div className="px-4 py-3 sm:px-5 border-b border-white/[0.08] flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-[#F5F5F7]">
+              <div className="px-4 py-3 sm:px-5 border-b border-[#394145]/80 flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-[#F3F4F6]">
                   Split Details · {involvedShares.length}{' '}
                   {involvedShares.length === 1 ? 'person' : 'people'}
                 </h2>
-                <span className="text-xs text-[#71717A]">Participant shares</span>
+                <span className="text-xs text-[#778187]">Participant shares</span>
               </div>
 
               <div className="divide-y divide-white/[0.07]">
@@ -477,7 +477,7 @@ export default function ExpenseDetailPage() {
                         />
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <span className="text-sm font-medium text-[#F5F5F7] truncate">
+                            <span className="text-sm font-medium text-[#F3F4F6] truncate">
                               {display}
                             </span>
                             {isMe ? <Badge variant="emerald">You</Badge> : null}
@@ -485,7 +485,7 @@ export default function ExpenseDetailPage() {
                               <Badge variant="secondary">Payer</Badge>
                             ) : null}
                           </div>
-                          <p className="text-xs text-[#71717A] tabular-nums">
+                          <p className="text-xs text-[#778187] tabular-nums">
                             {isSharePayer
                               ? 'Paid the bill'
                               : `Owes ${safeFormatMoney(share.amount, currency)}`}
@@ -494,7 +494,7 @@ export default function ExpenseDetailPage() {
                       </div>
 
                       <div className="flex items-center gap-2.5 shrink-0">
-                        <span className="text-sm font-semibold text-[#F5F5F7] tabular-nums">
+                        <span className="text-sm font-semibold text-[#F3F4F6] tabular-nums">
                           {safeFormatMoney(share.amount, currency)}
                         </span>
                         {!isSharePayer && isMe && userOwesAmount > 0.01 && (expense.paidBy?.id || expense.paidById) ? (
@@ -525,12 +525,12 @@ export default function ExpenseDetailPage() {
 
             {(expense.notes || isSafeAttachmentUrl(expense.receiptUrl)) ? (
               <Card className="p-4 sm:p-5 space-y-3">
-                <div className="flex items-center gap-2 text-sm font-semibold text-[#F5F5F7]">
+                <div className="flex items-center gap-2 text-sm font-semibold text-[#F3F4F6]">
                   <FileText className="h-4 w-4 text-[#34D399]" />
                   <span>Notes &amp; Receipt</span>
                 </div>
                 {expense.notes ? (
-                  <p className="text-sm text-[#A1A1AA] leading-relaxed">
+                  <p className="text-sm text-[#A1A9AD] leading-relaxed">
                     {expense.notes}
                   </p>
                 ) : null}
@@ -552,7 +552,7 @@ export default function ExpenseDetailPage() {
 
             {history.length > 0 ? (
               <Card className="p-4 sm:p-5 space-y-3">
-                <div className="flex items-center gap-2 text-sm font-semibold text-[#F5F5F7]">
+                <div className="flex items-center gap-2 text-sm font-semibold text-[#F3F4F6]">
                   <Clock className="h-4 w-4 text-[#818CF8]" />
                   <span>Activity History</span>
                 </div>
@@ -567,11 +567,11 @@ export default function ExpenseDetailPage() {
                         key={h.id || idx}
                         className="py-2 flex items-center justify-between gap-2 text-xs"
                       >
-                        <span className="text-[#A1A1AA]">
-                          <strong className="text-[#F5F5F7]">{actorName}</strong>{' '}
+                        <span className="text-[#A1A9AD]">
+                          <strong className="text-[#F3F4F6]">{actorName}</strong>{' '}
                           {h.message || h.action || 'updated this expense'}
                         </span>
-                        <span className="text-[#71717A] tabular-nums shrink-0">
+                        <span className="text-[#778187] tabular-nums shrink-0">
                           {dateStr}
                         </span>
                       </div>
@@ -585,22 +585,22 @@ export default function ExpenseDetailPage() {
           {/* Right Rail: Financial Standing & Manage Actions */}
           <div className="lg:col-span-4 lg:sticky lg:top-20 space-y-4">
             <Card className="p-4 sm:p-5 space-y-3">
-              <h2 className="text-[12px] font-semibold text-[#A1A1AA]">
+              <h2 className="text-[12px] font-semibold text-[#A1A9AD]">
                 Your Financial Standing
               </h2>
-              <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] p-3.5 space-y-2.5 text-xs">
+              <div className="rounded-xl bg-[#202427] border border-[#394145]/80 p-3.5 space-y-2.5 text-xs">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[#A1A1AA]">Net Impact</span>
+                  <span className="text-[#A1A9AD]">Net Impact</span>
                   <span
                     className={cn(
                       'font-bold tabular-nums',
                       isPayer
                         ? youAreOwedAmount > 0.01
                           ? 'text-[#34D399]'
-                          : 'text-[#A1A1AA]'
+                          : 'text-[#A1A9AD]'
                         : userOwesAmount > 0.01
                           ? 'text-[#FB7185]'
-                          : 'text-[#A1A1AA]',
+                          : 'text-[#A1A9AD]',
                     )}
                   >
                     {isPayer
@@ -613,14 +613,14 @@ export default function ExpenseDetailPage() {
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[#A1A1AA]">Category</span>
-                  <span className="font-medium text-[#F5F5F7]">
+                  <span className="text-[#A1A9AD]">Category</span>
+                  <span className="font-medium text-[#F3F4F6]">
                     {formatCategoryName(expense.category)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[#A1A1AA]">Split Method</span>
-                  <span className="font-medium text-[#F5F5F7] uppercase text-[11px]">
+                  <span className="text-[#A1A9AD]">Split Method</span>
+                  <span className="font-medium text-[#F3F4F6] uppercase text-[11px]">
                     {expense.splitType || 'EQUAL'}
                   </span>
                 </div>
@@ -628,7 +628,7 @@ export default function ExpenseDetailPage() {
             </Card>
 
             <Card className="p-4 sm:p-5 space-y-2.5">
-              <h2 className="text-[12px] font-semibold text-[#A1A1AA]">
+              <h2 className="text-[12px] font-semibold text-[#A1A9AD]">
                 Manage Expense
               </h2>
               <Link
@@ -687,13 +687,13 @@ export default function ExpenseDetailPage() {
           </div>
         }
       >
-        <p className="text-sm text-[#A1A1AA] leading-relaxed">
+        <p className="text-sm text-[#A1A9AD] leading-relaxed">
           Are you sure you want to delete{' '}
-          <strong className="text-[#F5F5F7]">
+          <strong className="text-[#F3F4F6]">
             &ldquo;{description}&rdquo;
           </strong>{' '}
           (
-          <span className="font-semibold text-[#F5F5F7] tabular-nums">
+          <span className="font-semibold text-[#F3F4F6] tabular-nums">
             {safeFormatMoney(totalAmount, currency)}
           </span>
           )? This cannot be undone.

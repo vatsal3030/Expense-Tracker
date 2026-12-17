@@ -34,10 +34,10 @@ export default function CookieConsentBanner() {
     <div
       role="region"
       aria-label="Cookie consent banner"
-      className="fixed bottom-0 inset-x-0 z-50 border-t border-white/[0.10] bg-[#0D0D10]/95 backdrop-blur-xl px-4 sm:px-6 lg:px-8 py-3.5 shadow-[0_-14px_40px_rgba(0,0,0,0.78)]"
+      className="fixed bottom-0 inset-x-0 z-50 border-t border-[#394145] bg-[#202427]/95 backdrop-blur-xl px-4 sm:px-6 lg:px-8 py-3.5 shadow-[0_-12px_36px_rgba(0,0,0,0.55)]"
     >
       <div className="max-w-[1220px] mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <p className="text-xs sm:text-[13px] text-[#A1A1AA] leading-relaxed flex-1">
+        <p className="text-xs sm:text-[13px] text-[#A1A9AD] leading-relaxed flex-1">
           We use essential cookies and local storage to keep your session secure and preserve preferences.{' '}
           <Link
             href="/privacy"

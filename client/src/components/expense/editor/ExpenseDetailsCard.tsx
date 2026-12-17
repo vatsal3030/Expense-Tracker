@@ -71,14 +71,14 @@ export function ExpenseDetailsCard({
         </div>
 
         {onSwitchToItemized ? (
-          <div className="inline-flex items-center p-0.5 rounded-full bg-[#141418] border border-white/[0.09]">
-            <span className="px-3 py-1 rounded-full bg-[#10B981] text-[#04110B] text-[11px] font-semibold">
+          <div className="inline-flex items-center p-0.5 rounded-full bg-[#2D3437] border border-[#394145]">
+            <span className="px-3 py-1 rounded-full bg-[#087F5B] text-[#F3F4F6] text-[11px] font-semibold">
               Simple
             </span>
             <button
               type="button"
               onClick={onSwitchToItemized}
-              className="px-3 py-1 rounded-full text-[11px] font-medium text-[#A1A1AA] hover:text-[#F5F5F7] transition-colors cursor-pointer"
+              className="px-3 py-1 rounded-full text-[11px] font-medium text-[#A1A9AD] hover:text-[#F3F4F6] transition-colors cursor-pointer"
             >
               Itemized
             </button>
@@ -90,7 +90,7 @@ export function ExpenseDetailsCard({
         <div className="sm:col-span-8 space-y-1.5">
           <label
             htmlFor="expense-description"
-            className="block text-xs font-medium text-[#A1A1AA]"
+            className="block text-xs font-medium text-[#A1A9AD]"
           >
             Description <span className="text-[#FB7185]">*</span>
           </label>
@@ -108,7 +108,7 @@ export function ExpenseDetailsCard({
         <div className="sm:col-span-4 space-y-1.5">
           <label
             htmlFor="expense-amount"
-            className="block text-xs font-medium text-[#A1A1AA]"
+            className="block text-xs font-medium text-[#A1A9AD]"
           >
             Total Amount <span className="text-[#FB7185]">*</span>
           </label>
@@ -133,7 +133,7 @@ export function ExpenseDetailsCard({
         </div>
 
         <div className="sm:col-span-6 space-y-1.5" ref={catRef}>
-          <span className="block text-xs font-medium text-[#A1A1AA]">
+          <span className="block text-xs font-medium text-[#A1A9AD]">
             Category
           </span>
           <div className="relative">
@@ -142,7 +142,7 @@ export function ExpenseDetailsCard({
               onClick={() => setCatOpen((prev) => !prev)}
               aria-expanded={catOpen}
               aria-haspopup="listbox"
-              className="flex h-11 w-full items-center justify-between gap-2 rounded-xl bg-[#141418] px-3 text-sm text-[#F5F5F7] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none transition-colors cursor-pointer"
+              className="flex h-11 w-full items-center justify-between gap-2 rounded-xl bg-[#2D3437] px-3 text-sm text-[#F3F4F6] border border-[#394145] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none transition-colors cursor-pointer"
             >
               <span className="flex items-center gap-2.5 min-w-0">
                 <span
@@ -159,7 +159,7 @@ export function ExpenseDetailsCard({
               </span>
               <ChevronDown
                 className={cn(
-                  'h-4 w-4 text-[#71717A] transition-transform shrink-0',
+                  'h-4 w-4 text-[#778187] transition-transform shrink-0',
                   catOpen && 'rotate-180',
                 )}
               />
@@ -169,7 +169,7 @@ export function ExpenseDetailsCard({
               <div
                 role="listbox"
                 aria-label="Select category"
-                className="absolute left-0 right-0 top-full mt-1.5 z-40 max-h-64 overflow-y-auto rounded-xl bg-[#111115] border border-white/[0.12] p-1.5 shadow-[0_20px_48px_-10px_rgba(0,0,0,0.9)]"
+                className="absolute left-0 right-0 top-full mt-1.5 z-40 max-h-64 overflow-y-auto rounded-xl bg-[#111115] border border-[#394145] p-1.5 shadow-[0_20px_48px_-10px_rgba(0,0,0,0.9)]"
               >
                 <div className="grid grid-cols-1 gap-0.5">
                   {EXPENSE_CATEGORIES.map((cat) => {
@@ -215,7 +215,7 @@ export function ExpenseDetailsCard({
         <div className="sm:col-span-6 space-y-1.5">
           <label
             htmlFor="expense-date"
-            className="block text-xs font-medium text-[#A1A1AA]"
+            className="block text-xs font-medium text-[#A1A9AD]"
           >
             Expense Date
           </label>

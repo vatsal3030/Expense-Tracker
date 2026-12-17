@@ -109,7 +109,7 @@ export default function OwinoInteractiveLoader({
         className,
       )}
     >
-      <div className="w-full max-w-[380px] rounded-2xl bg-[#0D0D10] border border-white/[0.09] p-5 sm:p-6 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.75)]">
+      <div className="w-full max-w-[380px] rounded-xl bg-[#252B2E] border border-[#394145] p-5 sm:p-6 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.65)]">
         {/* Interactive Ledger Equilibrium Core */}
         <div className="flex items-center gap-4">
           <button
@@ -153,18 +153,18 @@ export default function OwinoInteractiveLoader({
 
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-bold tracking-tight text-[#F5F5F7]">
+              <span className="text-sm font-bold tracking-tight text-[#F3F4F6]">
                 Owino Sync
               </span>
-              <span className="inline-flex items-center gap-1 rounded-md bg-[#10B981]/15 border border-[#10B981]/30 px-1.5 py-0.5 text-[10px] font-semibold text-[#34D399]">
+              <span className="inline-flex items-center gap-1 rounded-md bg-[#10B981]/14 border border-[#10B981]/30 px-1.5 py-0.5 text-[10px] font-semibold text-[#34D399]">
                 Live
               </span>
             </div>
-            <p className="mt-1 text-xs text-[#A1A1AA] truncate">
+            <p className="mt-1 text-xs text-[#A1A9AD] truncate">
               {isStalled ? 'Taking longer than expected...' : activeStage}
             </p>
             <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
-              <div className="h-full w-1/2 rounded-full bg-gradient-to-r from-[#059669] via-[#10B981] to-[#34D399] motion-safe:animate-[pulse_1.4s_ease-in-out_infinite]" />
+              <div className="h-full w-1/2 rounded-full bg-[#10B981] motion-safe:animate-[pulse_1.4s_ease-in-out_infinite]" />
             </div>
           </div>
         </div>
@@ -173,18 +173,18 @@ export default function OwinoInteractiveLoader({
         <button
           type="button"
           onClick={handleCycleTip}
-          className="mt-4 w-full text-left rounded-xl bg-[#141418] hover:bg-[#18181D] border border-white/[0.08] px-3.5 py-2.5 transition-colors cursor-pointer group"
+          className="mt-4 w-full text-left rounded-xl bg-[#2D3437] hover:bg-[#343C40] border border-[#394145] px-3.5 py-2.5 transition-colors cursor-pointer group"
         >
           <div className="flex items-center justify-between gap-2 text-[10.5px] font-semibold text-[#34D399]">
             <span className="inline-flex items-center gap-1.5">
               <Sparkles className="h-3 w-3" />
               Ledger Insight {tipIdx + 1}/{LEDGER_TIPS.length}
             </span>
-            <span className="text-[#71717A] group-hover:text-[#A1A1AA] transition-colors">
+            <span className="text-[#778187] group-hover:text-[#A1A9AD] transition-colors">
               Tap for next →
             </span>
           </div>
-          <p className="mt-1 text-xs leading-relaxed text-[#D4D4D8]">
+          <p className="mt-1 text-xs leading-relaxed text-[#F3F4F6]/85">
             {LEDGER_TIPS[tipIdx]}
           </p>
         </button>
@@ -195,7 +195,7 @@ export default function OwinoInteractiveLoader({
               <button
                 type="button"
                 onClick={onRetry}
-                className="flex-1 h-9 px-3 rounded-lg bg-[#10B981] text-[#04110B] text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:bg-[#34D399] transition-colors cursor-pointer"
+                className="flex-1 h-9 px-3 rounded-lg bg-[#087F5B] text-[#F3F4F6] text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:bg-[#099268] transition-colors cursor-pointer"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 Retry Sync
@@ -205,7 +205,7 @@ export default function OwinoInteractiveLoader({
               <button
                 type="button"
                 onClick={onSignOut}
-                className="h-9 px-3 rounded-lg bg-white/[0.05] border border-white/[0.1] text-[#D4D4D8] text-xs font-medium hover:bg-white/[0.09] transition-colors cursor-pointer"
+                className="h-9 px-3 rounded-lg bg-[#2D3437] border border-[#394145] text-[#F3F4F6] text-xs font-medium hover:bg-[#343C40] transition-colors cursor-pointer"
               >
                 Sign out
               </button>

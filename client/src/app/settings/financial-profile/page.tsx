@@ -527,7 +527,7 @@ export default function FinancialProfilePage() {
                 <div className="space-y-1.5">
                   <label
                     htmlFor="fp-income"
-                    className="block text-xs font-medium text-[#A1A1AA]"
+                    className="block text-xs font-medium text-[#A1A9AD]"
                   >
                     Net Monthly Income (Take-home ₹)
                   </label>
@@ -545,7 +545,7 @@ export default function FinancialProfilePage() {
                 <div className="space-y-1.5">
                   <label
                     htmlFor="fp-cycle-day"
-                    className="block text-xs font-medium text-[#A1A1AA]"
+                    className="block text-xs font-medium text-[#A1A9AD]"
                   >
                     Salary Cycle Reset Day
                   </label>
@@ -555,10 +555,10 @@ export default function FinancialProfilePage() {
                     onChange={(e) =>
                       setBudgetCycleDay(parseInt(e.target.value, 10))
                     }
-                    className="flex h-11 w-full rounded-xl bg-[#141418] px-3.5 text-sm text-[#F5F5F7] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none"
+                    className="flex h-11 w-full rounded-xl bg-[#2D3437] px-3.5 text-sm text-[#F3F4F6] border border-[#394145] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none"
                   >
                     {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
-                      <option key={d} value={d} className="bg-[#141418]">
+                      <option key={d} value={d} className="bg-[#2D3437]">
                         Day {d} of each month
                       </option>
                     ))}
@@ -579,7 +579,7 @@ export default function FinancialProfilePage() {
                 </Badge>
               </CardHeader>
               <CardContent className="space-y-3">
-                <p className="text-xs text-[#A1A1AA]">
+                <p className="text-xs text-[#A1A9AD]">
                   Ring-fenced from your monthly take-home pay before computing daily Safe-to-Spend caps.
                 </p>
                 <input
@@ -594,7 +594,7 @@ export default function FinancialProfilePage() {
                   aria-label="Monthly savings percentage"
                   className="w-full accent-[#10B981] cursor-pointer"
                 />
-                <div className="flex justify-between text-[11px] text-[#71717A] tabular-nums">
+                <div className="flex justify-between text-[11px] text-[#778187] tabular-nums">
                   <span>0% (No buffer)</span>
                   <span>20% (Recommended)</span>
                   <span>40% (Aggressive)</span>
@@ -610,35 +610,35 @@ export default function FinancialProfilePage() {
                   <Calendar className="h-4 w-4 text-[#FB7185]" />
                   <span>3. Fixed Commitments</span>
                 </CardTitle>
-                <span className="text-xs font-semibold text-[#F5F5F7] tabular-nums">
+                <span className="text-xs font-semibold text-[#F3F4F6] tabular-nums">
                   Total: {formatINR(totalFixed)}
                 </span>
               </CardHeader>
               <CardContent className="space-y-4">
-                <p className="text-xs text-[#A1A1AA]">
+                <p className="text-xs text-[#A1A9AD]">
                   Fixed bills are isolated from discretionary spend so rent or EMIs never deplete your daily allowance twice.
                 </p>
 
                 {fixedBills.length === 0 ? (
-                  <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] p-4 text-center text-xs text-[#71717A]">
+                  <div className="rounded-xl bg-[#202427] border border-[#394145]/80 p-4 text-center text-xs text-[#778187]">
                     No fixed commitments configured yet.
                   </div>
                 ) : (
-                  <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] divide-y divide-white/[0.06] overflow-hidden">
+                  <div className="rounded-xl bg-[#202427] border border-[#394145]/80 divide-y divide-white/[0.06] overflow-hidden">
                     {fixedBills.map((bill) => (
                       <div
                         key={bill.id}
                         className="flex items-center justify-between gap-3 px-3.5 py-3"
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#141418] border border-white/[0.08] text-[#34D399]">
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#2D3437] border border-[#394145]/80 text-[#34D399]">
                             <CategoryIcon category={bill.category} size={15} />
                           </span>
                           <div className="min-w-0">
-                            <div className="text-xs font-semibold text-[#F5F5F7] truncate">
+                            <div className="text-xs font-semibold text-[#F3F4F6] truncate">
                               {bill.name}
                             </div>
-                            <div className="text-[11px] text-[#71717A]">
+                            <div className="text-[11px] text-[#778187]">
                               Due day {bill.dueDay} · {bill.category}
                             </div>
                           </div>
@@ -664,7 +664,7 @@ export default function FinancialProfilePage() {
                               });
                             }}
                             aria-label={`Remove ${bill.name}`}
-                            className="p-1.5 rounded-lg text-[#71717A] hover:text-[#FB7185] hover:bg-[#FB7185]/10 disabled:opacity-40 transition-colors cursor-pointer"
+                            className="p-1.5 rounded-lg text-[#778187] hover:text-[#FB7185] hover:bg-[#FB7185]/10 disabled:opacity-40 transition-colors cursor-pointer"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -674,8 +674,8 @@ export default function FinancialProfilePage() {
                   </div>
                 )}
 
-                <div className="pt-3 border-t border-white/[0.08] space-y-2.5">
-                  <span className="block text-xs font-semibold text-[#F5F5F7]">
+                <div className="pt-3 border-t border-[#394145]/80 space-y-2.5">
+                  <span className="block text-xs font-semibold text-[#F3F4F6]">
                     Add Fixed Commitment
                   </span>
                   <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
@@ -703,11 +703,11 @@ export default function FinancialProfilePage() {
                         onChange={(e) =>
                           setNewBillDueDay(parseInt(e.target.value, 10))
                         }
-                        className="flex h-11 w-full rounded-xl bg-[#141418] px-2.5 text-base sm:text-xs text-[#F5F5F7] border border-white/[0.10] focus:border-[#10B981]/60 focus:outline-none"
+                        className="flex h-11 w-full rounded-xl bg-[#2D3437] px-2.5 text-base sm:text-xs text-[#F3F4F6] border border-[#394145] focus:border-[#10B981]/60 focus:outline-none"
                       >
                         {Array.from({ length: 28 }, (_, i) => i + 1).map(
                           (d) => (
-                            <option key={d} value={d} className="bg-[#141418]">
+                            <option key={d} value={d} className="bg-[#2D3437]">
                               Day {d}
                             </option>
                           ),
@@ -719,24 +719,24 @@ export default function FinancialProfilePage() {
                         aria-label="Bill category"
                         value={newBillCategory}
                         onChange={(e) => setNewBillCategory(e.target.value)}
-                        className="flex h-11 w-full rounded-xl bg-[#141418] px-2.5 text-base sm:text-xs text-[#F5F5F7] border border-white/[0.10] focus:border-[#10B981]/60 focus:outline-none"
+                        className="flex h-11 w-full rounded-xl bg-[#2D3437] px-2.5 text-base sm:text-xs text-[#F3F4F6] border border-[#394145] focus:border-[#10B981]/60 focus:outline-none"
                       >
-                        <option value="RENT" className="bg-[#141418]">
+                        <option value="RENT" className="bg-[#2D3437]">
                           Rent / Housing
                         </option>
-                        <option value="UTILITIES" className="bg-[#141418]">
+                        <option value="UTILITIES" className="bg-[#2D3437]">
                           Utilities / WiFi
                         </option>
-                        <option value="INVESTMENTS" className="bg-[#141418]">
+                        <option value="INVESTMENTS" className="bg-[#2D3437]">
                           SIP / Investments
                         </option>
-                        <option value="INSURANCE" className="bg-[#141418]">
+                        <option value="INSURANCE" className="bg-[#2D3437]">
                           Insurance
                         </option>
-                        <option value="SUBSCRIPTIONS" className="bg-[#141418]">
+                        <option value="SUBSCRIPTIONS" className="bg-[#2D3437]">
                           Subscriptions
                         </option>
-                        <option value="GENERAL" className="bg-[#141418]">
+                        <option value="GENERAL" className="bg-[#2D3437]">
                           General Fixed
                         </option>
                       </select>
@@ -825,14 +825,14 @@ export default function FinancialProfilePage() {
                           'rounded-xl border p-3.5 text-left transition-colors cursor-pointer',
                           selected
                             ? 'bg-[#10B981]/12 border-[#10B981]/45'
-                            : 'bg-[#141418] border-white/[0.09] hover:border-white/[0.18]',
+                            : 'bg-[#2D3437] border-[#394145] hover:border-white/[0.18]',
                         )}
                       >
                         <div className="flex items-center justify-between gap-2 mb-1">
                           <span
                             className={cn(
                               'text-xs font-semibold',
-                              selected ? 'text-[#34D399]' : 'text-[#F5F5F7]',
+                              selected ? 'text-[#34D399]' : 'text-[#F3F4F6]',
                             )}
                           >
                             {tone.label}
@@ -841,7 +841,7 @@ export default function FinancialProfilePage() {
                             <Check className="h-3.5 w-3.5 text-[#34D399]" />
                           ) : null}
                         </div>
-                        <p className="text-[11px] text-[#A1A1AA] leading-relaxed">
+                        <p className="text-[11px] text-[#A1A9AD] leading-relaxed">
                           {tone.desc}
                         </p>
                       </button>
@@ -853,7 +853,7 @@ export default function FinancialProfilePage() {
                   <div className="space-y-1.5">
                     <label
                       htmlFor="fp-morning-time"
-                      className="block text-xs font-medium text-[#A1A1AA]"
+                      className="block text-xs font-medium text-[#A1A9AD]"
                     >
                       Morning Brief Time
                     </label>
@@ -868,7 +868,7 @@ export default function FinancialProfilePage() {
                   <div className="space-y-1.5">
                     <label
                       htmlFor="fp-nightly-time"
-                      className="block text-xs font-medium text-[#A1A1AA]"
+                      className="block text-xs font-medium text-[#A1A9AD]"
                     >
                       Nightly Verdict Time
                     </label>
@@ -882,10 +882,10 @@ export default function FinancialProfilePage() {
                   </div>
                 </div>
 
-                <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] p-3 flex items-start gap-2.5 text-[11px] text-[#A1A1AA]">
+                <div className="rounded-xl bg-[#202427] border border-[#394145]/80 p-3 flex items-start gap-2.5 text-[11px] text-[#A1A9AD]">
                   <HeartPulse className="h-4 w-4 text-[#34D399] shrink-0 mt-0.5" />
                   <p>
-                    <strong className="text-[#F5F5F7]">Safety Guarantee:</strong>{' '}
+                    <strong className="text-[#F3F4F6]">Safety Guarantee:</strong>{' '}
                     Medical, healthcare, rent, and emergency expenditures are exempt from humorous roasting across all tone profiles.
                   </p>
                 </div>

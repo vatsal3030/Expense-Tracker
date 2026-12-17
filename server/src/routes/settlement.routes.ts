@@ -9,7 +9,7 @@ import { checkAndSetVersionETag, runAfterResponse } from '../lib/httpCache';
 import { parseGroupMeta } from '../lib/groupMeta';
 import { emitToUser, emitToGroup } from '../lib/socket';
 import { sanitizeIdempotencyKey, validateUuidParam } from '../lib/validators';
-import { computeLedgerBalanceMap, runGreedySimplification } from '../lib/balances';
+import { computeLedgerBalanceMap, computeUserLedgerFromRecords, runGreedySimplification } from '../lib/balances';
 
 export const settlementRouter = Router();
 settlementRouter.use(authenticate);
@@ -22,6 +22,38 @@ const SETTLEMENT_INCLUDE = {
   group: { select: { id: true, name: true } },
 } as const;
 const inFlightSettlementCreates = new Map<string, Promise<any>>();
+
+type SettlementCreateOutcome =
+  | { kind: 'created'; settlement: any }
+  | { kind: 'duplicate'; settlement: any }
+  | { kind: 'conflict'; error: string }
+  | { kind: 'bad_request'; error: string };
+
+async function executeSettlementTx<T>(fn: (tx: typeof prisma) => Promise<T>): Promise<T> {
+  const runTx = (prisma as any).$transaction;
+  if (typeof runTx !== 'function') {
+    return fn(prisma);
+  }
+  const MAX_ATTEMPTS = 3;
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    try {
+      return await runTx.call(prisma, fn, {
+        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+      });
+    } catch (err: any) {
+      const isSerializationConflict =
+        err?.code === 'P2034' ||
+        err?.code === '40001' ||
+        (typeof err?.message === 'string' && /could not serialize|deadlock/i.test(err.message));
+      if (isSerializationConflict && attempt < MAX_ATTEMPTS) {
+        await new Promise((r) => setTimeout(r, 25 * attempt));
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw new Error('Settlement transaction failed after retries.');
+}
 
 // POST /api/settlements — Create a settlement (either as payer sending money or payee recording receipt)
 const createSettlementSchema = z.object({
@@ -120,8 +152,8 @@ settlementRouter.post(
         }
       }
 
-      const dedupOrCreate = (async () => {
-        const existing = await prisma.settlement.findFirst({
+      const dedupOrCreate: Promise<SettlementCreateOutcome> = executeSettlementTx(async (tx) => {
+        const existing = await tx.settlement.findFirst({
           where: {
             payerId: effectivePayerId,
             payeeId,
@@ -134,10 +166,108 @@ settlementRouter.post(
           orderBy: { createdAt: 'desc' },
         });
         if (existing) {
-          return { settlement: existing, duplicatePrevented: true as const };
+          return { kind: 'duplicate', settlement: existing };
         }
 
-        const created = await prisma.settlement.create({
+        // Verify legitimate outstanding balance in the requested direction under Serializable isolation
+        const expenseWhere = normalizedGroupId
+          ? { groupId: normalizedGroupId, isDeleted: false }
+          : {
+              isDeleted: false,
+              OR: [
+                { paidById: { in: [effectivePayerId, payeeId] } },
+                { shares: { some: { userId: { in: [effectivePayerId, payeeId] } } } },
+              ],
+            };
+        const activeStatuses: Array<'CONFIRMED' | 'PENDING'> = ['CONFIRMED', 'PENDING'];
+        const settlementWhere = normalizedGroupId
+          ? { groupId: normalizedGroupId, status: { in: activeStatuses } }
+          : {
+              status: { in: activeStatuses },
+              OR: [
+                { payerId: { in: [effectivePayerId, payeeId] } },
+                { payeeId: { in: [effectivePayerId, payeeId] } },
+              ],
+            };
+
+        const [scopeExpenses, scopeSettlements] = await Promise.all([
+          tx.expense.findMany({
+            where: expenseWhere,
+            select: {
+              paidById: true,
+              shares: { select: { userId: true, amount: true } },
+            },
+          }),
+          tx.settlement.findMany({
+            where: settlementWhere,
+            select: {
+              payerId: true,
+              payeeId: true,
+              amount: true,
+              status: true,
+            },
+          }),
+        ]);
+
+        const confirmedSettlements = scopeSettlements.filter((s) => s.status === 'CONFIRMED');
+        const payerLedger = computeUserLedgerFromRecords(
+          effectivePayerId,
+          scopeExpenses,
+          confirmedSettlements
+        );
+        const directCounterparty = payerLedger.perCounterparty.find((c) => c.userId === payeeId);
+        const pairwiseOwed =
+          directCounterparty && directCounterparty.balance < 0
+            ? Math.abs(directCounterparty.balance)
+            : 0;
+
+        const ledgerBalanceMap = computeLedgerBalanceMap(scopeExpenses, confirmedSettlements);
+        const ledgerParticipants = new Set<string>([effectivePayerId, payeeId]);
+        for (const exp of scopeExpenses) {
+          ledgerParticipants.add(exp.paidById);
+          for (const sh of exp.shares) ledgerParticipants.add(sh.userId);
+        }
+        for (const st of confirmedSettlements) {
+          ledgerParticipants.add(st.payerId);
+          ledgerParticipants.add(st.payeeId);
+        }
+        const simplifiedTransfers = runGreedySimplification(
+          Array.from(ledgerParticipants).map((uid) => ({
+            user: { id: uid, name: uid },
+            balance: Math.round((ledgerBalanceMap[uid] || 0) * 100) / 100,
+          }))
+        );
+        const simplifiedMatch = simplifiedTransfers.find(
+          (t) => t.from.id === effectivePayerId && t.to.id === payeeId
+        );
+        const simplifiedOwed = simplifiedMatch ? simplifiedMatch.amount : 0;
+
+        const grossOwed = Math.max(pairwiseOwed, simplifiedOwed);
+        const pendingSameDirection = scopeSettlements
+          .filter(
+            (s) =>
+              s.status === 'PENDING' &&
+              s.payerId === effectivePayerId &&
+              s.payeeId === payeeId
+          )
+          .reduce((sum, s) => sum + Number(s.amount || 0), 0);
+        const remainingOwed = Math.max(0, Math.round((grossOwed - pendingSameDirection) * 100) / 100);
+
+        if (remainingOwed <= 0.005) {
+          return {
+            kind: 'conflict',
+            error: 'Balance is already settled or covered by a pending settlement.',
+          };
+        }
+
+        if (Number(amount) > remainingOwed + 0.05) {
+          return {
+            kind: 'bad_request',
+            error: `Settlement amount ₹${Number(amount).toFixed(2)} exceeds remaining owed balance ₹${remainingOwed.toFixed(2)}.`,
+          };
+        }
+
+        const created = await tx.settlement.create({
           data: {
             groupId: normalizedGroupId,
             payerId: effectivePayerId,
@@ -150,16 +280,16 @@ settlementRouter.post(
           },
           include: SETTLEMENT_INCLUDE,
         });
-        return { settlement: created, duplicatePrevented: false as const };
-      })();
+        return { kind: 'created', settlement: created };
+      });
 
       const storedPromise = dedupOrCreate.then(
-        (r) => r.settlement,
+        (r) => (r.kind === 'created' || r.kind === 'duplicate' ? r.settlement : null),
         () => null
       );
       inFlightSettlementCreates.set(duplicateTupleKey, storedPromise);
 
-      let createOutcome: { settlement: any; duplicatePrevented: boolean };
+      let createOutcome: SettlementCreateOutcome;
       try {
         createOutcome = await dedupOrCreate;
       } finally {
@@ -168,8 +298,18 @@ settlementRouter.post(
         }
       }
 
+      if (createOutcome.kind === 'conflict') {
+        res.status(409).json({ success: false, error: createOutcome.error });
+        return;
+      }
+
+      if (createOutcome.kind === 'bad_request') {
+        res.status(400).json({ success: false, error: createOutcome.error });
+        return;
+      }
+
       const settlement = createOutcome.settlement;
-      if (createOutcome.duplicatePrevented) {
+      if (createOutcome.kind === 'duplicate') {
         appCache.set(`idempotent:${idempotencyKey}`, settlement, DUPLICATE_SETTLEMENT_WINDOW_MS);
         res.status(200).json({
           success: true,

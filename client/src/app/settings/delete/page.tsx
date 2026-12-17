@@ -146,10 +146,10 @@ export default function DeleteAccountPage() {
               </div>
 
               <div className="space-y-1.5">
-                <h2 className="text-lg font-bold text-[#F5F5F7]">
+                <h2 className="text-lg font-bold text-[#F3F4F6]">
                   Account Deletion Blocked
                 </h2>
-                <p className="text-xs text-[#A1A1AA] leading-relaxed">
+                <p className="text-xs text-[#A1A9AD] leading-relaxed">
                   You currently have{' '}
                   <span className="font-semibold text-[#FB7185] tabular-nums">
                     {formatINR(totalOwed)}
@@ -159,13 +159,13 @@ export default function DeleteAccountPage() {
                 </p>
               </div>
 
-              <div className="rounded-xl bg-black/30 border border-white/[0.08] divide-y divide-white/[0.06] overflow-hidden">
+              <div className="rounded-xl bg-black/30 border border-[#394145]/80 divide-y divide-white/[0.06] overflow-hidden">
                 {outgoingDebts.map((debt, idx) => (
                   <div
                     key={`${debt.to?.id || idx}`}
                     className="flex items-center justify-between px-3.5 py-2.5 text-xs"
                   >
-                    <span className="text-[#F5F5F7] font-medium">
+                    <span className="text-[#F3F4F6] font-medium">
                       Owed to {debt.to?.name || 'Group Member'}
                     </span>
                     <span className="font-semibold text-[#FB7185] tabular-nums">
@@ -177,7 +177,7 @@ export default function DeleteAccountPage() {
 
               <Link
                 href={routes.settlements}
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#10B981] text-[#04110B] text-xs font-semibold hover:bg-[#34D399] transition-colors"
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#087F5B] text-[#F3F4F6] text-xs font-semibold hover:bg-[#34D399] transition-colors"
               >
                 <span>Settle {formatINR(totalOwed)} Now</span>
                 <ArrowRight className="h-4 w-4" />
@@ -200,7 +200,7 @@ export default function DeleteAccountPage() {
                 <CardTitle>Download Personal Data Archive</CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <p className="text-xs text-[#A1A1AA]">
+                <p className="text-xs text-[#A1A9AD]">
                   Export all expenses, bills, and personal ledger rows as CSV before erasing your account.
                 </p>
                 <Button
@@ -225,11 +225,11 @@ export default function DeleteAccountPage() {
                 <CardTitle>What Will Be Permanently Erased</CardTitle>
               </CardHeader>
               <CardContent>
-                <ul className="space-y-3 text-xs text-[#A1A1AA]">
+                <ul className="space-y-3 text-xs text-[#A1A9AD]">
                   <li className="flex items-start gap-2.5">
                     <CheckCircle2 className="h-4 w-4 text-[#34D399] shrink-0 mt-0.5" />
                     <span>
-                      <strong className="text-[#F5F5F7]">
+                      <strong className="text-[#F3F4F6]">
                         Profile &amp; Credentials:
                       </strong>{' '}
                       Your name, email, phone number, and authentication sessions.
@@ -238,7 +238,7 @@ export default function DeleteAccountPage() {
                   <li className="flex items-start gap-2.5">
                     <CheckCircle2 className="h-4 w-4 text-[#34D399] shrink-0 mt-0.5" />
                     <span>
-                      <strong className="text-[#F5F5F7]">
+                      <strong className="text-[#F3F4F6]">
                         Financial Profile &amp; Rules:
                       </strong>{' '}
                       Your Safe-to-Spend setup, fixed bills, budgets, and learned merchant rules.
@@ -247,7 +247,7 @@ export default function DeleteAccountPage() {
                   <li className="flex items-start gap-2.5">
                     <CheckCircle2 className="h-4 w-4 text-[#34D399] shrink-0 mt-0.5" />
                     <span>
-                      <strong className="text-[#F5F5F7]">
+                      <strong className="text-[#F3F4F6]">
                         Notifications &amp; Activity Logs:
                       </strong>{' '}
                       Personal alert history, push subscriptions, and friendship links.
@@ -263,12 +263,12 @@ export default function DeleteAccountPage() {
                 <div className="space-y-1">
                   <label
                     htmlFor="delete-confirm-input"
-                    className="block text-xs font-semibold text-[#F5F5F7]"
+                    className="block text-xs font-semibold text-[#F3F4F6]"
                   >
                     Type{' '}
                     <span className="font-mono text-[#FB7185]">DELETE</span> to confirm permanent erasure
                   </label>
-                  <p className="text-[11px] text-[#71717A]">
+                  <p className="text-[11px] text-[#778187]">
                     This action is irreversible and immediately signs you out.
                   </p>
                 </div>

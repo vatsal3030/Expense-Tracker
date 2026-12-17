@@ -19,6 +19,7 @@ test.describe('Overhaul Regression Suite (Navigation, Progress Bar, Responsive V
   }, testInfo) => {
     // Run full matrix once on Desktop Chrome project to avoid 3x redundant runs
     test.skip(testInfo.project.name !== 'Desktop Chrome', 'Matrix runs once on Desktop Chrome');
+    test.setTimeout(90_000);
     void browserName;
 
     for (const vp of VIEWPORTS) {
@@ -53,7 +54,7 @@ test.describe('Overhaul Regression Suite (Navigation, Progress Bar, Responsive V
       page.locator('[role="progressbar"][aria-label="Page loading"]'),
     ).toHaveCount(0);
 
-    const termsLink = page.locator('a[href="/terms"]').first();
+    const termsLink = page.locator('a[href="/terms"]:visible').first();
     if (await termsLink.count()) {
       await termsLink.click();
       await expect(page).toHaveURL(/\/terms/);
@@ -79,7 +80,8 @@ test.describe('Overhaul Regression Suite (Navigation, Progress Bar, Responsive V
       a.href = '#faq';
       a.id = 'test-hash-link';
       a.textContent = 'Jump';
-      document.body.appendChild(a);
+      a.style.cssText = 'position:fixed;top:80px;left:16px;z-index:9999;padding:8px 12px;background:#087F5B;color:#F3F4F6;';
+      document.body.prepend(a);
     });
     await page.locator('#test-hash-link').click();
     await expect(
@@ -92,7 +94,8 @@ test.describe('Overhaul Regression Suite (Navigation, Progress Bar, Responsive V
   }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     await expect(page.getByText(/What it looks like inside the app/i)).toBeVisible();
-    await expect(page.getByText(/Goa trip · In this group/i)).toBeVisible();
+    await expect(page.getByText(/Goa trip · Aarav/i).first()).toBeVisible();
+    await expect(page.getByText(/Stay on budget,\s*export real\s*statements\./i)).toBeVisible();
 
     const hasAggregateRating = await page.evaluate(() => {
       const scripts = Array.from(

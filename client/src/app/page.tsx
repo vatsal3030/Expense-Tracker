@@ -12,6 +12,9 @@ const OneLineAddSection = dynamic(() => import('@/components/landing/OneLineAddS
 const AppPreviewSection = dynamic(() => import('@/components/landing/AppPreviewSection'));
 const RealSpendSection = dynamic(() => import('@/components/landing/RealSpendSection'));
 const SettleSection = dynamic(() => import('@/components/landing/SettleSection'));
+const BudgetAndReportsSection = dynamic(
+  () => import('@/components/landing/BudgetAndReportsSection'),
+);
 const SplitCalculatorSection = dynamic(
   () => import('@/components/landing/SplitCalculatorSection')
 );
@@ -33,6 +36,7 @@ export default function LandingPage() {
           <AppPreviewSection />
           <RealSpendSection />
           <SettleSection />
+          <BudgetAndReportsSection />
         </div>
         <SplitCalculatorSection />
         <SwitchingSection />

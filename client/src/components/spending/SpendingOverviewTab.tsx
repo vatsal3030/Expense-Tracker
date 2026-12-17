@@ -109,7 +109,7 @@ export function SpendingOverviewTab({
             {/* True Spend Hero Card */}
             <Card variant="emerald" className="p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                <span className="text-[12px] font-medium text-[#A1A1AA]">
+                <span className="text-[12px] font-medium text-[#A1A9AD]">
                   True Spend · {monthName}
                 </span>
 
@@ -137,19 +137,19 @@ export function SpendingOverviewTab({
               </div>
 
               <div className="my-1.5">
-                <span className="text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-[#F5F5F7] tabular-nums">
+                <span className="text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-[#F3F4F6] tabular-nums">
                   {formatINR(trueSpend.trueSpend)}
                 </span>
               </div>
-              <p className="text-xs text-[#A1A1AA] mb-4">
+              <p className="text-xs text-[#A1A9AD] mb-4">
                 What actually left your personal pocket this month after splits.
               </p>
 
               {/* Waterfall Breakdown — explicit +/- signs matching real arithmetic, neutral True Spend */}
-              <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] p-3.5 space-y-2 text-xs">
+              <div className="rounded-xl bg-[#202427] border border-[#394145]/80 p-3.5 space-y-2 text-xs">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[#B6C2BB]">Paid from your bank</span>
-                  <span className="text-sm font-semibold text-[#F2F7F4] tabular-nums">
+                  <span className="text-sm font-semibold text-[#F3F4F6] tabular-nums">
                     {formatINR(trueSpend.bankOutflow)}
                   </span>
                 </div>
@@ -169,14 +169,14 @@ export function SpendingOverviewTab({
                 {trueSpend.incurredFromFriends > 0 ? (
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[#B6C2BB]">Your share others paid for you</span>
-                    <span className="text-sm font-semibold text-[#F2F7F4] tabular-nums">
+                    <span className="text-sm font-semibold text-[#F3F4F6] tabular-nums">
                       +{formatINR(trueSpend.incurredFromFriends)}
                     </span>
                   </div>
                 ) : null}
-                <div className="pt-2 border-t border-white/[0.08] flex items-center justify-between gap-2 font-semibold">
-                  <span className="text-[#F2F7F4]">Net True Spend</span>
-                  <span className="text-sm font-bold text-[#F2F7F4] tabular-nums">
+                <div className="pt-2 border-t border-[#394145]/80 flex items-center justify-between gap-2 font-semibold">
+                  <span className="text-[#F3F4F6]">Net True Spend</span>
+                  <span className="text-sm font-bold text-[#F3F4F6] tabular-nums">
                     {formatINR(trueSpend.trueSpend)}
                   </span>
                 </div>
@@ -269,10 +269,10 @@ export function SpendingOverviewTab({
         <Card className="p-4 sm:p-5 space-y-3.5">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-[12px] font-semibold text-[#F5F5F7]">
+              <h2 className="text-[12px] font-semibold text-[#F3F4F6]">
                 Active Budgets
               </h2>
-              <p className="text-[11px] text-[#A1A1AA] mt-0.5">Monthly category spending caps</p>
+              <p className="text-[11px] text-[#A1A9AD] mt-0.5">Monthly category spending caps</p>
             </div>
             <button
               type="button"
@@ -294,12 +294,12 @@ export function SpendingOverviewTab({
                 return (
                   <div key={budget.id} className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="flex items-center gap-1.5 font-medium text-[#F5F5F7] truncate">
-                        <CategoryIcon category={budget.category} size={13} className="text-[#A1A1AA] shrink-0" />
+                      <span className="flex items-center gap-1.5 font-medium text-[#F3F4F6] truncate">
+                        <CategoryIcon category={budget.category} size={13} className="text-[#A1A9AD] shrink-0" />
                         <span className="truncate">{formatCategoryLabel(budget.category)}</span>
                       </span>
-                      <span className="text-[#A1A1AA] tabular-nums text-[11px] shrink-0">
-                        <strong className="text-[#F5F5F7]">{formatINR(spent)}</strong> /{' '}
+                      <span className="text-[#A1A9AD] tabular-nums text-[11px] shrink-0">
+                        <strong className="text-[#F3F4F6]">{formatINR(spent)}</strong> /{' '}
                         {formatINR(cap)}
                       </span>
                     </div>
@@ -318,13 +318,13 @@ export function SpendingOverviewTab({
                       />
                     </div>
 
-                    <div className="flex items-center justify-between text-[10px] text-[#71717A] tabular-nums">
+                    <div className="flex items-center justify-between text-[10px] text-[#778187] tabular-nums">
                       <span>{budget.percentage}% used</span>
                       <span
                         className={cn(
                           budget.isOverBudget
                             ? 'text-[#FB7185] font-medium'
-                            : 'text-[#A1A1AA]',
+                            : 'text-[#A1A9AD]',
                         )}
                       >
                         {budget.isOverBudget
@@ -337,7 +337,7 @@ export function SpendingOverviewTab({
               })}
             </div>
           ) : (
-            <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.07] p-3 text-xs text-[#A1A1AA] flex items-center justify-between gap-3">
+            <div className="rounded-xl bg-[#202427] border border-white/[0.07] p-3 text-xs text-[#A1A9AD] flex items-center justify-between gap-3">
               <span>No active category budgets yet.</span>
               <Link
                 href={routes.budgets}
@@ -349,14 +349,14 @@ export function SpendingOverviewTab({
           )}
 
           {/* Daily Pace Inset */}
-          <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] p-3 text-xs text-[#A1A1AA] flex items-start gap-2">
+          <div className="rounded-xl bg-[#202427] border border-[#394145]/80 p-3 text-xs text-[#A1A9AD] flex items-start gap-2">
             <Sparkles className="h-3.5 w-3.5 text-[#34D399] shrink-0 mt-0.5" />
             {safeToSpend?.hasProfile ? (
               <span className="text-[11px] leading-relaxed">
-                <strong className="text-[#F5F5F7]">Daily Pace:</strong>{' '}
+                <strong className="text-[#F3F4F6]">Daily Pace:</strong>{' '}
                 {hasAnyMonthActivity ? (
                   <>
-                    Averaging <span className="tabular-nums text-[#F5F5F7] font-medium">{formatINR(avgDailyPace)}/day</span>
+                    Averaging <span className="tabular-nums text-[#F3F4F6] font-medium">{formatINR(avgDailyPace)}/day</span>
                     {dailyAllowance > 0 ? (
                       <>
                         {' '}
@@ -397,7 +397,7 @@ export function SpendingOverviewTab({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <AlertCircle className="h-4 w-4 text-[#FBBF24]" />
-              <h3 className="text-[12px] font-semibold text-[#F5F5F7]">
+              <h3 className="text-[12px] font-semibold text-[#F3F4F6]">
                 Subscriptions &amp; Leaks
               </h3>
             </div>
@@ -406,20 +406,20 @@ export function SpendingOverviewTab({
             </Badge>
           </div>
 
-          <p className="text-[11px] text-[#A1A1AA] leading-relaxed">
+          <p className="text-[11px] text-[#A1A9AD] leading-relaxed">
             {recurringSubs.length === 0 && microLeaks.length === 0
               ? 'No recurring subscription patterns or frequent micro-taps under ₹250 detected in the last 30 days.'
               : `${recurringSubs.length} recurring charge${recurringSubs.length === 1 ? '' : 's'} & ${microTapsCount} micro-tap${microTapsCount === 1 ? '' : 's'} detected in 30 days.`}
           </p>
 
           <div className="grid grid-cols-2 gap-2.5 text-xs">
-            <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] p-2.5">
+            <div className="rounded-xl bg-[#202427] border border-[#394145]/80 p-2.5">
               <div className="text-[12px] font-medium text-[#8A8A94]">Recurring</div>
               <div className="font-semibold text-[#FBBF24] mt-0.5 tabular-nums text-xs">
                 {formatINR(recurringTotal)} / mo
               </div>
             </div>
-            <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] p-2.5">
+            <div className="rounded-xl bg-[#202427] border border-[#394145]/80 p-2.5">
               <div className="text-[12px] font-medium text-[#8A8A94]">Micro-Spends</div>
               <div className="font-semibold text-[#FB7185] mt-0.5 tabular-nums text-xs">
                 {formatINR(microTotal)} / 30d

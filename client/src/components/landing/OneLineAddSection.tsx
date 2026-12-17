@@ -123,7 +123,7 @@ function parseOneLineMessage(input: string, fallbackGroup: string): ParsedQuickL
 }
 
 function renderCategoryIcon(category: string) {
-  const cls = 'h-4 w-4 text-[#3AE0A5] shrink-0';
+  const cls = 'h-4 w-4 text-[#34D399] shrink-0';
   if (category === 'Food') return <Utensils className={cls} strokeWidth={1.8} aria-hidden="true" />;
   if (category === 'Stay') return <Home className={cls} strokeWidth={1.8} aria-hidden="true" />;
   if (category === 'Ride') return <Car className={cls} strokeWidth={1.8} aria-hidden="true" />;
@@ -167,8 +167,8 @@ export default function OneLineAddSection() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
         {/* Copy column first on mobile, right on desktop */}
         <div className="order-1 lg:order-2 lg:col-span-6 space-y-4">
-          <div className="inline-flex items-center gap-2 text-[13px] font-semibold text-[#3AE0A5] owino-money">
-            <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#146348] text-[#F5F1EB] border border-[#3AE0A5]/35 text-[11px]">
+          <div className="inline-flex items-center gap-2 text-[13px] font-semibold text-[#34D399] owino-money">
+            <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#087F5B] text-[#F3F4F6] border border-[#10B981]/35 text-[11px]">
               01
             </span>
             <span>Log</span>
@@ -176,26 +176,26 @@ export default function OneLineAddSection() {
 
           <h2
             id="capture-heading"
-            className="text-[30px] sm:text-[36px] lg:text-[42px] font-bold leading-[1.08] tracking-[-0.02em] text-[#F5F1EB]"
+            className="text-[30px] sm:text-[36px] lg:text-[42px] font-bold leading-[1.08] tracking-[-0.02em] text-[#F3F4F6]"
           >
             Type one line, or scan the bill.
           </h2>
 
-          <p className="text-[16px] sm:text-[17px] leading-[1.55] text-[#C8BEB3] max-w-[46ch]">
+          <p className="text-[16px] sm:text-[17px] leading-[1.55] text-[#A1A9AD] max-w-[46ch]">
             Write a bill the way you text friends, or pull line items from a receipt photo. Pick the group and split with everyone in seconds.
           </p>
 
-          <ul className="space-y-2.5 pt-1 text-[15px] text-[#F5F1EB]">
+          <ul className="space-y-2.5 pt-1 text-[15px] text-[#F3F4F6]">
             <li className="flex items-start gap-2.5">
-              <CheckCircle2 className="h-5 w-5 text-[#3AE0A5] shrink-0 mt-0.5" strokeWidth={1.9} aria-hidden="true" />
+              <CheckCircle2 className="h-5 w-5 text-[#34D399] shrink-0 mt-0.5" strokeWidth={1.9} aria-hidden="true" />
               <span>Spots the amount, category, and group as you type.</span>
             </li>
             <li className="flex items-start gap-2.5">
-              <CheckCircle2 className="h-5 w-5 text-[#3AE0A5] shrink-0 mt-0.5" strokeWidth={1.9} aria-hidden="true" />
+              <CheckCircle2 className="h-5 w-5 text-[#34D399] shrink-0 mt-0.5" strokeWidth={1.9} aria-hidden="true" />
               <span>Optional receipt scan extracts items and discards the photo afterward.</span>
             </li>
             <li className="flex items-start gap-2.5">
-              <CheckCircle2 className="h-5 w-5 text-[#3AE0A5] shrink-0 mt-0.5" strokeWidth={1.9} aria-hidden="true" />
+              <CheckCircle2 className="h-5 w-5 text-[#34D399] shrink-0 mt-0.5" strokeWidth={1.9} aria-hidden="true" />
               <span>Equal, exact, percentage, or custom shares always stay balanced.</span>
             </li>
           </ul>
@@ -206,8 +206,8 @@ export default function OneLineAddSection() {
           <div className="owino-phone-frame w-full max-w-[380px] p-3">
             {/* Phone top bar */}
             <div className="flex items-center justify-between px-2.5 pb-2.5 pt-1 text-[12px]">
-              <span className="font-semibold text-[#F5F1EB]">New expense</span>
-              <span className="rounded-md bg-[#1A1613] border border-[rgba(245,238,228,0.12)] px-2 py-0.5 text-[11px] font-medium text-[#C8BEB3]">
+              <span className="font-semibold text-[#F3F4F6]">New expense</span>
+              <span className="rounded-md bg-[#252B2E] border border-[rgba(243,244,246,0.12)] px-2 py-0.5 text-[11px] font-medium text-[#A1A9AD]">
                 Example
               </span>
             </div>
@@ -217,7 +217,7 @@ export default function OneLineAddSection() {
               <div
                 role="tablist"
                 aria-label="Choose bill entry method"
-                className="grid grid-cols-2 gap-1 rounded-[10px] bg-[#1F1B17] p-1 border border-[rgba(245,238,228,0.09)]"
+                className="grid grid-cols-2 gap-1 rounded-[10px] bg-[#2D3437] p-1 border border-[rgba(243,244,246,0.09)]"
               >
                 <button
                   type="button"
@@ -226,8 +226,8 @@ export default function OneLineAddSection() {
                   onClick={() => setMode('quick')}
                   className={`owino-tap-target inline-flex items-center justify-center gap-1.5 rounded-[8px] text-[13px] font-medium transition-colors cursor-pointer ${
                     mode === 'quick'
-                      ? 'bg-[#231E1A] text-[#F5F1EB] border border-[rgba(58,224,165,0.3)]'
-                      : 'text-[#9A8E82] hover:text-[#F5F1EB] border border-transparent'
+                      ? 'bg-[#252B2E] text-[#F3F4F6] border border-[rgba(16,185,129,0.3)]'
+                      : 'text-[#778187] hover:text-[#F3F4F6] border border-transparent'
                   }`}
                 >
                   <Keyboard className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
@@ -240,8 +240,8 @@ export default function OneLineAddSection() {
                   onClick={() => setMode('scan')}
                   className={`owino-tap-target inline-flex items-center justify-center gap-1.5 rounded-[8px] text-[13px] font-medium transition-colors cursor-pointer ${
                     mode === 'scan'
-                      ? 'bg-[#231E1A] text-[#F5F1EB] border border-[rgba(58,224,165,0.3)]'
-                      : 'text-[#9A8E82] hover:text-[#F5F1EB] border border-transparent'
+                      ? 'bg-[#252B2E] text-[#F3F4F6] border border-[rgba(16,185,129,0.3)]'
+                      : 'text-[#778187] hover:text-[#F3F4F6] border border-transparent'
                   }`}
                 >
                   <ScanLine className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
@@ -251,8 +251,8 @@ export default function OneLineAddSection() {
 
               {/* Tab body */}
               {mode === 'quick' ? (
-                <div className="rounded-[12px] bg-[#1F1B17] border border-[rgba(245,238,228,0.1)] p-3 space-y-2.5">
-                  <label htmlFor="landing-one-line-input" className="block text-[12px] font-medium text-[#C8BEB3]">
+                <div className="rounded-[12px] bg-[#2D3437] border border-[rgba(243,244,246,0.1)] p-3 space-y-2.5">
+                  <label htmlFor="landing-one-line-input" className="block text-[12px] font-medium text-[#A1A9AD]">
                     Quick line
                   </label>
                   <input
@@ -262,7 +262,7 @@ export default function OneLineAddSection() {
                     onChange={(e) => setText(e.target.value)}
                     maxLength={60}
                     placeholder="Dinner 3600 Goa"
-                    className="w-full owino-tap-target px-3 rounded-lg bg-[#08120F] border border-[rgba(245,238,228,0.16)] text-[15px] text-[#F5F1EB] placeholder:text-[#7E988E] focus:outline-none focus:border-[#3AE0A5] transition-colors"
+                    className="w-full owino-tap-target px-3 rounded-lg bg-[#171A1C] border border-[rgba(243,244,246,0.16)] text-[15px] text-[#F3F4F6] placeholder:text-[#778187] focus:outline-none focus:border-[#10B981] transition-colors"
                   />
                   <div className="flex flex-wrap gap-1.5">
                     {SAMPLE_PROMPTS.map((sample) => {
@@ -274,8 +274,8 @@ export default function OneLineAddSection() {
                           onClick={() => setText(sample)}
                           className={`min-h-[34px] px-2.5 rounded-md text-[12px] font-medium border transition-colors cursor-pointer ${
                             active
-                              ? 'bg-[#146348] text-[#F5F1EB] border-[#3AE0A5]/45'
-                              : 'bg-[#1A1613] text-[#C8BEB3] border-[rgba(245,238,228,0.1)] hover:border-[rgba(245,238,228,0.24)]'
+                              ? 'bg-[#087F5B] text-[#F3F4F6] border-[#10B981]/45'
+                              : 'bg-[#252B2E] text-[#A1A9AD] border-[rgba(243,244,246,0.1)] hover:border-[rgba(243,244,246,0.24)]'
                           }`}
                         >
                           {sample}
@@ -285,45 +285,45 @@ export default function OneLineAddSection() {
                   </div>
                 </div>
               ) : (
-                <div className="rounded-[12px] bg-[#1F1B17] border border-[rgba(245,238,228,0.1)] p-3 space-y-2">
+                <div className="rounded-[12px] bg-[#2D3437] border border-[rgba(243,244,246,0.1)] p-3 space-y-2">
                   <div className="flex items-center justify-between text-[12px]">
-                    <span className="inline-flex items-center gap-1.5 font-medium text-[#F5F1EB]">
-                      <ScanLine className="h-3.5 w-3.5 text-[#3AE0A5]" strokeWidth={1.8} aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1.5 font-medium text-[#F3F4F6]">
+                      <ScanLine className="h-3.5 w-3.5 text-[#34D399]" strokeWidth={1.8} aria-hidden="true" />
                       <span>Detected items (sample preview)</span>
                     </span>
-                    <span className="text-[11px] text-[#9A8E82]">3 lines</span>
+                    <span className="text-[11px] text-[#778187]">3 lines</span>
                   </div>
-                  <div className="divide-y divide-[rgba(245,238,228,0.08)] rounded-lg bg-[#08120F] border border-[rgba(245,238,228,0.09)] px-2.5">
+                  <div className="divide-y divide-[rgba(243,244,246,0.08)] rounded-lg bg-[#171A1C] border border-[rgba(243,244,246,0.09)] px-2.5">
                     {SCANNED_ITEMS.map((item) => (
                       <div key={item.name} className="flex items-center justify-between gap-2 py-2 text-[12px]">
-                        <span className="text-[#C8BEB3] truncate">
+                        <span className="text-[#A1A9AD] truncate">
                           {item.name}
-                          {item.qty ? <span className="text-[#9A8E82] ml-1">{item.qty}</span> : null}
+                          {item.qty ? <span className="text-[#778187] ml-1">{item.qty}</span> : null}
                         </span>
-                        <span className="font-semibold text-[#F5F1EB] owino-money shrink-0">
+                        <span className="font-semibold text-[#F3F4F6] owino-money shrink-0">
                           {formatINR(item.price)}
                         </span>
                       </div>
                     ))}
                   </div>
-                  <p className="text-[11px] text-[#9A8E82]">
+                  <p className="text-[11px] text-[#778187]">
                     Preview only. In the app, confirm scanned totals before saving.
                   </p>
                 </div>
               )}
 
               {/* Group selector & Split with chips */}
-              <div className="rounded-[12px] bg-[#1F1B17] border border-[rgba(245,238,228,0.1)] p-3 space-y-2.5">
+              <div className="rounded-[12px] bg-[#2D3437] border border-[rgba(243,244,246,0.1)] p-3 space-y-2.5">
                 <div className="flex items-center justify-between gap-2 text-[12px]">
-                  <span className="text-[#9A8E82]">Group</span>
+                  <span className="text-[#778187]">Group</span>
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
                       onClick={() => setSelectedGroup('Goa trip')}
                       className={`min-h-[28px] px-2.5 rounded-md text-[12px] font-medium border transition-colors cursor-pointer ${
                         selectedGroup === 'Goa trip'
-                          ? 'bg-[#231E1A] text-[#F5F1EB] border-[#3AE0A5]/40'
-                          : 'bg-transparent text-[#9A8E82] border-[rgba(245,238,228,0.1)]'
+                          ? 'bg-[#252B2E] text-[#F3F4F6] border-[#10B981]/40'
+                          : 'bg-transparent text-[#778187] border-[rgba(243,244,246,0.1)]'
                       }`}
                     >
                       Goa trip
@@ -333,8 +333,8 @@ export default function OneLineAddSection() {
                       onClick={() => setSelectedGroup('Flat 4B')}
                       className={`min-h-[28px] px-2.5 rounded-md text-[12px] font-medium border transition-colors cursor-pointer ${
                         selectedGroup === 'Flat 4B'
-                          ? 'bg-[#231E1A] text-[#F5F1EB] border-[#3AE0A5]/40'
-                          : 'bg-transparent text-[#9A8E82] border-[rgba(245,238,228,0.1)]'
+                          ? 'bg-[#252B2E] text-[#F3F4F6] border-[#10B981]/40'
+                          : 'bg-transparent text-[#778187] border-[rgba(243,244,246,0.1)]'
                       }`}
                     >
                       Flat 4B
@@ -342,8 +342,8 @@ export default function OneLineAddSection() {
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-[rgba(245,238,228,0.08)] flex items-center justify-between gap-2 text-[12px]">
-                  <span className="inline-flex items-center gap-1.5 text-[#9A8E82] shrink-0">
+                <div className="pt-2 border-t border-[rgba(243,244,246,0.08)] flex items-center justify-between gap-2 text-[12px]">
+                  <span className="inline-flex items-center gap-1.5 text-[#778187] shrink-0">
                     <Users className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
                     <span>Split with</span>
                   </span>
@@ -351,7 +351,7 @@ export default function OneLineAddSection() {
                     {GOA_MEMBERS.map((member) => (
                       <span
                         key={member.id}
-                        className="inline-flex items-center gap-1 rounded-full bg-[#26211D] border border-[rgba(245,238,228,0.1)] pl-1 pr-2 py-0.5 text-[11px] font-medium text-[#F5F1EB]"
+                        className="inline-flex items-center gap-1 rounded-full bg-[#343C40] border border-[rgba(243,244,246,0.1)] pl-1 pr-2 py-0.5 text-[11px] font-medium text-[#F3F4F6]"
                       >
                         <span
                           className={`inline-flex h-4 w-4 items-center justify-center rounded-full border text-[9px] font-semibold ${member.chipClass}`}
@@ -370,33 +370,33 @@ export default function OneLineAddSection() {
                 aria-live="polite"
                 className={`rounded-[12px] border p-3 transition-colors ${
                   isLogged
-                    ? 'bg-[#143127] border-[#3AE0A5]/45'
-                    : 'bg-[#1A1613] border-[rgba(245,238,228,0.12)]'
+                    ? 'bg-[#1D2B27] border-[#10B981]/45'
+                    : 'bg-[#252B2E] border-[rgba(243,244,246,0.12)]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2.5">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="h-9 w-9 rounded-lg bg-[#1F1B17] border border-[rgba(58,224,165,0.28)] flex items-center justify-center shrink-0">
+                    <span className="h-9 w-9 rounded-lg bg-[#2D3437] border border-[rgba(16,185,129,0.28)] flex items-center justify-center shrink-0">
                       {isLogged ? (
-                        <Check className="h-4 w-4 text-[#3AE0A5]" strokeWidth={2.2} aria-hidden="true" />
+                        <Check className="h-4 w-4 text-[#34D399]" strokeWidth={2.2} aria-hidden="true" />
                       ) : (
                         renderCategoryIcon(activeBill.category)
                       )}
                     </span>
                     <div className="min-w-0">
-                      <p className="text-[14px] font-semibold text-[#F5F1EB] truncate">
+                      <p className="text-[14px] font-semibold text-[#F3F4F6] truncate">
                         {activeBill.description}
                       </p>
-                      <p className="text-[12px] text-[#9A8E82] truncate">
+                      <p className="text-[12px] text-[#778187] truncate">
                         {isLogged ? 'Added to' : activeBill.category + ' ·'} {activeBill.groupName}
                       </p>
                     </div>
                   </div>
                   <div className="text-right shrink-0">
-                    <p className="text-[15px] font-bold owino-money text-[#F5F1EB]">
+                    <p className="text-[15px] font-bold owino-money text-[#F3F4F6]">
                       {formatINR(activeBill.amount)}
                     </p>
-                    <p className="text-[12px] owino-money text-[#3AE0A5] font-medium">
+                    <p className="text-[12px] owino-money text-[#34D399] font-medium">
                       {formatINR(activeBill.perPerson)} each
                     </p>
                   </div>
@@ -407,7 +407,7 @@ export default function OneLineAddSection() {
                   onClick={() => setAddedKey(billSignature)}
                   className={`mt-2.5 w-full owino-tap-target rounded-[9px] text-[13px] font-semibold cursor-pointer transition-colors ${
                     isLogged
-                      ? 'bg-[#1F1B17] text-[#3AE0A5] border border-[#3AE0A5]/35'
+                      ? 'bg-[#2D3437] text-[#34D399] border border-[#10B981]/35'
                       : 'owino-cta-primary'
                   }`}
                 >

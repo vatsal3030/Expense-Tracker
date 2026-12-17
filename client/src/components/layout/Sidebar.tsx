@@ -181,8 +181,8 @@ export default function Sidebar({
           onClick={onClose}
           title={collapsed ? 'Add Expense' : undefined}
           className={cn(
-            'flex items-center justify-center gap-2 rounded-lg font-semibold transition-all duration-150 border border-[rgba(243,247,242,0.16)]',
-            'bg-[var(--brand-primary)] text-[var(--brand-primary-fg)] hover:bg-[var(--brand-primary-hover)] shadow-[0_6px_18px_-6px_rgba(0,0,0,0.48),inset_0_1px_0_rgba(243,247,242,0.18)]',
+            'flex items-center justify-center gap-2 rounded-lg font-semibold transition-all duration-150 border border-[rgba(243,244,246,0.12)]',
+            'bg-[var(--brand-primary)] text-[var(--brand-primary-fg)] hover:bg-[var(--brand-primary-hover)] shadow-[0_2px_8px_rgba(0,0,0,0.28)]',
             collapsed ? 'h-10 w-10 mx-auto' : 'h-10 w-full px-3.5 text-[13px]',
           )}
         >

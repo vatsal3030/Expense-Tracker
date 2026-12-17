@@ -141,10 +141,10 @@ export default function QrCodeModal({
       <div className="flex flex-col sm:flex-row items-center sm:items-stretch gap-5 pb-1">
         {/* Left: Crisp #09090B QR on Pure White Frame */}
         <div className="shrink-0 flex flex-col items-center justify-center">
-          <div className="h-48 w-48 sm:h-44 sm:w-44 rounded-2xl bg-white p-3 border border-white/15 shadow-[0_14px_34px_rgba(0,0,0,0.55)] flex items-center justify-center">
+          <div className="h-48 w-48 sm:h-44 sm:w-44 rounded-xl bg-white p-3 border border-[#394145] shadow-[0_12px_28px_rgba(0,0,0,0.4)] flex items-center justify-center">
             {generating ? (
-              <div className="flex flex-col items-center gap-2 text-[#71717A]">
-                <Loader2 className="h-6 w-6 animate-spin text-[#09090B]" />
+              <div className="flex flex-col items-center gap-2 text-[#778187]">
+                <Loader2 className="h-6 w-6 animate-spin text-[#171A1C]" />
                 <span className="text-[11px] font-medium text-[#52525B]">
                   Generating QR…
                 </span>
@@ -167,19 +167,19 @@ export default function QrCodeModal({
         {/* Right: Metadata, Copyable Link Bar & Actions */}
         <div className="flex-1 min-w-0 w-full flex flex-col justify-between gap-4 text-center sm:text-left">
           <div className="space-y-1.5">
-            <h3 className="text-base sm:text-lg font-bold tracking-[-0.02em] text-[#F5F5F7]">
+            <h3 className="text-base sm:text-lg font-bold tracking-[-0.02em] text-[#F3F4F6]">
               {title}
             </h3>
             {subtitle ? (
-              <p className="text-xs text-[#A1A1AA] leading-relaxed">
+              <p className="text-xs text-[#A1A9AD] leading-relaxed">
                 {subtitle}
               </p>
             ) : null}
           </div>
 
           <div className="space-y-3">
-            <div className="w-full rounded-xl bg-[#141418] border border-white/[0.09] px-3 py-2 flex items-center justify-between gap-2">
-              <span className="text-xs font-mono text-[#A1A1AA] truncate">
+            <div className="w-full rounded-xl bg-[#2D3437] border border-[#394145] px-3 py-2 flex items-center justify-between gap-2">
+              <span className="text-xs font-mono text-[#A1A9AD] truncate">
                 {value}
               </span>
               <Button

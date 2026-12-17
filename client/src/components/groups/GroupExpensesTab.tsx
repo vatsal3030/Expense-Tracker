@@ -136,7 +136,7 @@ export function GroupExpensesTab({
             'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer',
             activeFilter === 'involving'
               ? 'bg-[#2FD39A]/14 border-[#2FD39A]/40 text-[#2FD39A] font-semibold'
-              : 'bg-[#141418] border-white/[0.09] text-[#A1A1AA] hover:text-[#F5F5F7]',
+              : 'bg-[#2D3437] border-[#394145] text-[#A1A9AD] hover:text-[#F3F4F6]',
           )}
         >
           <span>Involving me</span>
@@ -149,7 +149,7 @@ export function GroupExpensesTab({
             'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer',
             activeFilter === 'all'
               ? 'bg-[#2FD39A]/14 border-[#2FD39A]/40 text-[#2FD39A] font-semibold'
-              : 'bg-[#141418] border-white/[0.09] text-[#A1A1AA] hover:text-[#F5F5F7]',
+              : 'bg-[#2D3437] border-[#394145] text-[#A1A9AD] hover:text-[#F3F4F6]',
           )}
         >
           <span>All expenses</span>
@@ -159,10 +159,10 @@ export function GroupExpensesTab({
 
       {visibleExpenses.length === 0 ? (
         <Card className="p-6 text-center space-y-2">
-          <p className="text-sm font-medium text-[#F5F5F7]">
+          <p className="text-sm font-medium text-[#F3F4F6]">
             No loaded expenses involve you
           </p>
-          <p className="text-xs text-[#A1A1AA]">
+          <p className="text-xs text-[#A1A9AD]">
             Switch to All expenses to view every bill in this group.
           </p>
           <Button
@@ -178,11 +178,11 @@ export function GroupExpensesTab({
       <Card className="overflow-hidden">
         {groupedByMonth.map(([monthLabel, items]) => (
           <div key={monthLabel}>
-            <div className="flex items-center justify-between gap-2 px-4 py-2.5 bg-[#141418]/70 border-y border-white/[0.07] first:border-t-0">
+            <div className="flex items-center justify-between gap-2 px-4 py-2.5 bg-[#2D3437]/70 border-y border-white/[0.07] first:border-t-0">
               <span className="text-xs font-semibold text-[#B6C2BB]">
                 {monthLabel}
               </span>
-              <span className="text-[11px] text-[#71717A] tabular-nums">
+              <span className="text-[11px] text-[#778187] tabular-nums">
                 {items.length} {items.length === 1 ? 'bill' : 'bills'}
               </span>
             </div>
@@ -237,7 +237,7 @@ export function GroupExpensesTab({
                 const isShared = (exp.shares?.length ?? 0) > 1;
                 const catClass =
                   CATEGORY_ACCENT[(exp.category || 'GENERAL').toUpperCase()] ||
-                  'bg-white/[0.06] border-white/[0.12] text-[#A1A1AA]';
+                  'bg-white/[0.06] border-[#394145] text-[#A1A9AD]';
 
                 const canEdit =
                   isGroupAdmin ||
@@ -289,7 +289,7 @@ export function GroupExpensesTab({
                                 e.stopPropagation();
                                 onEditExpense(exp.id);
                               }}
-                              className="h-7 w-7 rounded-lg flex items-center justify-center text-[#71717A] hover:text-[#F5F5F7] hover:bg-white/[0.08] transition-colors cursor-pointer"
+                              className="h-7 w-7 rounded-lg flex items-center justify-center text-[#778187] hover:text-[#F3F4F6] hover:bg-white/[0.08] transition-colors cursor-pointer"
                             >
                               <Pencil className="h-3.5 w-3.5" />
                             </button>
@@ -303,7 +303,7 @@ export function GroupExpensesTab({
                                 e.stopPropagation();
                                 onDeleteExpense(exp.id);
                               }}
-                              className="h-7 w-7 rounded-lg flex items-center justify-center text-[#71717A] hover:text-[#FB7185] hover:bg-[#FB7185]/12 transition-colors cursor-pointer"
+                              className="h-7 w-7 rounded-lg flex items-center justify-center text-[#778187] hover:text-[#FB7185] hover:bg-[#FB7185]/12 transition-colors cursor-pointer"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -320,10 +320,10 @@ export function GroupExpensesTab({
 
         {/* Pagination / Footer */}
         {totalExpensesCount > 0 ? (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-4 py-3 border-t border-white/[0.08] bg-[#141418]/40">
-            <span className="text-xs text-[#A1A1AA] tabular-nums">
-              Showing <strong className="text-[#F5F5F7]">{visibleExpenses.length}</strong> of{' '}
-              <strong className="text-[#F5F5F7]">{totalExpensesCount}</strong>{' '}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-4 py-3 border-t border-[#394145]/80 bg-[#2D3437]/40">
+            <span className="text-xs text-[#A1A9AD] tabular-nums">
+              Showing <strong className="text-[#F3F4F6]">{visibleExpenses.length}</strong> of{' '}
+              <strong className="text-[#F3F4F6]">{totalExpensesCount}</strong>{' '}
               {totalExpensesCount === 1 ? 'bill' : 'bills'}
             </span>
 

@@ -200,9 +200,9 @@ const SIZE_CLASSES: Record<'xs' | 'sm' | 'md' | 'lg' | 'xl', string> = {
 };
 
 const TONE_CLASSES: Record<'default' | 'emerald' | 'rose' | 'amber', string> = {
-  default: 'bg-[#141418] border-white/[0.12] text-[#F5F5F7]',
+  default: 'bg-[#2D3437] border-[#394145] text-[#F3F4F6]',
   emerald: 'bg-[#10B981]/14 border-[#10B981]/35 text-[#34D399]',
-  rose: 'bg-[#FB7185]/14 border-[#FB7185]/35 text-[#FB7185]',
+  rose: 'bg-[#F87171]/14 border-[#F87171]/35 text-[#F87171]',
   amber: 'bg-[#FBBF24]/14 border-[#FBBF24]/35 text-[#FBBF24]',
 };
 
@@ -235,7 +235,7 @@ export default function UserAvatar({
 }: UserAvatarProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const trimmed = (avatarUrl || '').trim();
-  const radiusClass = shape === 'rounded' ? 'rounded-2xl' : 'rounded-full';
+  const radiusClass = shape === 'rounded' ? 'rounded-xl' : 'rounded-full';
   const preset = getCartoonAvatarPreset(trimmed);
 
   if (preset) {
@@ -262,10 +262,11 @@ export default function UserAvatar({
       <img
         src={trimmed}
         alt={name || 'User avatar'}
+        loading="lazy"
         referrerPolicy="no-referrer"
         onError={() => setFailedUrl(trimmed)}
         className={cn(
-          'object-cover border border-white/[0.14] bg-[#141418] shrink-0',
+          'object-cover border border-[#394145] bg-[#2D3437] shrink-0',
           radiusClass,
           SIZE_CLASSES[size],
           className,

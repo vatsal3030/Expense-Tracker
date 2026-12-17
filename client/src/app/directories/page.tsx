@@ -90,25 +90,25 @@ export default function DirectoriesPage() {
             <span>Canonical Entity &amp; Technical References</span>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#F5F5F7]">
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#F3F4F6]">
             Entity Profile &amp; Citations.
             <br />
-            <span className="text-[#A1A1AA]">Transparent Project Records.</span>
+            <span className="text-[#A1A9AD]">Transparent Project Records.</span>
           </h1>
 
-          <p className="text-sm sm:text-base text-[#A1A1AA] leading-relaxed max-w-2xl mx-auto">
+          <p className="text-sm sm:text-base text-[#A1A9AD] leading-relaxed max-w-2xl mx-auto">
             Canonical organization details, product documentation, and legal records for Owino (FairShare).
           </p>
         </div>
 
         {/* Canonical Business Card */}
-        <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-6 space-y-4">
+        <div className="rounded-xl bg-[#252B2E] border border-white/[0.09] p-4 sm:p-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-white/[0.08]">
             <div>
-              <span className="text-[12px] font-medium text-[#8A8A94]">
+              <span className="text-[12px] font-medium text-[#778187]">
                 Canonical Entity Profile
               </span>
-              <h2 className="text-xl font-bold text-[#F5F5F7] mt-1">
+              <h2 className="text-xl font-bold text-[#F3F4F6] mt-1">
                 Owino Technologies Private Limited
               </h2>
             </div>
@@ -120,17 +120,17 @@ export default function DirectoriesPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 text-xs">
             <div className="space-y-1.5">
-              <div className="flex items-center gap-1.5 text-[#F5F5F7] font-semibold">
+              <div className="flex items-center gap-1.5 text-[#F3F4F6] font-semibold">
                 <MapPin className="h-4 w-4 text-[#34D399]" />
                 <span>Location</span>
               </div>
-              <p className="leading-relaxed text-[#A1A1AA]">
+              <p className="leading-relaxed text-[#A1A9AD]">
                 FinTech Innovation Hub, 4th Block Koramangala, Bengaluru, KA 560034, India
               </p>
             </div>
 
             <div className="space-y-1.5">
-              <div className="flex items-center gap-1.5 text-[#F5F5F7] font-semibold">
+              <div className="flex items-center gap-1.5 text-[#F3F4F6] font-semibold">
                 <Mail className="h-4 w-4 text-[#34D399]" />
                 <span>Support Contact</span>
               </div>
@@ -139,42 +139,42 @@ export default function DirectoriesPage() {
                   vatsalvadgama06@gmail.com
                 </a>
               </p>
-              <p className="text-[#8A8A94]">Grievance &amp; Privacy Inquiries</p>
+              <p className="text-[#778187]">Grievance &amp; Privacy Inquiries</p>
             </div>
 
             <div className="space-y-1.5">
-              <div className="flex items-center gap-1.5 text-[#F5F5F7] font-semibold">
+              <div className="flex items-center gap-1.5 text-[#F3F4F6] font-semibold">
                 <Calendar className="h-4 w-4 text-[#34D399]" />
                 <span>Jurisdiction &amp; Alignment</span>
               </div>
-              <p className="text-[#A1A1AA]">Active Year: 2026</p>
-              <p className="text-[#A1A1AA]">India (DPDP Act, 2023 Aligned)</p>
+              <p className="text-[#A1A9AD]">Active Year: 2026</p>
+              <p className="text-[#A1A9AD]">India (DPDP Act, 2023 Aligned)</p>
             </div>
           </div>
         </div>
 
         {/* Technical & Compliance Index */}
         <div className="space-y-4">
-          <h3 className="text-lg font-bold text-[#F5F5F7]">Verifiable Project Links</h3>
+          <h3 className="text-lg font-bold text-[#F3F4F6]">Verifiable Project Links</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {REFERENCES.map((item) => (
               <div
                 key={item.name}
-                className="rounded-xl bg-[#0D0D10] border border-white/[0.09] hover:border-white/[0.16] p-4 space-y-2.5 flex flex-col justify-between transition-colors"
+                className="rounded-xl bg-[#252B2E] border border-white/[0.09] hover:border-white/[0.16] p-4 space-y-2.5 flex flex-col justify-between transition-colors"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[#8A8A94]">{item.category}</span>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#141418] text-[#34D399] border border-white/[0.09]">
+                    <span className="text-xs font-semibold text-[#778187]">{item.category}</span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#2D3437] text-[#34D399] border border-white/[0.09]">
                       {item.badge}
                     </span>
                   </div>
-                  <h4 className="text-base font-bold text-[#F5F5F7] mt-2">{item.name}</h4>
-                  <p className="text-xs text-[#A1A1AA] mt-1.5 leading-relaxed">{item.description}</p>
+                  <h4 className="text-base font-bold text-[#F3F4F6] mt-2">{item.name}</h4>
+                  <p className="text-xs text-[#A1A9AD] mt-1.5 leading-relaxed">{item.description}</p>
                 </div>
 
                 <div className="flex items-center justify-between pt-3 border-t border-white/[0.08] text-xs">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] text-[#8A8A94]">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] text-[#778187]">
                     <FileText className="h-3.5 w-3.5 text-[#10B981]" />
                     <span>Internal Document</span>
                   </span>
@@ -194,7 +194,7 @@ export default function DirectoriesPage() {
         <div className="text-center pt-1">
           <Link
             href="/auth/signup"
-            className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#10B981] hover:bg-[#34D399] text-[#04110B] px-6 text-sm font-bold shadow-[0_0_24px_-4px_rgba(16,185,129,0.45)] transition-colors"
+            className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#087F5B] hover:bg-[#099268] text-[#F3F4F6] px-6 text-sm font-bold  transition-colors"
           >
             <span>Create Your Free Owino Account</span>
             <ArrowRight className="h-4 w-4" />

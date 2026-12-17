@@ -27,6 +27,12 @@ function isSafeInternalPath(raw: unknown): raw is string {
   );
 }
 
+function appendHighlightParam(href: string, id?: string | null): string {
+  if (!id) return href;
+  const sep = href.includes('?') ? '&' : '?';
+  return `${href}${sep}highlight=${encodeURIComponent(id)}`;
+}
+
 /**
  * Resolves a notification object to a safe app-internal href.
  * Rejects protocol-relative or external URLs and falls back by type/data.
@@ -35,6 +41,10 @@ export function resolveNotificationHref(
   notification: NotificationTargetInput | null | undefined,
 ): string {
   if (!notification) return routes.activity;
+
+  const settlementId = notification.data?.settlementId || undefined;
+  const requesterId = notification.data?.requesterId || undefined;
+  const friendshipId = notification.data?.friendshipId || undefined;
 
   const explicitCandidates = [
     notification.actionUrl,
@@ -46,6 +56,9 @@ export function resolveNotificationHref(
   ];
   for (const candidate of explicitCandidates) {
     if (isSafeInternalPath(candidate)) {
+      if (settlementId && !candidate.includes('highlight=')) {
+        return appendHighlightParam(candidate, settlementId);
+      }
       return candidate;
     }
   }
@@ -55,13 +68,13 @@ export function resolveNotificationHref(
   const expenseId = notification.data?.expenseId || undefined;
 
   if (type === 'SETTLEMENT_REQUEST') {
-    return `${routes.settlements}?tab=incoming`;
+    return appendHighlightParam(`${routes.settlements}?tab=incoming`, settlementId);
   }
   if (type === 'SETTLEMENT_CONFIRMED' || type === 'SETTLEMENT_REJECTED') {
-    return `${routes.settlements}?tab=history`;
+    return appendHighlightParam(`${routes.settlements}?tab=history`, settlementId);
   }
   if (type.startsWith('SETTLEMENT')) {
-    return routes.settlements;
+    return appendHighlightParam(routes.settlements, settlementId);
   }
 
   if (type.startsWith('EXPENSE')) {
@@ -75,10 +88,10 @@ export function resolveNotificationHref(
   }
 
   if (type === 'FRIEND_REQUEST') {
-    return `${routes.friends}?tab=incoming`;
+    return appendHighlightParam(`${routes.friends}?tab=incoming`, requesterId || friendshipId);
   }
   if (type.startsWith('FRIEND')) {
-    return routes.friends;
+    return appendHighlightParam(routes.friends, requesterId || friendshipId);
   }
 
   if (type.startsWith('GROUP')) {

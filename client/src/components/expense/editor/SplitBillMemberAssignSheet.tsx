@@ -72,7 +72,7 @@ export function SplitBillMemberAssignSheet({
           <button
             type="button"
             onClick={onClearToFirst}
-            className="font-medium text-[#A1A1AA] hover:text-[#F5F5F7] transition-colors cursor-pointer"
+            className="font-medium text-[#A1A9AD] hover:text-[#F3F4F6] transition-colors cursor-pointer"
           >
             Only First Person
           </button>
@@ -91,8 +91,8 @@ export function SplitBillMemberAssignSheet({
                 className={cn(
                   'w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl border text-left transition-colors cursor-pointer',
                   checked
-                    ? 'bg-[#10B981]/12 border-[#10B981]/35 text-[#F5F5F7]'
-                    : 'bg-[#141418] border-white/[0.08] text-[#A1A1AA] hover:text-[#F5F5F7] hover:border-white/[0.16]',
+                    ? 'bg-[#10B981]/12 border-[#10B981]/35 text-[#F3F4F6]'
+                    : 'bg-[#2D3437] border-[#394145]/80 text-[#A1A9AD] hover:text-[#F3F4F6] hover:border-white/[0.16]',
                 )}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -117,7 +117,7 @@ export function SplitBillMemberAssignSheet({
                     className={cn(
                       'flex h-5 w-5 items-center justify-center rounded-md border transition-colors',
                       checked
-                        ? 'bg-[#10B981] border-[#10B981] text-[#04110B]'
+                        ? 'bg-[#087F5B] border-[#10B981] text-[#F3F4F6]'
                         : 'border-white/[0.20] bg-transparent',
                     )}
                   >

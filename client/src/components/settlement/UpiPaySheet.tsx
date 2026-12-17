@@ -128,7 +128,7 @@ export default function UpiPaySheet({
     }
   }, [open, payeeUpiId, payeeId, groupId, normalizedAmount]);
 
-  // Render crisp Obsidian QR canvas (#09090B dark squares on white) whenever VPA or sheet state updates
+  // Render crisp Obsidian QR canvas (#171A1C dark squares on white) whenever VPA or sheet state updates
   useEffect(() => {
     if (!open || !upiUri || state !== 'sheet_open') return;
     const canvas = qrCanvasRef.current;
@@ -138,7 +138,7 @@ export default function UpiPaySheet({
     QRCode.toCanvas(canvas, upiUri, {
       width: 208,
       margin: 2,
-      color: { dark: '#09090B', light: '#FFFFFF' },
+      color: { dark: '#171A1C', light: '#FFFFFF' },
       errorCorrectionLevel: 'M',
     })
       .then(() => {
@@ -389,13 +389,13 @@ export default function UpiPaySheet({
     >
       <div className="flex flex-col gap-4 pb-2 select-none">
         {state === 'confirming' ? (
-          <div className="p-4 sm:p-5 rounded-xl bg-[#141418] border border-white/[0.09] text-center">
-            <h3 className="text-base font-semibold text-[#F5F5F7] mb-1">
+          <div className="p-4 sm:p-5 rounded-xl bg-[#2D3437] border border-[#394145] text-center">
+            <h3 className="text-base font-semibold text-[#F3F4F6] mb-1">
               Did your UPI payment go through?
             </h3>
-            <p className="text-xs text-[#A1A1AA] mb-4">
+            <p className="text-xs text-[#A1A9AD] mb-4">
               Confirm your transfer of{' '}
-              <span className="font-semibold text-[#F5F5F7] tabular-nums">
+              <span className="font-semibold text-[#F3F4F6] tabular-nums">
                 {formatINR(normalizedAmount)}
               </span>{' '}
               to {payeeName} so we can update your balance.
@@ -436,14 +436,14 @@ export default function UpiPaySheet({
             {/* Left Column: Title, Amount, VPA input/bar, Actions */}
             <div className="md:col-span-7 space-y-4">
               <div className="space-y-1">
-                <span className="text-[12px] font-medium text-[#A1A1AA] block">
+                <span className="text-[12px] font-medium text-[#A1A9AD] block">
                   {groupName ? `${groupName} · Settlement` : 'Settle Debt'}
                 </span>
-                <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.02em] text-[#F5F5F7]">
+                <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.02em] text-[#F3F4F6]">
                   Settle with {payeeName}
                 </h2>
                 <div className="pt-1">
-                  <span className="text-3xl sm:text-4xl font-extrabold text-[#F5F5F7] tabular-nums tracking-tight">
+                  <span className="text-3xl sm:text-4xl font-extrabold text-[#F3F4F6] tabular-nums tracking-tight">
                     {formatINR(normalizedAmount)}
                   </span>
                 </div>
@@ -459,11 +459,11 @@ export default function UpiPaySheet({
               {/* Recipient UPI VPA entry or verification */}
               <div className="space-y-2">
                 {editingVpa || !hasValidUpi ? (
-                  <div className="p-3.5 rounded-xl bg-[#141418] border border-white/[0.09] space-y-2">
+                  <div className="p-3.5 rounded-xl bg-[#2D3437] border border-[#394145] space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <label
                         htmlFor="owino-payee-vpa"
-                        className="text-[12px] font-medium text-[#A1A1AA]"
+                        className="text-[12px] font-medium text-[#A1A9AD]"
                       >
                         {payeeName}&apos;s UPI ID (VPA)
                       </label>
@@ -493,7 +493,7 @@ export default function UpiPaySheet({
                         <span>Enter a valid UPI ID containing @ (e.g. name@okaxis)</span>
                       </p>
                     ) : (
-                      <p className="text-[11px] text-[#71717A] leading-relaxed">
+                      <p className="text-[11px] text-[#778187] leading-relaxed">
                         {hasValidUpi
                           ? 'Live UPI QR and app payment link ready.'
                           : `Enter ${payeeName}'s UPI ID to generate a scannable QR code, or record a manual payment below.`}
@@ -501,12 +501,12 @@ export default function UpiPaySheet({
                     )}
                   </div>
                 ) : (
-                  <div className="p-3 rounded-xl bg-[#141418] border border-white/[0.09] flex items-center justify-between gap-2">
+                  <div className="p-3 rounded-xl bg-[#2D3437] border border-[#394145] flex items-center justify-between gap-2">
                     <div className="overflow-hidden min-w-0">
-                      <span className="text-[12px] font-medium text-[#A1A1AA] block">
+                      <span className="text-[12px] font-medium text-[#A1A9AD] block">
                         Recipient UPI ID
                       </span>
-                      <span className="text-xs font-mono font-semibold text-[#F5F5F7] truncate block">
+                      <span className="text-xs font-mono font-semibold text-[#F3F4F6] truncate block">
                         {trimmedVpa}
                       </span>
                     </div>
@@ -515,7 +515,7 @@ export default function UpiPaySheet({
                         type="button"
                         onClick={() => setEditingVpa(true)}
                         aria-label="Edit UPI ID"
-                        className="px-2 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-xs font-medium text-[#A1A1AA] hover:text-[#F5F5F7] flex items-center gap-1 transition-colors cursor-pointer"
+                        className="px-2 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-xs font-medium text-[#A1A9AD] hover:text-[#F3F4F6] flex items-center gap-1 transition-colors cursor-pointer"
                       >
                         <Pencil className="w-3 h-3" />
                         <span>Edit</span>
@@ -523,7 +523,7 @@ export default function UpiPaySheet({
                       <button
                         type="button"
                         onClick={handleCopyUpiId}
-                        className="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.11] active:scale-95 text-xs font-semibold text-[#F5F5F7] flex items-center gap-1.5 transition-all cursor-pointer"
+                        className="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.11] active:scale-95 text-xs font-semibold text-[#F3F4F6] flex items-center gap-1.5 transition-all cursor-pointer"
                       >
                         {copiedUpi ? (
                           <>
@@ -532,7 +532,7 @@ export default function UpiPaySheet({
                           </>
                         ) : (
                           <>
-                            <Copy className="w-3.5 h-3.5 text-[#A1A1AA]" />
+                            <Copy className="w-3.5 h-3.5 text-[#A1A9AD]" />
                             <span>Copy</span>
                           </>
                         )}
@@ -607,10 +607,10 @@ export default function UpiPaySheet({
               )}
             </div>
 
-            {/* Right Column: Pure #09090B QR Canvas on White Card */}
+            {/* Right Column: Pure #171A1C QR Canvas on White Card */}
             {hasValidUpi && (
               <div
-                className={`md:col-span-5 flex-col items-center justify-center p-4 rounded-xl bg-white text-[#09090B] shadow-xl ${
+                className={`md:col-span-5 flex-col items-center justify-center p-4 rounded-xl bg-white text-[#171A1C] shadow-xl ${
                   showQrCard ? 'flex' : 'hidden md:flex'
                 }`}
               >
@@ -625,7 +625,7 @@ export default function UpiPaySheet({
                     className="w-52 h-52 rounded-xl block mb-2"
                   />
                 )}
-                <div className="flex items-center gap-1.5 text-xs font-bold text-[#09090B]">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[#171A1C]">
                   <ShieldCheck className="w-4 h-4 text-[#10B981] shrink-0" />
                   <span>Scan with any UPI app</span>
                 </div>
@@ -633,8 +633,8 @@ export default function UpiPaySheet({
             )}
 
             {/* Non-custodial Disclaimer */}
-            <div className="col-span-1 md:col-span-12 pt-3 border-t border-white/[0.08] text-center">
-              <p className="text-[11px] text-[#71717A] leading-relaxed">
+            <div className="col-span-1 md:col-span-12 pt-3 border-t border-[#394145]/80 text-center">
+              <p className="text-[11px] text-[#778187] leading-relaxed">
                 Non-custodial peer-to-peer settlement. Owino does not hold funds or intermediate banking rails. Payments execute directly within your UPI app.
               </p>
             </div>

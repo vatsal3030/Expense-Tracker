@@ -177,37 +177,34 @@ export default function AuthCallbackPage() {
         if (nextRoute) router.replace(nextRoute);
       }}
     />
-    <div className="relative min-h-[100dvh] w-full bg-[#12100E] text-[#F5F1EB] flex items-center justify-center px-4 overflow-hidden">
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[320px] rounded-full bg-[#146348]/[0.22] blur-[120px]" />
-      </div>
+    <div className="relative min-h-[100dvh] w-full bg-[#171A1C] text-[#F3F4F6] flex items-center justify-center px-4 overflow-hidden">
 
-      <div className="relative z-10 w-full max-w-sm rounded-2xl bg-[#1A1613]/82 backdrop-blur-xl border border-[rgba(245,238,228,0.14)] p-6 text-center shadow-[0_24px_56px_-18px_rgba(6,5,4,0.82)]">
+      <div className="relative z-10 w-full max-w-sm rounded-2xl bg-[#252B2E]/82 backdrop-blur-xl border border-[rgba(243,244,246,0.14)] p-6 text-center shadow-[0_20px_48px_-14px_rgba(0,0,0,0.45)]">
         <div className="flex justify-center mb-4">
-          <BrandLogo size="sm" asLink={false} textColor="text-[#F5F1EB]" />
+          <BrandLogo size="sm" asLink={false} textColor="text-[#F3F4F6]" />
         </div>
 
-        <div className="mx-auto mb-3.5 flex h-11 w-11 items-center justify-center rounded-lg bg-[#1F1B17] border border-[#3AE0A5]/30 text-[#3AE0A5]">
+        <div className="mx-auto mb-3.5 flex h-11 w-11 items-center justify-center rounded-lg bg-[#2D3437] border border-[#10B981]/30 text-[#34D399]">
           <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
         </div>
 
-        <h1 className="text-base font-bold tracking-tight text-[#F5F1EB] mb-1">
+        <h1 className="text-base font-bold tracking-tight text-[#F3F4F6] mb-1">
           Completing sign-in
         </h1>
-        <p className="text-[13px] text-[#C8BEB3] leading-relaxed mb-4">
+        <p className="text-[13px] text-[#A1A9AD] leading-relaxed mb-4">
           Verifying your session and opening your ledger...
         </p>
 
-        <div className="inline-flex items-center gap-1.5 rounded-md bg-[#1F1B17] border border-[rgba(245,238,228,0.1)] px-2.5 py-1 text-[11.5px] text-[#9A8E82]">
-          <ShieldCheck className="h-3.5 w-3.5 text-[#3AE0A5]" aria-hidden="true" />
+        <div className="inline-flex items-center gap-1.5 rounded-md bg-[#2D3437] border border-[rgba(243,244,246,0.1)] px-2.5 py-1 text-[11.5px] text-[#778187]">
+          <ShieldCheck className="h-3.5 w-3.5 text-[#34D399]" aria-hidden="true" />
           <span>Verifying your sign-in securely</span>
         </div>
 
         {stalled && (
-          <div className="mt-4 pt-3.5 border-t border-[rgba(245,238,228,0.1)]">
+          <div className="mt-4 pt-3.5 border-t border-[rgba(243,244,246,0.1)]">
             <Link
               href="/auth/login"
-              className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#1F1B17] border border-[rgba(245,238,228,0.16)] px-4 text-[13px] font-semibold text-[#F5F1EB] hover:bg-[#26211D] transition-colors"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#2D3437] border border-[rgba(243,244,246,0.16)] px-4 text-[13px] font-semibold text-[#F3F4F6] hover:bg-[#343C40] transition-colors"
             >
               Taking too long? Return to Sign in
             </Link>

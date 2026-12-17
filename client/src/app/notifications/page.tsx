@@ -126,7 +126,7 @@ function renderNotifBadge(type: string) {
     );
   }
   return (
-    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] border border-white/[0.10] text-[#A1A1AA]">
+    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] border border-[#394145] text-[#A1A9AD]">
       <Bell className="h-4 w-4" />
     </span>
   );
@@ -492,25 +492,25 @@ export default function NotificationsPage() {
                             className={cn(
                               'text-[13.5px] sm:text-sm truncate',
                               item.isRead
-                                ? 'font-medium text-[#F5F5F7]'
-                                : 'font-semibold text-[#F5F5F7]',
+                                ? 'font-medium text-[#F3F4F6]'
+                                : 'font-semibold text-[#F3F4F6]',
                             )}
                           >
                             {item.title || 'Notification'}
                           </span>
                           {!item.isRead ? (
                             <span
-                              className="h-2 w-2 rounded-full bg-[#10B981] shrink-0 shadow-[0_0_8px_rgba(16,185,129,0.75)]"
+                              className="h-2 w-2 rounded-full bg-[#10B981] shrink-0"
                               aria-label="Unread notification"
                             />
                           ) : null}
                         </div>
 
-                        <p className="mt-0.5 text-xs text-[#A1A1AA] line-clamp-2 leading-relaxed">
+                        <p className="mt-0.5 text-xs text-[#A1A9AD] line-clamp-2 leading-relaxed">
                           {item.message}
                         </p>
 
-                        <div className="mt-1 text-[11px] text-[#71717A] tabular-nums">
+                        <div className="mt-1 text-[11px] text-[#778187] tabular-nums">
                           {formatNotifTimestamp(item.createdAt)}
                         </div>
                       </div>
@@ -554,7 +554,7 @@ export default function NotificationsPage() {
                         onClick={(e) => void handleDelete(e, item)}
                         aria-label="Delete notification"
                         title="Delete"
-                        className="h-8 w-8 rounded-lg flex items-center justify-center text-[#71717A] hover:text-[#FB7185] hover:bg-[#FB7185]/12 transition-colors cursor-pointer disabled:opacity-45"
+                        className="h-8 w-8 rounded-lg flex items-center justify-center text-[#778187] hover:text-[#FB7185] hover:bg-[#FB7185]/12 transition-colors cursor-pointer disabled:opacity-45"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -580,9 +580,9 @@ export default function NotificationsPage() {
         <div className="space-y-4 pb-1">
           <div className="flex items-start gap-3 rounded-xl bg-[#FB7185]/[0.08] border border-[#FB7185]/25 p-3.5">
             <AlertTriangle className="h-4 w-4 text-[#FB7185] shrink-0 mt-0.5" />
-            <p className="text-xs sm:text-[13px] text-[#A1A1AA] leading-relaxed">
+            <p className="text-xs sm:text-[13px] text-[#A1A9AD] leading-relaxed">
               This will permanently remove all{' '}
-              <strong className="text-[#F5F5F7] tabular-nums">
+              <strong className="text-[#F3F4F6] tabular-nums">
                 {notifications.length}
               </strong>{' '}
               notifications from your inbox. This cannot be undone.

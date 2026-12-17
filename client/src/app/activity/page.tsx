@@ -30,6 +30,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { ListRowsSkeleton, PageHeaderSkeleton } from '@/components/ui/Skeletons';
 import CategoryIcon from '@/components/common/CategoryIcon';
+import UserAvatar from '@/components/common/UserAvatar';
 import { useAuth } from '@/providers/AuthProvider';
 import { activityApi } from '@/lib/api';
 import { useDataRefresh } from '@/lib/events';
@@ -117,7 +118,7 @@ const TYPE_STYLE_MAP: Record<string, TypeStyleMeta> = {
   },
   GROUP_MEMBER_REMOVED: {
     category: 'GROUPS',
-    boxClass: 'bg-white/[0.06] border-white/[0.12] text-[#A1A1AA]',
+    boxClass: 'bg-white/[0.06] border-[#394145] text-[#A1A9AD]',
   },
   BUDGET_CREATED: {
     category: 'BUDGETS',
@@ -193,30 +194,50 @@ function renderActivityLeadingIcon(activity: ActivityRecord) {
 
   let iconNode: React.ReactNode;
   if (activity.type.startsWith('EXPENSE_') && category) {
-    iconNode = <CategoryIcon category={category} size={16} />;
+    iconNode = <CategoryIcon category={category} size={14} />;
   } else if (activity.type.startsWith('EXPENSE_')) {
-    iconNode = <Receipt className="h-4 w-4" />;
+    iconNode = <Receipt className="h-3.5 w-3.5" />;
   } else if (activity.type === 'SETTLEMENT_CONFIRMED') {
-    iconNode = <CheckCircle2 className="h-4 w-4" />;
+    iconNode = <CheckCircle2 className="h-3.5 w-3.5" />;
   } else if (activity.type.startsWith('SETTLEMENT_')) {
-    iconNode = <Handshake className="h-4 w-4" />;
+    iconNode = <Handshake className="h-3.5 w-3.5" />;
   } else if (activity.type === 'GROUP_MEMBER_REMOVED') {
-    iconNode = <UserMinus className="h-4 w-4" />;
+    iconNode = <UserMinus className="h-3.5 w-3.5" />;
   } else if (activity.type.startsWith('GROUP_')) {
-    iconNode = <Users className="h-4 w-4" />;
+    iconNode = <Users className="h-3.5 w-3.5" />;
   } else if (activity.type === 'BUDGET_ALERT') {
-    iconNode = <AlertTriangle className="h-4 w-4" />;
+    iconNode = <AlertTriangle className="h-3.5 w-3.5" />;
   } else if (activity.type.startsWith('BUDGET_')) {
-    iconNode = <PiggyBank className="h-4 w-4" />;
+    iconNode = <PiggyBank className="h-3.5 w-3.5" />;
   } else {
-    iconNode = <ActivityIcon className="h-4 w-4" />;
+    iconNode = <ActivityIcon className="h-3.5 w-3.5" />;
+  }
+
+  if (activity.user?.name || activity.user?.avatarUrl) {
+    return (
+      <div className="relative shrink-0">
+        <UserAvatar
+          name={activity.user.name}
+          avatarUrl={activity.user.avatarUrl}
+          size="md"
+        />
+        <span
+          className={cn(
+            'absolute -bottom-1 -right-1 flex h-4.5 w-4.5 items-center justify-center rounded-full border bg-[#252B2E]',
+            meta?.boxClass ?? 'border-[#394145] text-[#A1A9AD]',
+          )}
+        >
+          {iconNode}
+        </span>
+      </div>
+    );
   }
 
   return (
     <div
       className={cn(
         'h-9 w-9 rounded-xl border flex items-center justify-center shrink-0',
-        meta?.boxClass ?? 'bg-white/[0.06] border-white/[0.10] text-[#A1A1AA]',
+        meta?.boxClass ?? 'bg-[#2D3437] border-[#394145] text-[#A1A9AD]',
       )}
     >
       {iconNode}
@@ -379,7 +400,7 @@ function ActivityContent() {
                     type="button"
                     onClick={() => setSearchQuery('')}
                     aria-label="Clear search"
-                    className="p-1 text-[#71717A] hover:text-[#F5F5F7] transition-colors cursor-pointer"
+                    className="p-1 text-[#778187] hover:text-[#F3F4F6] transition-colors cursor-pointer"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -446,10 +467,10 @@ function ActivityContent() {
             {dailyGroups.map((group) => (
               <section key={group.key} className="space-y-2">
                 <div className="flex items-center justify-between px-1">
-                  <h2 className="text-[12px] font-medium text-[#A1A1AA]">
+                  <h2 className="text-[12px] font-medium text-[#A1A9AD]">
                     {group.label}
                   </h2>
-                  <span className="text-[11px] text-[#71717A] tabular-nums">
+                  <span className="text-[11px] text-[#778187] tabular-nums">
                     {group.items.length}{' '}
                     {group.items.length === 1 ? 'event' : 'events'}
                   </span>
@@ -491,10 +512,10 @@ function ActivityContent() {
                           leading={renderActivityLeadingIcon(activity)}
                           title={
                             <span>
-                              <span className="font-semibold text-[#F5F5F7]">
+                              <span className="font-semibold text-[#F3F4F6]">
                                 {actorName}
                               </span>{' '}
-                              <span className="text-[#B4B4BC] font-normal">
+                              <span className="text-[#A1A9AD] font-normal">
                                 {activity.message}
                               </span>
                             </span>
@@ -525,8 +546,8 @@ function ActivityContent() {
             ))}
 
             {totalPages > 1 ? (
-              <div className="flex items-center justify-between rounded-xl bg-[#0D0D10] border border-white/[0.09] px-4 py-3">
-                <span className="text-xs text-[#71717A] tabular-nums">
+              <div className="flex items-center justify-between rounded-xl bg-[#252B2E] border border-[#394145] px-4 py-3">
+                <span className="text-xs text-[#778187] tabular-nums">
                   Page {page} of {totalPages}
                 </span>
                 <div className="flex items-center gap-2">

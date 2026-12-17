@@ -119,7 +119,7 @@ export function ExpenseSplitMethodCard({
               variant="ghost"
               size="xs"
               onClick={onOpenItemizedModal}
-              className="text-[#B6C2BB] hover:text-[#F2F7F4] border border-white/[0.10] hover:bg-white/[0.06]"
+              className="text-[#B6C2BB] hover:text-[#F3F4F6] border border-[#394145] hover:bg-white/[0.06]"
             >
               <UtensilsCrossed className="h-3.5 w-3.5" />
               <span>Split by dish</span>
@@ -128,7 +128,7 @@ export function ExpenseSplitMethodCard({
         </div>
 
         {/* Fast Split Presets */}
-        <div className="rounded-xl bg-[#0A0A0D] border border-dashed border-white/[0.12] p-3 space-y-2">
+        <div className="rounded-xl bg-[#202427] border border-dashed border-[#394145] p-3 space-y-2">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-[#B6C2BB]">
             <Zap className="h-3.5 w-3.5 text-[#34D399]" />
             <span>Quick presets</span>
@@ -141,7 +141,7 @@ export function ExpenseSplitMethodCard({
                 'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer',
                 splitType === 'EQUAL' && selectedMemberIds.length === allMembersCount
                   ? 'bg-[#10B981]/16 border-[#10B981]/40 text-[#34D399] font-semibold'
-                  : 'bg-[#141418] border-white/[0.09] text-[#A1A1AA] hover:text-[#F5F5F7] hover:border-white/[0.18]',
+                  : 'bg-[#2D3437] border-[#394145] text-[#A1A9AD] hover:text-[#F3F4F6] hover:border-white/[0.18]',
               )}
             >
               <Check className="h-3 w-3" />
@@ -150,14 +150,14 @@ export function ExpenseSplitMethodCard({
             <button
               type="button"
               onClick={onPresetYouPaidTheyOwe}
-              className="inline-flex items-center rounded-full border border-white/[0.09] bg-[#141418] px-3 py-1 text-xs font-medium text-[#A1A1AA] hover:text-[#F5F5F7] hover:border-white/[0.18] transition-colors cursor-pointer"
+              className="inline-flex items-center rounded-full border border-[#394145] bg-[#2D3437] px-3 py-1 text-xs font-medium text-[#A1A9AD] hover:text-[#F3F4F6] hover:border-white/[0.18] transition-colors cursor-pointer"
             >
               You Paid, They Owe 100%
             </button>
             <button
               type="button"
               onClick={onPresetTheyPaidYouOwe}
-              className="inline-flex items-center rounded-full border border-white/[0.09] bg-[#141418] px-3 py-1 text-xs font-medium text-[#A1A1AA] hover:text-[#F5F5F7] hover:border-white/[0.18] transition-colors cursor-pointer"
+              className="inline-flex items-center rounded-full border border-[#394145] bg-[#2D3437] px-3 py-1 text-xs font-medium text-[#A1A9AD] hover:text-[#F3F4F6] hover:border-white/[0.18] transition-colors cursor-pointer"
             >
               They Paid, You Owe 100%
             </button>
@@ -176,8 +176,8 @@ export function ExpenseSplitMethodCard({
                 className={cn(
                   'inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border text-xs whitespace-nowrap transition-all cursor-pointer shrink-0',
                   active
-                    ? 'bg-[#10B981] border-[#10B981] text-[#04110B] font-semibold shadow-[0_0_16px_-4px_rgba(16,185,129,0.45)]'
-                    : 'bg-[#141418] border-white/[0.09] text-[#A1A1AA] font-medium hover:text-[#F5F5F7] hover:border-white/[0.18]',
+                    ? 'bg-[#087F5B] border-[#10B981] text-[#F3F4F6] font-semibold'
+                    : 'bg-[#2D3437] border-[#394145] text-[#A1A9AD] font-medium hover:text-[#F3F4F6] hover:border-white/[0.18]',
                 )}
               >
                 {opt.icon}
@@ -192,7 +192,7 @@ export function ExpenseSplitMethodCard({
           className={cn(
             'rounded-xl border p-3.5 flex flex-wrap items-center justify-between gap-2.5',
             isPristine
-              ? 'bg-[#141418]/70 border-white/[0.08]'
+              ? 'bg-[#2D3437]/70 border-[#394145]/80'
               : splitMetrics.isValid
                 ? 'bg-[#10B981]/[0.08] border-[#10B981]/30'
                 : 'bg-[#FB7185]/[0.08] border-[#FB7185]/35',
@@ -200,7 +200,7 @@ export function ExpenseSplitMethodCard({
         >
           <div className="flex items-center gap-2.5 min-w-0">
             {isPristine ? (
-              <Scale className="h-4 w-4 text-[#A1A1AA] shrink-0" />
+              <Scale className="h-4 w-4 text-[#A1A9AD] shrink-0" />
             ) : splitMetrics.isValid ? (
               <Check className="h-4 w-4 text-[#34D399] shrink-0" />
             ) : (
@@ -211,7 +211,7 @@ export function ExpenseSplitMethodCard({
                 className={cn(
                   'text-xs font-semibold',
                   isPristine
-                    ? 'text-[#F5F5F7]'
+                    ? 'text-[#F3F4F6]'
                     : splitMetrics.isValid
                       ? 'text-[#34D399]'
                       : 'text-[#FB7185]',
@@ -220,7 +220,7 @@ export function ExpenseSplitMethodCard({
                 {splitMetrics.message}
               </p>
               {numericTotal > 0 ? (
-                <p className="text-[11px] text-[#A1A1AA] tabular-nums mt-0.5">
+                <p className="text-[11px] text-[#A1A9AD] tabular-nums mt-0.5">
                   Bill {currencySymbol}
                   {numericTotal.toFixed(2)} · Allocated {currencySymbol}
                   {splitMetrics.totalAllocated.toFixed(2)}
@@ -277,9 +277,9 @@ export function ExpenseSplitMethodCard({
 
         {/* Equal summary or Individual Allocation Inputs */}
         {splitType === 'EQUAL' ? (
-          <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] p-4 flex flex-wrap items-center justify-between gap-2">
+          <div className="rounded-xl bg-[#202427] border border-[#394145]/80 p-4 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="text-sm font-semibold text-[#F5F5F7] tabular-nums">
+              <p className="text-sm font-semibold text-[#F3F4F6] tabular-nums">
                 <span className="text-lg font-bold text-[#34D399]">
                   {currencySymbol}
                   {(splitMetrics.perPerson ?? 0).toFixed(2)}
@@ -287,7 +287,7 @@ export function ExpenseSplitMethodCard({
                 each · {activeMembers.length}{' '}
                 {activeMembers.length === 1 ? 'person' : 'people'}
               </p>
-              <p className="text-xs text-[#71717A] mt-0.5">
+              <p className="text-xs text-[#778187] mt-0.5">
                 Total split equally among selected participants
               </p>
             </div>
@@ -315,7 +315,7 @@ export function ExpenseSplitMethodCard({
               return (
                 <div
                   key={uid}
-                  className="rounded-xl bg-[#141418] border border-white/[0.08] hover:border-white/[0.15] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition-colors"
+                  className="rounded-xl bg-[#2D3437] border border-[#394145]/80 hover:border-white/[0.15] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition-colors"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <UserAvatar
@@ -326,7 +326,7 @@ export function ExpenseSplitMethodCard({
                     />
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-sm font-medium text-[#F5F5F7] truncate">
+                        <span className="text-sm font-medium text-[#F3F4F6] truncate">
                           {display} {isYou ? '(You)' : ''}
                         </span>
                         {isPayer ? <Badge variant="emerald">Paid</Badge> : null}
@@ -345,7 +345,7 @@ export function ExpenseSplitMethodCard({
                         value={exactAmounts[uid] || ''}
                         onChange={(e) => onExactAmountChange(uid, e.target.value)}
                         leadingIcon={
-                          <span className="text-xs font-bold text-[#A1A1AA]">
+                          <span className="text-xs font-bold text-[#A1A9AD]">
                             {currencySymbol}
                           </span>
                         }
@@ -366,12 +366,12 @@ export function ExpenseSplitMethodCard({
                           value={percentages[uid] || ''}
                           onChange={(e) => onPercentageChange(uid, e.target.value)}
                           trailingElement={
-                            <span className="text-xs font-semibold text-[#A1A1AA]">%</span>
+                            <span className="text-xs font-semibold text-[#A1A9AD]">%</span>
                           }
                           containerClassName="h-10 sm:h-9 w-28"
                           className="text-base sm:text-xs font-semibold tabular-nums"
                         />
-                        <span className="text-xs font-semibold text-[#A1A1AA] tabular-nums min-w-[72px] text-right">
+                        <span className="text-xs font-semibold text-[#A1A9AD] tabular-nums min-w-[72px] text-right">
                           = {currencySymbol}
                           {computed.toFixed(2)}
                         </span>
@@ -390,14 +390,14 @@ export function ExpenseSplitMethodCard({
                           value={shares[uid] ?? '1'}
                           onChange={(e) => onSharesChange(uid, e.target.value)}
                           trailingElement={
-                            <span className="text-[11px] font-medium text-[#71717A]">
+                            <span className="text-[11px] font-medium text-[#778187]">
                               sh
                             </span>
                           }
                           containerClassName="h-10 sm:h-9 w-28"
                           className="text-base sm:text-xs font-semibold tabular-nums"
                         />
-                        <span className="text-xs font-semibold text-[#A1A1AA] tabular-nums min-w-[72px] text-right">
+                        <span className="text-xs font-semibold text-[#A1A9AD] tabular-nums min-w-[72px] text-right">
                           = {currencySymbol}
                           {computed.toFixed(2)}
                         </span>
@@ -414,14 +414,14 @@ export function ExpenseSplitMethodCard({
                           value={adjustments[uid] || ''}
                           onChange={(e) => onAdjustmentChange(uid, e.target.value)}
                           leadingIcon={
-                            <span className="text-xs font-semibold text-[#A1A1AA]">
+                            <span className="text-xs font-semibold text-[#A1A9AD]">
                               ±{currencySymbol}
                             </span>
                           }
                           containerClassName="h-10 sm:h-9 w-32"
                           className="text-base sm:text-xs font-semibold tabular-nums"
                         />
-                        <span className="text-xs font-semibold text-[#A1A1AA] tabular-nums min-w-[72px] text-right">
+                        <span className="text-xs font-semibold text-[#A1A9AD] tabular-nums min-w-[72px] text-right">
                           = {currencySymbol}
                           {computed.toFixed(2)}
                         </span>
@@ -438,7 +438,7 @@ export function ExpenseSplitMethodCard({
       {/* Notes & Memo Card */}
       <Card className="p-4 sm:p-5 space-y-2.5">
         <div className="flex items-center gap-2">
-          <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-white/[0.06] border border-white/[0.10] text-[11px] font-bold text-[#A1A1AA]">
+          <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-white/[0.06] border border-[#394145] text-[11px] font-bold text-[#A1A9AD]">
             4
           </span>
           <label
@@ -455,7 +455,7 @@ export function ExpenseSplitMethodCard({
           value={notes}
           onChange={(e) => onNotesChange(e.target.value)}
           placeholder="Add receipt notes, UPI reference, or context..."
-          className="w-full rounded-xl bg-[#141418] px-3.5 py-2.5 text-sm text-[#F5F5F7] placeholder:text-[#71717A] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:ring-2 focus:ring-[#10B981]/20 focus:outline-none transition-colors resize-none"
+          className="w-full rounded-xl bg-[#2D3437] px-3.5 py-2.5 text-sm text-[#F3F4F6] placeholder:text-[#778187] border border-[#394145] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:ring-2 focus:ring-[#10B981]/20 focus:outline-none transition-colors resize-none"
         />
       </Card>
     </div>

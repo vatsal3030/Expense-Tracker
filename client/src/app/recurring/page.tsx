@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
@@ -17,10 +18,10 @@ import {
 } from 'lucide-react';
 import AppLayout from '@/components/layout/AppLayout';
 import { PageHeader, HeaderActionButton } from '@/components/ui/PageHeader';
-import { StatStrip } from '@/components/ui/StatStrip';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import {
+  PageHeaderSkeleton,
   StatStripSkeleton,
   ListRowsSkeleton,
 } from '@/components/ui/Skeletons';
@@ -140,10 +141,29 @@ function getRuleStatus(rule: RecurringRule): {
   return { label: 'Active', variant: 'emerald' };
 }
 
-export default function RecurringPage() {
+function RecurringContent() {
   const queryClient = useQueryClient();
+  const searchParams = useSearchParams();
+  const highlightId = searchParams.get('highlight');
+  const [activeHighlightId, setActiveHighlightId] = useState<string | null>(highlightId);
   const { user, profile } = useAuth();
   const userKey = profile?.id ?? user?.id ?? null;
+
+  useEffect(() => {
+    if (!highlightId) return;
+    setActiveHighlightId(highlightId);
+    const scrollTimer = setTimeout(() => {
+      document.getElementById(`recurring-${highlightId}`)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+    }, 150);
+    const fadeTimer = setTimeout(() => setActiveHighlightId(null), 4500);
+    return () => {
+      clearTimeout(scrollTimer);
+      clearTimeout(fadeTimer);
+    };
+  }, [highlightId]);
 
   const [sheetMode, setSheetMode] = useState<'create' | 'edit' | null>(null);
   const [editingRule, setEditingRule] = useState<RecurringRule | null>(null);
@@ -687,163 +707,215 @@ export default function RecurringPage() {
             onAction={openCreateSheet}
           />
         ) : (
-          <>
-            <StatStrip
-              columns={3}
-              items={[
-                {
-                  label: 'Active Rules',
-                  value: stats.activeCount,
-                  tone: 'emerald',
-                  highlight: stats.activeCount > 0,
-                  icon: <Repeat className="h-3.5 w-3.5 text-[#34D399]" />,
-                  hint: `${stats.totalCount} total scheduled`,
-                },
-                {
-                  label: 'Est. Monthly',
-                  value: formatINR(stats.totalMonthly),
-                  tone: 'indigo',
-                  icon: <TrendingUp className="h-3.5 w-3.5 text-[#818CF8]" />,
-                  hint: 'Normalized monthly run-rate',
-                },
-                {
-                  label: 'Due Soon',
-                  value: stats.dueSoonCount + stats.overdueCount,
-                  tone:
-                    stats.overdueCount > 0
-                      ? 'rose'
-                      : stats.dueSoonCount > 0
-                        ? 'amber'
-                        : 'default',
-                  icon: <Clock className="h-3.5 w-3.5" />,
-                  hint:
-                    stats.overdueCount > 0
-                      ? `${stats.overdueCount} overdue · ${stats.dueSoonCount} within 48h`
-                      : 'Scheduled within 48 hours',
-                },
-              ]}
-            />
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            {/* Left 8 Columns: Unified Divide-Y Recurring Rules Workbench */}
+            <div data-tour="recurring-grid" className="lg:col-span-8">
+              <Card className="overflow-hidden">
+                <div className="px-4 py-3 border-b border-[#394145] flex items-center justify-between gap-2 bg-[#202427]">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Repeat className="h-4 w-4 text-[#34D399] shrink-0" />
+                    <span className="text-sm font-semibold text-[#F3F4F6] truncate">
+                      Scheduled Commitments
+                    </span>
+                  </div>
+                  <Badge variant="secondary" className="tabular-nums shrink-0">
+                    {stats.activeCount} active / {stats.totalCount} total
+                  </Badge>
+                </div>
 
-            {/* Pure Obsidian Recurring Rule Cards */}
-            <div
-              data-tour="recurring-grid"
-              className="grid grid-cols-1 md:grid-cols-2 gap-3.5"
-            >
-              {rules.map((rule) => {
-                const status = getRuleStatus(rule);
+                <div className="divide-y divide-[#394145]/75">
+                  {rules.map((rule) => {
+                    const status = getRuleStatus(rule);
+                    const isHighlighted = activeHighlightId === rule.id;
 
-                return (
-                  <Card
-                    key={rule.id}
-                    className={cn(
-                      'p-4 sm:p-5 flex flex-col justify-between gap-4 transition-opacity',
-                      !rule.isActive && 'opacity-70',
-                    )}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div
-                          className={cn(
-                            'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border',
-                            rule.isActive
-                              ? 'bg-[#10B981]/12 border-[#10B981]/30 text-[#34D399]'
-                              : 'bg-white/[0.05] border-white/[0.10] text-[#71717A]',
-                          )}
-                        >
-                          <CategoryIcon category={rule.category} size={18} />
-                        </div>
-                        <div className="min-w-0">
-                          <h2 className="text-sm sm:text-[15px] font-semibold text-[#F5F5F7] truncate">
-                            {rule.description}
-                          </h2>
-                          <p className="text-xs text-[#71717A] truncate">
-                            {formatFrequencyName(rule.frequency)} ·{' '}
-                            {formatCategoryName(rule.category)}
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Tailwind Pure Obsidian Toggle Switch */}
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={rule.isActive}
-                          aria-label={
-                            rule.isActive
-                              ? `Pause ${rule.description}`
-                              : `Resume ${rule.description}`
-                          }
-                          onClick={() =>
-                            updateMutation.mutate({
-                              id: rule.id,
-                              data: { isActive: !rule.isActive },
-                              idempotencyKey: createIdempotencyKey('recurring-toggle'),
-                            })
-                          }
-                          className={cn(
-                            'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]/60',
-                            rule.isActive
-                              ? 'bg-[var(--brand-primary)] border-[var(--brand-primary)]'
-                              : 'bg-[#1B1B21] border-white/[0.14]',
-                          )}
-                        >
-                          <span
+                    return (
+                      <div
+                        id={`recurring-${rule.id}`}
+                        key={rule.id}
+                        className={cn(
+                          'px-3.5 py-3 sm:px-4 sm:py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all',
+                          !rule.isActive && 'opacity-70',
+                          isHighlighted && 'bg-[#10B981]/10 ring-1 ring-inset ring-[#10B981]/50',
+                        )}
+                      >
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <div
                             className={cn(
-                              'inline-block h-4 w-4 rounded-full transition-transform duration-200 shadow-sm',
+                              'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border',
                               rule.isActive
-                                ? 'translate-x-5 bg-[#04110B]'
-                                : 'translate-x-1 bg-[#A1A1AA]',
+                                ? 'bg-[#10B981]/12 border-[#10B981]/30 text-[#34D399]'
+                                : 'bg-[#2D3437] border-[#394145] text-[#778187]',
                             )}
-                          />
-                        </button>
-                      </div>
-                    </div>
+                          >
+                            <CategoryIcon category={rule.category} size={18} />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <h2 className="text-sm sm:text-[15px] font-semibold text-[#F3F4F6] truncate">
+                                {rule.description}
+                              </h2>
+                              <Badge variant={status.variant} className="shrink-0">
+                                {status.label}
+                              </Badge>
+                            </div>
+                            <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#A1A9AD]">
+                              <span>
+                                {formatFrequencyName(rule.frequency)} ·{' '}
+                                {formatCategoryName(rule.category)}
+                              </span>
+                              <span className="inline-flex items-center gap-1 text-[11px] text-[#778187] tabular-nums">
+                                <Calendar className="h-3 w-3 text-[#34D399] shrink-0" />
+                                Next: {formatDatePill(rule.nextDueDate)}
+                              </span>
+                              {rule.totalGenerated && rule.totalGenerated > 0 ? (
+                                <span className="text-[11px] text-[#778187] tabular-nums">
+                                  · {rule.totalGenerated} logged
+                                </span>
+                              ) : null}
+                            </div>
+                          </div>
+                        </div>
 
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-xl sm:text-2xl font-bold tracking-[-0.02em] text-[#F5F5F7] tabular-nums">
-                        {formatINR(Number(rule.amount || 0))}
-                      </span>
-                      <Badge variant={status.variant}>{status.label}</Badge>
-                    </div>
-
-                    <div className="pt-3 border-t border-white/[0.07] flex items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2 min-w-0">
-                        <span className="inline-flex items-center gap-1.5 rounded-md bg-[#141418] border border-white/[0.09] px-2.5 py-1 text-[11px] font-medium text-[#A1A1AA] tabular-nums">
-                          <Calendar className="h-3 w-3 text-[#34D399] shrink-0" />
-                          <span>Next: {formatDatePill(rule.nextDueDate)}</span>
-                        </span>
-                        {rule.totalGenerated && rule.totalGenerated > 0 ? (
-                          <span className="text-[11px] text-[#71717A] tabular-nums">
-                            {rule.totalGenerated} logged
+                        <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0 pl-13 sm:pl-0">
+                          <span className="text-base sm:text-lg font-bold tracking-[-0.02em] text-[#F3F4F6] tabular-nums">
+                            {formatINR(Number(rule.amount || 0))}
                           </span>
-                        ) : null}
-                      </div>
 
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => openEditSheet(rule)}
-                          aria-label={`Edit ${rule.description}`}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.06] transition-colors cursor-pointer"
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeleteTarget(rule)}
-                          aria-label={`Delete ${rule.description}`}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg text-[#A1A1AA] hover:text-[#FB7185] hover:bg-[#FB7185]/10 transition-colors cursor-pointer"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              role="switch"
+                              aria-checked={rule.isActive}
+                              aria-label={
+                                rule.isActive
+                                  ? `Pause ${rule.description}`
+                                  : `Resume ${rule.description}`
+                              }
+                              onClick={() =>
+                                updateMutation.mutate({
+                                  id: rule.id,
+                                  data: { isActive: !rule.isActive },
+                                  idempotencyKey: createIdempotencyKey('recurring-toggle'),
+                                })
+                              }
+                              className={cn(
+                                'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]/60',
+                                rule.isActive
+                                  ? 'bg-[#087F5B] border-[#10B981]/50'
+                                  : 'bg-[#2D3437] border-[#394145]',
+                              )}
+                            >
+                              <span
+                                className={cn(
+                                  'inline-block h-4 w-4 rounded-full transition-transform duration-200 shadow-sm',
+                                  rule.isActive
+                                    ? 'translate-x-5 bg-[#F3F4F6]'
+                                    : 'translate-x-1 bg-[#A1A9AD]',
+                                )}
+                              />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => openEditSheet(rule)}
+                              aria-label={`Edit ${rule.description}`}
+                              className="flex h-8 w-8 items-center justify-center rounded-lg text-[#A1A9AD] hover:text-[#F3F4F6] hover:bg-white/[0.06] transition-colors cursor-pointer"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDeleteTarget(rule)}
+                              aria-label={`Delete ${rule.description}`}
+                              className="flex h-8 w-8 items-center justify-center rounded-lg text-[#A1A9AD] hover:text-[#F87171] hover:bg-[#F87171]/10 transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </Card>
-                );
-              })}
+                    );
+                  })}
+                </div>
+              </Card>
             </div>
-          </>
+
+            {/* Right 4 Columns: Monthly/Annual Run-Rate & Due-Soon Commitments */}
+            <div className="lg:col-span-4 space-y-4 order-first lg:order-last">
+              <Card variant="emerald" className="p-4 sm:p-5 space-y-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-[#A1A9AD]">
+                    Monthly Run-Rate
+                  </span>
+                  <TrendingUp className="h-4 w-4 text-[#34D399]" />
+                </div>
+
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-[#F3F4F6] tabular-nums">
+                    {formatINR(stats.totalMonthly)}
+                  </span>
+                  <span className="text-xs text-[#34D399] font-medium tabular-nums">
+                    ~{formatINR(Math.round(stats.totalMonthly * 12))} / yr
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#394145]/80 text-center">
+                  <div className="rounded-lg bg-[#252B2E]/90 border border-[#394145] px-2 py-2">
+                    <div className="text-[11px] text-[#A1A9AD]">Active</div>
+                    <div className="text-sm font-bold text-[#34D399] tabular-nums mt-0.5">
+                      {stats.activeCount}
+                    </div>
+                  </div>
+                  <div className="rounded-lg bg-[#252B2E]/90 border border-[#394145] px-2 py-2">
+                    <div className="text-[11px] text-[#A1A9AD]">Due 48h</div>
+                    <div className="text-sm font-bold text-[#FBBF24] tabular-nums mt-0.5">
+                      {stats.dueSoonCount}
+                    </div>
+                  </div>
+                  <div className="rounded-lg bg-[#252B2E]/90 border border-[#394145] px-2 py-2">
+                    <div className="text-[11px] text-[#A1A9AD]">Overdue</div>
+                    <div
+                      className={cn(
+                        'text-sm font-bold tabular-nums mt-0.5',
+                        stats.overdueCount > 0 ? 'text-[#F87171]' : 'text-[#A1A9AD]',
+                      )}
+                    >
+                      {stats.overdueCount}
+                    </div>
+                  </div>
+                </div>
+              </Card>
+
+              <Card className="hidden lg:block p-4 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[#F3F4F6]">
+                    Upcoming Schedule
+                  </span>
+                  <Clock className="h-3.5 w-3.5 text-[#778187]" />
+                </div>
+                <div className="divide-y divide-[#394145]/70">
+                  {rules
+                    .filter((r) => r.isActive)
+                    .slice(0, 4)
+                    .map((r) => (
+                      <div key={r.id} className="py-2 first:pt-0 last:pb-0 flex items-center justify-between gap-2 text-xs">
+                        <span className="text-[#F3F4F6] font-medium truncate">
+                          {r.description}
+                        </span>
+                        <span className="text-[#A1A9AD] tabular-nums shrink-0">
+                          {formatDatePill(r.nextDueDate)}
+                        </span>
+                      </div>
+                    ))}
+                  {stats.activeCount === 0 ? (
+                    <p className="text-xs text-[#778187] py-1">
+                      No active rules running right now.
+                    </p>
+                  ) : null}
+                </div>
+              </Card>
+            </div>
+          </div>
         )}
 
         {/* Create / Edit Recurring Sheet */}
@@ -871,7 +943,7 @@ export default function RecurringPage() {
             <div className="space-y-1.5">
               <label
                 htmlFor="recurring-description"
-                className="block text-xs font-medium text-[#A1A1AA]"
+                className="block text-xs font-medium text-[#A1A9AD]"
               >
                 Description
               </label>
@@ -891,7 +963,7 @@ export default function RecurringPage() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="recurring-amount"
-                  className="block text-xs font-medium text-[#A1A1AA]"
+                  className="block text-xs font-medium text-[#A1A9AD]"
                 >
                   Amount (INR)
                 </label>
@@ -913,7 +985,7 @@ export default function RecurringPage() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="recurring-frequency"
-                  className="block text-xs font-medium text-[#A1A1AA]"
+                  className="block text-xs font-medium text-[#A1A9AD]"
                 >
                   Frequency
                 </label>
@@ -921,7 +993,7 @@ export default function RecurringPage() {
                   id="recurring-frequency"
                   value={frequency}
                   onChange={(e) => setFrequency(e.target.value as Frequency)}
-                  className="h-11 w-full rounded-xl bg-[#141418] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3.5 text-sm text-[#F5F5F7]"
+                  className="h-11 w-full rounded-xl bg-[#2D3437] border border-[#394145] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3.5 text-sm text-[#F3F4F6]"
                 >
                   {FREQUENCIES.map((f) => (
                     <option key={f.value} value={f.value}>
@@ -935,7 +1007,7 @@ export default function RecurringPage() {
             <div className="space-y-1.5">
               <label
                 htmlFor="recurring-category"
-                className="block text-xs font-medium text-[#A1A1AA]"
+                className="block text-xs font-medium text-[#A1A9AD]"
               >
                 Category
               </label>
@@ -943,7 +1015,7 @@ export default function RecurringPage() {
                 id="recurring-category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="h-11 w-full rounded-xl bg-[#141418] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3.5 text-sm text-[#F5F5F7]"
+                className="h-11 w-full rounded-xl bg-[#2D3437] border border-[#394145] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3.5 text-sm text-[#F3F4F6]"
               >
                 {CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -958,7 +1030,7 @@ export default function RecurringPage() {
                 <div className="space-y-1.5">
                   <label
                     htmlFor="recurring-start"
-                    className="block text-xs font-medium text-[#A1A1AA]"
+                    className="block text-xs font-medium text-[#A1A9AD]"
                   >
                     Start Date
                   </label>
@@ -967,7 +1039,7 @@ export default function RecurringPage() {
                     type="date"
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
-                    className="h-11 w-full rounded-xl bg-[#141418] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3.5 text-sm text-[#F5F5F7] tabular-nums"
+                    className="h-11 w-full rounded-xl bg-[#2D3437] border border-[#394145] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3.5 text-sm text-[#F3F4F6] tabular-nums"
                   />
                 </div>
               ) : null}
@@ -975,7 +1047,7 @@ export default function RecurringPage() {
               <div className={cn('space-y-1.5', sheetMode === 'edit' && 'sm:col-span-2')}>
                 <label
                   htmlFor="recurring-end"
-                  className="block text-xs font-medium text-[#A1A1AA]"
+                  className="block text-xs font-medium text-[#A1A9AD]"
                 >
                   End Date (Optional)
                 </label>
@@ -984,7 +1056,7 @@ export default function RecurringPage() {
                   type="date"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="h-11 w-full rounded-xl bg-[#141418] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3.5 text-sm text-[#F5F5F7] tabular-nums"
+                  className="h-11 w-full rounded-xl bg-[#2D3437] border border-[#394145] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3.5 text-sm text-[#F3F4F6] tabular-nums"
                 />
               </div>
             </div>
@@ -1028,17 +1100,17 @@ export default function RecurringPage() {
         >
           {deleteTarget ? (
             <div className="space-y-4">
-              <div className="rounded-xl bg-[#141418] border border-white/[0.09] p-3.5 flex items-center justify-between gap-3">
+              <div className="rounded-xl bg-[#2D3437] border border-[#394145] p-3.5 flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="text-sm font-medium text-[#F5F5F7] truncate">
+                  <div className="text-sm font-medium text-[#F3F4F6] truncate">
                     {deleteTarget.description}
                   </div>
-                  <div className="text-xs text-[#71717A]">
+                  <div className="text-xs text-[#778187]">
                     {formatFrequencyName(deleteTarget.frequency)} · Next{' '}
                     {formatDatePill(deleteTarget.nextDueDate)}
                   </div>
                 </div>
-                <span className="text-sm font-semibold text-[#F5F5F7] tabular-nums shrink-0">
+                <span className="text-sm font-semibold text-[#F3F4F6] tabular-nums shrink-0">
                   {formatINR(Number(deleteTarget.amount || 0))}
                 </span>
               </div>
@@ -1072,5 +1144,23 @@ export default function RecurringPage() {
         </Sheet>
       </div>
     </AppLayout>
+  );
+}
+
+export default function RecurringPage() {
+  return (
+    <Suspense
+      fallback={
+        <AppLayout>
+          <div className="space-y-4 sm:space-y-5">
+            <PageHeaderSkeleton />
+            <StatStripSkeleton columns={3} />
+            <ListRowsSkeleton rows={5} />
+          </div>
+        </AppLayout>
+      }
+    >
+      <RecurringContent />
+    </Suspense>
   );
 }

@@ -229,17 +229,17 @@ export function GuidedTourOverlay() {
         <div
           role="region"
           aria-label="Interactive Setup Wizard prompt"
-          className="fixed bottom-20 sm:bottom-6 right-4 sm:right-6 z-[1200] flex items-center gap-3 rounded-xl bg-[#0D0D10]/95 backdrop-blur-xl border border-white/[0.12] shadow-[0_20px_48px_-8px_rgba(0,0,0,0.85)] px-3.5 py-2.5 max-w-[calc(100vw-28px)]"
+          className="fixed bottom-20 sm:bottom-6 right-4 sm:right-6 z-[1200] flex items-center gap-3 rounded-xl bg-[#252B2E]/95 backdrop-blur-xl border border-[#394145] shadow-[0_20px_48px_-8px_rgba(0,0,0,0.85)] px-3.5 py-2.5 max-w-[calc(100vw-28px)]"
         >
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#10B981]/15 border border-[#10B981]/35 text-[#34D399]">
             <Sparkles className="h-4 w-4" />
           </div>
 
           <div className="min-w-0 pr-1">
-            <div className="text-xs font-semibold text-[#F5F5F7] truncate">
+            <div className="text-xs font-semibold text-[#F3F4F6] truncate">
               Interactive Setup Wizard
             </div>
-            <div className="text-[11px] text-[#71717A] truncate">
+            <div className="text-[11px] text-[#778187] truncate">
               Learn by trying 5 quick quests
             </div>
           </div>
@@ -259,7 +259,7 @@ export function GuidedTourOverlay() {
             type="button"
             onClick={dismissWelcomePill}
             aria-label="Dismiss setup wizard prompt"
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#71717A] hover:text-[#F5F5F7] hover:bg-white/[0.06] transition-colors cursor-pointer"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#778187] hover:text-[#F3F4F6] hover:bg-white/[0.06] transition-colors cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -301,8 +301,8 @@ export function GuidedTourOverlay() {
                 className={cn(
                   'fixed rounded-xl pointer-events-none border-2 transition-all duration-200',
                   isStepCleared
-                    ? 'border-[#34D399] shadow-[0_0_28px_rgba(16,185,129,0.55)]'
-                    : 'border-[#10B981]/85 shadow-[0_0_24px_rgba(16,185,129,0.3)]',
+                    ? 'border-[#34D399]'
+                    : 'border-[#10B981]/85',
                 )}
               />
             </>
@@ -318,7 +318,7 @@ export function GuidedTourOverlay() {
             role="dialog"
             aria-label={currentTourStep.title}
             style={isMobile ? mobilePlacementStyle : desktopPlacementStyle}
-            className="fixed pointer-events-auto rounded-2xl bg-[#0D0D10]/96 backdrop-blur-xl border border-white/[0.14] shadow-[0_24px_64px_-8px_rgba(0,0,0,0.92)] p-4 sm:p-5 overflow-hidden z-[99995]"
+            className="fixed pointer-events-auto rounded-2xl bg-[#252B2E]/96 backdrop-blur-xl border border-white/[0.14] shadow-[0_24px_64px_-8px_rgba(0,0,0,0.92)] p-4 sm:p-5 overflow-hidden z-[99995]"
           >
             {/* Header Row: Quest Badge + Skip Wizard */}
             <div className="flex items-center justify-between gap-2 mb-2.5">
@@ -334,20 +334,20 @@ export function GuidedTourOverlay() {
               <button
                 type="button"
                 onClick={endTour}
-                className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg text-[11px] font-medium text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
+                className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg text-[11px] font-medium text-[#A1A9AD] hover:text-[#F3F4F6] hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
               >
                 <span>Skip Wizard</span>
                 <X className="h-3.5 w-3.5" />
               </button>
             </div>
 
-            <h3 className="text-sm sm:text-base font-bold tracking-tight text-[#F5F5F7]">
+            <h3 className="text-sm sm:text-base font-bold tracking-tight text-[#F3F4F6]">
               {currentTourStep.title}
             </h3>
             <p className="text-[11px] sm:text-xs font-medium text-[#34D399] mt-0.5 mb-1.5">
               {currentTourStep.subtitle}
             </p>
-            <p className="text-xs text-[#A1A1AA] leading-relaxed mb-3">
+            <p className="text-xs text-[#A1A9AD] leading-relaxed mb-3">
               {currentTourStep.description}
             </p>
 
@@ -357,7 +357,7 @@ export function GuidedTourOverlay() {
                 'rounded-xl border px-3 py-2.5 flex items-start gap-2.5 mb-3.5 transition-colors',
                 isStepCleared
                   ? 'bg-[#10B981]/14 border-[#10B981]/45'
-                  : 'bg-[#141418] border-white/[0.09]',
+                  : 'bg-[#2D3437] border-[#394145]',
               )}
             >
               <CheckCircle2
@@ -370,7 +370,7 @@ export function GuidedTourOverlay() {
                 <div
                   className={cn(
                     'text-[11px] font-semibold leading-snug',
-                    isStepCleared ? 'text-[#34D399]' : 'text-[#F5F5F7]',
+                    isStepCleared ? 'text-[#34D399]' : 'text-[#F3F4F6]',
                   )}
                 >
                   {isStepCleared ? 'Mission cleared! Advancing...' : currentTourStep.actionPrompt}
@@ -431,7 +431,7 @@ export function GuidedTourOverlay() {
                   variant="ghost"
                   size="xs"
                   onClick={skipTourStep}
-                  className="text-[#A1A1AA]"
+                  className="text-[#A1A9AD]"
                 >
                   <SkipForward className="h-3 w-3" />
                   <span>Skip step</span>

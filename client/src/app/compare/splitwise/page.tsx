@@ -110,25 +110,25 @@ export default function CompareSplitwisePage() {
             <ArrowLeftRight className="h-3.5 w-3.5" />
             <span>Feature &amp; Architecture Comparison</span>
           </div>
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#F5F5F7]">
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#F3F4F6]">
             Owino vs. Splitwise.
             <br />
-            <span className="text-[#A1A1AA]">Built Without Daily Caps.</span>
+            <span className="text-[#A1A9AD]">Built Without Daily Caps.</span>
           </h1>
-          <p className="text-sm sm:text-base text-[#A1A1AA] leading-relaxed">
+          <p className="text-sm sm:text-base text-[#A1A9AD] leading-relaxed">
             Compare core bill splitting, greedy debt minimization, UPI settlements, and migration support side by side.
           </p>
           <div className="pt-1 flex flex-wrap justify-center gap-2.5">
             <Link
               href="/auth/signup"
-              className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#10B981] hover:bg-[#34D399] text-[#04110B] px-5 text-xs font-bold shadow-[0_0_20px_-4px_rgba(16,185,129,0.45)] transition-colors"
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#087F5B] hover:bg-[#099268] text-[#F3F4F6] px-5 text-xs font-bold  transition-colors"
             >
               <span>Switch to Owino Free</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
             <Link
               href="/features/splitwise-migration"
-              className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.12] px-4 text-xs font-bold text-[#F5F5F7] transition-colors"
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#2D3437] hover:bg-[#2D3437] border border-white/[0.12] px-4 text-xs font-bold text-[#F3F4F6] transition-colors"
             >
               <CloudUpload className="h-4 w-4 text-[#34D399]" />
               <span>1-Click CSV Importer</span>
@@ -137,10 +137,10 @@ export default function CompareSplitwisePage() {
         </div>
 
         {/* Comparison Table */}
-        <div className="overflow-x-auto rounded-xl border border-white/[0.09] bg-[#0D0D10] shadow-[0_24px_60px_-14px_rgba(0,0,0,0.85)]">
+        <div className="overflow-x-auto rounded-xl border border-white/[0.09] bg-[#252B2E] shadow-[0_24px_60px_-14px_rgba(0,0,0,0.85)]">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-white/[0.09] bg-[#141418] text-[#A1A1AA] font-semibold">
+              <tr className="border-b border-white/[0.09] bg-[#2D3437] text-[#A1A9AD] font-semibold">
                 <th className="p-4 sm:p-5 w-1/3">Feature</th>
                 <th className="p-4 sm:p-5 text-[#34D399] font-extrabold bg-[#10B981]/[0.07] border-x border-white/[0.08] w-1/4">
                   Owino
@@ -153,14 +153,14 @@ export default function CompareSplitwisePage() {
             <tbody className="divide-y divide-white/[0.06]">
               {COMPARISON_ITEMS.map((item) => (
                 <tr key={item.feature} className="hover:bg-white/[0.02] transition-colors">
-                  <td className="p-4 sm:p-5 font-semibold text-[#F5F5F7]">{item.feature}</td>
+                  <td className="p-4 sm:p-5 font-semibold text-[#F3F4F6]">{item.feature}</td>
                   <td className="p-4 sm:p-5 font-bold text-[#34D399] bg-[#10B981]/[0.04] border-x border-white/[0.08]">
                     <div className="flex items-center gap-1.5">
                       <CheckCircle2 className="h-4 w-4 shrink-0" />
                       <span>{item.owino}</span>
                     </div>
                   </td>
-                  <td className="p-4 sm:p-5 text-[#A1A1AA]">
+                  <td className="p-4 sm:p-5 text-[#A1A9AD]">
                     {item.splitwise.includes('Requires') || item.splitwise.includes('Capped') ? (
                       <span className="text-[#FB7185] font-medium inline-flex items-center gap-1">
                         <X className="h-3.5 w-3.5 shrink-0" />
@@ -170,10 +170,10 @@ export default function CompareSplitwisePage() {
                       item.splitwise
                     )}
                   </td>
-                  <td className="p-4 sm:p-5 text-[#8A8A94] hidden md:table-cell">
+                  <td className="p-4 sm:p-5 text-[#778187] hidden md:table-cell">
                     {item.tricount}
                   </td>
-                  <td className="p-4 sm:p-5 text-[#8A8A94] hidden lg:table-cell">
+                  <td className="p-4 sm:p-5 text-[#778187] hidden lg:table-cell">
                     {item.settleup}
                   </td>
                 </tr>
@@ -204,11 +204,11 @@ export default function CompareSplitwisePage() {
             return (
               <div
                 key={pillar.title}
-                className="rounded-xl p-4 sm:p-5 bg-[#0D0D10] border border-white/[0.09] space-y-2"
+                className="rounded-xl p-4 sm:p-5 bg-[#252B2E] border border-white/[0.09] space-y-2"
               >
                 <Icon className="h-6 w-6 text-[#34D399]" />
-                <h3 className="text-base font-bold text-[#F5F5F7]">{pillar.title}</h3>
-                <p className="text-xs text-[#A1A1AA] leading-relaxed">{pillar.desc}</p>
+                <h3 className="text-base font-bold text-[#F3F4F6]">{pillar.title}</h3>
+                <p className="text-xs text-[#A1A9AD] leading-relaxed">{pillar.desc}</p>
               </div>
             );
           })}

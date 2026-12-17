@@ -254,17 +254,17 @@ export function GroupMembersTab({
                       />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                          <span className="text-sm font-medium text-[#F5F5F7] truncate">
+                          <span className="text-sm font-medium text-[#F3F4F6] truncate">
                             {name}
                             {isSelf ? ' (You)' : ''}
                           </span>
                           {handle ? (
-                            <span className="text-[11px] font-mono text-[#71717A] truncate">
+                            <span className="text-[11px] font-mono text-[#778187] truncate">
                               {handle}
                             </span>
                           ) : null}
                         </div>
-                        <div className="text-xs text-[#71717A] truncate">
+                        <div className="text-xs text-[#778187] truncate">
                           {subtitle}
                         </div>
                       </div>
@@ -289,7 +289,7 @@ export function GroupMembersTab({
                                 ? `Remove admin role from ${name}`
                                 : `Make ${name} admin`
                             }
-                            className="h-8 w-8 rounded-lg flex items-center justify-center text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/[0.06] transition-colors cursor-pointer disabled:opacity-45"
+                            className="h-8 w-8 rounded-lg flex items-center justify-center text-[#A1A9AD] hover:text-[#F3F4F6] hover:bg-white/[0.06] transition-colors cursor-pointer disabled:opacity-45"
                           >
                             {isAdminRole ? (
                               <ShieldOff className="h-3.5 w-3.5" />
@@ -304,7 +304,7 @@ export function GroupMembersTab({
                             onClick={() => setRemoveTarget(member)}
                             title={`Remove ${name}`}
                             aria-label={`Remove ${name} from group`}
-                            className="h-8 w-8 rounded-lg flex items-center justify-center text-[#A1A1AA] hover:text-[#FB7185] hover:bg-[#FB7185]/12 transition-colors cursor-pointer disabled:opacity-45"
+                            className="h-8 w-8 rounded-lg flex items-center justify-center text-[#A1A9AD] hover:text-[#FB7185] hover:bg-[#FB7185]/12 transition-colors cursor-pointer disabled:opacity-45"
                           >
                             <UserMinus className="h-3.5 w-3.5" />
                           </button>
@@ -329,12 +329,12 @@ export function GroupMembersTab({
 
           <CardContent className="space-y-3.5">
             {(group.isPasswordProtected || group.requireAdminApproval) ? (
-              <div className="rounded-xl bg-[#141418] border border-white/[0.09] p-3 space-y-1">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#F5F5F7]">
+              <div className="rounded-xl bg-[#2D3437] border border-[#394145] p-3 space-y-1">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#F3F4F6]">
                   <Shield className="h-3.5 w-3.5 text-[#34D399]" />
                   <span>Access protection enabled</span>
                 </div>
-                <p className="text-[11px] text-[#71717A] leading-relaxed">
+                <p className="text-[11px] text-[#778187] leading-relaxed">
                   {group.isPasswordProtected
                     ? 'Passcode required when joining via link. '
                     : ''}
@@ -350,7 +350,7 @@ export function GroupMembersTab({
                 value={inviteLink}
                 readOnly
                 aria-label="Group invite link"
-                className="font-mono text-xs text-[#A1A1AA]"
+                className="font-mono text-xs text-[#A1A9AD]"
               />
               <Button
                 type="button"
@@ -405,7 +405,7 @@ export function GroupMembersTab({
             <div className="space-y-1.5">
               <label
                 htmlFor="add-member-contact"
-                className="block text-xs font-medium text-[#A1A1AA]"
+                className="block text-xs font-medium text-[#A1A9AD]"
               >
                 Email address or phone number
               </label>
@@ -439,15 +439,15 @@ export function GroupMembersTab({
             </div>
           </form>
 
-          <div className="border-t border-white/[0.08] pt-3.5 space-y-2.5">
-            <div className="text-xs font-medium text-[#A1A1AA]">
+          <div className="border-t border-[#394145]/80 pt-3.5 space-y-2.5">
+            <div className="text-xs font-medium text-[#A1A9AD]">
               Or share group invite link
             </div>
             <div className="flex items-center gap-2">
               <Input
                 value={inviteLink}
                 readOnly
-                className="font-mono text-xs text-[#A1A1AA]"
+                className="font-mono text-xs text-[#A1A9AD]"
               />
               <Button
                 type="button"
@@ -477,9 +477,9 @@ export function GroupMembersTab({
         maxWidth={420}
       >
         <div className="space-y-4 pb-1">
-          <p className="text-sm text-[#A1A1AA] leading-relaxed">
+          <p className="text-sm text-[#A1A9AD] leading-relaxed">
             Are you sure you want to remove{' '}
-            <strong className="text-[#F5F5F7]">
+            <strong className="text-[#F3F4F6]">
               {cleanMemberName(removeTarget?.user?.name)}
             </strong>{' '}
             from {group.name}? Past expense records remain preserved.

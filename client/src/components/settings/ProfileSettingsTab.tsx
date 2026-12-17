@@ -140,7 +140,7 @@ export function ProfileSettingsTab({
               <div className="space-y-1.5">
                 <label
                   htmlFor="settings-display-name"
-                  className="block text-xs font-medium text-[#A1A1AA]"
+                  className="block text-xs font-medium text-[#A1A9AD]"
                 >
                   Display Name
                 </label>
@@ -158,12 +158,12 @@ export function ProfileSettingsTab({
                 <div className="flex items-center justify-between gap-2">
                   <label
                     htmlFor="settings-username"
-                    className="block text-xs font-medium text-[#A1A1AA]"
+                    className="block text-xs font-medium text-[#A1A9AD]"
                   >
                     Username Handle
                   </label>
                   {usernameStatus.checking ? (
-                    <span className="inline-flex items-center gap-1 text-[11px] text-[#A1A1AA]">
+                    <span className="inline-flex items-center gap-1 text-[11px] text-[#A1A9AD]">
                       <Loader2 className="h-3 w-3 animate-spin" />
                       Checking
                     </span>
@@ -199,7 +199,7 @@ export function ProfileSettingsTab({
                 <div className="flex items-center justify-between gap-2">
                   <label
                     htmlFor="settings-phone"
-                    className="block text-xs font-medium text-[#A1A1AA]"
+                    className="block text-xs font-medium text-[#A1A9AD]"
                   >
                     Mobile Phone
                   </label>
@@ -245,7 +245,7 @@ export function ProfileSettingsTab({
                 <div className="flex items-center justify-between gap-2">
                   <label
                     htmlFor="settings-email"
-                    className="block text-xs font-medium text-[#A1A1AA]"
+                    className="block text-xs font-medium text-[#A1A9AD]"
                   >
                     Primary Email
                   </label>
@@ -264,7 +264,7 @@ export function ProfileSettingsTab({
             <div className="space-y-1.5 pt-1">
               <label
                 htmlFor="settings-tagline"
-                className="block text-xs font-medium text-[#A1A1AA]"
+                className="block text-xs font-medium text-[#A1A9AD]"
               >
                 Status Tagline / Bio
               </label>
@@ -276,7 +276,7 @@ export function ProfileSettingsTab({
                 }
                 placeholder="e.g. Flat 402 · Always settles on Fridays"
               />
-              <p className="text-[11px] text-[#71717A]">
+              <p className="text-[11px] text-[#778187]">
                 Your username handle allows friends to look you up without sharing email or phone.
               </p>
             </div>
@@ -323,10 +323,10 @@ export function ProfileSettingsTab({
               <ShieldCheck className="h-4 w-4 shrink-0" />
               <span>Developer Sandbox OTP</span>
             </div>
-            <p className="text-xs text-[#A1A1AA] leading-relaxed">
+            <p className="text-xs text-[#A1A9AD] leading-relaxed">
               No SMS charges needed in sandbox mode. Enter the 6-digit verification code below:
             </p>
-            <div className="flex items-center justify-between rounded-lg bg-[#0A0A0D] border border-dashed border-[#10B981]/40 px-3.5 py-2.5">
+            <div className="flex items-center justify-between rounded-lg bg-[#202427] border border-dashed border-[#10B981]/40 px-3.5 py-2.5">
               <span className="text-xl font-bold tracking-[0.25em] text-[#34D399] tabular-nums">
                 {generatedOtp}
               </span>
@@ -358,7 +358,7 @@ export function ProfileSettingsTab({
           <div className="space-y-1.5">
             <label
               htmlFor="settings-otp-input"
-              className="block text-xs font-medium text-[#A1A1AA]"
+              className="block text-xs font-medium text-[#A1A9AD]"
             >
               6-Digit Verification Code
             </label>
@@ -374,7 +374,7 @@ export function ProfileSettingsTab({
               className="tracking-[0.2em] tabular-nums font-semibold"
               autoFocus
             />
-            <div className="flex items-center justify-between text-[11px] text-[#71717A] pt-1">
+            <div className="flex items-center justify-between text-[11px] text-[#778187] pt-1">
               <span>
                 {resendTimer > 0
                   ? `Resend available in ${resendTimer}s`

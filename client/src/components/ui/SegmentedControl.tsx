@@ -97,7 +97,7 @@ export function SegmentedControl<T extends string = string>({
                     ? { duration: 0 }
                     : SPRING_SNAPPY
                 }
-                className="absolute inset-0 rounded-lg bg-[var(--brand-primary)] border border-[rgba(243,247,242,0.16)] shadow-[inset_0_1px_0_rgba(243,247,242,0.18),0_2px_10px_-2px_rgba(0,0,0,0.42)]"
+                className="absolute inset-0 rounded-lg bg-[var(--brand-primary)] border border-[rgba(243,244,246,0.12)] shadow-[0_2px_8px_rgba(0,0,0,0.3)]"
               />
             ) : null}
 

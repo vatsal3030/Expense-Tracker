@@ -440,14 +440,14 @@ export default function LeakFinderPage() {
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <Sparkles className="h-4 w-4 text-[#818CF8]" />
-                      <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[#F5F5F7]">
+                      <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[#F3F4F6]">
                         Audit Summary
                       </h2>
                     </div>
                     <Badge variant="indigo">30d window</Badge>
                   </div>
 
-                  <p className="text-xs text-[#A1A1AA] leading-relaxed">
+                  <p className="text-xs text-[#A1A9AD] leading-relaxed">
                     {topSub || topMicro ? (
                       <>
                         {topSub
@@ -488,7 +488,7 @@ export default function LeakFinderPage() {
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <Wallet className="h-4 w-4 text-[#10B981]" />
-                      <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[#F5F5F7]">
+                      <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[#F3F4F6]">
                         Ring-Fenced Bills
                       </h2>
                     </div>
@@ -502,22 +502,22 @@ export default function LeakFinderPage() {
                       {fixedBills.slice(0, 4).map((bill) => (
                         <div
                           key={bill.id}
-                          className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] px-3 py-2.5 flex items-center justify-between gap-2 text-xs"
+                          className="rounded-xl bg-[#202427] border border-[#394145]/80 px-3 py-2.5 flex items-center justify-between gap-2 text-xs"
                         >
                           <div className="min-w-0">
-                            <p className="font-medium text-[#F5F5F7] truncate">{bill.name}</p>
-                            <p className="text-[11px] text-[#71717A]">
+                            <p className="font-medium text-[#F3F4F6] truncate">{bill.name}</p>
+                            <p className="text-[11px] text-[#778187]">
                               Day {bill.dueDay} · {formatCategoryLabel(bill.category)}
                             </p>
                           </div>
-                          <span className="font-semibold text-[#F5F5F7] tabular-nums shrink-0">
+                          <span className="font-semibold text-[#F3F4F6] tabular-nums shrink-0">
                             {formatINR(Number(bill.amount) || 0)}
                           </span>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p className="text-xs text-[#A1A1AA] leading-relaxed">
+                    <p className="text-xs text-[#A1A9AD] leading-relaxed">
                       No fixed commitments configured yet. Ring-fence rent or subscriptions in Safe-to-Spend setup.
                     </p>
                   )}
@@ -534,18 +534,18 @@ export default function LeakFinderPage() {
                 <Card className="p-5 space-y-3.5">
                   <div className="flex items-center gap-2">
                     <Bell className="h-4 w-4 text-[#10B981]" />
-                    <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[#F5F5F7]">
+                    <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[#F3F4F6]">
                       Alert Delivery
                     </h2>
                   </div>
 
                   {profile ? (
-                    <div className="flex items-center justify-between gap-3 rounded-xl bg-[#0A0A0D] border border-white/[0.08] p-3">
+                    <div className="flex items-center justify-between gap-3 rounded-xl bg-[#202427] border border-[#394145]/80 p-3">
                       <div className="min-w-0">
-                        <span className="text-xs font-semibold text-[#F5F5F7] block">
+                        <span className="text-xs font-semibold text-[#F3F4F6] block">
                           Push Notifications
                         </span>
-                        <span className="text-[11px] text-[#71717A] block">
+                        <span className="text-[11px] text-[#778187] block">
                           Receive Daily Pulse &amp; spending pace alerts
                         </span>
                       </div>
@@ -568,15 +568,15 @@ export default function LeakFinderPage() {
                       >
                         <span
                           className={cn(
-                            'block w-5 h-5 rounded-full bg-[#060608] transition-transform',
+                            'block w-5 h-5 rounded-full bg-[#171A1C] transition-transform',
                             pushEnabled ? 'translate-x-[22px]' : 'translate-x-0.5',
                           )}
                         />
                       </button>
                     </div>
                   ) : (
-                    <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] p-3 space-y-2.5">
-                      <p className="text-xs text-[#A1A1AA] leading-relaxed">
+                    <div className="rounded-xl bg-[#202427] border border-[#394145]/80 p-3 space-y-2.5">
+                      <p className="text-xs text-[#A1A9AD] leading-relaxed">
                         Activate your financial profile to enable daily pace and leak alert notifications.
                       </p>
                       <Link

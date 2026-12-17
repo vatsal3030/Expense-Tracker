@@ -86,7 +86,7 @@ export const GROUP_TYPE_CONFIG: Record<string, GroupTypeMeta> = {
     label: 'Other',
     icon: Layers,
     badgeClass: 'bg-white/[0.08] text-[#D4D4D8] border-white/[0.14]',
-    iconBoxClass: 'bg-white/[0.06] text-[#A1A1AA] border-white/[0.12]',
+    iconBoxClass: 'bg-white/[0.06] text-[#A1A9AD] border-[#394145]',
   },
 };
 

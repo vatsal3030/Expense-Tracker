@@ -92,24 +92,24 @@ export default function VerdictShareCard({
         <button
           type="button"
           onClick={onClose}
-          className="absolute -top-11 right-0 h-9 w-9 rounded-full bg-[#141418] border border-white/[0.12] hover:bg-[#1B1B21] text-[#F5F5F7] flex items-center justify-center transition-colors cursor-pointer"
+          className="absolute -top-11 right-0 h-9 w-9 rounded-full bg-[#2D3437] border border-[#394145] hover:bg-[#2D3437] text-[#F3F4F6] flex items-center justify-center transition-colors cursor-pointer"
           aria-label="Close share card"
         >
           <X className="w-4 h-4" />
         </button>
 
         {/* Pure Obsidian 9:15 Story Card */}
-        <div className="w-full aspect-[9/15] rounded-2xl p-6 bg-gradient-to-b from-[#141418] via-[#0D0D10] to-[#060608] border border-white/[0.12] shadow-[0_24px_60px_-15px_rgba(0,0,0,0.9)] flex flex-col justify-between relative overflow-hidden select-none">
+        <div className="w-full aspect-[9/15] rounded-2xl p-6 bg-[#252B2E] border border-[#394145] shadow-[0_24px_60px_-15px_rgba(0,0,0,0.9)] flex flex-col justify-between relative overflow-hidden select-none">
           <div className="absolute -top-24 -right-24 w-56 h-56 rounded-full bg-[#10B981]/[0.07] blur-3xl pointer-events-none" />
           <div className="absolute -bottom-24 -left-24 w-56 h-56 rounded-full bg-[#818CF8]/[0.06] blur-3xl pointer-events-none" />
 
           {/* Card Top: Brand & Badge */}
           <div className="flex items-center justify-between relative z-10">
             <div className="flex items-center gap-2">
-              <span className="w-7 h-7 rounded-xl bg-[#10B981] text-[#04110B] font-extrabold text-sm flex items-center justify-center shadow-[0_0_16px_-4px_rgba(16,185,129,0.5)]">
+              <span className="w-7 h-7 rounded-xl bg-[#087F5B] text-[#F3F4F6] font-extrabold text-sm flex items-center justify-center">
                 O
               </span>
-              <span className="font-bold text-sm tracking-tight text-[#F5F5F7]">Owino</span>
+              <span className="font-bold text-sm tracking-tight text-[#F3F4F6]">Owino</span>
             </div>
             <span className="text-[12px] font-medium text-[#34D399] px-2.5 py-1 rounded-full bg-[#10B981]/12 border border-[#10B981]/30">
               Daily Pulse
@@ -124,11 +124,11 @@ export default function VerdictShareCard({
               <span className="text-4xl font-extrabold tracking-tight tabular-nums">{grade}</span>
             </div>
 
-            <span className="text-[12px] font-medium text-[#A1A1AA] mb-1.5">
+            <span className="text-[12px] font-medium text-[#A1A9AD] mb-1.5">
               Discipline Grade
             </span>
 
-            <h3 className="text-xl font-bold text-[#F5F5F7] tracking-tight mb-3">
+            <h3 className="text-xl font-bold text-[#F3F4F6] tracking-tight mb-3">
               {headline}
             </h3>
 
@@ -138,25 +138,25 @@ export default function VerdictShareCard({
           </div>
 
           {/* Card Bottom: Safe Stats & Watermark */}
-          <div className="relative z-10 pt-4 border-t border-white/[0.08] flex flex-col gap-3">
+          <div className="relative z-10 pt-4 border-t border-[#394145]/80 flex flex-col gap-3">
             <div className="grid grid-cols-2 gap-2 text-center text-xs">
-              <div className="p-2.5 rounded-xl bg-[#141418] border border-white/[0.08]">
-                <p className="text-[10px] text-[#71717A]">Discipline Status</p>
-                <p className="font-semibold text-[#F5F5F7] capitalize mt-0.5">
+              <div className="p-2.5 rounded-xl bg-[#2D3437] border border-[#394145]/80">
+                <p className="text-[10px] text-[#778187]">Discipline Status</p>
+                <p className="font-semibold text-[#F3F4F6] capitalize mt-0.5">
                   {paceStatus.replace(/_/g, ' ').toLowerCase()}
                 </p>
               </div>
-              <div className="p-2.5 rounded-xl bg-[#141418] border border-white/[0.08]">
-                <p className="text-[10px] text-[#71717A]">Focus Category</p>
-                <p className="font-semibold text-[#F5F5F7] capitalize mt-0.5">
+              <div className="p-2.5 rounded-xl bg-[#2D3437] border border-[#394145]/80">
+                <p className="text-[10px] text-[#778187]">Focus Category</p>
+                <p className="font-semibold text-[#F3F4F6] capitalize mt-0.5">
                   {(topCategory || 'General').toLowerCase()}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center justify-between text-[11px] text-[#71717A] pt-1">
+            <div className="flex items-center justify-between text-[11px] text-[#778187] pt-1">
               <span>Zero-Debt Life</span>
-              <span className="font-semibold text-[#A1A1AA]">owino.app</span>
+              <span className="font-semibold text-[#A1A9AD]">owino.app</span>
             </div>
           </div>
         </div>

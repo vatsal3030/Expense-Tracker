@@ -33,7 +33,7 @@ export function PageHeader({
         <div>
           <Link
             href={backHref}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#A1A1AA] hover:text-[#F5F5F7] transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#A1A9AD] hover:text-[#F3F4F6] transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>{backLabel}</span>
@@ -44,7 +44,7 @@ export function PageHeader({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-[22px] sm:text-2xl font-bold tracking-[-0.025em] text-[#F5F5F7] truncate">
+            <h1 className="text-[22px] sm:text-2xl font-bold tracking-[-0.025em] text-[#F3F4F6] truncate">
               {title}
             </h1>
             {badge}
@@ -53,7 +53,7 @@ export function PageHeader({
             ) : null}
           </div>
           {subtitle ? (
-            <p className="mt-1 text-xs sm:text-[13px] text-[#A1A1AA] leading-relaxed line-clamp-2">
+            <p className="mt-1 text-xs sm:text-[13px] text-[#A1A9AD] leading-relaxed line-clamp-2">
               {subtitle}
             </p>
           ) : null}

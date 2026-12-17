@@ -531,7 +531,7 @@ function AnalyticsContent() {
           pointRadius: 0,
           pointHoverRadius: 4.5,
           pointHoverBackgroundColor: '#34D399',
-          pointHoverBorderColor: '#060608',
+          pointHoverBorderColor: '#171A1C',
           pointHoverBorderWidth: 2,
         },
       ],
@@ -567,7 +567,7 @@ function AnalyticsContent() {
         {
           data: normalized.categories.map((c) => c.amount),
           backgroundColor: normalized.categories.map((c) => c.color),
-          borderColor: '#0D0D10',
+          borderColor: '#252B2E',
           borderWidth: 2,
           spacing: 3,
           hoverOffset: 6,
@@ -590,7 +590,7 @@ function AnalyticsContent() {
           borderWidth: 1,
           cornerRadius: 10,
           padding: { top: 9, right: 12, bottom: 9, left: 12 },
-          titleColor: '#F5F5F7',
+          titleColor: '#F3F4F6',
           bodyColor: '#D4D4D8',
           usePointStyle: true,
           boxWidth: 8,
@@ -767,7 +767,7 @@ function AnalyticsContent() {
                     { mode: 'push', defaults: ANALYTICS_URL_DEFAULTS },
                   );
                 }}
-                className="h-9 rounded-xl bg-[#141418] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3 text-xs text-[#F5F5F7] sm:min-w-[160px]"
+                className="h-9 rounded-xl bg-[#2D3437] border border-[#394145] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3 text-xs text-[#F3F4F6] sm:min-w-[160px]"
               >
                 <option value="all">All Groups</option>
                 {groups.map((g) => (
@@ -789,7 +789,7 @@ function AnalyticsContent() {
                     { mode: 'push', defaults: ANALYTICS_URL_DEFAULTS },
                   );
                 }}
-                className="h-9 rounded-xl bg-[#141418] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3 text-xs text-[#F5F5F7] sm:min-w-[160px]"
+                className="h-9 rounded-xl bg-[#2D3437] border border-[#394145] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none px-3 text-xs text-[#F3F4F6] sm:min-w-[160px]"
               >
                 {CATEGORY_OPTIONS.map((c) => (
                   <option key={c.value} value={c.value}>
@@ -803,7 +803,7 @@ function AnalyticsContent() {
                   variant="ghost"
                   size="sm"
                   onClick={handleResetFilters}
-                  className="text-[#A1A1AA] hover:text-[#FB7185]"
+                  className="text-[#A1A9AD] hover:text-[#FB7185]"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>Reset</span>
@@ -901,7 +901,7 @@ function AnalyticsContent() {
                       actionLabel={hasFilters ? 'Reset Filters' : 'Add Expense'}
                       onAction={hasFilters ? handleResetFilters : undefined}
                       actionHref={hasFilters ? undefined : routes.expenseNew}
-                      className="border-white/[0.06] bg-[#141418]/40"
+                      className="border-white/[0.06] bg-[#2D3437]/40"
                     />
                   ) : mounted ? (
                     <div className="h-[280px] w-full">
@@ -926,7 +926,7 @@ function AnalyticsContent() {
                       Top drivers by spend share
                     </CardDescription>
                   </div>
-                  <PieChartIcon className="h-4 w-4 text-[#71717A]" />
+                  <PieChartIcon className="h-4 w-4 text-[#778187]" />
                 </CardHeader>
                 <CardContent className="flex-1 flex flex-col justify-between gap-4">
                   {normalized.categories.length === 0 ? (
@@ -936,7 +936,7 @@ function AnalyticsContent() {
                       icon={PieChartIcon}
                       title="No category data"
                       description="Categories populate automatically as expenses are recorded."
-                      className="border-white/[0.06] bg-[#141418]/40 my-auto"
+                      className="border-white/[0.06] bg-[#2D3437]/40 my-auto"
                     />
                   ) : (
                     <>
@@ -957,7 +957,7 @@ function AnalyticsContent() {
                         {normalized.categories.slice(0, 5).map((cat) => (
                           <div key={cat.category} className="space-y-1">
                             <div className="flex items-center justify-between gap-2 text-xs">
-                              <span className="flex items-center gap-2 min-w-0 font-medium text-[#F5F5F7]">
+                              <span className="flex items-center gap-2 min-w-0 font-medium text-[#F3F4F6]">
                                 <span
                                   className="h-2 w-2 rounded-full shrink-0"
                                   style={{ backgroundColor: cat.color }}
@@ -965,12 +965,12 @@ function AnalyticsContent() {
                                 <CategoryIcon
                                   category={cat.category}
                                   size={13}
-                                  className="text-[#A1A1AA] shrink-0"
+                                  className="text-[#A1A9AD] shrink-0"
                                 />
                                 <span className="truncate">{cat.label}</span>
                               </span>
-                              <span className="tabular-nums text-[#A1A1AA] shrink-0">
-                                <strong className="text-[#F5F5F7] font-semibold">
+                              <span className="tabular-nums text-[#A1A9AD] shrink-0">
+                                <strong className="text-[#F3F4F6] font-semibold">
                                   {cat.percentage}%
                                 </strong>{' '}
                                 ({formatINR(cat.amount)})
@@ -1004,7 +1004,7 @@ function AnalyticsContent() {
                       6-month gross outlays compared against confirmed settlements received
                     </CardDescription>
                   </div>
-                  <div className="flex items-center gap-3 text-xs text-[#A1A1AA]">
+                  <div className="flex items-center gap-3 text-xs text-[#A1A9AD]">
                     <span className="inline-flex items-center gap-1.5">
                       <span className="h-2 w-2 rounded-full bg-[#FB7185]" />
                       <span>Paid Out</span>
@@ -1023,7 +1023,7 @@ function AnalyticsContent() {
                       icon={ArrowRightLeft}
                       title="No 6-month cashflow recorded"
                       description="Paid bills and confirmed settlements will chart your monthly payback ratio here."
-                      className="border-white/[0.06] bg-[#141418]/40"
+                      className="border-white/[0.06] bg-[#2D3437]/40"
                     />
                   ) : mounted ? (
                     <div className="h-[250px] w-full">
@@ -1048,7 +1048,7 @@ function AnalyticsContent() {
                       Rolling 7-day daily intensity (today highlighted in emerald)
                     </CardDescription>
                   </div>
-                  <CalendarDays className="h-4 w-4 text-[#71717A]" />
+                  <CalendarDays className="h-4 w-4 text-[#778187]" />
                 </CardHeader>
                 <CardContent className="flex-1">
                   {!hasWeeklyValues ? (
@@ -1058,7 +1058,7 @@ function AnalyticsContent() {
                       icon={CalendarDays}
                       title="Quiet week so far"
                       description="Expenses logged across the last 7 days will show your weekday vs weekend rhythm."
-                      className="border-white/[0.06] bg-[#141418]/40"
+                      className="border-white/[0.06] bg-[#2D3437]/40"
                     />
                   ) : mounted ? (
                     <div className="h-[250px] w-full">
@@ -1081,7 +1081,7 @@ function AnalyticsContent() {
               <div className="space-y-3">
                 <div className="flex items-center gap-2">
                   <Sparkles className="h-4 w-4 text-[#10B981]" />
-                  <h2 className="text-sm font-semibold text-[#F5F5F7]">
+                  <h2 className="text-sm font-semibold text-[#F3F4F6]">
                     Automated Financial Intelligence
                   </h2>
                 </div>
@@ -1105,7 +1105,7 @@ function AnalyticsContent() {
                             >
                               <Lightbulb className="h-4 w-4" />
                             </span>
-                            <h3 className="text-sm font-semibold text-[#F5F5F7] truncate">
+                            <h3 className="text-sm font-semibold text-[#F3F4F6] truncate">
                               {ins.title}
                             </h3>
                           </div>
@@ -1117,7 +1117,7 @@ function AnalyticsContent() {
                             {ins.impact.toLowerCase()}
                           </Badge>
                         </div>
-                        <p className="text-xs text-[#A1A1AA] leading-relaxed">
+                        <p className="text-xs text-[#A1A9AD] leading-relaxed">
                           {ins.description}
                         </p>
                       </Card>

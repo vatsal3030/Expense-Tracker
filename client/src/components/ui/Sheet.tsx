@@ -271,7 +271,7 @@ export default function Sheet({
     >
       {/* Backdrop Scrim */}
       <div
-        className="owino-scrim-enter fixed inset-0 bg-[#07110E]/72 transition-opacity duration-200"
+        className="owino-scrim-enter fixed inset-0 bg-[#101214]/76 transition-opacity duration-200"
         onClick={(e) => {
           e.stopPropagation();
           if (closeOnBackdrop) handleClose(e);

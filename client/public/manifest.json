@@ -4,8 +4,8 @@
   "description": "Smart expense splitting & debt simplification — free, modern, and secure.",
   "start_url": "/dashboard",
   "display": "standalone",
-  "background_color": "#12100E",
-  "theme_color": "#12100E",
+  "background_color": "#171A1C",
+  "theme_color": "#202427",
   "orientation": "portrait-primary",
   "icons": [
     {

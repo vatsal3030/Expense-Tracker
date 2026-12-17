@@ -352,10 +352,10 @@ export function FirstTimeWelcomeModal() {
               <Sparkles className="h-3 w-3" />
               <span>Welcome to Owino</span>
             </div>
-            <h2 className="text-lg font-semibold tracking-tight text-[#F5F5F7]">
+            <h2 className="text-lg font-semibold tracking-tight text-[#F3F4F6]">
               Personalize your workspace (optional)
             </h2>
-            <p className="text-xs text-[#A1A1AA]">
+            <p className="text-xs text-[#A1A9AD]">
               30-second setup to tune split defaults, True Spend pacing &amp; UPI QR ready links.
             </p>
           </div>
@@ -363,7 +363,7 @@ export function FirstTimeWelcomeModal() {
 
         {/* Statutory DPDP Act 2023 Consent Block (shown when not yet consented, e.g. OAuth first login) */}
         {needsDpdpConsent && (
-          <div className="rounded-lg bg-[#09090B] border border-white/[0.12] p-3 space-y-2">
+          <div className="rounded-lg bg-[#171A1C] border border-[#394145] p-3 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-[12px] font-medium text-[#34D399]">
                 <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
@@ -379,14 +379,14 @@ export function FirstTimeWelcomeModal() {
             </div>
 
             {showConsentNotice && (
-              <div className="rounded-md bg-[#121216] border border-white/[0.08] p-2 text-[11px] leading-relaxed text-[#A1A1AA] space-y-1">
+              <div className="rounded-md bg-[#121216] border border-[#394145]/80 p-2 text-[11px] leading-relaxed text-[#A1A9AD] space-y-1">
                 <p>
-                  <strong className="text-[#F5F5F7]">Data Fiduciary:</strong> Owino processes email,
+                  <strong className="text-[#F3F4F6]">Data Fiduciary:</strong> Owino processes email,
                   shared ledgers, and optional UPI ID strictly for multi-party split simplification
                   under the Digital Personal Data Protection Act, 2023.
                 </p>
                 <p>
-                  <strong className="text-[#F5F5F7]">Zero Custody:</strong> Owino never accesses bank
+                  <strong className="text-[#F3F4F6]">Zero Custody:</strong> Owino never accesses bank
                   credentials. You may export or delete all records anytime in Settings.
                 </p>
               </div>
@@ -405,8 +405,8 @@ export function FirstTimeWelcomeModal() {
                 className={cn(
                   'mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors',
                   dpdpAgreed
-                    ? 'bg-[#10B981] border-[#10B981] text-[#04110B]'
-                    : 'bg-[#141418] border-white/[0.22]'
+                    ? 'bg-[#087F5B] border-[#10B981] text-[#F3F4F6]'
+                    : 'bg-[#2D3437] border-[#394145]'
                 )}
               >
                 {dpdpAgreed && <Check className="h-3 w-3 stroke-[2.5]" />}
@@ -446,12 +446,12 @@ export function FirstTimeWelcomeModal() {
                   'flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors',
                   analyticsOptIn
                     ? 'bg-[#10B981]/25 border-[#10B981]/60 text-[#34D399]'
-                    : 'bg-[#141418] border-white/[0.16]'
+                    : 'bg-[#2D3437] border-white/[0.16]'
                 )}
               >
                 {analyticsOptIn && <Check className="h-3 w-3 stroke-[2.5]" />}
               </span>
-              <span className="text-[11px] text-[#A1A1AA]">
+              <span className="text-[11px] text-[#A1A9AD]">
                 Optional: Enable local True Spend leak alerts &amp; budget threshold insights
               </span>
             </button>
@@ -460,7 +460,7 @@ export function FirstTimeWelcomeModal() {
 
         {/* Question 1: Primary Use Case */}
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-[12px] font-medium text-[#A1A1AA]">
+          <div className="flex items-center justify-between text-[12px] font-medium text-[#A1A9AD]">
             <span className="inline-flex items-center gap-1.5">
               <Users className="h-3.5 w-3.5 text-[#34D399]" />
               How will you mostly use Owino?
@@ -477,12 +477,12 @@ export function FirstTimeWelcomeModal() {
                   className={cn(
                     'flex flex-col items-start p-2 rounded-lg border text-left transition-colors cursor-pointer',
                     active
-                      ? 'bg-[#10B981]/12 border-[#10B981]/50 text-[#F5F5F7]'
-                      : 'bg-[#0C0C0F] border-white/[0.08] text-[#A1A1AA] hover:border-white/[0.18]'
+                      ? 'bg-[#10B981]/12 border-[#10B981]/50 text-[#F3F4F6]'
+                      : 'bg-[#0C0C0F] border-[#394145]/80 text-[#A1A9AD] hover:border-white/[0.18]'
                   )}
                 >
                   <span className="text-xs font-semibold">{item.label}</span>
-                  <span className="text-[10px] text-[#71717A]">{item.hint}</span>
+                  <span className="text-[10px] text-[#778187]">{item.hint}</span>
                 </button>
               );
             })}
@@ -492,7 +492,7 @@ export function FirstTimeWelcomeModal() {
         {/* Question 2 & 3: Budget + Default Split */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <label className="flex items-center gap-1.5 text-[12px] font-medium text-[#A1A1AA]">
+            <label className="flex items-center gap-1.5 text-[12px] font-medium text-[#A1A9AD]">
               <Wallet className="h-3.5 w-3.5 text-[#34D399]" />
               <span>Monthly Comfort Cap</span>
             </label>
@@ -506,7 +506,7 @@ export function FirstTimeWelcomeModal() {
                     'h-9 rounded-lg border text-xs font-mono font-medium transition-colors cursor-pointer',
                     monthlyTarget === preset.value
                       ? 'bg-[#10B981]/14 border-[#10B981]/50 text-[#34D399]'
-                      : 'bg-[#0C0C0F] border-white/[0.08] text-[#A1A1AA] hover:border-white/[0.18]'
+                      : 'bg-[#0C0C0F] border-[#394145]/80 text-[#A1A9AD] hover:border-white/[0.18]'
                   )}
                 >
                   {preset.label}
@@ -516,7 +516,7 @@ export function FirstTimeWelcomeModal() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-[12px] font-medium text-[#A1A1AA] block">
+            <label className="text-[12px] font-medium text-[#A1A9AD] block">
               Default Split Rule
             </label>
             <div className="grid grid-cols-4 gap-1">
@@ -528,8 +528,8 @@ export function FirstTimeWelcomeModal() {
                   className={cn(
                     'h-9 rounded-lg border text-[11px] font-medium transition-colors cursor-pointer',
                     preferredSplit === split.id
-                      ? 'bg-[#10B981] border-[#10B981] text-[#04110B] font-semibold'
-                      : 'bg-[#0C0C0F] border-white/[0.08] text-[#A1A1AA] hover:border-white/[0.18]'
+                      ? 'bg-[#087F5B] border-[#10B981] text-[#F3F4F6] font-semibold'
+                      : 'bg-[#2D3437] border-[#394145] text-[#A1A9AD] hover:border-[#4B555B]'
                   )}
                 >
                   {split.label}
@@ -543,7 +543,7 @@ export function FirstTimeWelcomeModal() {
         <div className="space-y-1">
           <label
             htmlFor="survey-upi-vpa"
-            className="flex items-center justify-between text-[12px] font-medium text-[#A1A1AA]"
+            className="flex items-center justify-between text-[12px] font-medium text-[#A1A9AD]"
           >
             <span>UPI ID (Optional, for instant QR payouts)</span>
             <span className="font-normal text-[#8A8A94]">skip anytime</span>
@@ -554,7 +554,7 @@ export function FirstTimeWelcomeModal() {
             placeholder="e.g. name@okaxis or 98xxxxxxxx@upi"
             value={upiVpa}
             onChange={(e) => setUpiVpa(e.target.value)}
-            className="h-9 rounded-lg bg-[#09090B] border-white/[0.12] text-sm font-mono"
+            className="h-9 rounded-lg bg-[#171A1C] border-[#394145] text-sm font-mono"
           />
         </div>
 
@@ -574,7 +574,7 @@ export function FirstTimeWelcomeModal() {
             variant="outline"
             disabled={submitting !== null}
             onClick={handleSkipToTour}
-            className="h-10 rounded-lg border-white/[0.12] bg-[#0C0C0F] text-xs font-medium text-[#D4D4D8] hover:text-[#F5F5F7] sm:flex-1"
+            className="h-10 rounded-lg border-[#394145] bg-[#2D3437] text-xs font-medium text-[#D4D4D8] hover:text-[#F3F4F6] sm:flex-1"
           >
             {submitting === 'skip' ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
@@ -587,7 +587,7 @@ export function FirstTimeWelcomeModal() {
             type="button"
             disabled={submitting !== null}
             onClick={handleContinueWizard}
-            className="h-10 rounded-lg bg-[#10B981] hover:bg-[#059669] text-[#04110B] text-xs font-semibold sm:flex-1"
+            className="h-10 rounded-lg bg-[#087F5B] hover:bg-[#099268] text-[#F3F4F6] text-xs font-semibold sm:flex-1"
           >
             {submitting === 'wizard' ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />

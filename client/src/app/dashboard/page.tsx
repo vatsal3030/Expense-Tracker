@@ -72,8 +72,8 @@ const CATEGORY_COLORS: Record<string, string> = {
   INVESTMENTS: '#10B981',
   SALARY: '#10B981',
   FREELANCE: '#2DD4BF',
-  GENERAL: '#A1A1AA',
-  OTHER: '#71717A',
+  GENERAL: '#A1A9AD',
+  OTHER: '#778187',
 };
 
 interface FlowPoint {
@@ -322,7 +322,7 @@ export default function DashboardPage() {
           pointRadius: 0,
           pointHoverRadius: 4.5,
           pointHoverBackgroundColor: '#34D399',
-          pointHoverBorderColor: '#060608',
+          pointHoverBorderColor: '#171A1C',
           pointHoverBorderWidth: 2,
         },
         {
@@ -338,7 +338,7 @@ export default function DashboardPage() {
           pointRadius: 0,
           pointHoverRadius: 4,
           pointHoverBackgroundColor: '#2DD4BF',
-          pointHoverBorderColor: '#060608',
+          pointHoverBorderColor: '#171A1C',
           pointHoverBorderWidth: 2,
         },
       ],
@@ -720,7 +720,7 @@ export default function DashboardPage() {
                       description="Log an expense above or record a settlement to visualize your 6-month trend."
                       actionLabel="Add Expense"
                       actionHref={routes.expenseNew}
-                      className="border-white/[0.06] bg-[#141418]/50"
+                      className="border-white/[0.06] bg-[#2D3437]/50"
                     />
                   ) : mounted ? (
                     <div className="h-[248px] w-full">
@@ -770,13 +770,13 @@ export default function DashboardPage() {
                       description="Use Quick Add above or record a shared expense to get started."
                       actionLabel="Add Expense"
                       actionHref={routes.expenseNew}
-                      className="border-white/[0.06] bg-[#141418]/50"
+                      className="border-white/[0.06] bg-[#2D3437]/50"
                     />
                   </CardContent>
                 ) : (
                   <div className="divide-y divide-white/[0.07] border-t border-white/[0.07]">
                     {ledgerItems.map((item) => {
-                      const catColor = CATEGORY_COLORS[item.category] ?? '#A1A1AA';
+                      const catColor = CATEGORY_COLORS[item.category] ?? '#A1A9AD';
                       return (
                         <ListRow
                           key={item.id}
@@ -851,7 +851,7 @@ export default function DashboardPage() {
                 </CardContent>
               </Card>
             ) : summary.categoryBreakdown.length === 0 ? (
-              <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] px-4 py-3 flex items-center justify-between gap-3">
+              <div className="rounded-xl bg-[#252B2E] border border-[#394145] px-4 py-3 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 min-w-0 text-xs sm:text-[13px] text-[#B6C2BB]">
                   <PieChartIcon className="h-4 w-4 text-[#818CF8] shrink-0" />
                   <span className="truncate">No category spend logged yet this month.</span>
@@ -907,19 +907,19 @@ export default function DashboardPage() {
                               >
                                 <CategoryIcon category={cat.category} size={13} />
                               </span>
-                              <span className="font-medium text-[#F5F5F7] truncate">
+                              <span className="font-medium text-[#F3F4F6] truncate">
                                 {label}
                               </span>
-                              <span className="text-[11px] text-[#71717A] tabular-nums">
+                              <span className="text-[11px] text-[#778187] tabular-nums">
                                 ({cat.count})
                               </span>
                             </div>
 
                             <div className="flex items-center gap-2 shrink-0 tabular-nums">
-                              <span className="font-semibold text-[#F5F5F7]">
+                              <span className="font-semibold text-[#F3F4F6]">
                                 {formatINR(amount)}
                               </span>
-                              <span className="text-[11px] text-[#71717A] w-8 text-right">
+                              <span className="text-[11px] text-[#778187] w-8 text-right">
                                 {percentage}%
                               </span>
                             </div>

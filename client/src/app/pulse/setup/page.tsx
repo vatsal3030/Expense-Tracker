@@ -360,10 +360,10 @@ export default function SafeToSpendSetupPage() {
               {step === 1 ? (
                 <div className="space-y-5">
                   <div>
-                    <h2 className="text-xl font-bold tracking-tight text-[#F5F5F7]">
+                    <h2 className="text-xl font-bold tracking-tight text-[#F3F4F6]">
                       Monthly Take-Home Inflow
                     </h2>
-                    <p className="text-xs text-[#A1A1AA] mt-1">
+                    <p className="text-xs text-[#A1A9AD] mt-1">
                       Your post-tax monthly earnings. Only visible to you and never shared with groups.
                     </p>
                   </div>
@@ -371,12 +371,12 @@ export default function SafeToSpendSetupPage() {
                   <Card className="p-5 space-y-3">
                     <label
                       htmlFor="pulse-monthly-income"
-                      className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A1A1AA] block"
+                      className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A1A9AD] block"
                     >
                       Net Monthly Inflow (₹)
                     </label>
                     <div className="flex items-center gap-2">
-                      <span className="text-2xl sm:text-3xl font-bold text-[#71717A]">₹</span>
+                      <span className="text-2xl sm:text-3xl font-bold text-[#778187]">₹</span>
                       <input
                         id="pulse-monthly-income"
                         type="number"
@@ -384,10 +384,10 @@ export default function SafeToSpendSetupPage() {
                         value={monthlyIncome}
                         onChange={(e) => setMonthlyIncome(e.target.value)}
                         placeholder="65000"
-                        className="w-full bg-transparent text-2xl sm:text-3xl font-bold text-[#F5F5F7] placeholder:text-[#52525B] focus:outline-none tabular-nums"
+                        className="w-full bg-transparent text-2xl sm:text-3xl font-bold text-[#F3F4F6] placeholder:text-[#52525B] focus:outline-none tabular-nums"
                       />
                     </div>
-                    <div className="flex items-center gap-1.5 pt-2 border-t border-white/[0.07] text-[11px] text-[#71717A]">
+                    <div className="flex items-center gap-1.5 pt-2 border-t border-white/[0.07] text-[11px] text-[#778187]">
                       <ShieldCheck className="h-3.5 w-3.5 text-[#34D399] shrink-0" />
                       <span>Stored privately in your financial profile with zero third-party exposure.</span>
                     </div>
@@ -396,10 +396,10 @@ export default function SafeToSpendSetupPage() {
                   <Card className="p-5 space-y-4">
                     <div className="flex items-center justify-between gap-2">
                       <div>
-                        <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A1A1AA] block">
+                        <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A1A9AD] block">
                           Target Monthly Savings
                         </span>
-                        <span className="text-xs text-[#71717A]">
+                        <span className="text-xs text-[#778187]">
                           Ring-fenced before computing your daily discretionary budget
                         </span>
                       </div>
@@ -419,7 +419,7 @@ export default function SafeToSpendSetupPage() {
                       className="w-full accent-[#10B981] cursor-pointer h-2 bg-white/[0.08] rounded-lg"
                     />
 
-                    <div className="flex justify-between text-[11px] text-[#71717A] tabular-nums">
+                    <div className="flex justify-between text-[11px] text-[#778187] tabular-nums">
                       <span>0%</span>
                       <span>20% (Recommended)</span>
                       <span>35%</span>
@@ -431,11 +431,11 @@ export default function SafeToSpendSetupPage() {
                     <div>
                       <label
                         htmlFor="pulse-cycle-day"
-                        className="text-sm font-semibold text-[#F5F5F7] block"
+                        className="text-sm font-semibold text-[#F3F4F6] block"
                       >
                         Salary Cycle Day
                       </label>
-                      <span className="text-xs text-[#A1A1AA]">
+                      <span className="text-xs text-[#A1A9AD]">
                         Day of the month your budget cycle resets
                       </span>
                     </div>
@@ -443,7 +443,7 @@ export default function SafeToSpendSetupPage() {
                       id="pulse-cycle-day"
                       value={budgetCycleDay}
                       onChange={(e) => setBudgetCycleDay(parseInt(e.target.value, 10))}
-                      className="h-10 rounded-xl bg-[#141418] border border-white/[0.12] px-3 text-xs font-medium text-[#F5F5F7] focus:outline-none focus:border-[#10B981]/60"
+                      className="h-10 rounded-xl bg-[#2D3437] border border-[#394145] px-3 text-xs font-medium text-[#F3F4F6] focus:outline-none focus:border-[#10B981]/60"
                     >
                       {CYCLE_DAYS.map((day) => (
                         <option key={day} value={day}>
@@ -473,10 +473,10 @@ export default function SafeToSpendSetupPage() {
               {step === 2 ? (
                 <div className="space-y-5">
                   <div>
-                    <h2 className="text-xl font-bold tracking-tight text-[#F5F5F7]">
+                    <h2 className="text-xl font-bold tracking-tight text-[#F3F4F6]">
                       Fixed Monthly Obligations
                     </h2>
-                    <p className="text-xs text-[#A1A1AA] mt-1">
+                    <p className="text-xs text-[#A1A9AD] mt-1">
                       Expenses due every month (rent, Wi-Fi, EMIs). Ring-fencing them keeps your daily cap purely discretionary.
                     </p>
                   </div>
@@ -490,21 +490,21 @@ export default function SafeToSpendSetupPage() {
                             className="p-4 flex items-center justify-between gap-3"
                           >
                             <div className="min-w-0">
-                              <span className="text-sm font-medium text-[#F5F5F7] block truncate">
+                              <span className="text-sm font-medium text-[#F3F4F6] block truncate">
                                 {bill.name}
                               </span>
-                              <span className="text-xs text-[#71717A]">
+                              <span className="text-xs text-[#778187]">
                                 Due day {bill.dueDay} · {formatCategoryLabel(bill.category)}
                               </span>
                             </div>
                             <div className="flex items-center gap-3 shrink-0">
-                              <span className="text-sm font-semibold text-[#F5F5F7] tabular-nums">
+                              <span className="text-sm font-semibold text-[#F3F4F6] tabular-nums">
                                 {formatINR(bill.amount)}
                               </span>
                               <button
                                 type="button"
                                 onClick={() => handleRemoveBill(bill)}
-                                className="p-1.5 rounded-lg text-[#71717A] hover:text-[#FB7185] hover:bg-[#FB7185]/10 transition-colors cursor-pointer"
+                                className="p-1.5 rounded-lg text-[#778187] hover:text-[#FB7185] hover:bg-[#FB7185]/10 transition-colors cursor-pointer"
                                 aria-label={`Remove ${bill.name}`}
                               >
                                 <Trash2 className="h-4 w-4" />
@@ -514,7 +514,7 @@ export default function SafeToSpendSetupPage() {
                         ))}
                       </div>
                     ) : (
-                      <div className="p-6 text-center text-xs text-[#A1A1AA]">
+                      <div className="p-6 text-center text-xs text-[#A1A9AD]">
                         No fixed bills added yet. Add recurring commitments below or continue if none apply.
                       </div>
                     )}
@@ -522,7 +522,7 @@ export default function SafeToSpendSetupPage() {
 
                   <Card className="p-4 sm:p-5 space-y-3.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A1A1AA]">
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A1A9AD]">
                         Add Fixed Commitment
                       </span>
                       <div className="flex flex-wrap gap-1.5">
@@ -535,7 +535,7 @@ export default function SafeToSpendSetupPage() {
                               setNewBillCategory(preset.category);
                               setNewBillDueDay(String(preset.dueDay));
                             }}
-                            className="px-2.5 py-1 rounded-full bg-[#141418] border border-white/[0.10] text-[11px] text-[#A1A1AA] hover:text-[#F5F5F7] hover:border-white/[0.20] transition-colors cursor-pointer"
+                            className="px-2.5 py-1 rounded-full bg-[#2D3437] border border-[#394145] text-[11px] text-[#A1A9AD] hover:text-[#F3F4F6] hover:border-white/[0.20] transition-colors cursor-pointer"
                           >
                             + {preset.name}
                           </button>
@@ -570,7 +570,7 @@ export default function SafeToSpendSetupPage() {
                           value={newBillDueDay}
                           onChange={(e) => setNewBillDueDay(e.target.value)}
                           aria-label="Bill due day"
-                          className="w-full h-10 rounded-xl bg-[#141418] border border-white/[0.10] px-2.5 text-base sm:text-xs text-[#F5F5F7] focus:outline-none focus:border-[#10B981]/60"
+                          className="w-full h-10 rounded-xl bg-[#2D3437] border border-[#394145] px-2.5 text-base sm:text-xs text-[#F3F4F6] focus:outline-none focus:border-[#10B981]/60"
                         >
                           {CYCLE_DAYS.map((d) => (
                             <option key={d} value={d}>
@@ -594,8 +594,8 @@ export default function SafeToSpendSetupPage() {
                   </Card>
 
                   <Card variant="inset" className="p-4 flex items-center justify-between text-xs">
-                    <span className="text-[#A1A1AA]">Total Monthly Fixed Bills</span>
-                    <span className="text-sm font-bold text-[#F5F5F7] tabular-nums">
+                    <span className="text-[#A1A9AD]">Total Monthly Fixed Bills</span>
+                    <span className="text-sm font-bold text-[#F3F4F6] tabular-nums">
                       {formatINR(totalBills)}
                     </span>
                   </Card>
@@ -624,10 +624,10 @@ export default function SafeToSpendSetupPage() {
               {step === 3 ? (
                 <div className="space-y-5">
                   <div>
-                    <h2 className="text-xl font-bold tracking-tight text-[#F5F5F7]">
+                    <h2 className="text-xl font-bold tracking-tight text-[#F3F4F6]">
                       Daily Pulse &amp; Delivery Tone
                     </h2>
-                    <p className="text-xs text-[#A1A1AA] mt-1">
+                    <p className="text-xs text-[#A1A9AD] mt-1">
                       Choose how Owino delivers your morning allowance brief and nightly verdict.
                     </p>
                   </div>
@@ -653,16 +653,16 @@ export default function SafeToSpendSetupPage() {
                                   'h-9 w-9 rounded-xl border flex items-center justify-center shrink-0',
                                   isSelected
                                     ? 'bg-[#10B981]/15 border-[#10B981]/35 text-[#34D399]'
-                                    : 'bg-[#141418] border-white/[0.10] text-[#A1A1AA]',
+                                    : 'bg-[#2D3437] border-[#394145] text-[#A1A9AD]',
                                 )}
                               >
                                 <Icon className="h-4 w-4" />
                               </div>
                               <div className="min-w-0">
-                                <span className="text-sm font-semibold text-[#F5F5F7] block">
+                                <span className="text-sm font-semibold text-[#F3F4F6] block">
                                   {t.name}
                                 </span>
-                                <span className="text-xs text-[#A1A1AA]">{t.desc}</span>
+                                <span className="text-xs text-[#A1A9AD]">{t.desc}</span>
                               </div>
                             </div>
 
@@ -670,7 +670,7 @@ export default function SafeToSpendSetupPage() {
                               className={cn(
                                 'h-5 w-5 rounded-full border flex items-center justify-center shrink-0',
                                 isSelected
-                                  ? 'bg-[#10B981] border-[#10B981] text-[#04110B]'
+                                  ? 'bg-[#087F5B] border-[#10B981] text-[#F3F4F6]'
                                   : 'border-white/[0.16]',
                               )}
                             >
@@ -678,7 +678,7 @@ export default function SafeToSpendSetupPage() {
                             </div>
                           </div>
 
-                          <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.07] p-2.5 text-xs italic text-[#A1A1AA]">
+                          <div className="rounded-xl bg-[#202427] border border-white/[0.07] p-2.5 text-xs italic text-[#A1A9AD]">
                             {t.sample}
                           </div>
                         </Card>
@@ -687,15 +687,15 @@ export default function SafeToSpendSetupPage() {
                   </div>
 
                   <Card className="p-5 space-y-4">
-                    <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A1A1AA] block">
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A1A9AD] block">
                       Delivery Timings &amp; Alerts
                     </span>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] p-3">
+                      <div className="rounded-xl bg-[#202427] border border-[#394145]/80 p-3">
                         <label
                           htmlFor="pulse-morning-time"
-                          className="text-[11px] text-[#71717A] block"
+                          className="text-[11px] text-[#778187] block"
                         >
                           Morning Brief
                         </label>
@@ -704,14 +704,14 @@ export default function SafeToSpendSetupPage() {
                           type="time"
                           value={morningTime}
                           onChange={(e) => setMorningTime(e.target.value)}
-                          className="w-full bg-transparent text-sm font-semibold text-[#F5F5F7] mt-1 focus:outline-none tabular-nums"
+                          className="w-full bg-transparent text-sm font-semibold text-[#F3F4F6] mt-1 focus:outline-none tabular-nums"
                         />
                       </div>
 
-                      <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] p-3">
+                      <div className="rounded-xl bg-[#202427] border border-[#394145]/80 p-3">
                         <label
                           htmlFor="pulse-nightly-time"
-                          className="text-[11px] text-[#71717A] block"
+                          className="text-[11px] text-[#778187] block"
                         >
                           Nightly Verdict
                         </label>
@@ -720,7 +720,7 @@ export default function SafeToSpendSetupPage() {
                           type="time"
                           value={nightlyTime}
                           onChange={(e) => setNightlyTime(e.target.value)}
-                          className="w-full bg-transparent text-sm font-semibold text-[#F5F5F7] mt-1 focus:outline-none tabular-nums"
+                          className="w-full bg-transparent text-sm font-semibold text-[#F3F4F6] mt-1 focus:outline-none tabular-nums"
                         />
                       </div>
                     </div>
@@ -729,10 +729,10 @@ export default function SafeToSpendSetupPage() {
                       <div className="flex items-center gap-2.5 min-w-0">
                         <Bell className="h-4 w-4 text-[#34D399] shrink-0" />
                         <div className="min-w-0">
-                          <span className="text-xs font-semibold text-[#F5F5F7] block">
+                          <span className="text-xs font-semibold text-[#F3F4F6] block">
                             Push Notifications
                           </span>
-                          <span className="text-[11px] text-[#71717A]">
+                          <span className="text-[11px] text-[#778187]">
                             Deliver morning allowance &amp; evening verdict alerts
                           </span>
                         </div>
@@ -750,7 +750,7 @@ export default function SafeToSpendSetupPage() {
                       >
                         <span
                           className={cn(
-                            'block w-5 h-5 rounded-full bg-[#060608] transition-transform',
+                            'block w-5 h-5 rounded-full bg-[#171A1C] transition-transform',
                             pushEnabled ? 'translate-x-[22px]' : 'translate-x-0.5',
                           )}
                         />
@@ -761,12 +761,12 @@ export default function SafeToSpendSetupPage() {
                   {/* Mobile inline waterfall summary before submit */}
                   <Card variant="emerald" className="p-4 lg:hidden flex items-center justify-between gap-3">
                     <div>
-                      <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A1A1AA] block">
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A1A9AD] block">
                         Calculated Safe-to-Spend
                       </span>
-                      <span className="text-2xl font-bold text-[#F5F5F7] tabular-nums">
+                      <span className="text-2xl font-bold text-[#F3F4F6] tabular-nums">
                         {formatINR(dailyAllowance)}{' '}
-                        <span className="text-xs font-normal text-[#A1A1AA]">/ day</span>
+                        <span className="text-xs font-normal text-[#A1A9AD]">/ day</span>
                       </span>
                     </div>
                     <Badge variant="emerald">{formatINR(monthlyDiscretionary)} / mo</Badge>
@@ -804,7 +804,7 @@ export default function SafeToSpendSetupPage() {
             <div className="lg:col-span-5 hidden lg:block sticky top-24">
               <Card className="p-5 space-y-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A1A1AA]">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A1A9AD]">
                     Live Calculation Preview
                   </span>
                   <Badge variant="emerald">
@@ -814,16 +814,16 @@ export default function SafeToSpendSetupPage() {
                 </div>
 
                 <Card variant="emerald" className="p-4 space-y-1">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A1A1AA] block">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A1A9AD] block">
                     Calculated Safe-to-Spend
                   </span>
                   <div className="flex items-baseline gap-1.5">
-                    <span className="text-3xl font-bold text-[#F5F5F7] tabular-nums">
+                    <span className="text-3xl font-bold text-[#F3F4F6] tabular-nums">
                       {formatINR(dailyAllowance)}
                     </span>
-                    <span className="text-xs font-medium text-[#A1A1AA]">/ day</span>
+                    <span className="text-xs font-medium text-[#A1A9AD]">/ day</span>
                   </div>
-                  <p className="text-[11px] text-[#A1A1AA] pt-1">
+                  <p className="text-[11px] text-[#A1A9AD] pt-1">
                     30-day cycle baseline starting on the {formatOrdinal(budgetCycleDay)} of each month.
                   </p>
                 </Card>
@@ -836,32 +836,32 @@ export default function SafeToSpendSetupPage() {
 
                 <div className="space-y-2.5 text-xs divide-y divide-white/[0.07]">
                   <div className="flex justify-between items-center pt-1">
-                    <span className="text-[#A1A1AA]">Net Monthly Inflow</span>
-                    <span className="font-semibold text-[#F5F5F7] tabular-nums">
+                    <span className="text-[#A1A9AD]">Net Monthly Inflow</span>
+                    <span className="font-semibold text-[#F3F4F6] tabular-nums">
                       {formatINR(parsedIncome)}
                     </span>
                   </div>
                   <div className="flex justify-between items-center pt-2.5">
-                    <span className="text-[#A1A1AA]">Ring-Fenced Bills ({bills.length})</span>
+                    <span className="text-[#A1A9AD]">Ring-Fenced Bills ({bills.length})</span>
                     <span className="font-semibold text-[#FB7185] tabular-nums">
                       −{formatINR(totalBills)}
                     </span>
                   </div>
                   <div className="flex justify-between items-center pt-2.5">
-                    <span className="text-[#A1A1AA]">Savings Goal ({savingsRate}%)</span>
+                    <span className="text-[#A1A9AD]">Savings Goal ({savingsRate}%)</span>
                     <span className="font-semibold text-[#34D399] tabular-nums">
                       −{formatINR(savingsAmount)}
                     </span>
                   </div>
                   <div className="flex justify-between items-center pt-2.5 font-semibold">
-                    <span className="text-[#F5F5F7]">Monthly Discretionary Pool</span>
-                    <span className="text-sm font-bold text-[#F5F5F7] tabular-nums">
+                    <span className="text-[#F3F4F6]">Monthly Discretionary Pool</span>
+                    <span className="text-sm font-bold text-[#F3F4F6] tabular-nums">
                       {formatINR(monthlyDiscretionary)}
                     </span>
                   </div>
                 </div>
 
-                <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] p-3 text-[11px] text-[#A1A1AA] flex items-start gap-2 leading-relaxed">
+                <div className="rounded-xl bg-[#202427] border border-[#394145]/80 p-3 text-[11px] text-[#A1A9AD] flex items-start gap-2 leading-relaxed">
                   <Lightbulb className="h-3.5 w-3.5 text-[#FBBF24] shrink-0 mt-0.5" />
                   <span>
                     When you log a variable expense, your Safe-to-Spend deducts your personal share immediately so you always know what remains before midnight.

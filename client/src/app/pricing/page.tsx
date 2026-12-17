@@ -89,12 +89,12 @@ export default function PricingPage() {
             <Zap className="h-3.5 w-3.5" />
             <span>Free Core Architecture • Zero Artificial Limits</span>
           </div>
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#F5F5F7]">
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#F3F4F6]">
             Transparent Pricing.
             <br className="hidden sm:inline" />{' '}
             <span className="text-[#34D399]">Zero Paywalls on Fairness.</span>
           </h1>
-          <p className="text-sm sm:text-base text-[#A1A1AA] leading-relaxed max-w-2xl mx-auto">
+          <p className="text-sm sm:text-base text-[#A1A9AD] leading-relaxed max-w-2xl mx-auto">
             Core splitting, fewer-transfer settlements, direct UPI QR codes, and CSV migration are free with zero ads and zero daily entry caps.
           </p>
         </div>
@@ -106,12 +106,12 @@ export default function PricingPage() {
               key={plan.name}
               className={`rounded-xl p-5 sm:p-7 flex flex-col justify-between border transition-colors ${
                 plan.highlighted
-                  ? 'bg-[#0D0D10] border-[#10B981]/40 shadow-[0_24px_60px_-14px_rgba(16,185,129,0.16)] relative'
-                  : 'bg-[#0D0D10] border-white/[0.09] hover:border-white/[0.16]'
+                  ? 'bg-[#252B2E] border-[#10B981]/40 shadow-[0_24px_60px_-14px_rgba(16,185,129,0.16)] relative'
+                  : 'bg-[#252B2E] border-white/[0.09] hover:border-white/[0.16]'
               }`}
             >
               {plan.highlighted && (
-                <div className="absolute -top-3 left-6 rounded-full bg-[#10B981] text-[#04110B] px-3 py-0.5 text-[12px] font-semibold">
+                <div className="absolute -top-3 left-6 rounded-full bg-[#087F5B] text-[#F3F4F6] px-3 py-0.5 text-[12px] font-semibold">
                   Recommended
                 </div>
               )}
@@ -119,23 +119,23 @@ export default function PricingPage() {
               <div className="space-y-6">
                 <div>
                   <span className="text-xs font-semibold text-[#34D399]">{plan.badge}</span>
-                  <h2 className="text-2xl font-bold text-[#F5F5F7] mt-1">{plan.name}</h2>
-                  <p className="text-xs sm:text-sm text-[#A1A1AA] mt-2 leading-relaxed">
+                  <h2 className="text-2xl font-bold text-[#F3F4F6] mt-1">{plan.name}</h2>
+                  <p className="text-xs sm:text-sm text-[#A1A9AD] mt-2 leading-relaxed">
                     {plan.description}
                   </p>
                 </div>
 
                 <div className="flex items-baseline gap-2">
-                  <span className="text-4xl sm:text-5xl font-extrabold text-[#F5F5F7] font-mono tabular-nums">
+                  <span className="text-4xl sm:text-5xl font-extrabold text-[#F3F4F6] font-mono tabular-nums">
                     {plan.price}
                   </span>
-                  <span className="text-xs text-[#8A8A94]">{plan.period}</span>
+                  <span className="text-xs text-[#778187]">{plan.period}</span>
                 </div>
 
                 {plan.external ? (
                   <a
                     href={plan.ctaHref}
-                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.12] text-xs font-bold text-[#F5F5F7] transition-colors"
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[#2D3437] hover:bg-[#2D3437] border border-white/[0.12] text-xs font-bold text-[#F3F4F6] transition-colors"
                   >
                     <Mail className="h-4 w-4 text-[#34D399]" />
                     <span>{plan.cta}</span>
@@ -143,7 +143,7 @@ export default function PricingPage() {
                 ) : (
                   <Link
                     href={plan.ctaHref}
-                    className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg bg-[#10B981] hover:bg-[#34D399] text-[#04110B] text-xs font-bold shadow-[0_0_20px_-4px_rgba(16,185,129,0.45)] transition-colors"
+                    className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg bg-[#087F5B] hover:bg-[#099268] text-[#F3F4F6] text-xs font-bold  transition-colors"
                   >
                     <span>{plan.cta}</span>
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -151,7 +151,7 @@ export default function PricingPage() {
                 )}
 
                 <div className="space-y-3 pt-4 border-t border-white/[0.08]">
-                  <p className="text-[13px] sm:text-[12px] font-medium text-[#A1A1AA]">
+                  <p className="text-[13px] sm:text-[12px] font-medium text-[#A1A9AD]">
                     Included Capabilities
                   </p>
                   <ul className="space-y-2.5 text-xs text-[#D4D4D8]">
@@ -191,29 +191,29 @@ export default function PricingPage() {
             return (
               <div
                 key={item.title}
-                className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-4 space-y-2"
+                className="rounded-xl bg-[#252B2E] border border-white/[0.09] p-4 space-y-2"
               >
                 <Icon className="h-5 w-5 text-[#34D399]" />
-                <h3 className="text-sm font-bold text-[#F5F5F7]">{item.title}</h3>
-                <p className="text-xs text-[#A1A1AA] leading-relaxed">{item.desc}</p>
+                <h3 className="text-sm font-bold text-[#F3F4F6]">{item.title}</h3>
+                <p className="text-xs text-[#A1A9AD] leading-relaxed">{item.desc}</p>
               </div>
             );
           })}
         </div>
 
         {/* FAQ Teaser */}
-        <div className="max-w-3xl mx-auto rounded-xl p-5 sm:p-6 bg-[#0D0D10] border border-white/[0.09] text-center space-y-3">
+        <div className="max-w-3xl mx-auto rounded-xl p-5 sm:p-6 bg-[#252B2E] border border-white/[0.09] text-center space-y-3">
           <HelpCircle className="h-6 w-6 text-[#34D399] mx-auto" />
-          <h3 className="text-base sm:text-lg font-bold text-[#F5F5F7]">
+          <h3 className="text-base sm:text-lg font-bold text-[#F3F4F6]">
             Questions about capabilities or migrating from Splitwise?
           </h3>
-          <p className="text-xs text-[#A1A1AA] max-w-xl mx-auto">
+          <p className="text-xs text-[#A1A9AD] max-w-xl mx-auto">
             Browse our FAQ or review the side-by-side comparison with Splitwise.
           </p>
           <div className="flex flex-wrap justify-center gap-2.5 pt-1">
             <Link
               href="/faq"
-              className="inline-flex min-h-[40px] items-center px-4 rounded-lg text-xs font-bold bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.12] text-[#F5F5F7] transition-colors"
+              className="inline-flex min-h-[40px] items-center px-4 rounded-lg text-xs font-bold bg-[#2D3437] hover:bg-[#2D3437] border border-white/[0.12] text-[#F3F4F6] transition-colors"
             >
               Read FAQs
             </Link>

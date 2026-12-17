@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { ListRow } from '@/components/ui/ListRow';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { FriendAvatar } from './FriendAvatar';
+import { cn } from '@/lib/utils';
 import {
   formatFriendName,
   formatFriendSubtitle,
@@ -18,6 +19,7 @@ export interface FriendRequestsTabProps {
   mode: 'incoming' | 'sent';
   requests: FriendRequestItem[];
   busyId?: string | null;
+  highlightId?: string | null;
   onAccept: (id: string) => void;
   onDeclineOrCancel: (id: string, isSent: boolean) => void;
   onOpenAdd: () => void;
@@ -27,6 +29,7 @@ export function FriendRequestsTab({
   mode,
   requests,
   busyId,
+  highlightId,
   onAccept,
   onDeclineOrCancel,
   onOpenAdd,
@@ -57,9 +60,12 @@ export function FriendRequestsTab({
 
   return (
     <Card className="overflow-hidden">
-      <div className="divide-y divide-white/[0.07]">
+      <div className="divide-y divide-[#394145]/75">
         {requests.map((req) => {
           const person = isIncoming ? req.user : req.friend;
+          const isHighlighted = Boolean(
+            highlightId && (req.id === highlightId || person?.id === highlightId),
+          );
           const displayName = formatFriendName(person?.name);
           const subtitle = formatFriendSubtitle(
             person?.email,
@@ -77,6 +83,9 @@ export function FriendRequestsTab({
             <ListRow
               key={req.id}
               accent={isIncoming ? 'emerald' : 'amber'}
+              className={cn(
+                isHighlighted && 'bg-[#10B981]/10 ring-1 ring-inset ring-[#10B981]/50',
+              )}
               leading={
                 <FriendAvatar
                   name={person?.name}

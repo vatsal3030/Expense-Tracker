@@ -13,13 +13,13 @@ const CARD_VARIANTS: Record<CardVariant, string> = {
   default:
     'bg-[var(--surface-1)] border border-[var(--line)] shadow-[var(--shadow-md)]',
   elevated:
-    'bg-[var(--surface-2)] border border-[var(--line)] shadow-[0_14px_36px_-10px_rgba(0,0,0,0.55)]',
+    'bg-[var(--surface-2)] border border-[var(--line)] shadow-[0_12px_32px_-8px_rgba(0,0,0,0.45)]',
   inset:
     'bg-[var(--canvas)] border border-[var(--line-subtle)]',
   emerald:
-    'bg-gradient-to-br from-[#17352B] via-[var(--surface-1)] to-[var(--surface-1)] border border-[var(--accent-border)] shadow-[0_12px_32px_-8px_rgba(15,79,57,0.34)]',
+    'bg-[#1D2B27] border border-[rgba(16,185,129,0.26)] shadow-[var(--shadow-md)]',
   interactive:
-    'bg-[var(--surface-1)] border border-[var(--line)] transition-all duration-150 ease-out hover:-translate-y-[1px] hover:bg-[var(--surface-2)] hover:border-[var(--line-hover)] hover:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.55)] active:translate-y-0 active:scale-[0.995] cursor-pointer',
+    'bg-[var(--surface-1)] border border-[var(--line)] transition-all duration-150 ease-out hover:-translate-y-[1px] hover:bg-[var(--surface-2)] hover:border-[var(--line-hover)] hover:shadow-[0_10px_28px_-8px_rgba(0,0,0,0.45)] active:translate-y-0 active:scale-[0.995] cursor-pointer',
 };
 
 const Card = React.forwardRef<HTMLDivElement, CardProps>(

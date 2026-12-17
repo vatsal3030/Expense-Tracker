@@ -57,7 +57,7 @@ export function ExpenseParticipantsCard({
           </h2>
         </div>
 
-        <span className="text-[11px] text-[#71717A] tabular-nums">
+        <span className="text-[11px] text-[#778187] tabular-nums">
           {selectedMemberIds.length} selected
         </span>
       </div>
@@ -68,19 +68,19 @@ export function ExpenseParticipantsCard({
           <div className="flex items-center justify-between gap-2">
             <label
               htmlFor="expense-group"
-              className="block text-xs font-medium text-[#A1A1AA]"
+              className="block text-xs font-medium text-[#A1A9AD]"
             >
               Shared In
             </label>
             {lockGroup && lockGroupReason ? (
-              <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#71717A]">
+              <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#778187]">
                 <Lock className="h-2.5 w-2.5" />
                 {lockGroupReason}
               </span>
             ) : null}
           </div>
           <div className="relative">
-            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#71717A]">
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#778187]">
               {groupId ? (
                 <Users className="h-4 w-4 text-[#34D399]" />
               ) : (
@@ -93,22 +93,22 @@ export function ExpenseParticipantsCard({
               disabled={lockGroup}
               onChange={(e) => onGroupChange(e.target.value)}
               className={cn(
-                'h-11 w-full appearance-none rounded-xl bg-[#141418] pl-9 pr-9 text-sm text-[#F5F5F7]',
-                'border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:ring-2 focus:ring-[#10B981]/20 focus:outline-none',
+                'h-11 w-full appearance-none rounded-xl bg-[#2D3437] pl-9 pr-9 text-sm text-[#F3F4F6]',
+                'border border-[#394145] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:ring-2 focus:ring-[#10B981]/20 focus:outline-none',
                 'transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer',
               )}
             >
               {groups.map((g) => (
-                <option key={g.id} value={g.id} className="bg-[#141418] text-[#F5F5F7]">
+                <option key={g.id} value={g.id} className="bg-[#2D3437] text-[#F3F4F6]">
                   {g.name}
                   {g.currency && g.currency !== 'INR' ? ` (${g.currency})` : ''}
                 </option>
               ))}
-              <option value="" className="bg-[#141418] text-[#F5F5F7]">
+              <option value="" className="bg-[#2D3437] text-[#F3F4F6]">
                 Personal / Friends (No Group)
               </option>
             </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#71717A]" />
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#778187]" />
           </div>
         </div>
 
@@ -117,12 +117,12 @@ export function ExpenseParticipantsCard({
           <div className="flex items-center justify-between gap-2">
             <label
               htmlFor="expense-paid-by"
-              className="block text-xs font-medium text-[#A1A1AA]"
+              className="block text-xs font-medium text-[#A1A9AD]"
             >
               Paid By
             </label>
             {lockPaidBy ? (
-              <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#71717A]">
+              <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#778187]">
                 <Lock className="h-2.5 w-2.5" />
                 Locked on edit
               </span>
@@ -135,8 +135,8 @@ export function ExpenseParticipantsCard({
               disabled={lockPaidBy}
               onChange={(e) => onPaidByChange(e.target.value)}
               className={cn(
-                'h-11 w-full appearance-none rounded-xl bg-[#141418] px-3.5 pr-9 text-sm text-[#F5F5F7]',
-                'border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:ring-2 focus:ring-[#10B981]/20 focus:outline-none',
+                'h-11 w-full appearance-none rounded-xl bg-[#2D3437] px-3.5 pr-9 text-sm text-[#F3F4F6]',
+                'border border-[#394145] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:ring-2 focus:ring-[#10B981]/20 focus:outline-none',
                 'transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer',
               )}
             >
@@ -144,14 +144,14 @@ export function ExpenseParticipantsCard({
                 const isYou = m.userId === currentUserId;
                 const display = cleanEditorName(m.user?.name, isYou ? 'You' : 'Member');
                 return (
-                  <option key={m.userId} value={m.userId} className="bg-[#141418] text-[#F5F5F7]">
+                  <option key={m.userId} value={m.userId} className="bg-[#2D3437] text-[#F3F4F6]">
                     {display}
                     {isYou ? ' (You)' : ''}
                   </option>
                 );
               })}
             </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#71717A]" />
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#778187]" />
           </div>
         </div>
       </div>
@@ -159,7 +159,7 @@ export function ExpenseParticipantsCard({
       {/* Selected Participants Chips */}
       <div className="pt-1 space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-medium text-[#A1A1AA]">
+          <span className="text-xs font-medium text-[#A1A9AD]">
             Split With
           </span>
           <button
@@ -212,7 +212,7 @@ export function ExpenseParticipantsCard({
                       'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer',
                       isYou
                         ? 'bg-[#10B981]/12 border-[#10B981]/30 text-[#34D399]'
-                        : 'bg-[#141418] border-white/[0.10] text-[#E4E4E7] hover:border-white/[0.20]',
+                        : 'bg-[#2D3437] border-[#394145] text-[#E4E4E7] hover:border-white/[0.20]',
                     )}
                   >
                     <UserAvatar
@@ -231,7 +231,7 @@ export function ExpenseParticipantsCard({
                 <button
                   type="button"
                   onClick={onOpenParticipantPicker}
-                  className="inline-flex items-center rounded-full bg-[#141418] border border-white/[0.10] px-2.5 py-1 text-xs font-medium text-[#A1A1AA] hover:text-[#F5F5F7] transition-colors cursor-pointer"
+                  className="inline-flex items-center rounded-full bg-[#2D3437] border border-[#394145] px-2.5 py-1 text-xs font-medium text-[#A1A9AD] hover:text-[#F3F4F6] transition-colors cursor-pointer"
                 >
                   +{activeMembers.length - 6} more
                 </button>

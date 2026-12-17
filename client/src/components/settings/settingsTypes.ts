@@ -91,7 +91,7 @@ export const MONOGRAM_SWATCHES: readonly MonogramSwatchConfig[] = [
     id: 'obsidian',
     label: 'Obsidian',
     dotClass: 'bg-[#27272A] border border-white/25',
-    avatarClass: 'bg-[#141418] border-white/[0.20] text-[#F5F5F7]',
+    avatarClass: 'bg-[#2D3437] border-white/[0.20] text-[#F3F4F6]',
     ringClass: 'ring-white/30',
   },
   {

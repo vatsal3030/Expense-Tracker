@@ -84,7 +84,7 @@ function SplitBillSkeleton() {
       <Skeleton className="h-10 w-44 rounded-full" />
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div className="lg:col-span-8 space-y-4">
-          <div className="rounded-xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-5 space-y-4">
+          <div className="rounded-xl bg-[#252B2E] border border-[#394145] p-4 sm:p-5 space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <Skeleton className="h-11 rounded-xl" />
               <Skeleton className="h-11 rounded-xl" />
@@ -93,7 +93,7 @@ function SplitBillSkeleton() {
             <Skeleton className="h-24 w-full rounded-xl" />
           </div>
         </div>
-        <div className="lg:col-span-4 rounded-xl bg-[#0D0D10] border border-white/[0.09] p-4 sm:p-5 space-y-3">
+        <div className="lg:col-span-4 rounded-xl bg-[#252B2E] border border-[#394145] p-4 sm:p-5 space-y-3">
           <Skeleton className="h-5 w-32 rounded" />
           <Skeleton className="h-28 w-full rounded-xl" />
           <Skeleton className="h-11 w-full rounded-full" />
@@ -603,7 +603,7 @@ function SplitBillContent() {
                   <div className="space-y-1.5">
                     <label
                       htmlFor="splitbill-group"
-                      className="block text-xs font-medium text-[#A1A1AA]"
+                      className="block text-xs font-medium text-[#A1A9AD]"
                     >
                       Assign to Group
                     </label>
@@ -612,17 +612,17 @@ function SplitBillContent() {
                         id="splitbill-group"
                         value={selectedGroupId}
                         onChange={(e) => setSelectedGroupId(e.target.value)}
-                        className="h-11 w-full appearance-none rounded-xl bg-[#141418] px-3.5 pr-9 text-sm text-[#F5F5F7] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none transition-colors cursor-pointer"
+                        className="h-11 w-full appearance-none rounded-xl bg-[#2D3437] px-3.5 pr-9 text-sm text-[#F3F4F6] border border-[#394145] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none transition-colors cursor-pointer"
                       >
                         {groups.map((g) => (
-                          <option key={g.id} value={g.id} className="bg-[#141418]">
+                          <option key={g.id} value={g.id} className="bg-[#2D3437]">
                             {g.name} ({g.currency || 'INR'})
                           </option>
                         ))}
                       </select>
-                      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#71717A]" />
+                      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#778187]" />
                     </div>
-                    <p className="text-[11px] text-[#71717A] tabular-nums">
+                    <p className="text-[11px] text-[#778187] tabular-nums">
                       {groupDetailQuery.isLoading
                         ? 'Loading members...'
                         : `${members.length} ${members.length === 1 ? 'member' : 'members'} loaded`}
@@ -632,7 +632,7 @@ function SplitBillContent() {
                   <div className="space-y-1.5">
                     <label
                       htmlFor="splitbill-title"
-                      className="block text-xs font-medium text-[#A1A1AA]"
+                      className="block text-xs font-medium text-[#A1A9AD]"
                     >
                       Bill / Place Name
                     </label>
@@ -648,7 +648,7 @@ function SplitBillContent() {
 
                 {/* Quick Item Presets */}
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] font-medium text-[#71717A] mr-0.5">
+                  <span className="text-[11px] font-medium text-[#778187] mr-0.5">
                     Quick items:
                   </span>
                   {QUICK_ITEM_PRESETS.map((preset) => (
@@ -656,7 +656,7 @@ function SplitBillContent() {
                       key={preset.label}
                       type="button"
                       onClick={() => handleAddItem(preset.label, preset.amount)}
-                      className="inline-flex items-center gap-1 rounded-full bg-[#141418] hover:bg-[#1B1B21] border border-white/[0.10] px-2.5 py-1 text-[11px] font-medium text-[#E4E4E7] transition-colors cursor-pointer tabular-nums"
+                      className="inline-flex items-center gap-1 rounded-full bg-[#2D3437] hover:bg-[#2D3437] border border-[#394145] px-2.5 py-1 text-[11px] font-medium text-[#E4E4E7] transition-colors cursor-pointer tabular-nums"
                     >
                       <Plus className="h-3 w-3 text-[#34D399]" />
                       <span>
@@ -669,10 +669,10 @@ function SplitBillContent() {
 
                 {/* Line Items: Mobile Cards + Desktop Table */}
                 <div className="space-y-2.5">
-                  <div className="hidden md:block rounded-xl border border-white/[0.08] overflow-hidden">
+                  <div className="hidden md:block rounded-xl border border-[#394145]/80 overflow-hidden">
                     <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="bg-[#141418] border-b border-white/[0.08] text-[12px] font-medium text-[#A1A1AA]">
+                        <tr className="bg-[#2D3437] border-b border-[#394145]/80 text-[12px] font-medium text-[#A1A9AD]">
                           <th className="py-2.5 px-3">Item / Dish</th>
                           <th className="py-2.5 px-3 w-36">Amount</th>
                           <th className="py-2.5 px-3 w-44">Shared By</th>
@@ -713,7 +713,7 @@ function SplitBillContent() {
                                 }}
                                 placeholder="0.00"
                                 leadingIcon={
-                                  <span className="text-xs font-semibold text-[#A1A1AA]">
+                                  <span className="text-xs font-semibold text-[#A1A9AD]">
                                     {currSymbol}
                                   </span>
                                 }
@@ -732,7 +732,7 @@ function SplitBillContent() {
                                 <span className="truncate">
                                   {getAssignSummaryLabel(it)}
                                 </span>
-                                <ChevronDown className="h-3.5 w-3.5 text-[#71717A] shrink-0" />
+                                <ChevronDown className="h-3.5 w-3.5 text-[#778187] shrink-0" />
                               </Button>
                             </td>
                             <td className="p-2 text-right">
@@ -741,7 +741,7 @@ function SplitBillContent() {
                                 disabled={items.length <= 1}
                                 onClick={() => handleRemoveItem(it.id)}
                                 aria-label={`Remove ${it.name || `item ${idx + 1}`}`}
-                                className="h-8 w-8 rounded-lg inline-flex items-center justify-center text-[#71717A] hover:text-[#FB7185] hover:bg-[#FB7185]/12 disabled:opacity-35 transition-colors cursor-pointer"
+                                className="h-8 w-8 rounded-lg inline-flex items-center justify-center text-[#778187] hover:text-[#FB7185] hover:bg-[#FB7185]/12 disabled:opacity-35 transition-colors cursor-pointer"
                               >
                                 <Trash2 className="h-4 w-4" />
                               </button>
@@ -757,7 +757,7 @@ function SplitBillContent() {
                     {items.map((it, idx) => (
                       <div
                         key={it.id}
-                        className="rounded-xl bg-[#141418] border border-white/[0.08] p-3 space-y-2.5"
+                        className="rounded-xl bg-[#2D3437] border border-[#394145]/80 p-3 space-y-2.5"
                       >
                         <div className="flex items-center gap-2">
                           <Input
@@ -771,7 +771,7 @@ function SplitBillContent() {
                               );
                             }}
                             placeholder={`Item ${idx + 1}`}
-                            containerClassName="h-10 flex-1 bg-[#0D0D10]"
+                            containerClassName="h-10 flex-1 bg-[#252B2E]"
                             className="text-base sm:text-sm"
                           />
                           <button
@@ -779,7 +779,7 @@ function SplitBillContent() {
                             disabled={items.length <= 1}
                             onClick={() => handleRemoveItem(it.id)}
                             aria-label={`Remove ${it.name || `item ${idx + 1}`}`}
-                            className="h-9 w-9 rounded-lg inline-flex items-center justify-center text-[#71717A] hover:text-[#FB7185] hover:bg-[#FB7185]/12 disabled:opacity-35 transition-colors cursor-pointer shrink-0"
+                            className="h-9 w-9 rounded-lg inline-flex items-center justify-center text-[#778187] hover:text-[#FB7185] hover:bg-[#FB7185]/12 disabled:opacity-35 transition-colors cursor-pointer shrink-0"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -800,11 +800,11 @@ function SplitBillContent() {
                             }}
                             placeholder="0.00"
                             leadingIcon={
-                              <span className="text-xs font-semibold text-[#A1A1AA]">
+                              <span className="text-xs font-semibold text-[#A1A9AD]">
                                 {currSymbol}
                               </span>
                             }
-                            containerClassName="h-10 bg-[#0D0D10]"
+                            containerClassName="h-10 bg-[#252B2E]"
                             className="text-base sm:text-sm font-semibold tabular-nums"
                           />
                           <Button
@@ -812,12 +812,12 @@ function SplitBillContent() {
                             variant="secondary"
                             size="sm"
                             onClick={() => setAssignSheetItemId(it.id)}
-                            className="h-9 justify-between px-2.5 text-xs bg-[#0D0D10]"
+                            className="h-9 justify-between px-2.5 text-xs bg-[#252B2E]"
                           >
                             <span className="truncate">
                               {getAssignSummaryLabel(it)}
                             </span>
-                            <ChevronDown className="h-3.5 w-3.5 text-[#71717A] shrink-0" />
+                            <ChevronDown className="h-3.5 w-3.5 text-[#778187] shrink-0" />
                           </Button>
                         </div>
                       </div>
@@ -838,14 +838,14 @@ function SplitBillContent() {
 
               {/* Taxes, Tip & Payer Card */}
               <Card className="p-4 sm:p-5 space-y-3.5">
-                <h2 className="text-[12px] font-semibold text-[#A1A1AA]">
+                <h2 className="text-[12px] font-semibold text-[#A1A9AD]">
                   Taxes, Tip &amp; Payer
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                   <div className="space-y-1.5">
                     <label
                       htmlFor="splitbill-tax"
-                      className="block text-xs font-medium text-[#A1A1AA]"
+                      className="block text-xs font-medium text-[#A1A9AD]"
                     >
                       GST / Tax (%)
                     </label>
@@ -856,7 +856,7 @@ function SplitBillContent() {
                       value={taxPercent}
                       onChange={(e) => setTaxPercent(e.target.value)}
                       trailingElement={
-                        <span className="text-xs text-[#71717A]">%</span>
+                        <span className="text-xs text-[#778187]">%</span>
                       }
                       className="tabular-nums font-semibold"
                     />
@@ -865,7 +865,7 @@ function SplitBillContent() {
                   <div className="space-y-1.5">
                     <label
                       htmlFor="splitbill-tip"
-                      className="block text-xs font-medium text-[#A1A1AA]"
+                      className="block text-xs font-medium text-[#A1A9AD]"
                     >
                       Tip / Service (%)
                     </label>
@@ -876,7 +876,7 @@ function SplitBillContent() {
                       value={tipPercent}
                       onChange={(e) => setTipPercent(e.target.value)}
                       trailingElement={
-                        <span className="text-xs text-[#71717A]">%</span>
+                        <span className="text-xs text-[#778187]">%</span>
                       }
                       className="tabular-nums font-semibold"
                     />
@@ -885,7 +885,7 @@ function SplitBillContent() {
                   <div className="space-y-1.5">
                     <label
                       htmlFor="splitbill-payer"
-                      className="block text-xs font-medium text-[#A1A1AA]"
+                      className="block text-xs font-medium text-[#A1A9AD]"
                     >
                       Paid In Full By
                     </label>
@@ -894,15 +894,15 @@ function SplitBillContent() {
                         id="splitbill-payer"
                         value={paidById}
                         onChange={(e) => setPaidById(e.target.value)}
-                        className="h-11 w-full appearance-none rounded-xl bg-[#141418] px-3.5 pr-9 text-sm text-[#F5F5F7] border border-white/[0.10] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none transition-colors cursor-pointer"
+                        className="h-11 w-full appearance-none rounded-xl bg-[#2D3437] px-3.5 pr-9 text-sm text-[#F3F4F6] border border-[#394145] hover:border-white/[0.18] focus:border-[#10B981]/60 focus:outline-none transition-colors cursor-pointer"
                       >
                         {members.map((m) => (
-                          <option key={m.id} value={m.id} className="bg-[#141418]">
+                          <option key={m.id} value={m.id} className="bg-[#2D3437]">
                             {cleanEditorName(m.name)}
                           </option>
                         ))}
                       </select>
-                      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#71717A]" />
+                      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#778187]" />
                     </div>
                   </div>
                 </div>
@@ -912,22 +912,22 @@ function SplitBillContent() {
             {/* Right Column: Sticky Breakdown */}
             <div className="lg:col-span-4 lg:sticky lg:top-20">
               <Card className="p-5 space-y-4">
-                <h2 className="text-base font-semibold text-[#F5F5F7]">
+                <h2 className="text-base font-semibold text-[#F3F4F6]">
                   Split Breakdown
                 </h2>
 
-                <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] p-3.5 space-y-2 text-xs">
+                <div className="rounded-xl bg-[#202427] border border-[#394145]/80 p-3.5 space-y-2 text-xs">
                   <div className="flex items-center justify-between">
-                    <span className="text-[#A1A1AA]">Items Subtotal</span>
-                    <span className="font-medium text-[#F5F5F7] tabular-nums">
+                    <span className="text-[#A1A9AD]">Items Subtotal</span>
+                    <span className="font-medium text-[#F3F4F6] tabular-nums">
                       {currSymbol}
                       {calculations.subtotal.toFixed(2)}
                     </span>
                   </div>
                   {calculations.taxAmount > 0 ? (
                     <div className="flex items-center justify-between">
-                      <span className="text-[#A1A1AA]">Tax ({taxPercent}%)</span>
-                      <span className="font-medium text-[#F5F5F7] tabular-nums">
+                      <span className="text-[#A1A9AD]">Tax ({taxPercent}%)</span>
+                      <span className="font-medium text-[#F3F4F6] tabular-nums">
                         +{currSymbol}
                         {calculations.taxAmount.toFixed(2)}
                       </span>
@@ -935,15 +935,15 @@ function SplitBillContent() {
                   ) : null}
                   {calculations.tipAmount > 0 ? (
                     <div className="flex items-center justify-between">
-                      <span className="text-[#A1A1AA]">Tip ({tipPercent}%)</span>
-                      <span className="font-medium text-[#F5F5F7] tabular-nums">
+                      <span className="text-[#A1A9AD]">Tip ({tipPercent}%)</span>
+                      <span className="font-medium text-[#F3F4F6] tabular-nums">
                         +{currSymbol}
                         {calculations.tipAmount.toFixed(2)}
                       </span>
                     </div>
                   ) : null}
-                  <div className="pt-2 border-t border-white/[0.08] flex items-center justify-between">
-                    <span className="font-semibold text-[#F5F5F7]">Grand Total</span>
+                  <div className="pt-2 border-t border-[#394145]/80 flex items-center justify-between">
+                    <span className="font-semibold text-[#F3F4F6]">Grand Total</span>
                     <span className="text-lg font-bold text-[#34D399] tabular-nums">
                       {currSymbol}
                       {calculations.grandTotal.toFixed(2)}
@@ -952,7 +952,7 @@ function SplitBillContent() {
                 </div>
 
                 <div className="space-y-2">
-                  <span className="block text-[12px] font-medium text-[#A1A1AA]">
+                  <span className="block text-[12px] font-medium text-[#A1A9AD]">
                     Each Member Pays
                   </span>
 
@@ -968,7 +968,7 @@ function SplitBillContent() {
                         return (
                           <div
                             key={m.id}
-                            className="flex items-center justify-between gap-2 rounded-xl bg-[#141418] border border-white/[0.07] px-3 py-2"
+                            className="flex items-center justify-between gap-2 rounded-xl bg-[#2D3437] border border-white/[0.07] px-3 py-2"
                           >
                             <div className="flex items-center gap-2 min-w-0">
                               <UserAvatar
@@ -976,14 +976,14 @@ function SplitBillContent() {
                                 avatarUrl={m.avatarUrl}
                                 size="xs"
                               />
-                              <span className="text-xs font-medium text-[#F5F5F7] truncate">
+                              <span className="text-xs font-medium text-[#F3F4F6] truncate">
                                 {m.name?.trim() || display}
                               </span>
                             </div>
                             <span
                               className={cn(
                                 'text-xs font-bold tabular-nums shrink-0',
-                                share > 0 ? 'text-[#F5F5F7]' : 'text-[#71717A]',
+                                share > 0 ? 'text-[#F3F4F6]' : 'text-[#778187]',
                               )}
                             >
                               {currSymbol}
@@ -1020,17 +1020,17 @@ function SplitBillContent() {
 
       {/* Mobile Sticky Bottom Summary Bar (above MobileBottomNav) */}
       {groups.length > 0 ? (
-        <div className="lg:hidden fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 bg-[#0A0A0D]/95 backdrop-blur-xl border-t border-white/[0.10] px-4 py-2.5 flex items-center justify-between gap-3">
+        <div className="lg:hidden fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 bg-[#202427]/95 backdrop-blur-xl border-t border-[#394145] px-4 py-2.5 flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => setMobileSummaryOpen(true)}
             className="text-left cursor-pointer"
           >
-            <span className="flex items-center gap-1 text-[11px] font-medium text-[#A1A1AA]">
+            <span className="flex items-center gap-1 text-[11px] font-medium text-[#A1A9AD]">
               <span>Grand Total</span>
               <ChevronDown className="h-3 w-3 rotate-180" />
             </span>
-            <span className="text-base font-bold text-[#F5F5F7] tabular-nums">
+            <span className="text-base font-bold text-[#F3F4F6] tabular-nums">
               {currSymbol}
               {calculations.grandTotal.toFixed(2)}
             </span>
@@ -1058,34 +1058,34 @@ function SplitBillContent() {
         maxWidth={440}
       >
         <div className="space-y-4">
-          <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] p-3.5 space-y-2 text-sm">
-            <div className="flex justify-between text-[#A1A1AA]">
+          <div className="rounded-xl bg-[#202427] border border-[#394145]/80 p-3.5 space-y-2 text-sm">
+            <div className="flex justify-between text-[#A1A9AD]">
               <span>Items Subtotal</span>
-              <span className="text-[#F5F5F7] tabular-nums">
+              <span className="text-[#F3F4F6] tabular-nums">
                 {currSymbol}
                 {calculations.subtotal.toFixed(2)}
               </span>
             </div>
             {calculations.taxAmount > 0 ? (
-              <div className="flex justify-between text-[#A1A1AA]">
+              <div className="flex justify-between text-[#A1A9AD]">
                 <span>Tax ({taxPercent}%)</span>
-                <span className="text-[#F5F5F7] tabular-nums">
+                <span className="text-[#F3F4F6] tabular-nums">
                   +{currSymbol}
                   {calculations.taxAmount.toFixed(2)}
                 </span>
               </div>
             ) : null}
             {calculations.tipAmount > 0 ? (
-              <div className="flex justify-between text-[#A1A1AA]">
+              <div className="flex justify-between text-[#A1A9AD]">
                 <span>Tip ({tipPercent}%)</span>
-                <span className="text-[#F5F5F7] tabular-nums">
+                <span className="text-[#F3F4F6] tabular-nums">
                   +{currSymbol}
                   {calculations.tipAmount.toFixed(2)}
                 </span>
               </div>
             ) : null}
-            <div className="border-t border-white/[0.08] pt-2 flex justify-between font-bold text-base">
-              <span className="text-[#F5F5F7]">Grand Total</span>
+            <div className="border-t border-[#394145]/80 pt-2 flex justify-between font-bold text-base">
+              <span className="text-[#F3F4F6]">Grand Total</span>
               <span className="text-[#34D399] tabular-nums">
                 {currSymbol}
                 {calculations.grandTotal.toFixed(2)}
@@ -1094,7 +1094,7 @@ function SplitBillContent() {
           </div>
 
           <div className="space-y-2">
-            <span className="block text-[12px] font-medium text-[#A1A1AA]">
+            <span className="block text-[12px] font-medium text-[#A1A9AD]">
               Each Member Pays
             </span>
             {members.map((m) => {
@@ -1103,7 +1103,7 @@ function SplitBillContent() {
               return (
                 <div
                   key={m.id}
-                  className="p-2.5 rounded-xl bg-[#141418] border border-white/[0.07] flex items-center justify-between"
+                  className="p-2.5 rounded-xl bg-[#2D3437] border border-white/[0.07] flex items-center justify-between"
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <UserAvatar
@@ -1112,7 +1112,7 @@ function SplitBillContent() {
                       size="xs"
                       className="h-7 w-7 text-[11px]"
                     />
-                    <span className="text-sm font-medium text-[#F5F5F7] truncate">
+                    <span className="text-sm font-medium text-[#F3F4F6] truncate">
                       {m.name?.trim() || display}
                     </span>
                   </div>
