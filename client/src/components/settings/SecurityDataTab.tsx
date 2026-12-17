@@ -528,10 +528,10 @@ export function SecurityDataTab({
                 <p className="text-[11px] text-[#A1A9AD]">
                   Maintainer: Vatsal Vadgama ·{' '}
                   <a
-                    href="mailto:vatsalvadgama04@gmail.com"
+                    href="mailto:vatsalvadgama06@gmail.com"
                     className="text-[#34D399] font-medium hover:underline"
                   >
-                    vatsalvadgama04@gmail.com
+                    vatsalvadgama06@gmail.com
                   </a>
                 </p>
                 <p className="text-[10px] text-[#778187]">

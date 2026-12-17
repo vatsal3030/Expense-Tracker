@@ -1,8 +1,8 @@
-# Owino (FairShare) — Ink & Ledger Design System (v4)
+# Owino — Graphite & Deep Emerald Design System (v6)
 
 Canonical UI tokens, surface depth, semantic money color rules, 3-font typography scale, receipt paper moments, glass rules, and motion primitives.
 
-> **Unified Identity:** Both the public landing route (`/`) and the authenticated app share the **Ink & Ledger** aesthetic — deep ink-green surfaces, mint credit, coral debt, marigold pending, and perforated receipt paper reserved strictly for moments of record. Landing-specific layout rules remain in [docs/landing.md](landing.md).
+> **Unified Identity:** Both the public landing route (`/`) and the authenticated app share the **Graphite & Deep Emerald** visual system — calm charcoal surfaces (`#171A1C`–`#2D3437`), deep emerald actions (`#087F5B`), soft emerald credit (`#34D399`), soft coral debt (`#F87171`), amber pending (`#FBBF24`), and perforated receipt paper (`#F3F7F2`) reserved strictly for moments of record. Landing-specific layout rules remain in [docs/landing.md](landing.md).
 
 ---
 
@@ -10,24 +10,27 @@ Canonical UI tokens, surface depth, semantic money color rules, 3-font typograph
 
 | Role | Token | Value | Usage |
 | :--- | :--- | :--- | :--- |
-| Base Canvas | `--canvas` | `#060A08` | Deep ink-green page background (`html`, `body`) |
-| Primary Card Surface | `--surface-1` | `#0B110E` | Cards, ledger containers, panels |
-| Nested Surface | `--surface-2` | `#111915` | Inputs, selects, nested controls, secondary buttons |
-| Hover Surface | `--surface-3` | `#18221D` | Row hover, interactive elevation |
-| Active / Elevated Surface | `--surface-highest` | `#1F2B25` | Active tab pills, elevated chips |
-| Overlay Surface | `--surface-overlay` | `rgba(11, 17, 14, 0.88)` | Floating sheets, modals, popovers |
-| Subtle Hairline | `--line-subtle` | `rgba(232, 245, 238, 0.07)` | Dividers, glass nav bottom borders |
-| Default Hairline | `--line` | `rgba(232, 245, 238, 0.12)` | Card and input borders |
-| Hover Hairline | `--line-hover` | `rgba(232, 245, 238, 0.22)` | Focused/hovered outlines |
-| Primary Ink | `--text-1` | `#F2F7F4` | Headings, hero balances, neutral spend amounts |
-| Secondary Ink | `--text-2` | `#B6C2BB` | Subtitles, row metadata, labels |
-| Muted Ink | `--text-3` | `#8A978F` | Captions, hints (floor: 12px badges, 13px mobile meta) |
-| Brand Primary / Credit | `--brand-primary` / `--money-credit` | `#2FD39A` | Mint fill CTAs, owed-to-you balances, settled ticks |
-| Brand Text on Mint | `--brand-primary-fg` | `#04130D` | High-contrast ink on mint buttons |
-| Debt / Outflow | `--money-debt` | `#FF7A6B` | "You owe" balances, destructive errors, over-budget |
-| Pending / Caution | `--status-pending` | `#FFC247` | Awaiting confirmation, 80–100% budget cap, uncertain receipt fields |
-| Insights / Analytics | `--accent-2` | `#818CF8` | Analytics & informational series only |
-| Chart Palette | `--chart-1..8` | `#2FD39A`, `#5EEAD4`, `#818CF8`, `#FB923C`, `#F472B6`, `#FFC247`, `#38BDF8`, `#A78BFA` | `OwinoChart.tsx` (`Chart.js`) |
+| Base Canvas | `--canvas` | `#171A1C` | Neutral Graphite page background (`html`, `body`) |
+| Chrome / Sidebar | `--surface-sidebar`, `--surface-chrome` | `#202427` | Sidebar, mobile bottom nav, sticky header bars |
+| Primary Card Surface | `--surface-1` | `#252B2E` | Cards, ledger containers, panels |
+| Nested Surface | `--surface-2` | `#2D3437` | Inputs, selects, nested controls, secondary buttons |
+| Hover Surface | `--surface-3` | `#343C40` | Row hover, interactive elevation |
+| Active / Elevated Surface | `--surface-highest` | `#3C454A` | Active tab pills, elevated chips |
+| Overlay Surface | `--surface-overlay` | `rgba(32, 36, 39, 0.90)` | Floating sheets, modals, popovers |
+| Subtle Hairline | `--line-subtle` | `rgba(243, 244, 246, 0.07)` | Dividers, glass nav bottom borders |
+| Default Hairline | `--line` | `#394145` | Card and input borders |
+| Hover Hairline | `--line-hover` | `#4B555A` | Focused/hovered outlines |
+| Primary Ink | `--text-1` | `#F3F4F6` | Headings, hero balances, neutral spend amounts |
+| Secondary Ink | `--text-2` | `#A1A9AD` | Subtitles, row metadata, labels |
+| Muted Ink | `--text-3` | `#778187` | Captions, hints (floor: 12px badges, 13px mobile meta) |
+| Brand Primary CTA | `--brand-primary` | `#087F5B` | Deep Emerald fill CTAs (`--brand-primary-hover`: `#099268`) |
+| Brand Text on Primary | `--brand-primary-fg` | `#F3F4F6` | High-contrast ink on Deep Emerald buttons |
+| Accent / Focus | `--accent` | `#10B981` | Focus rings, progress indicators, subtle highlights |
+| Net Credit | `--money-credit` | `#34D399` | Owed-to-you balances, settled ticks |
+| Debt / Outflow | `--money-debt` | `#F87171` | "You owe" balances, destructive errors, over-budget |
+| Pending / Caution | `--status-pending` | `#FBBF24` | Awaiting confirmation, 80–100% budget cap, uncertain receipt fields |
+| Info / Insights | `--info` / `--accent-2` | `#60A5FA` / `#818CF8` | Informational badges and analytics series |
+| Chart Palette | `--chart-1..8` | `#10B981`, `#2DD4BF`, `#60A5FA`, `#818CF8`, `#FBBF24`, `#FB923C`, `#F472B6`, `#A78BFA` | `OwinoChart.tsx` (`Chart.js`) |
 
 User-selectable accent presets live in `client/src/providers/ThemeProvider.tsx`.
 
@@ -37,29 +40,29 @@ User-selectable accent presets live in `client/src/providers/ThemeProvider.tsx`.
 
 | Situation | Color Token | Format |
 | :--- | :--- | :--- |
-| Net balance positive / "owed to you" | `--money-credit` (`#2FD39A`) | Prefix with `+` |
-| "You owe" / negative balance | `--money-debt` (`#FF7A6B`) | Prefix with `−` |
-| Spend, expense total, True Spend | `--text-1` (`#F2F7F4`) | **Neutral** — never green, never red |
-| Pending confirmation, budget 80–100%, uncertain scan field | `--status-pending` (`#FFC247`) | Pair with text label/badge (never color alone) |
-| Budget over 100% | `--money-debt` (`#FF7A6B`) | Pair with explicit over-cap label |
-| Primary button (one per view) | `--brand-primary` fill, `--brand-primary-fg` text | Minimum `44px` height on mobile |
-| Secondary button | `--surface-2` fill, `--line` border | Crisp neutral action |
+| Net balance positive / "owed to you" | `--money-credit` (`#34D399`) | Prefix with `+` |
+| "You owe" / negative balance | `--money-debt` (`#F87171`) | Prefix with `−` |
+| Spend, expense total, True Spend | `--text-1` (`#F3F4F6`) | **Neutral** — never green, never red |
+| Pending confirmation, budget 80–100%, uncertain scan field | `--status-pending` (`#FBBF24`) | Pair with text label/badge (never color alone) |
+| Budget over 100% | `--money-debt` (`#F87171`) | Pair with explicit over-cap label |
+| Primary button (one per view) | `--brand-primary` (`#087F5B`) fill, `--brand-primary-fg` (`#F3F4F6`) text | Minimum `44px` height on mobile |
+| Secondary button | `--surface-2` (`#2D3437`) fill, `--line` (`#394145`) border | Crisp neutral action |
 
-Active nav item convention: `2px` left bar in `--money-credit` paired with `--surface-2` background.
+Active nav item convention: Deep Emerald `--brand-primary` (`#087F5B`) / `--accent` indicator paired with `--surface-2` background.
 
 ---
 
 ## 3. Receipt Paper Moments
 
-Light paper contrast is reserved strictly for **moments of record** — settlement confirmations (`ResultSheet.tsx`), receipt scan review/verification (`ReceiptScanSheet.tsx`), printable reports (`@media print`), and shareable trip/summary cards. Never use paper styling for ordinary list cards.
+Light paper contrast is reserved strictly for **moments of record** — settlement confirmations (`ResultSheet.tsx`), receipt scan review/verification (`ReceiptScanSheet.tsx`), printable reports (`@media print` & A4 PDFs), and shareable trip/summary cards. Never use paper styling for ordinary list cards.
 
 | Token | Value | Role |
 | :--- | :--- | :--- |
-| `--paper` | `#F3F7F2` | Receipt paper background |
-| `--paper-muted` | `#DBE5DD` | Subtle paper bands / borders |
-| `--paper-ink` | `#0B1F1A` | Primary dark ink on paper |
-| `--paper-sub` | `#3B554D` | Labels and secondary metadata on paper |
-| `--paper-debt` | `#C43728` | AA-contrast coral for warnings/errors/mismatches on paper |
+| `--paper` | `#F3F4F6` (`#F3F7F2` on landing `TornReceipt`) | Receipt paper background |
+| `--paper-muted` | `#E5E7EB` | Subtle paper bands / borders |
+| `--paper-ink` | `#171A1C` | Primary dark ink on paper |
+| `--paper-sub` | `#4B5563` | Labels and secondary metadata on paper |
+| `--paper-debt` | `#DC2626` | AA-contrast coral for warnings/errors/mismatches on paper |
 
 Wrap paper cards with `<ReceiptEdge position="top" />` and `<ReceiptEdge position="bottom" />` (`client/src/components/ui/ReceiptEdge.tsx`) for the signature perforated torn-paper edge.
 
@@ -67,11 +70,8 @@ Wrap paper cards with `<ReceiptEdge position="top" />` and `<ReceiptEdge positio
 
 ## 4. Background Depth, Cards & Glass Rules (`client/src/app/globals.css`)
 
-- **Ambient Ink Canvas:** Fixed dual radial gradients (`rgba(47, 211, 154, 0.10)` top-left, `rgba(129, 140, 248, 0.05)` top-right) over `--canvas`.
-- **Grain Overlay:** Ultra-subtle `3%` inline SVG `feTurbulence` data URI on `body::before` (`pointer-events: none; position: fixed; inset: 0; z-index: 0; opacity: 0.03;`). Suppressed in `@media print`.
-- **Gradient-Border Card (`.card`):** Opaque `--surface-1` padding-box with `rgba(232, 245, 238, 0.16 → 0.04)` vertical border-box hairline and subtle inset top highlight. Content cards stay opaque so financial numbers stay crisp.
-- **Hero Money Card (`.card-hero`):** One per view — soft top-left mint wash over `--surface-1` with `--radius-hero` (`14px`).
-- **Glass (`.glass`):** Reserved **strictly for floating layers** (header, bottom nav, sheets, modals) using `rgba(11, 17, 14, 0.72)` and `backdrop-filter: blur(14px) saturate(140%)`. Always falls back to solid `var(--surface-1)` inside `@supports not (backdrop-filter: blur(1px))` and respects `html.fx-lite` / `prefers-reduced-transparency: reduce`.
+- **Flat Graphite Canvas:** Clean `#171A1C` (`--canvas`) background with zero decorative radial blobs or neon glow filters; content cards use opaque `--surface-1` (`#252B2E`) with crisp `--line` (`#394145`) borders so financial numbers stay maximally legible.
+- **Restrained Liquid Glass:** Reserved **strictly for floating chrome** (sidebar, sticky header, mobile bottom nav, sheets, modals, command search) with `--surface-overlay` / `--glass-shadow` rims and `backdrop-filter: blur(...)`. Respects `html.fx-lite` and `@media (prefers-reduced-transparency: reduce)`.
 
 ---
 
