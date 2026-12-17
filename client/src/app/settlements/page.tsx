@@ -2075,30 +2075,30 @@ function SettlementsContent() {
             const writeOffLockKey = `writeoff:${writeOffDebt.from.id}:${writeOffDebt.to.id}:${writeOffDebt.groupId || 'none'}:${round2(Number(writeOffDebt.amount))}`;
             return (
               <div className="space-y-4">
-                <div className="p-3.5 rounded-xl bg-[#132620] border border-white/[0.09] space-y-1.5 text-xs">
-                  <div className="flex items-center justify-between text-[#BFCBC4]">
+                <div className="p-3.5 rounded-xl bg-[#1A1613] border border-white/[0.09] space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between text-[#C8BEB3]">
                     <span>{isRecv ? 'From' : 'To'}</span>
-                    <span className="font-medium text-[#F3F6F1]">
+                    <span className="font-medium text-[#F5F1EB]">
                       {counterparty.name || 'Member'}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between text-[#BFCBC4]">
+                  <div className="flex items-center justify-between text-[#C8BEB3]">
                     <span>Amount</span>
-                    <span className="font-semibold text-[#F3F6F1] tabular-nums">
+                    <span className="font-semibold text-[#F5F1EB] tabular-nums">
                       {formatINR(Number(writeOffDebt.amount) || 0)}
                     </span>
                   </div>
                   {writeOffDebt.groupName ? (
-                    <div className="flex items-center justify-between text-[#BFCBC4]">
+                    <div className="flex items-center justify-between text-[#C8BEB3]">
                       <span>Group</span>
-                      <span className="font-medium text-[#F3F6F1] truncate max-w-[60%]">
+                      <span className="font-medium text-[#F5F1EB] truncate max-w-[60%]">
                         {writeOffDebt.groupName}
                       </span>
                     </div>
                   ) : null}
                 </div>
-                <p className="text-xs text-[#BFCBC4] leading-relaxed">
-                  Records a settlement note <span className="text-[#F3F6F1]">&ldquo;Tiny balance write-off (&lt; ₹1)&rdquo;</span> so your balance clears cleanly.
+                <p className="text-xs text-[#C8BEB3] leading-relaxed">
+                  Records a settlement note <span className="text-[#F5F1EB]">&ldquo;Tiny balance write-off (&lt; ₹1)&rdquo;</span> so your balance clears cleanly.
                 </p>
                 <div className="flex items-center justify-end gap-2 pt-1">
                   <Button

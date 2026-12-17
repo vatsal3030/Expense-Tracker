@@ -59,19 +59,19 @@ export default function StoryRail() {
                 onClick={() => setActiveIndex(idx)}
                 className={`owino-tap-target inline-flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-1.5 sm:px-2.5 text-[12px] sm:text-[13px] font-medium transition-colors whitespace-nowrap min-w-0 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#3AE0A5] ${
                   isActive
-                    ? 'text-[#F3F6F1]'
+                    ? 'text-[#F5F1EB]'
                     : isPassed
-                    ? 'text-[#C8DBD3]'
-                    : 'text-[#93AFA3] hover:text-[#F3F6F1]'
+                    ? 'text-[#C8BEB3]'
+                    : 'text-[#9A8E82] hover:text-[#F5F1EB]'
                 }`}
               >
                 <span
                   className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[10px] font-semibold owino-money border transition-colors ${
                     isActive
-                      ? 'bg-[#146348] text-[#F3F6F1] border-[#3AE0A5]/50'
+                      ? 'bg-[#146348] text-[#F5F1EB] border-[#3AE0A5]/50'
                       : isPassed
                       ? 'bg-[#3AE0A5]/14 text-[#3AE0A5] border-[#3AE0A5]/30'
-                      : 'bg-[#132620] text-[#93AFA3] border-[rgba(243,246,241,0.12)]'
+                      : 'bg-[#1A1613] text-[#9A8E82] border-[rgba(245,238,228,0.12)]'
                   }`}
                 >
                   {chapter.num}
@@ -84,7 +84,7 @@ export default function StoryRail() {
         </div>
 
         {/* Continuous scroll connector line using transform scaleX only */}
-        <div className="absolute inset-x-0 bottom-0 h-[2px] bg-[rgba(243,246,241,0.06)] overflow-hidden" aria-hidden="true">
+        <div className="absolute inset-x-0 bottom-0 h-[2px] bg-[rgba(245,238,228,0.06)] overflow-hidden" aria-hidden="true">
           <div
             className="h-full w-full origin-left bg-[#3AE0A5]/80 transition-transform duration-300 ease-out"
             style={{ transform: `scaleX(${progressScale})` }}

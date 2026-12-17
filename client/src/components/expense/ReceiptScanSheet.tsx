@@ -251,10 +251,10 @@ function isLineItemUncertain(
 
 function paperInputClass(uncertain: boolean): string {
   return cn(
-    'w-full min-h-[44px] rounded-lg px-3 py-2 text-base sm:text-sm text-[#0B1F1A] placeholder:text-[#3B554D]/65 focus:outline-none transition-colors',
+    'w-full min-h-[44px] rounded-lg px-3 py-2 text-base sm:text-sm text-[#12100E] placeholder:text-[#3B554D]/65 focus:outline-none transition-colors',
     uncertain
       ? 'border-2 border-[#FFC247] bg-[#FFC247]/15 focus:border-[#D99B16]'
-      : 'border border-[#0B1F1A]/20 bg-white/85 focus:border-[#065F46]',
+      : 'border border-[#12100E]/20 bg-white/85 focus:border-[#065F46]',
   );
 }
 
@@ -336,7 +336,7 @@ interface ScanFeedbackRowProps {
 
 function ScanFeedbackRow({ feedback, onRate }: ScanFeedbackRowProps) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 pt-3 mt-3 border-t border-dashed border-[#0B1F1A]/20">
+    <div className="flex flex-wrap items-center justify-between gap-2 pt-3 mt-3 border-t border-dashed border-[#12100E]/20">
       <span className="text-xs font-medium text-[#3B554D]">
         {feedback
           ? 'Thanks — feedback noted for this session.'
@@ -352,7 +352,7 @@ function ScanFeedbackRow({ feedback, onRate }: ScanFeedbackRowProps) {
             'inline-flex h-11 w-11 items-center justify-center rounded-lg border transition-colors cursor-pointer',
             feedback === 'up'
               ? 'border-[#065F46] bg-[#065F46]/15 text-[#065F46]'
-              : 'border-[#0B1F1A]/18 bg-white/60 text-[#3B554D] hover:text-[#0B1F1A]',
+              : 'border-[#12100E]/18 bg-white/60 text-[#3B554D] hover:text-[#12100E]',
           )}
         >
           <ThumbsUp className="h-4 w-4" />
@@ -366,7 +366,7 @@ function ScanFeedbackRow({ feedback, onRate }: ScanFeedbackRowProps) {
             'inline-flex h-11 w-11 items-center justify-center rounded-lg border transition-colors cursor-pointer',
             feedback === 'down'
               ? 'border-[#C43728] bg-[#C43728]/12 text-[#C43728]'
-              : 'border-[#0B1F1A]/18 bg-white/60 text-[#3B554D] hover:text-[#0B1F1A]',
+              : 'border-[#12100E]/18 bg-white/60 text-[#3B554D] hover:text-[#12100E]',
           )}
         >
           <ThumbsDown className="h-4 w-4" />
@@ -1374,8 +1374,8 @@ export default function ReceiptScanSheet({
             className="drop-shadow-[0_12px_28px_rgba(0,0,0,0.45)]"
           >
             <ReceiptEdge position="top" />
-            <div className="bg-[#F3F7F2] text-[#0B1F1A] px-4 py-4 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-dashed border-[#0B1F1A]/20">
+            <div className="bg-[#F3F7F2] text-[#12100E] px-4 py-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-dashed border-[#12100E]/20">
                 <div className="flex items-center gap-2 text-xs font-semibold text-[#065F46]">
                   <CheckCircle2 className="h-4 w-4 shrink-0" />
                   <span>Confirm values against your photo</span>
@@ -1387,24 +1387,24 @@ export default function ReceiptScanSheet({
 
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-base font-bold text-[#0B1F1A] truncate">
+                  <p className="text-base font-bold text-[#12100E] truncate">
                     {state.data.merchantName || 'Scanned Receipt'}
                   </p>
                   <p className="text-[13px] text-[#3B554D] mt-0.5">
                     {state.data.date || 'Date not printed'} · {state.data.category}
                   </p>
                 </div>
-                <p className="text-xl font-extrabold text-[#0B1F1A] tabular-nums shrink-0">
+                <p className="text-xl font-extrabold text-[#12100E] tabular-nums shrink-0">
                   {state.data.currency === 'INR'
                     ? formatINR(state.data.grandTotal)
                     : `${state.data.currency} ${state.data.grandTotal.toFixed(2)}`}
                 </p>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 pt-2.5 border-t border-dashed border-[#0B1F1A]/20 text-[13px] tabular-nums">
+              <div className="grid grid-cols-3 gap-2 pt-2.5 border-t border-dashed border-[#12100E]/20 text-[13px] tabular-nums">
                 <div>
                   <span className="text-[12px] text-[#3B554D] block">Subtotal</span>
-                  <span className="text-[#0B1F1A] font-semibold">
+                  <span className="text-[#12100E] font-semibold">
                     {state.data.subtotal !== null ? state.data.subtotal.toFixed(2) : '—'}
                   </span>
                 </div>
@@ -1412,13 +1412,13 @@ export default function ReceiptScanSheet({
                   <span className="text-[12px] text-[#3B554D] block">
                     Tax {state.data.taxPercent > 0 ? `(${state.data.taxPercent}%)` : ''}
                   </span>
-                  <span className="text-[#0B1F1A] font-semibold">
+                  <span className="text-[#12100E] font-semibold">
                     {(state.data.taxTotal ?? 0).toFixed(2)}
                   </span>
                 </div>
                 <div>
                   <span className="text-[12px] text-[#3B554D] block">Tip / Disc</span>
-                  <span className="text-[#0B1F1A] font-semibold">
+                  <span className="text-[#12100E] font-semibold">
                     {(state.data.tipOrServiceCharge ?? 0) > 0
                       ? `+${(state.data.tipOrServiceCharge ?? 0).toFixed(2)}`
                       : (state.data.discount ?? 0) > 0
@@ -1429,7 +1429,7 @@ export default function ReceiptScanSheet({
               </div>
 
               {state.data.lineItems.length > 0 ? (
-                <div className="pt-2.5 border-t border-dashed border-[#0B1F1A]/20 space-y-1.5 max-h-40 overflow-y-auto">
+                <div className="pt-2.5 border-t border-dashed border-[#12100E]/20 space-y-1.5 max-h-40 overflow-y-auto">
                   <p className="text-[12px] font-semibold text-[#3B554D]">
                     {state.data.lineItems.length} line item
                     {state.data.lineItems.length === 1 ? '' : 's'}
@@ -1439,7 +1439,7 @@ export default function ReceiptScanSheet({
                       key={idx}
                       className="flex items-center justify-between gap-2 text-[13px]"
                     >
-                      <span className="text-[#0B1F1A] truncate">
+                      <span className="text-[#12100E] truncate">
                         {it.quantity !== 1 ? `${it.quantity}× ` : ''}
                         {it.name}
                       </span>
@@ -1526,7 +1526,7 @@ export default function ReceiptScanSheet({
             className="drop-shadow-[0_12px_28px_rgba(0,0,0,0.45)]"
           >
             <ReceiptEdge position="top" />
-            <div className="bg-[#F3F7F2] text-[#0B1F1A] px-4 py-4 space-y-3.5">
+            <div className="bg-[#F3F7F2] text-[#12100E] px-4 py-4 space-y-3.5">
               <div className="rounded-lg border border-[#FFC247] bg-[#FFC247]/18 px-3 py-2.5 space-y-1">
                 <div className="flex items-center gap-2 text-xs font-bold text-[#664200]">
                   <AlertTriangle className="h-4 w-4 shrink-0" />
@@ -1768,7 +1768,7 @@ export default function ReceiptScanSheet({
                 <div>
                   <label
                     htmlFor="scan-grand-total"
-                    className="mb-1 flex items-center text-[12px] font-bold text-[#0B1F1A]"
+                    className="mb-1 flex items-center text-[12px] font-bold text-[#12100E]"
                   >
                     <span>Grand total ({reviewForm.currency})</span>
                     {isFieldUncertain(state.uncertainFields, 'grandTotal') ||
@@ -1814,7 +1814,7 @@ export default function ReceiptScanSheet({
                   ) : null}
                 </div>
 
-                <div className="pt-2.5 border-t border-dashed border-[#0B1F1A]/20 space-y-2">
+                <div className="pt-2.5 border-t border-dashed border-[#12100E]/20 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[12px] font-semibold text-[#3B554D]">
                       Line items ({reviewForm.lineItems.length})
@@ -1822,7 +1822,7 @@ export default function ReceiptScanSheet({
                     <button
                       type="button"
                       onClick={addLineItem}
-                      className="inline-flex min-h-[36px] items-center gap-1 rounded-md border border-[#0B1F1A]/20 bg-white/75 px-2.5 text-xs font-semibold text-[#0B1F1A] hover:bg-white cursor-pointer"
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-md border border-[#12100E]/20 bg-white/75 px-2.5 text-xs font-semibold text-[#12100E] hover:bg-white cursor-pointer"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       <span>Add item</span>
@@ -1844,7 +1844,7 @@ export default function ReceiptScanSheet({
                               'rounded-lg p-2 space-y-2 border',
                               flagged
                                 ? 'border-[#FFC247] bg-[#FFC247]/15'
-                                : 'border-[#0B1F1A]/12 bg-white/60',
+                                : 'border-[#12100E]/12 bg-white/60',
                             )}
                           >
                             <div className="flex items-center gap-2">
@@ -1858,13 +1858,13 @@ export default function ReceiptScanSheet({
                                   })
                                 }
                                 placeholder="Item name"
-                                className="flex-1 min-h-[44px] rounded-lg border border-[#0B1F1A]/20 bg-white px-2.5 text-base sm:text-sm text-[#0B1F1A] placeholder:text-[#3B554D]/60 focus:border-[#065F46] focus:outline-none"
+                                className="flex-1 min-h-[44px] rounded-lg border border-[#12100E]/20 bg-white px-2.5 text-base sm:text-sm text-[#12100E] placeholder:text-[#3B554D]/60 focus:border-[#065F46] focus:outline-none"
                               />
                               <button
                                 type="button"
                                 onClick={() => removeLineItem(item._id)}
                                 aria-label={`Remove item ${idx + 1}`}
-                                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[#0B1F1A]/15 bg-white/80 text-[#C43728] hover:bg-[#C43728]/10 cursor-pointer"
+                                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[#12100E]/15 bg-white/80 text-[#C43728] hover:bg-[#C43728]/10 cursor-pointer"
                               >
                                 <Trash2 className="h-4 w-4" />
                               </button>
@@ -1883,7 +1883,7 @@ export default function ReceiptScanSheet({
                                   })
                                 }
                                 placeholder="Qty"
-                                className="min-h-[44px] rounded-lg border border-[#0B1F1A]/20 bg-white px-2.5 text-base sm:text-sm text-[#0B1F1A] tabular-nums focus:border-[#065F46] focus:outline-none"
+                                className="min-h-[44px] rounded-lg border border-[#12100E]/20 bg-white px-2.5 text-base sm:text-sm text-[#12100E] tabular-nums focus:border-[#065F46] focus:outline-none"
                               />
                               <input
                                 type="number"
@@ -1898,7 +1898,7 @@ export default function ReceiptScanSheet({
                                   })
                                 }
                                 placeholder="Total"
-                                className="min-h-[44px] rounded-lg border border-[#0B1F1A]/20 bg-white px-2.5 text-base sm:text-sm text-[#0B1F1A] tabular-nums focus:border-[#065F46] focus:outline-none"
+                                className="min-h-[44px] rounded-lg border border-[#12100E]/20 bg-white px-2.5 text-base sm:text-sm text-[#12100E] tabular-nums focus:border-[#065F46] focus:outline-none"
                               />
                             </div>
                           </div>

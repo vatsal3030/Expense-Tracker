@@ -166,10 +166,10 @@ function SignupForm() {
       footerNote="Secured by Supabase Auth · Encrypted over HTTPS"
     >
       <div className="mb-5">
-        <h1 className="text-[24px] font-bold tracking-[-0.02em] text-[#F3F6F1]">
+        <h1 className="text-[24px] font-bold tracking-[-0.02em] text-[#F5F1EB]">
           {success ? 'Check your email' : 'Create your account'}
         </h1>
-        <p className="mt-1 text-[13.5px] text-[#C8DBD3]">
+        <p className="mt-1 text-[13.5px] text-[#C8BEB3]">
           {success
             ? `We sent an activation link to ${email}`
             : 'Split group expenses and track your real spend with no ads.'}
@@ -182,8 +182,8 @@ function SignupForm() {
             <ResultMark status="success" size={76} />
           </div>
 
-          <p className="text-[13.5px] text-[#C8DBD3] leading-relaxed">
-            Click the confirmation link sent to <strong className="text-[#F3F6F1]">{email}</strong> to activate your account.
+          <p className="text-[13.5px] text-[#C8BEB3] leading-relaxed">
+            Click the confirmation link sent to <strong className="text-[#F5F1EB]">{email}</strong> to activate your account.
           </p>
 
           <div className="space-y-2.5">
@@ -202,7 +202,7 @@ function SignupForm() {
               variant="ghost"
               size="md"
               onClick={() => setSuccess(false)}
-              className="w-full min-h-[44px] text-[13px] text-[#C8DBD3] hover:text-[#F3F6F1]"
+              className="w-full min-h-[44px] text-[13px] text-[#C8BEB3] hover:text-[#F5F1EB]"
             >
               Try another email address
             </Button>
@@ -223,7 +223,7 @@ function SignupForm() {
                 type="button"
                 onClick={() => setError('')}
                 aria-label="Dismiss error"
-                className="min-h-[44px] px-2 text-[12px] font-semibold text-[#FFB4AB] hover:text-[#F3F6F1] shrink-0 cursor-pointer"
+                className="min-h-[44px] px-2 text-[12px] font-semibold text-[#FFB4AB] hover:text-[#F5F1EB] shrink-0 cursor-pointer"
               >
                 Dismiss
               </button>
@@ -235,7 +235,7 @@ function SignupForm() {
             className={`mb-4 rounded-xl border p-3.5 transition-colors ${
               !agreedToTerms && error.includes('Terms')
                 ? 'bg-[#FF7A6B]/[0.08] border-[#FF7A6B]/50'
-                : 'bg-[#0F201B] border-[rgba(243,246,241,0.12)] hover:border-[rgba(243,246,241,0.2)]'
+                : 'bg-[#1F1B17] border-[rgba(245,238,228,0.12)] hover:border-[rgba(245,238,228,0.2)]'
             }`}
           >
             <label htmlFor="terms-consent" className="flex items-start gap-3 cursor-pointer">
@@ -250,12 +250,12 @@ function SignupForm() {
                   }}
                   className="peer sr-only"
                 />
-                <div className="flex h-4.5 w-4.5 items-center justify-center rounded border border-[rgba(243,246,241,0.3)] bg-[#091511] peer-checked:border-[#3AE0A5] peer-checked:bg-[#146348] peer-focus-visible:ring-2 peer-focus-visible:ring-[#3AE0A5]/50 transition-colors">
-                  {agreedToTerms && <Check className="h-3 w-3 text-[#F3F6F1] stroke-[3]" aria-hidden="true" />}
+                <div className="flex h-4.5 w-4.5 items-center justify-center rounded border border-[rgba(245,238,228,0.3)] bg-[#12100E] peer-checked:border-[#3AE0A5] peer-checked:bg-[#146348] peer-focus-visible:ring-2 peer-focus-visible:ring-[#3AE0A5]/50 transition-colors">
+                  {agreedToTerms && <Check className="h-3 w-3 text-[#F5F1EB] stroke-[3]" aria-hidden="true" />}
                 </div>
               </div>
-              <span className="text-[12px] leading-relaxed text-[#C8DBD3]">
-                Under the <strong className="text-[#F3F6F1]">DPDP Act 2023</strong>, I consent to ledger processing and accept the{' '}
+              <span className="text-[12px] leading-relaxed text-[#C8BEB3]">
+                Under the <strong className="text-[#F5F1EB]">DPDP Act 2023</strong>, I consent to ledger processing and accept the{' '}
                 <Link
                   href="/terms"
                   target="_blank"
@@ -279,19 +279,19 @@ function SignupForm() {
               </span>
             </label>
 
-            <div className="mt-2 pt-2 border-t border-[rgba(243,246,241,0.08)] flex items-center justify-between text-[11px]">
+            <div className="mt-2 pt-2 border-t border-[rgba(245,238,228,0.08)] flex items-center justify-between text-[11px]">
               <button
                 type="button"
                 onClick={() => setShowDpdpDetails((p) => !p)}
-                className="min-h-[32px] text-[#93AFA3] hover:text-[#F3F6F1] font-medium cursor-pointer"
+                className="min-h-[32px] text-[#9A8E82] hover:text-[#F5F1EB] font-medium cursor-pointer"
               >
                 {showDpdpDetails ? 'Hide data notice' : 'View data notice'}
               </button>
-              <span className="text-[#93AFA3]">No ads · Non-custodial</span>
+              <span className="text-[#9A8E82]">No ads · Non-custodial</span>
             </div>
 
             {showDpdpDetails && (
-              <div className="mt-2 pt-2 border-t border-[rgba(243,246,241,0.08)] space-y-2 text-[11.5px] text-[#C8DBD3]">
+              <div className="mt-2 pt-2 border-t border-[rgba(245,238,228,0.08)] space-y-2 text-[11.5px] text-[#C8BEB3]">
                 <div className="flex items-center justify-between">
                   <span>Essential shared ledger &amp; audit trail</span>
                   <span className="text-[#3AE0A5] font-medium">Required</span>
@@ -305,7 +305,7 @@ function SignupForm() {
                     className="accent-[#146348] h-4 w-4 cursor-pointer"
                   />
                 </label>
-                <p className="text-[11px] text-[#93AFA3] leading-snug">
+                <p className="text-[11px] text-[#9A8E82] leading-snug">
                   Export anytime as CSV, JSON, or PDF, or delete your account under Settings.
                 </p>
               </div>
@@ -327,14 +327,14 @@ function SignupForm() {
 
           {/* Divider */}
           <div className="my-4 flex items-center gap-3">
-            <div className="h-px flex-1 bg-[rgba(243,246,241,0.1)]" />
-            <span className="text-[12px] font-medium text-[#93AFA3]">Or with email</span>
-            <div className="h-px flex-1 bg-[rgba(243,246,241,0.1)]" />
+            <div className="h-px flex-1 bg-[rgba(245,238,228,0.1)]" />
+            <span className="text-[12px] font-medium text-[#9A8E82]">Or with email</span>
+            <div className="h-px flex-1 bg-[rgba(245,238,228,0.1)]" />
           </div>
 
           <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
             <div className="space-y-1.5">
-              <label htmlFor="name" className="block text-[12.5px] font-medium text-[#C8DBD3]">
+              <label htmlFor="name" className="block text-[12.5px] font-medium text-[#C8BEB3]">
                 Full name
               </label>
               <Input
@@ -344,14 +344,14 @@ function SignupForm() {
                 autoFocus
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                leadingIcon={<User className="h-4 w-4 text-[#93AFA3]" aria-hidden="true" />}
+                leadingIcon={<User className="h-4 w-4 text-[#9A8E82]" aria-hidden="true" />}
                 containerClassName={AUTH_INPUT_CONTAINER_CLS}
                 className={AUTH_INPUT_TEXT_CLS}
               />
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="email" className="block text-[12.5px] font-medium text-[#C8DBD3]">
+              <label htmlFor="email" className="block text-[12.5px] font-medium text-[#C8BEB3]">
                 Email address
               </label>
               <Input
@@ -362,7 +362,7 @@ function SignupForm() {
                 placeholder="name@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                leadingIcon={<Mail className="h-4 w-4 text-[#93AFA3]" aria-hidden="true" />}
+                leadingIcon={<Mail className="h-4 w-4 text-[#9A8E82]" aria-hidden="true" />}
                 containerClassName={AUTH_INPUT_CONTAINER_CLS}
                 className={AUTH_INPUT_TEXT_CLS}
               />
@@ -370,7 +370,7 @@ function SignupForm() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label htmlFor="password" className="block text-[12.5px] font-medium text-[#C8DBD3]">
+                <label htmlFor="password" className="block text-[12.5px] font-medium text-[#C8BEB3]">
                   Password
                 </label>
                 <Input
@@ -381,7 +381,7 @@ function SignupForm() {
                   placeholder="Min. 8 chars"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  leadingIcon={<Lock className="h-4 w-4 text-[#93AFA3]" aria-hidden="true" />}
+                  leadingIcon={<Lock className="h-4 w-4 text-[#9A8E82]" aria-hidden="true" />}
                   containerClassName={AUTH_INPUT_CONTAINER_CLS}
                   className={AUTH_INPUT_TEXT_CLS}
                 />
@@ -391,7 +391,7 @@ function SignupForm() {
                 <div className="flex items-center justify-between gap-2">
                   <label
                     htmlFor="confirmPassword"
-                    className="block text-[12.5px] font-medium text-[#C8DBD3]"
+                    className="block text-[12.5px] font-medium text-[#C8BEB3]"
                   >
                     Confirm
                   </label>
@@ -399,7 +399,7 @@ function SignupForm() {
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? 'Hide passwords' : 'Show passwords'}
-                    className="inline-flex min-h-[24px] items-center gap-1 text-[11.5px] font-medium text-[#93AFA3] hover:text-[#F3F6F1] cursor-pointer"
+                    className="inline-flex min-h-[24px] items-center gap-1 text-[11.5px] font-medium text-[#9A8E82] hover:text-[#F5F1EB] cursor-pointer"
                   >
                     {showPassword ? (
                       <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
@@ -418,7 +418,7 @@ function SignupForm() {
                   error={confirmPassword.length > 0 && password !== confirmPassword}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  leadingIcon={<Lock className="h-4 w-4 text-[#93AFA3]" aria-hidden="true" />}
+                  leadingIcon={<Lock className="h-4 w-4 text-[#9A8E82]" aria-hidden="true" />}
                   containerClassName={AUTH_INPUT_CONTAINER_CLS}
                   className={AUTH_INPUT_TEXT_CLS}
                 />
@@ -446,7 +446,7 @@ function SignupForm() {
           </form>
 
           <div className="mt-4 text-center">
-            <p className="text-[13px] text-[#C8DBD3]">
+            <p className="text-[13px] text-[#C8BEB3]">
               Already have an account?{' '}
               <Link
                 href={`/auth/login${

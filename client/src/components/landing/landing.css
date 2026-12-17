@@ -39,18 +39,18 @@
 }
 
 .owino-landing {
-  --ow-bg: #0d1b17;
-  --ow-bg-deep: #091310;
-  --ow-panel: #132620;
-  --ow-panel-nested: #19322a;
-  --ow-border: rgba(243, 246, 241, 0.12);
-  --ow-border-strong: rgba(243, 246, 241, 0.22);
-  --ow-paper: #f3f6f1;
-  --ow-paper-ink: #0d1b17;
+  --ow-bg: #12100E;
+  --ow-bg-deep: #0E0C0A;
+  --ow-panel: #1A1613;
+  --ow-panel-nested: #231E1A;
+  --ow-border: rgba(245,238,228, 0.12);
+  --ow-border-strong: rgba(245,238,228, 0.22);
+  --ow-paper: #F5F1EB;
+  --ow-paper-ink: #12100E;
   --ow-paper-sub: #3a544b;
-  --ow-text: #f3f6f1;
-  --ow-text-sub: #c8dbd3;
-  --ow-text-muted: #93afa3;
+  --ow-text: #F5F1EB;
+  --ow-text-sub: #C8BEB3;
+  --ow-text-muted: #9A8E82;
   --ow-cta: #146348;
   --ow-cta-hover: #197857;
   --ow-mint: #3ae0a5;
@@ -59,8 +59,8 @@
 
   background-color: var(--ow-bg);
   background-image:
-    radial-gradient(900px 520px at 78% -4%, rgba(58, 224, 165, 0.11), transparent 68%),
-    radial-gradient(720px 420px at 10% 18%, rgba(20, 99, 72, 0.18), transparent 72%);
+    radial-gradient(900px 520px at 78% -4%, rgba(168, 134, 98, 0.08), transparent 68%),
+    radial-gradient(720px 420px at 10% 18%, rgba(245, 238, 228, 0.03), transparent 72%);
   color: var(--ow-text);
   font-family: 'Figtree Variable', 'Figtree', -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: 16px;
@@ -82,36 +82,36 @@
 
 /* Subtle liquid glass for sticky header, story rail, and mobile CTA bar */
 .owino-header-glass {
-  background-color: rgba(13, 27, 23, 0.78);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  border-bottom: 1px solid rgba(243, 246, 241, 0.1);
-  box-shadow: inset 0 -1px 0 rgba(58, 224, 165, 0.04);
+  background-color: rgba(18, 16, 14, 0.80);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  border-bottom: 1px solid rgba(245,238,228, 0.1);
+  box-shadow: inset 0 -1px 0 rgba(245, 238, 228, 0.04);
 }
 
 .owino-rail-glass {
-  background-color: rgba(11, 23, 19, 0.82);
-  backdrop-filter: blur(16px) saturate(135%);
-  -webkit-backdrop-filter: blur(16px) saturate(135%);
-  border-bottom: 1px solid rgba(243, 246, 241, 0.09);
+  background-color: rgba(18, 16, 14, 0.84);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border-bottom: 1px solid rgba(245,238,228, 0.09);
 }
 
 .owino-mobile-cta-glass {
-  background-color: rgba(13, 27, 23, 0.84);
+  background-color: rgba(18, 16, 14, 0.86);
   backdrop-filter: blur(20px) saturate(145%);
   -webkit-backdrop-filter: blur(20px) saturate(145%);
-  border-top: 1px solid rgba(243, 246, 241, 0.12);
-  box-shadow: inset 0 1px 0 rgba(243, 246, 241, 0.08), 0 -12px 32px -12px rgba(4, 12, 9, 0.65);
+  border-top: 1px solid rgba(245,238,228, 0.12);
+  box-shadow: inset 0 1px 0 rgba(245,238,228, 0.08), 0 -12px 32px -12px rgba(6, 5, 4, 0.65);
 }
 
 /* Realistic inside-the-app phone frame bezel */
 .owino-phone-frame {
   border-radius: 30px;
-  border: 1px solid rgba(243, 246, 241, 0.16);
+  border: 1px solid rgba(245,238,228, 0.16);
   background: linear-gradient(180deg, #0a1512 0%, #07100d 100%);
   box-shadow:
-    inset 0 1px 0 rgba(243, 246, 241, 0.14),
-    0 28px 64px -22px rgba(2, 9, 7, 0.82);
+    inset 0 1px 0 rgba(245,238,228, 0.14),
+    0 28px 64px -22px rgba(6,5,4, 0.82);
 }
 
 .owino-cta-primary {
@@ -119,7 +119,7 @@
   color: var(--ow-paper);
   border: 1px solid rgba(58, 224, 165, 0.28);
   box-shadow:
-    inset 0 1px 0 rgba(243, 246, 241, 0.14),
+    inset 0 1px 0 rgba(245,238,228, 0.14),
     0 10px 26px -12px rgba(20, 99, 72, 0.9);
   transition: transform 160ms ease, background-color 160ms ease, border-color 160ms ease;
 }
@@ -134,7 +134,7 @@
 }
 
 .owino-receipt-shadow {
-  filter: drop-shadow(0 12px 24px rgba(4, 14, 11, 0.45));
+  filter: drop-shadow(0 12px 24px rgba(6,5,4, 0.45));
 }
 
 /* Uniform pixel-width serrated paper teeth regardless of receipt width */
@@ -144,8 +144,8 @@
   margin-bottom: -1px;
   background-color: transparent;
   background-image:
-    linear-gradient(135deg, transparent 50%, #f3f6f1 50%),
-    linear-gradient(225deg, transparent 50%, #f3f6f1 50%);
+    linear-gradient(135deg, transparent 50%, #F5F1EB 50%),
+    linear-gradient(225deg, transparent 50%, #F5F1EB 50%);
   background-position: top left;
   background-size: 10px 7px;
   background-repeat: repeat-x;
@@ -157,8 +157,8 @@
   margin-top: -1px;
   background-color: transparent;
   background-image:
-    linear-gradient(315deg, transparent 50%, #f3f6f1 50%),
-    linear-gradient(45deg, transparent 50%, #f3f6f1 50%);
+    linear-gradient(315deg, transparent 50%, #F5F1EB 50%),
+    linear-gradient(45deg, transparent 50%, #F5F1EB 50%);
   background-position: top left;
   background-size: 10px 7px;
   background-repeat: repeat-x;

@@ -120,8 +120,8 @@ export default function ResultSheet({
             isSuccess ? (
               <div className="w-full my-2.5 drop-shadow-[0_12px_28px_rgba(0,0,0,0.45)]">
                 <ReceiptEdge position="top" />
-                <div className="bg-[var(--paper,#F3F7F2)] text-[var(--paper-ink,#0B1F1A)] px-4 py-3 text-left text-xs space-y-1.5 relative">
-                  <div className="flex items-center justify-between gap-2 pb-1.5 mb-1 border-b border-dashed border-[#0B1F1A]/20">
+                <div className="bg-[var(--paper,#F3F7F2)] text-[var(--paper-ink,#12100E)] px-4 py-3 text-left text-xs space-y-1.5 relative">
+                  <div className="flex items-center justify-between gap-2 pb-1.5 mb-1 border-b border-dashed border-[#12100E]/20">
                     <span className="text-[11px] font-bold tracking-tight text-[#3B554D]">
                       Transaction Receipt
                     </span>
@@ -132,7 +132,7 @@ export default function ResultSheet({
                   {receiptRows.map((row, idx) => (
                     <div key={idx} className="flex justify-between items-center py-0.5 gap-2">
                       <span className="text-[#3B554D]">{row.label}</span>
-                      <span className="font-semibold text-[#0B1F1A] text-right tabular-nums">{row.value}</span>
+                      <span className="font-semibold text-[#12100E] text-right tabular-nums">{row.value}</span>
                     </div>
                   ))}
                 </div>

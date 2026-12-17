@@ -64,10 +64,10 @@ export default function ResetPasswordPage() {
   return (
     <AuthCenteredShell badgeText="Security update">
       <div className="mb-5">
-        <h1 className="text-[22px] font-bold tracking-[-0.02em] text-[#F3F6F1]">
+        <h1 className="text-[22px] font-bold tracking-[-0.02em] text-[#F5F1EB]">
           Set new password
         </h1>
-        <p className="mt-1 text-[13.5px] text-[#C8DBD3]">
+        <p className="mt-1 text-[13.5px] text-[#C8BEB3]">
           Choose a strong password of at least 8 characters.
         </p>
       </div>
@@ -75,7 +75,7 @@ export default function ResetPasswordPage() {
       {success ? (
         <div
           role="status"
-          className="flex items-start gap-2.5 rounded-xl bg-[#0F201B] border border-[#3AE0A5]/35 px-4 py-3.5 text-[13px] text-[#3AE0A5]"
+          className="flex items-start gap-2.5 rounded-xl bg-[#1F1B17] border border-[#3AE0A5]/35 px-4 py-3.5 text-[13px] text-[#3AE0A5]"
         >
           <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
           <span>Password updated successfully. Redirecting you to sign in...</span>
@@ -93,7 +93,7 @@ export default function ResetPasswordPage() {
           )}
 
           <div className="space-y-1.5">
-            <label htmlFor="new-password" className="block text-[12.5px] font-medium text-[#C8DBD3]">
+            <label htmlFor="new-password" className="block text-[12.5px] font-medium text-[#C8BEB3]">
               New password
             </label>
             <Input
@@ -106,7 +106,7 @@ export default function ResetPasswordPage() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              leadingIcon={<Lock className="h-4 w-4 text-[#93AFA3]" aria-hidden="true" />}
+              leadingIcon={<Lock className="h-4 w-4 text-[#9A8E82]" aria-hidden="true" />}
               containerClassName={AUTH_INPUT_CONTAINER_CLS}
               className={AUTH_INPUT_TEXT_CLS}
               trailingElement={
@@ -114,7 +114,7 @@ export default function ResetPasswordPage() {
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="flex h-10 w-10 items-center justify-center rounded-lg text-[#93AFA3] hover:text-[#F3F6F1] hover:bg-white/[0.06] transition-colors cursor-pointer"
+                  className="flex h-10 w-10 items-center justify-center rounded-lg text-[#9A8E82] hover:text-[#F5F1EB] hover:bg-white/[0.06] transition-colors cursor-pointer"
                 >
                   {showPassword ? (
                     <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -129,7 +129,7 @@ export default function ResetPasswordPage() {
           <div className="space-y-1.5">
             <label
               htmlFor="confirm-new-password"
-              className="block text-[12.5px] font-medium text-[#C8DBD3]"
+              className="block text-[12.5px] font-medium text-[#C8BEB3]"
             >
               Confirm new password
             </label>
@@ -143,7 +143,7 @@ export default function ResetPasswordPage() {
               error={passwordsMismatch}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              leadingIcon={<Lock className="h-4 w-4 text-[#93AFA3]" aria-hidden="true" />}
+              leadingIcon={<Lock className="h-4 w-4 text-[#9A8E82]" aria-hidden="true" />}
               containerClassName={AUTH_INPUT_CONTAINER_CLS}
               className={AUTH_INPUT_TEXT_CLS}
             />
@@ -168,7 +168,7 @@ export default function ResetPasswordPage() {
 
           <Link
             href="/auth/login"
-            className="flex min-h-[44px] w-full items-center justify-center rounded-lg text-[13px] font-medium text-[#C8DBD3] hover:text-[#F3F6F1] hover:bg-white/[0.04] transition-colors"
+            className="flex min-h-[44px] w-full items-center justify-center rounded-lg text-[13px] font-medium text-[#C8BEB3] hover:text-[#F5F1EB] hover:bg-white/[0.04] transition-colors"
           >
             Cancel and return to Sign in
           </Link>

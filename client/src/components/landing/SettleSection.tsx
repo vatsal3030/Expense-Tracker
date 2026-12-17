@@ -28,8 +28,8 @@ export default function SettleSection() {
         margin: 1,
         errorCorrectionLevel: 'M',
         color: {
-          dark: '#0D1B17',
-          light: '#F3F6F1',
+          dark: '#12100E',
+          light: '#F5F1EB',
         },
       });
     };
@@ -59,13 +59,13 @@ export default function SettleSection() {
     <section
       id="story-settle"
       aria-labelledby="settle-heading"
-      className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-24 border-t border-[rgba(243,246,241,0.08)]"
+      className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-24 border-t border-[rgba(245,238,228,0.08)]"
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
         {/* Left copy */}
         <div className="lg:col-span-5 space-y-4">
           <div className="inline-flex items-center gap-2 text-[13px] font-semibold text-[#3AE0A5] owino-money">
-            <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#146348] text-[#F3F6F1] border border-[#3AE0A5]/35 text-[11px]">
+            <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#146348] text-[#F5F1EB] border border-[#3AE0A5]/35 text-[11px]">
               04
             </span>
             <span>Settle</span>
@@ -73,12 +73,12 @@ export default function SettleSection() {
 
           <h2
             id="settle-heading"
-            className="text-[30px] sm:text-[36px] lg:text-[42px] font-bold leading-[1.08] tracking-[-0.02em] text-[#F3F6F1]"
+            className="text-[30px] sm:text-[36px] lg:text-[42px] font-bold leading-[1.08] tracking-[-0.02em] text-[#F5F1EB]"
           >
             Scan, pay, confirm.
           </h2>
 
-          <p className="text-[16px] sm:text-[17px] leading-[1.55] text-[#C8DBD3]">
+          <p className="text-[16px] sm:text-[17px] leading-[1.55] text-[#C8BEB3]">
             Pay friends directly inside Google Pay, PhonePe, Paytm, or BHIM, then confirm in Owino so both ledgers update with a clean receipt.
           </p>
 
@@ -86,7 +86,7 @@ export default function SettleSection() {
             Owino never holds money, never links bank logins, and charges zero transfer fees.
           </p>
 
-          <ul className="space-y-2.5 pt-1 text-[15px] text-[#F3F6F1]">
+          <ul className="space-y-2.5 pt-1 text-[15px] text-[#F5F1EB]">
             <li className="flex items-start gap-2.5">
               <CheckCircle2 className="h-5 w-5 text-[#3AE0A5] shrink-0 mt-0.5" strokeWidth={1.9} aria-hidden="true" />
               <span>Pre-fills the payee UPI ID and exact rupee amount inside your app.</span>
@@ -102,7 +102,7 @@ export default function SettleSection() {
         <div className="lg:col-span-7 flex justify-center lg:justify-end">
           <div className="owino-phone-frame w-full max-w-[520px] p-3.5 sm:p-4">
             <div className="flex items-center justify-between gap-2 px-1.5 pb-3 pt-0.5 text-[12px]">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-[#F3F6F1]">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[#F5F1EB]">
                 <QrCode className="h-3.5 w-3.5 text-[#3AE0A5]" strokeWidth={1.9} aria-hidden="true" />
                 <span>Settlements · Goa trip</span>
               </span>
@@ -111,30 +111,30 @@ export default function SettleSection() {
                   <button
                     type="button"
                     onClick={() => setStep('scan')}
-                    className="min-h-[32px] inline-flex items-center gap-1 px-2.5 rounded-md bg-[#132620] border border-[rgba(243,246,241,0.12)] text-[11px] font-medium text-[#3AE0A5] hover:bg-[#19322A] transition-colors cursor-pointer"
+                    className="min-h-[32px] inline-flex items-center gap-1 px-2.5 rounded-md bg-[#1A1613] border border-[rgba(245,238,228,0.12)] text-[11px] font-medium text-[#3AE0A5] hover:bg-[#231E1A] transition-colors cursor-pointer"
                   >
                     <RotateCcw className="h-3 w-3" strokeWidth={1.9} aria-hidden="true" />
                     <span>Reset</span>
                   </button>
                 )}
-                <span className="rounded-md bg-[#132620] border border-[rgba(243,246,241,0.12)] px-2 py-0.5 text-[11px] font-medium text-[#C8DBD3]">
+                <span className="rounded-md bg-[#1A1613] border border-[rgba(245,238,228,0.12)] px-2 py-0.5 text-[11px] font-medium text-[#C8BEB3]">
                   Example
                 </span>
               </div>
             </div>
 
             {/* Settlement row header */}
-            <div className="rounded-[12px] bg-[#0F201B] border border-[rgba(243,246,241,0.1)] px-3 py-2.5 mb-3 flex items-center justify-between gap-2">
+            <div className="rounded-[12px] bg-[#1F1B17] border border-[rgba(245,238,228,0.1)] px-3 py-2.5 mb-3 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-[13px] min-w-0">
                 <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border bg-[#FF7A6B]/16 text-[#FF9B90] border-[#FF7A6B]/30 text-[10px] font-semibold">
                   N
                 </span>
-                <span className="font-medium text-[#F3F6F1] truncate">Neha</span>
-                <ArrowRight className="h-3.5 w-3.5 text-[#93AFA3] shrink-0" strokeWidth={1.8} aria-hidden="true" />
+                <span className="font-medium text-[#F5F1EB] truncate">Neha</span>
+                <ArrowRight className="h-3.5 w-3.5 text-[#9A8E82] shrink-0" strokeWidth={1.8} aria-hidden="true" />
                 <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border bg-[#3AE0A5]/18 text-[#3AE0A5] border-[#3AE0A5]/35 text-[10px] font-semibold">
                   A
                 </span>
-                <span className="font-medium text-[#F3F6F1] truncate">Aarav</span>
+                <span className="font-medium text-[#F5F1EB] truncate">Aarav</span>
               </div>
               <span
                 className={`text-[14px] font-bold owino-money shrink-0 ${
@@ -147,17 +147,17 @@ export default function SettleSection() {
 
             {/* Two-pane: Demo UPI QR sheet + Paper Receipt */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-center">
-              <div className="rounded-[14px] bg-[#0F201B] border border-[rgba(243,246,241,0.1)] p-4 flex flex-col items-center text-center gap-2.5">
-                <div className="rounded-lg bg-[#F3F6F1] p-1.5">
+              <div className="rounded-[14px] bg-[#1F1B17] border border-[rgba(245,238,228,0.1)] p-4 flex flex-col items-center text-center gap-2.5">
+                <div className="rounded-lg bg-[#F5F1EB] p-1.5">
                   <canvas
                     ref={canvasRef}
                     width={140}
                     height={140}
                     aria-label="Non-payable demo QR illustration showing how UPI settlement QR codes appear"
-                    className="rounded-[4px] bg-[#F3F6F1] block"
+                    className="rounded-[4px] bg-[#F5F1EB] block"
                   />
                 </div>
-                <p className="text-[12px] font-medium text-[#C8DBD3]">
+                <p className="text-[12px] font-medium text-[#C8BEB3]">
                   Demo QR only · not payable
                 </p>
               </div>
@@ -168,7 +168,7 @@ export default function SettleSection() {
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <p className="text-[12px] text-[#3A544B]">Neha pays Aarav</p>
-                        <p className="text-[24px] font-bold owino-money text-[#0D1B17]">
+                        <p className="text-[24px] font-bold owino-money text-[#12100E]">
                           ₹4,500
                         </p>
                       </div>
@@ -206,14 +206,14 @@ export default function SettleSection() {
                       <button
                         type="button"
                         onClick={() => setStep('settled')}
-                        className="w-full owino-tap-target px-3 rounded-[9px] bg-[#0D1B17] text-[#3AE0A5] text-[14px] font-semibold hover:bg-[#132620] active:translate-y-[1px] transition-colors cursor-pointer"
+                        className="w-full owino-tap-target px-3 rounded-[9px] bg-[#12100E] text-[#3AE0A5] text-[14px] font-semibold hover:bg-[#1A1613] active:translate-y-[1px] transition-colors cursor-pointer"
                       >
                         2. Confirm ₹4,500 received
                       </button>
                     )}
 
                     {step === 'settled' && (
-                      <div className="pt-2 border-t border-dashed border-[#B2C2B9] flex items-center justify-between gap-2 text-[12px] font-semibold text-[#146348]">
+                      <div className="pt-2 border-t border-dashed border-[#CFC6BC] flex items-center justify-between gap-2 text-[12px] font-semibold text-[#146348]">
                         <span>Goa balance updated</span>
                         <span className="owino-money">Neha ₹0 owed</span>
                       </div>

@@ -112,7 +112,7 @@ export default function StartupSplash() {
       aria-hidden="true"
       onPointerDown={dismissNow}
       className={[
-        'fixed inset-0 z-[9998] flex flex-col items-center justify-center bg-[#0D1B17] select-none',
+        'fixed inset-0 z-[9998] flex flex-col items-center justify-center bg-[#12100E] select-none',
         'transition-opacity duration-[240ms] ease-out',
         phase === 'fading' ? 'opacity-0 pointer-events-none' : 'opacity-100 cursor-pointer',
       ].join(' ')}
@@ -139,19 +139,19 @@ export default function StartupSplash() {
             <defs>
               <linearGradient id={bgId} x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
                 <stop stopColor="#193A2E" />
-                <stop offset="1" stopColor="#0D1B17" />
+                <stop offset="1" stopColor="#12100E" />
               </linearGradient>
               <linearGradient id={arcAId} x1="11" y1="11" x2="31" y2="27" gradientUnits="userSpaceOnUse">
                 <stop stopColor="#4CE4AE" />
                 <stop offset="1" stopColor="#197857" />
               </linearGradient>
               <linearGradient id={arcBId} x1="17" y1="36" x2="36" y2="18" gradientUnits="userSpaceOnUse">
-                <stop stopColor="#F3F6F1" />
+                <stop stopColor="#F5F1EB" />
                 <stop offset="1" stopColor="#7CECC3" />
               </linearGradient>
               <linearGradient id={slashId} x1="16" y1="32" x2="32" y2="16" gradientUnits="userSpaceOnUse">
                 <stop stopColor="#3AE0A5" />
-                <stop offset="0.52" stopColor="#F3F6F1" />
+                <stop offset="0.52" stopColor="#F5F1EB" />
                 <stop offset="1" stopColor="#4CE4AE" />
               </linearGradient>
               <clipPath id={clipId}>
@@ -167,7 +167,7 @@ export default function StartupSplash() {
               height="42"
               rx="12"
               fill={`url(#${bgId})`}
-              stroke="rgba(240, 244, 236, 0.16)"
+              stroke="rgba(245,238,228, 0.16)"
               strokeWidth="1.25"
             />
 
@@ -262,7 +262,7 @@ export default function StartupSplash() {
               cx="29"
               cy="29"
               r="2.35"
-              fill="#F3F6F1"
+              fill="#F5F1EB"
               style={{
                 transformOrigin: '29px 29px',
                 animation: 'splash-node-pop 260ms cubic-bezier(0.34, 1.56, 0.64, 1) 470ms both',
@@ -276,7 +276,7 @@ export default function StartupSplash() {
                 y="-8"
                 width="14"
                 height="64"
-                fill="rgba(243, 246, 241, 0.24)"
+                fill="rgba(245,238,228, 0.24)"
                 style={{
                   animation: 'splash-glint 520ms cubic-bezier(0.22, 1, 0.36, 1) 380ms both',
                 }}
@@ -286,7 +286,7 @@ export default function StartupSplash() {
         </div>
 
         <span
-          className="font-heading text-[26px] font-extrabold leading-none text-[#F3F6F1]"
+          className="font-heading text-[26px] font-extrabold leading-none text-[#F5F1EB]"
           style={{
             animation: 'splash-wordmark-rise 400ms cubic-bezier(0.22, 1, 0.36, 1) 320ms both',
           }}

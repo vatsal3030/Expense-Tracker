@@ -25,13 +25,13 @@ const MIGRATION_STEPS = [
 
 export default function SwitchingSection() {
   return (
-    <section className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-24 border-t border-[rgba(243,246,241,0.08)]">
+    <section className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-24 border-t border-[rgba(245,238,228,0.08)]">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
         <div className="space-y-2 max-w-[46ch]">
-          <h2 className="text-[28px] sm:text-[36px] font-bold leading-[1.12] tracking-[-0.02em] text-[#F3F6F1]">
+          <h2 className="text-[28px] sm:text-[36px] font-bold leading-[1.12] tracking-[-0.02em] text-[#F5F1EB]">
             Bring your history.
           </h2>
-          <p className="text-[16px] sm:text-[17px] text-[#C8DBD3]">
+          <p className="text-[16px] sm:text-[17px] text-[#C8BEB3]">
             Move an existing Splitwise group over in three clear steps with your CSV file.
           </p>
         </div>
@@ -39,7 +39,7 @@ export default function SwitchingSection() {
         <Link
           href="/settings/migration/splitwise"
           prefetch={false}
-          className="inline-flex owino-tap-target items-center gap-2 px-4 rounded-[10px] border border-[rgba(243,246,241,0.2)] text-[15px] font-medium text-[#F3F6F1] hover:border-[#3AE0A5]/50 hover:text-[#3AE0A5] transition-colors self-start sm:self-auto"
+          className="inline-flex owino-tap-target items-center gap-2 px-4 rounded-[10px] border border-[rgba(245,238,228,0.2)] text-[15px] font-medium text-[#F5F1EB] hover:border-[#3AE0A5]/50 hover:text-[#3AE0A5] transition-colors self-start sm:self-auto"
         >
           <span>Open CSV importer</span>
           <ArrowRight className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
@@ -47,21 +47,21 @@ export default function SwitchingSection() {
       </div>
 
       {/* Inside-the-app import preview bar */}
-      <div className="rounded-[14px] bg-[#132620] border border-[rgba(243,246,241,0.12)] p-4 sm:p-5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="rounded-[14px] bg-[#1A1613] border border-[rgba(245,238,228,0.12)] p-4 sm:p-5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#0F201B] border border-[rgba(58,224,165,0.28)] text-[#3AE0A5]">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#1F1B17] border border-[rgba(58,224,165,0.28)] text-[#3AE0A5]">
             <FileSpreadsheet className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <p className="text-[14px] font-semibold text-[#F3F6F1] truncate">
+            <p className="text-[14px] font-semibold text-[#F5F1EB] truncate">
               goa-trip-export.csv
             </p>
-            <p className="text-[12px] text-[#93AFA3] truncate">
+            <p className="text-[12px] text-[#9A8E82] truncate">
               4 members matched · 3 bills parsed · Totals verified
             </p>
           </div>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-md bg-[#0F201B] border border-[rgba(58,224,165,0.3)] px-2.5 py-1 text-[12px] font-medium text-[#3AE0A5] self-start sm:self-auto shrink-0">
+        <span className="inline-flex items-center gap-1.5 rounded-md bg-[#1F1B17] border border-[rgba(58,224,165,0.3)] px-2.5 py-1 text-[12px] font-medium text-[#3AE0A5] self-start sm:self-auto shrink-0">
           <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
           <span>Example preview</span>
         </span>
@@ -73,16 +73,16 @@ export default function SwitchingSection() {
           return (
             <li
               key={step.num}
-              className="pt-4 border-t border-[rgba(243,246,241,0.16)] space-y-2"
+              className="pt-4 border-t border-[rgba(245,238,228,0.16)] space-y-2"
             >
               <div className="flex items-center gap-2 text-[#3AE0A5]">
                 <Icon className="h-4.5 w-4.5 shrink-0" strokeWidth={1.8} aria-hidden="true" />
                 <span className="text-[13px] font-semibold owino-money">Step {step.num}</span>
               </div>
-              <h3 className="text-[18px] font-semibold text-[#F3F6F1]">
+              <h3 className="text-[18px] font-semibold text-[#F5F1EB]">
                 {step.title}
               </h3>
-              <p className="text-[15px] leading-[1.5] text-[#C8DBD3]">
+              <p className="text-[15px] leading-[1.5] text-[#C8BEB3]">
                 {step.body}
               </p>
             </li>

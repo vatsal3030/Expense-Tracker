@@ -44,13 +44,13 @@ export default function RealSpendSection() {
       id="story-real-spend"
       ref={sectionRef}
       aria-labelledby="real-spend-heading"
-      className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-24 border-t border-[rgba(243,246,241,0.08)]"
+      className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-24 border-t border-[rgba(245,238,228,0.08)]"
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
         {/* Copy column first on mobile, right on desktop */}
         <div className="order-1 lg:order-2 lg:col-span-6 space-y-4">
           <div className="inline-flex items-center gap-2 text-[13px] font-semibold text-[#3AE0A5] owino-money">
-            <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#146348] text-[#F3F6F1] border border-[#3AE0A5]/35 text-[11px]">
+            <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#146348] text-[#F5F1EB] border border-[#3AE0A5]/35 text-[11px]">
               03
             </span>
             <span>Real Spend</span>
@@ -58,16 +58,16 @@ export default function RealSpendSection() {
 
           <h2
             id="real-spend-heading"
-            className="text-[30px] sm:text-[36px] lg:text-[42px] font-bold leading-[1.08] tracking-[-0.02em] text-[#F3F6F1]"
+            className="text-[30px] sm:text-[36px] lg:text-[42px] font-bold leading-[1.08] tracking-[-0.02em] text-[#F5F1EB]"
           >
             You paid ₹12,000. You spent ₹4,500.
           </h2>
 
-          <p className="text-[16px] sm:text-[17px] leading-[1.55] text-[#C8DBD3] max-w-[46ch]">
+          <p className="text-[16px] sm:text-[17px] leading-[1.55] text-[#C8BEB3] max-w-[46ch]">
             Paying upfront for a group makes your bank outflow look much higher than your real budget. Owino separates your personal share from what friends still owe you back.
           </p>
 
-          <ul className="space-y-2.5 pt-1 text-[15px] text-[#F3F6F1]">
+          <ul className="space-y-2.5 pt-1 text-[15px] text-[#F5F1EB]">
             <li className="flex items-start gap-2.5">
               <CheckCircle2 className="h-5 w-5 text-[#3AE0A5] shrink-0 mt-0.5" strokeWidth={1.9} aria-hidden="true" />
               <span>Tracks each person&apos;s share independently of who swiped their card.</span>
@@ -84,11 +84,11 @@ export default function RealSpendSection() {
           <div className="owino-phone-frame w-full max-w-[380px] p-3">
             {/* Phone top bar */}
             <div className="flex items-center justify-between px-2.5 pb-2.5 pt-1 text-[12px]">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-[#F3F6F1]">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[#F5F1EB]">
                 <PieChart className="h-3.5 w-3.5 text-[#3AE0A5]" strokeWidth={1.9} aria-hidden="true" />
                 <span>Personal spending</span>
               </span>
-              <span className="rounded-md bg-[#132620] border border-[rgba(243,246,241,0.12)] px-2 py-0.5 text-[11px] font-medium text-[#C8DBD3]">
+              <span className="rounded-md bg-[#1A1613] border border-[rgba(245,238,228,0.12)] px-2 py-0.5 text-[11px] font-medium text-[#C8BEB3]">
                 Example
               </span>
             </div>
@@ -98,7 +98,7 @@ export default function RealSpendSection() {
               <div
                 role="group"
                 aria-label="Switch Goa trip member"
-                className="grid grid-cols-4 gap-1 rounded-[10px] bg-[#0F201B] p-1 border border-[rgba(243,246,241,0.09)]"
+                className="grid grid-cols-4 gap-1 rounded-[10px] bg-[#1F1B17] p-1 border border-[rgba(245,238,228,0.09)]"
               >
                 {GOA_MEMBERS.map((member) => {
                   const isSelected = member.id === active.id;
@@ -109,8 +109,8 @@ export default function RealSpendSection() {
                       onClick={() => setSelectedId(member.id)}
                       className={`owino-tap-target rounded-[8px] px-1 text-[12px] font-medium transition-colors cursor-pointer ${
                         isSelected
-                          ? 'bg-[#19322A] text-[#F3F6F1] border border-[rgba(58,224,165,0.35)]'
-                          : 'text-[#93AFA3] hover:text-[#F3F6F1] border border-transparent'
+                          ? 'bg-[#231E1A] text-[#F5F1EB] border border-[rgba(58,224,165,0.35)]'
+                          : 'text-[#9A8E82] hover:text-[#F5F1EB] border border-transparent'
                       }`}
                     >
                       {member.name}
@@ -122,7 +122,7 @@ export default function RealSpendSection() {
               {/* Member spending summary card */}
               <div
                 aria-live="polite"
-                className="rounded-[14px] border border-[rgba(243,246,241,0.12)] bg-[#0F201B] p-4 space-y-4"
+                className="rounded-[14px] border border-[rgba(245,238,228,0.12)] bg-[#1F1B17] p-4 space-y-4"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
@@ -132,10 +132,10 @@ export default function RealSpendSection() {
                       {active.initial}
                     </span>
                     <div className="min-w-0">
-                      <p className="text-[14px] font-semibold text-[#F3F6F1] truncate">
+                      <p className="text-[14px] font-semibold text-[#F5F1EB] truncate">
                         {active.name} · Goa trip
                       </p>
-                      <p className="text-[11px] text-[#93AFA3]">Equal split across 4 friends</p>
+                      <p className="text-[11px] text-[#9A8E82]">Equal split across 4 friends</p>
                     </div>
                   </div>
                   <span
@@ -151,21 +151,21 @@ export default function RealSpendSection() {
                 </div>
 
                 {/* 3 metric strip */}
-                <div className="grid grid-cols-3 gap-2 rounded-lg bg-[#162C25] p-3 text-[12px]">
+                <div className="grid grid-cols-3 gap-2 rounded-lg bg-[#26211D] p-3 text-[12px]">
                   <div>
-                    <span className="block text-[11px] text-[#93AFA3]">Paid</span>
-                    <span className="font-semibold text-[#F3F6F1] owino-money">
+                    <span className="block text-[11px] text-[#9A8E82]">Paid</span>
+                    <span className="font-semibold text-[#F5F1EB] owino-money">
                       {formatINR(active.paid)}
                     </span>
                   </div>
                   <div>
-                    <span className="block text-[11px] text-[#93AFA3]">Real spend</span>
-                    <span className="font-semibold text-[#F3F6F1] owino-money">
+                    <span className="block text-[11px] text-[#9A8E82]">Real spend</span>
+                    <span className="font-semibold text-[#F5F1EB] owino-money">
                       {formatINR(active.realSpend)}
                     </span>
                   </div>
                   <div>
-                    <span className="block text-[11px] text-[#93AFA3] truncate">
+                    <span className="block text-[11px] text-[#9A8E82] truncate">
                       {isCreditor ? 'Coming back' : 'To pay'}
                     </span>
                     <span
@@ -183,14 +183,14 @@ export default function RealSpendSection() {
                 <div className="space-y-2.5">
                   <div className="space-y-1">
                     <div className="flex items-center justify-between text-[12px]">
-                      <span className="text-[#C8DBD3]">Your real spend</span>
-                      <span className="font-semibold text-[#F3F6F1] owino-money">
+                      <span className="text-[#C8BEB3]">Your real spend</span>
+                      <span className="font-semibold text-[#F5F1EB] owino-money">
                         {formatINR(active.realSpend)}
                       </span>
                     </div>
-                    <div className="h-3 w-full rounded-md bg-[#08120F] overflow-hidden border border-[rgba(243,246,241,0.08)]">
+                    <div className="h-3 w-full rounded-md bg-[#08120F] overflow-hidden border border-[rgba(245,238,228,0.08)]">
                       <div
-                        className="h-full w-full origin-left rounded-md bg-[#F3F6F1] transition-transform duration-500 ease-out"
+                        className="h-full w-full origin-left rounded-md bg-[#F5F1EB] transition-transform duration-500 ease-out"
                         style={{
                           transform: `scaleX(${revealed ? spendScale : 0.04})`,
                         }}
@@ -200,7 +200,7 @@ export default function RealSpendSection() {
 
                   <div className="space-y-1">
                     <div className="flex items-center justify-between text-[12px]">
-                      <span className="text-[#C8DBD3]">{active.deltaLabel}</span>
+                      <span className="text-[#C8BEB3]">{active.deltaLabel}</span>
                       <span
                         className={`font-semibold owino-money ${
                           isCreditor ? 'text-[#3AE0A5]' : 'text-[#FF7A6B]'
@@ -210,7 +210,7 @@ export default function RealSpendSection() {
                         {formatINR(active.deltaAmount)}
                       </span>
                     </div>
-                    <div className="h-3 w-full rounded-md bg-[#08120F] overflow-hidden border border-[rgba(243,246,241,0.08)]">
+                    <div className="h-3 w-full rounded-md bg-[#08120F] overflow-hidden border border-[rgba(245,238,228,0.08)]">
                       <div
                         className={`h-full w-full origin-left rounded-md transition-transform duration-500 ease-out ${
                           isCreditor ? 'bg-[#3AE0A5]' : 'bg-[#FF7A6B]'
@@ -223,7 +223,7 @@ export default function RealSpendSection() {
                   </div>
                 </div>
 
-                <p className="pt-2 border-t border-[rgba(243,246,241,0.08)] text-[13px] leading-[1.45] text-[#C8DBD3]">
+                <p className="pt-2 border-t border-[rgba(245,238,228,0.08)] text-[13px] leading-[1.45] text-[#C8BEB3]">
                   {active.note}
                 </p>
               </div>

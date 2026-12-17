@@ -25,7 +25,7 @@
   --muted: var(--surface-2);
   --muted-foreground: var(--text-3);
   --destructive: var(--negative-500);
-  --destructive-foreground: #0D1B17;
+  --destructive-foreground: #12100E;
   --warning: var(--warning-500);
   --border: var(--line);
   --input: var(--surface-2);
@@ -93,8 +93,8 @@ body {
   overflow-x: clip;
   background-color: var(--canvas);
   background-image:
-    radial-gradient(960px 440px at 8% -10%, rgba(25, 120, 87, 0.18), transparent 62%),
-    radial-gradient(720px 360px at 96% -4%, rgba(20, 99, 72, 0.12), transparent 58%);
+    radial-gradient(960px 440px at 8% -10%, rgba(168, 134, 98, 0.09), transparent 62%),
+    radial-gradient(720px 360px at 96% -4%, rgba(245, 238, 228, 0.04), transparent 58%);
   background-attachment: fixed;
   color: var(--text-1);
   font-family: var(--font-figtree), 'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -121,19 +121,19 @@ body::before {
   background-size: 256px 256px;
 }
 
-/* Forest-Ink gradient-border card utility */
+/* Warm Espresso card utility */
 .card {
   background:
     linear-gradient(var(--surface-1), var(--surface-1)) padding-box,
-    linear-gradient(180deg, rgba(240, 244, 236, 0.16), rgba(240, 244, 236, 0.05)) border-box;
+    linear-gradient(180deg, rgba(245, 238, 228, 0.15), rgba(245, 238, 228, 0.05)) border-box;
   border: 1px solid transparent;
   border-radius: var(--radius-slab, 12px);
-  box-shadow: inset 0 1px 0 rgba(243, 247, 242, 0.05), var(--shadow-md);
+  box-shadow: inset 0 1px 0 rgba(245, 238, 228, 0.05), var(--shadow-md);
 }
 
 .card-hero {
   background:
-    radial-gradient(600px 220px at 0% 0%, rgba(25, 120, 87, 0.22), transparent 70%),
+    radial-gradient(560px 210px at 0% 0%, rgba(168, 134, 98, 0.12), transparent 70%),
     var(--surface-1);
   border-radius: var(--radius-hero, 14px);
 }
@@ -141,10 +141,10 @@ body::before {
 /* Calibrated Liquid Glass strictly for floating layers: header, bottom nav, sheets, modals */
 .glass {
   background: var(--glass-sheen), var(--surface-overlay);
-  backdrop-filter: blur(18px) saturate(165%) brightness(1.06);
-  -webkit-backdrop-filter: blur(18px) saturate(165%) brightness(1.06);
-  border-bottom: 1px solid rgba(240, 244, 236, 0.14);
-  box-shadow: var(--glass-rim-top), var(--glass-rim-bottom), 0 8px 24px -12px rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(18px) saturate(155%) brightness(1.05);
+  -webkit-backdrop-filter: blur(18px) saturate(155%) brightness(1.05);
+  border-bottom: 1px solid rgba(245, 238, 228, 0.13);
+  box-shadow: var(--glass-rim-top), var(--glass-rim-bottom), 0 8px 24px -12px rgba(0, 0, 0, 0.45);
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -419,13 +419,13 @@ html,
   border-color: var(--line-hover);
 }
 
-/* Fix Chrome Autofill Blue Background — Forest Ink */
+/* Fix Chrome Autofill Blue Background — Warm Espresso */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
 input:-webkit-autofill:active {
-  -webkit-box-shadow: 0 0 0 1000px #19312A inset !important;
-  -webkit-text-fill-color: #F3F6F1 !important;
+  -webkit-box-shadow: 0 0 0 1000px #231E1A inset !important;
+  -webkit-text-fill-color: #F5F1EB !important;
   caret-color: #4CE4AE !important;
   transition: background-color 5000s ease-in-out 0s;
 }

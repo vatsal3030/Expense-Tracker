@@ -35,12 +35,12 @@ export default function MobileBottomNav() {
       <nav
         aria-label="Mobile navigation"
         data-tour="mobile-nav"
-        className="mobile-bottom-nav md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--line)] bg-[#0D1B17]/90 liquid-glass !border-x-0 !border-b-0 !rounded-none pb-[env(safe-area-inset-bottom)] print:hidden"
+        className="mobile-bottom-nav md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--line)] bg-[#12100E]/90 liquid-glass !border-x-0 !border-b-0 !rounded-none pb-[env(safe-area-inset-bottom)] print:hidden"
       >
-        {/* Clean dark forest-ink backdrop under Android 3-button safe-area inset */}
+        {/* Clean warm dark brown-charcoal backdrop under Android 3-button safe-area inset */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[env(safe-area-inset-bottom)] bg-[#0D1B17]"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[env(safe-area-inset-bottom)] bg-[#12100E]"
         />
         <div className="relative z-10 flex items-center justify-around h-14 px-2 max-w-[460px] mx-auto">
           <Link
